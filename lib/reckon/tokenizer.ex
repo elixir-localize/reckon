@@ -1291,7 +1291,9 @@ defmodule Reckon.Tokenizer do
   # keeps each run's own boundaries without anything here knowing which script
   # is which.
   defp segment(text, locale) do
-    case Unicode.String.split(text, break: :word, locale: Locales.language(locale), trim: true) do
+    language = to_string(Locales.language(locale))
+
+    case Unicode.String.split(text, break: :word, locale: language, trim: true) do
       pieces when is_list(pieces) ->
         Enum.flat_map(pieces, &split_compound(&1, locale))
 
