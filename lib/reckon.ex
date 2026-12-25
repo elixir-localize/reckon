@@ -1,0 +1,109 @@
+defmodule Reckon do
+  @moduledoc """
+  A calculator that reads a line the way somebody would write it, in their own
+  language.
+
+  `calculate/2` answers one line. `Reckon.Sheet` answers several that refer to
+  each other, with names, totals and trips, as a notepad calculator needs.
+
+  A line is prose with a calculation in it. `$25/hour * 14 hours` is an
+  amount of money, `1.234,5 Meter in Kilometer` is a distance to a German
+  reader, and `3 weeks from Tuesday` is a date. A line with no calculation in it
+  is refused, and a line that cannot be answered says why: nothing raises.
+
+  ## Which languages are read
+
+  English, German, French, Spanish and Japanese. The words that join a
+  calculation together, such as `of`, `per` and `ago`, are written by hand for
+  each of them in `Reckon.Lexicon`. Everything else, such as the names of units,
+  currencies, places and months, comes from the CLDR through
+  [Localize](https://hexdocs.pm/localize) and
+  [Almanac](https://hexdocs.pm/almanac).
+
+  ## What the host supplies
+
+  Reckon starts no process and reads no configuration of its own. What it is
+  built on does, and the README says what to configure: the locale data, a time
+  zone database, word-break dictionaries for Japanese, and exchange rates.
+
+  """
+
+  alias Reckon.{Line, Sheet}
+
+  @sheet_options [:locale, :prefer_local, :zone, :reference_datetime]
+
+  @doc """
+  The answer to one line, written in the reader's own language.
+
+  ### Arguments
+
+  * `source` is the line, a string.
+
+  * `options` is a keyword list of options.
+
+  ### Options
+
+  * `:locale` is the locale the line is read and answered in: a string, an atom
+    or a `t:Localize.LanguageTag.t/0`. The default is `Localize.get_locale/0`,
+    which is also used for a locale that `Reckon.Locales.resolve/1` refuses.
+
+  * `:zone` is the reader's own IANA time zone, which is the clock `today` and
+    `now` are read on and the place `sunrise` is asked about. The default is
+    none: the clock is then UTC, and a line that needs a place says so.
+
+  * `:prefer_local` is whether a quantity is answered in the units the reader's
+    territory uses. The default is `false`.
+
+  * `:reference_datetime` is the moment the line is read at, a
+    `t:DateTime.t/0`. The default is now.
+
+  ### Returns
+
+  * `{:ok, answer}` where `answer` is a string, or
+
+  * `{:error, reason}`. `Reckon.Refusal.message/2` has words for a reason the
+    reader can do something about. The reason is `:no_expression` for a line that
+    calculates nothing, and `:not_one_line` for text of several lines or for
+    anything that is not text.
+
+  ### Examples
+
+      iex> Reckon.calculate("$25/hour * 14 hours", locale: :en)
+      {:ok, "$350.00"}
+
+      iex> Reckon.calculate("1.234,5 Meter in Kilometer", locale: :de)
+      {:ok, "1,2345 Kilometer"}
+
+      iex> Reckon.calculate("a note to myself", locale: :en)
+      {:error, :no_expression}
+
+  """
+  @spec calculate(String.t(), Keyword.t()) :: {:ok, String.t()} | {:error, term()}
+  def calculate(source, options \\ [])
+
+  def calculate(source, options) when is_binary(source) do
+    sheet = Sheet.new(source, Keyword.take(options, @sheet_options))
+
+    answer(sheet.lines)
+  end
+
+  def calculate(_source, _options) do
+    {:error, :not_one_line}
+  end
+
+  defp answer([%Line{formatted: formatted}]) when is_binary(formatted) do
+    {:ok, formatted}
+  end
+
+  defp answer([%Line{error: nil}]) do
+    {:error, :no_expression}
+  end
+
+  defp answer([%Line{error: reason}]) do
+    {:error, reason}
+  end
+
+  defp answer(_several_lines) do
+    {:error, :not_one_line}
+  end
+end

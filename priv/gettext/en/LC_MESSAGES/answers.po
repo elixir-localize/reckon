@@ -1,0 +1,158 @@
+## "msgid"s in this file come from POT (.pot) files.
+###
+### Do not add, change, or remove "msgid"s manually here as
+### they're tied to the ones in the corresponding POT file
+### (with the same domain).
+###
+### Use "mix gettext.extract --merge" or "mix gettext.merge"
+### to merge POT files into PO files.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: lib/reckon/value.ex:155
+#, elixir-autogen, icu-format
+msgid "no"
+msgstr "no"
+
+#: lib/reckon/value.ex:154
+#, elixir-autogen, icu-format
+msgid "yes"
+msgstr "yes"
+
+#: lib/reckon/value.ex:328
+#, elixir-autogen, icu-format
+msgid "{$count} dates · {$listed} …"
+msgstr ""
+".input {$count :number}\n.match $count\none {{{$count} date · {$listed} …}}\n*   {{{$count} dates · {$listed} …}}\n"
+
+#: lib/reckon/refusal.ex:56
+#, elixir-autogen, icu-format
+msgid "no rate declared — add {$example}"
+msgstr ""
+
+#: lib/reckon/refusal.ex:62
+#, elixir-autogen, icu-format
+msgid "which place? — try {$example}"
+msgstr ""
+
+#: lib/reckon/refusal.ex:66
+#, elixir-autogen, icu-format
+msgid "where is {$name}?"
+msgstr ""
+
+#: lib/reckon/trip.ex:426
+#, elixir-autogen, icu-format
+msgid "{$nights} nights"
+msgstr ".input {$nights :number}\n.match $nights\none {{{$nights} night}}\n*   {{{$nights} nights}}\n"
+
+#: lib/reckon/trip.ex:446
+#, elixir-autogen, icu-format
+msgid "{$nights} nights, exactly"
+msgstr ".input {$nights :number}\n.match $nights\none {{{$nights} night, exactly}}\n*   {{{$nights} nights, exactly}}\n"
+
+#: lib/reckon/trip.ex:441
+#, elixir-autogen, icu-format
+msgid "{$nights} nights, {$over} over"
+msgstr ".input {$nights :number}\n.input {$over :number}\n.match $nights\none {{{$nights} night, {$over} over}}\n*   {{{$nights} nights, {$over} over}}\n"
+
+#: lib/reckon/trip.ex:433
+#, elixir-autogen, icu-format
+msgid "{$nights} nights, {$spare} to spare"
+msgstr ".input {$nights :number}\n.input {$spare :number}\n.match $nights\none {{{$nights} night, {$spare} to spare}}\n*   {{{$nights} nights, {$spare} to spare}}\n"
+
+#: lib/reckon/refusal.ex:97
+#, elixir-autogen, icu-format
+msgid "no trip yet — add {$example}"
+msgstr ""
+
+#: lib/reckon/refusal.ex:103
+#, elixir-autogen, icu-format
+msgid "when? — add {$example}"
+msgstr ""
+
+#: lib/reckon/refusal.ex:79
+#, elixir-autogen, icu-format
+msgid "no sunrise there that day"
+msgstr ""
+
+#: lib/reckon/refusal.ex:83
+#, elixir-autogen, icu-format
+msgid "no sunset there that day"
+msgstr ""
+
+#: lib/reckon/refusal.ex:87
+#, elixir-autogen, icu-format
+msgid "the moon does not rise there that day"
+msgstr ""
+
+#: lib/reckon/refusal.ex:91
+#, elixir-autogen, icu-format
+msgid "the moon does not set there that day"
+msgstr ""
+
+#: lib/reckon/sky.ex:273
+#, elixir-autogen, icu-format
+msgid "First quarter"
+msgstr ""
+
+#: lib/reckon/sky.ex:275
+#, elixir-autogen, icu-format
+msgid "Full moon"
+msgstr ""
+
+#: lib/reckon/sky.ex:277
+#, elixir-autogen, icu-format
+msgid "Last quarter"
+msgstr ""
+
+#: lib/reckon/sky.ex:271
+#, elixir-autogen, icu-format
+msgid "New moon"
+msgstr ""
+
+#: lib/reckon/sky.ex:278
+#, elixir-autogen, icu-format
+msgid "Waning crescent"
+msgstr ""
+
+#: lib/reckon/sky.ex:276
+#, elixir-autogen, icu-format
+msgid "Waning gibbous"
+msgstr ""
+
+#: lib/reckon/sky.ex:272
+#, elixir-autogen, icu-format
+msgid "Waxing crescent"
+msgstr ""
+
+#: lib/reckon/sky.ex:274
+#, elixir-autogen, icu-format
+msgid "Waxing gibbous"
+msgstr ""
+
+#: lib/reckon/sky.ex:258
+#, elixir-autogen, icu-format
+msgid "{$phase} {$moon} · {$lit} lit"
+msgstr ""
+
+#: lib/reckon/refusal.ex:136
+#, elixir-autogen, icu-format
+msgid "not a span — try two dates, earliest first"
+msgstr ""
+
+#: lib/reckon/refusal.ex:125
+#, elixir-autogen, icu-format
+msgid "two calendars in one span — write both ends in one"
+msgstr ""
+
+#: lib/reckon/refusal.ex:129
+#, elixir-autogen, icu-format
+msgid "two zones in one span — write both ends in one"
+msgstr ""
+
+#: lib/reckon/refusal.ex:121
+#, elixir-autogen, icu-format
+msgid "ends before it starts — swap the ends"
+msgstr ""

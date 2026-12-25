@@ -1,0 +1,127 @@
+# Reckon
+
+Reckon is a calculator that reads a line the way somebody would write it, in their own language. `$25/hour * 14 hours` is an amount of money, `1.234,5 Meter in Kilometer` is a distance to a German reader, and `3 weeks from Tuesday` is a date. It is the engine behind [LocalizePad](https://pad.elixir-localize.com), without the web application.
+
+## Features
+
+* **Reads a language, and does not only format in it** — English, German, French, Spanish and Japanese, each with its own number format, names and phrasing.
+
+* **Knows which English** — a locale is a language tag, so `3/4/2026` is 3 April to an `en-AU` reader and March 4 to an `en-US` one.
+
+* **Units, money and rates** — conversions, percentages, sales tax, loans, currencies and rates such as `$30/day is what per year`.
+
+* **Dates, times and time zones** — `6pm Sydney in Chicago`, `21st day of the year`, working days, and recurrences such as `every Friday the 13th`.
+
+* **The sun and moon** — sunrise, sunset and the phase of the moon, for a place named in the reader's language.
+
+* **Sheets** — lines that refer to each other by name or number, with totals, averages and trips, and Markdown in and out.
+
+* **Never raises** — a line with no calculation in it is prose, and a line that cannot be answered says why.
+
+## Supported Elixir and OTP versions
+
+Requires **Elixir 1.20** or later on **OTP 27** or later.
+
+## Installation
+
+```elixir
+def deps do
+  [
+    {:reckon, "~> 0.1"}
+  ]
+end
+```
+
+Reckon starts no process and reads no configuration of its own, but three of the libraries under it need some. Without the first two, nothing fails: the answers are wrong or missing instead.
+
+```elixir
+# The locales you read. Their data is downloaded.
+config :localize, supported_locales: [:en, :"en-GB", :"en-AU", :de, :fr, :es, :ja]
+
+# A time zone database. Localize's knows a fixed offset, such as `6pm GMT+2`,
+# and asks `tz` for the rest.
+config :elixir, :time_zone_database, Localize.TimeZoneDatabase
+config :localize, :time_zone_database, Tz.TimeZoneDatabase
+
+# Only if you do not want exchange rates, or start the retriever yourself.
+config :ex_money, auto_start_exchange_rate_service: false
+```
+
+Fetch the locale data, and the dictionaries that find the words in a line of Japanese, in development and when you build a release:
+
+```bash
+mix localize.download_locales
+```
+
+```bash
+mix unicode.string.download.dictionaries
+```
+
+Exchange rates come from [Money](https://hexdocs.pm/ex_money), which needs an [Open Exchange Rates](https://openexchangerates.org) app id. Without one, a line that converts a currency is refused and everything else is answered.
+
+## Quick start
+
+`Reckon.calculate/2` answers one line:
+
+```elixir
+iex> Reckon.calculate("$25/hour * 14 hours", locale: :en)
+{:ok, "$350.00"}
+iex> Reckon.calculate("1.234,5 Meter in Kilometer", locale: :de)
+{:ok, "1,2345 Kilometer"}
+iex> Reckon.calculate("20 % von 700", locale: :de)
+{:ok, "140"}
+iex> Reckon.calculate("a note to myself", locale: :en)
+{:error, :no_expression}
+```
+
+A line about time is read now, in UTC, unless you say when and where the reader is:
+
+```elixir
+iex> moment = ~U[2026-06-15 20:00:00Z]
+iex> Reckon.calculate("today + 3 weeks", locale: :en, reference_datetime: moment)
+{:ok, "July 6, 2026"}
+iex> Reckon.calculate("today", locale: "en-AU", reference_datetime: moment, zone: "Australia/Sydney")
+{:ok, "16 June 2026"}
+```
+
+A sheet is several lines, read from the top. A line can use the names declared above it:
+
+```elixir
+iex> sheet = Reckon.Sheet.new("hotel = $120\nhotel * 3\nsum", locale: :en)
+iex> Enum.map(sheet.lines, & &1.formatted)
+["$120.00", "$360.00", "$360.00"]
+```
+
+## When a line is refused
+
+The reason is a term, and `Reckon.Refusal.message/2` puts the ones a reader can act on into their own language. For the others it answers `nil`, since most lines without an answer are only prose.
+
+```elixir
+iex> {:error, reason} = Reckon.calculate("sunrise", locale: :en)
+iex> reason
+{:no_location, :sunrise}
+iex> Reckon.Refusal.message(:no_expression, locale: :en)
+nil
+```
+
+Each refused line is also a `:telemetry` event, which carries the shape of the line and never its text. See [Reckon.Telemetry](https://hexdocs.pm/reckon/Reckon.Telemetry.html).
+
+## What is public
+
+`Reckon.calculate/2`, and the modules listed under Sheets and Presentation in the documentation. The tree a line is parsed into is not, and the modules under Internals can change in any release.
+
+## Documentation
+
+* [Reckon](https://hexdocs.pm/reckon/Reckon.html) — one line at a time.
+
+* [Reckon.Sheet](https://hexdocs.pm/reckon/Reckon.Sheet.html) — several lines, with names, totals and trips.
+
+* [Reckon.Highlight](https://hexdocs.pm/reckon/Reckon.Highlight.html) — the parts of a line, for an editor to colour.
+
+* [Changelog](https://hexdocs.pm/reckon/changelog.html) — what changed in each release.
+
+Full API documentation is on [HexDocs](https://hexdocs.pm/reckon).
+
+## License
+
+Apache License 2.0, and the Unicode License v3 for the words taken from the Unicode CLDR. See [LICENSE.md](https://github.com/elixir-localize/reckon/blob/v0.1.0/LICENSE.md).

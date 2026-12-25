@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [v0.1.0] — Unreleased
+
+### Highlights
+
+The first release, taken from LocalizePad. See the [README](https://hexdocs.pm/reckon/readme.html) for the full documentation.
+
+* `Reckon.calculate/2` answers a line of prose with a calculation in it, in English, German, French, Spanish or Japanese.
+
+* `Reckon.Sheet` answers lines that refer to each other, with names, totals, trips, and Markdown in and out.
+
+* Reads numbers, units, money, rates, dates, times, time zones, working days, recurrences, and the sun and moon.
