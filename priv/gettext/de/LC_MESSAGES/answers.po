@@ -137,22 +137,37 @@ msgstr "Zunehmender Dreiviertelmond"
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · {$lit} beleuchtet"
 
-#: lib/reckon/refusal.ex:136
+#: lib/reckon/refusal.ex:151
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr "kein Zeitraum — versuche zwei Daten, das frühere zuerst"
 
-#: lib/reckon/refusal.ex:125
+#: lib/reckon/refusal.ex:140
 #, elixir-autogen, icu-format
 msgid "two calendars in one span — write both ends in one"
 msgstr "zwei Kalender in einem Zeitraum — schreibe beide Enden in einem Kalender"
 
-#: lib/reckon/refusal.ex:129
+#: lib/reckon/refusal.ex:144
 #, elixir-autogen, icu-format
 msgid "two zones in one span — write both ends in one"
 msgstr "zwei Zeitzonen in einem Zeitraum — schreibe beide Enden in einer Zeitzone"
 
-#: lib/reckon/refusal.ex:121
+#: lib/reckon/refusal.ex:136
 #, elixir-autogen, icu-format
 msgid "ends before it starts — swap the ends"
 msgstr "endet vor dem Anfang — vertausche die Enden"
+
+#: lib/reckon/refusal.ex:108
+#, elixir-autogen, icu-format
+msgid "a number too large or too small to work with"
+msgstr "eine Zahl ist zu groß oder zu klein, um damit zu rechnen"
+
+#: lib/reckon/refusal.ex:117
+#, elixir-autogen, icu-format
+msgid "too long to read — write at most {$count} characters"
+msgstr "zu lang zum Lesen — höchstens {$count} Zeichen schreiben"
+
+#: lib/reckon/refusal.ex:112
+#, elixir-autogen, icu-format
+msgid "too many days to count — try a shorter time"
+msgstr "zu viele Tage zum Zählen — versuche einen kürzeren Zeitraum"

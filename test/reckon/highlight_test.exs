@@ -57,6 +57,44 @@ defmodule Reckon.HighlightTest do
     end
   end
 
+  describe "what cannot be coloured" do
+    test "a line too long to read is one plain segment" do
+      line = String.duplicate("2 + ", 200) <> "2"
+
+      assert Highlight.line(line, locale: :en) == [{nil, line}]
+    end
+
+    test "bytes that are not text come back as the replacement character" do
+      assert [{:number, "2"} | _rest] = segments = Highlight.line(<<"2 + 2 ", 0xFF>>, locale: :en)
+      assert Enum.map_join(segments, fn {_class, text} -> text end) == "2 + 2 \uFFFD"
+
+      assert [[_ | _], [_ | _]] = Highlight.lines(<<0xFF, "\n2 + 2">>, locale: :en)
+    end
+
+    test "what is not text has no segments" do
+      for source <- [nil, 7, :sum] do
+        assert Highlight.line(source, locale: :en) == []
+        assert Highlight.lines(source, locale: :en) == []
+      end
+    end
+
+    test "an option that cannot be read is given its default" do
+      plain = Highlight.line("2 + 2", locale: :en)
+
+      for options <- [
+            [variables: nil],
+            [variables: 7],
+            [mark_authored: nil],
+            [mark_authored: "yes"]
+          ] do
+        assert Highlight.line("2 + 2", [locale: :en] ++ options) == plain
+      end
+
+      assert Highlight.line("2 + 2", nil) == plain
+      assert Highlight.lines("2 + 2", 7) == [plain]
+    end
+  end
+
   describe "what gets a colour" do
     test "token kinds come straight from the engine" do
       assert classes("19 + 22 kg") == [

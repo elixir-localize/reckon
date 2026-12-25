@@ -137,22 +137,37 @@ msgstr ""
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr ""
 
-#: lib/reckon/refusal.ex:136
+#: lib/reckon/refusal.ex:151
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr ""
 
-#: lib/reckon/refusal.ex:125
+#: lib/reckon/refusal.ex:140
 #, elixir-autogen, icu-format
 msgid "two calendars in one span — write both ends in one"
 msgstr ""
 
-#: lib/reckon/refusal.ex:129
+#: lib/reckon/refusal.ex:144
 #, elixir-autogen, icu-format
 msgid "two zones in one span — write both ends in one"
 msgstr ""
 
-#: lib/reckon/refusal.ex:121
+#: lib/reckon/refusal.ex:136
 #, elixir-autogen, icu-format
 msgid "ends before it starts — swap the ends"
+msgstr ""
+
+#: lib/reckon/refusal.ex:108
+#, elixir-autogen, icu-format
+msgid "a number too large or too small to work with"
+msgstr ""
+
+#: lib/reckon/refusal.ex:117
+#, elixir-autogen, icu-format
+msgid "too long to read — write at most {$count} characters"
+msgstr ""
+
+#: lib/reckon/refusal.ex:112
+#, elixir-autogen, icu-format
+msgid "too many days to count — try a shorter time"
 msgstr ""

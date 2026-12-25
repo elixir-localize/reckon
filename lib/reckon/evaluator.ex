@@ -23,13 +23,14 @@ defmodule Reckon.Evaluator do
   `{:ok, value}` or `{:error, reason}`; a line that cannot be evaluated shows
   no answer, and never takes the sheet down with it. That includes arithmetic
   that is meaningless rather than merely wrong — adding seconds to metres, or
-  dividing by zero.
+  dividing by zero. A number too large or too small to work with is refused as
+  well, which `Reckon.Magnitude` decides for every value read or worked out here.
 
   """
 
   alias Localize.Unit
   alias Localize.Unit.Math
-  alias Reckon.{Finance, Inversion, Parser, Percentage, Rate, SalesTax, Sky, Temporal}
+  alias Reckon.{Finance, Inversion, Magnitude, Parser, Percentage, Rate, SalesTax, Sky, Temporal}
   alias Reckon.Temporal.{Calendars, Moment, Recurrence, Uncertain, Window, Workdays, Zones}
 
   # `Decimal` is in the lattice even though nothing in M1 produces one: the
@@ -49,6 +50,9 @@ defmodule Reckon.Evaluator do
   defguardp is_between_zones(from, to)
             when (is_zoned(from) and (is_zoned(to) or is_struct(to, Tempo))) or
                    (is_struct(from, Tempo) and is_zoned(to))
+
+  # The largest power the CLDR has a name for.
+  @largest_unit_power 15
 
   @type value ::
           number()
@@ -106,7 +110,8 @@ defmodule Reckon.Evaluator do
   * `{:ok, value}` where value is a number or a `t:Localize.Unit.t/0`.
 
   * `{:error, reason}` when the expression cannot be evaluated — an unbound
-    variable, incompatible units, an unknown unit name, or division by zero.
+    variable, incompatible units, an unknown unit name, division by zero, or
+    `:out_of_range` for a number too large or too close to zero.
 
   ### Examples
 
@@ -123,92 +128,96 @@ defmodule Reckon.Evaluator do
 
   """
   @spec eval(Parser.ast(), environment(), keyword()) :: {:ok, value()} | {:error, term()}
-  def eval(ast, environment \\ %{}, options \\ [])
+  def eval(ast, environment \\ %{}, options \\ []) do
+    with {:ok, value} <- value_of(ast, environment, options) do
+      Magnitude.check(value)
+    end
+  end
 
-  def eval({:number, value}, _environment, _options) do
+  defp value_of({:number, value}, _environment, _options) do
     {:ok, value}
   end
 
-  def eval({:unit, name}, _environment, _options) do
+  defp value_of({:unit, name}, _environment, _options) do
     Unit.new(1, name)
   end
 
   # Anywhere but as the whole target of a conversion, it is the unit it was.
-  def eval({:unit_or_currency, unit, _code}, environment, options) do
+  defp value_of({:unit_or_currency, unit, _code}, environment, options) do
     eval({:unit, unit}, environment, options)
   end
 
-  def eval({:temporal, fields}, _environment, options) do
+  defp value_of({:temporal, fields}, _environment, options) do
     Temporal.resolve(fields, options)
   end
 
-  def eval({:zone, zone}, _environment, _options) do
+  defp value_of({:zone, zone}, _environment, _options) do
     {:ok, zone}
   end
 
-  def eval({:percentage, value}, _environment, _options) do
+  defp value_of({:percentage, value}, _environment, _options) do
     {:ok, Percentage.new(value)}
   end
 
-  def eval({:money, money}, _environment, _options) do
+  defp value_of({:money, money}, _environment, _options) do
     {:ok, money}
   end
 
-  def eval({:currency, code}, _environment, _options) do
+  defp value_of({:currency, code}, _environment, _options) do
     {:ok, {:currency, code}}
   end
 
-  def eval({:tax, tax}, environment, _options) do
+  defp value_of({:tax, tax}, environment, _options) do
     declared_rate(tax, environment)
   end
 
-  def eval({:calendar, calendar}, _environment, _options) do
+  defp value_of({:calendar, calendar}, _environment, _options) do
     {:ok, {:calendar, calendar}}
   end
 
-  def eval({:preference, locale, usage}, _environment, _options) do
+  defp value_of({:preference, locale, usage}, _environment, _options) do
     {:ok, {:preference, locale, usage}}
   end
 
-  def eval({:finance, kind, slots}, _environment, _options) do
+  defp value_of({:finance, kind, slots}, _environment, _options) do
     Finance.evaluate(kind, slots)
   end
 
-  def eval({:recurrence, rule, from}, _environment, _options) do
+  defp value_of({:recurrence, rule, from}, _environment, _options) do
     Recurrence.occurrences(rule, from)
   end
 
-  def eval({:workdays, kind, slots}, _environment, options) do
+  defp value_of({:workdays, kind, slots}, _environment, options) do
     Workdays.evaluate(kind, slots, options)
   end
 
-  def eval({:sky, event, slots}, _environment, options) do
+  defp value_of({:sky, event, slots}, _environment, options) do
     Sky.evaluate(event, slots, options)
   end
 
-  def eval({:uncertain, iso}, _environment, _options) do
+  defp value_of({:uncertain, iso}, _environment, _options) do
     Uncertain.resolve(iso)
   end
 
-  def eval({:inversion, kind, slots}, _environment, _options) do
+  defp value_of({:inversion, kind, slots}, _environment, _options) do
     Inversion.evaluate(kind, slots)
   end
 
-  def eval({:phrase, preposition, left, right}, environment, options) do
+  defp value_of({:phrase, preposition, left, right}, environment, options) do
     with {:ok, left_value} <- eval(left, environment, options),
          {:ok, right_value} <- eval(right, environment, options) do
       apply_phrase(preposition, left_value, right_value)
     end
   end
 
-  def eval({:variable, name}, environment, _options) do
+  defp value_of({:variable, name}, environment, _options) do
     case Map.fetch(environment, name) do
       {:ok, value} -> {:ok, value}
       :error -> {:error, {:unbound_variable, name}}
     end
   end
 
-  def eval({:neg, expression}, environment, options) do
+  defp value_of({:neg, expression}, environment, options) do
     with {:ok, value} <- eval(expression, environment, options) do
       negate(value)
     end
@@ -216,24 +225,28 @@ defmodule Reckon.Evaluator do
 
   # `now Chicago` and `now in Chicago`. What `now` resolves to is the reader's
   # clock with the place left off, so the moment itself is taken there.
-  def eval({:binary, :mul, {:temporal, {:deictic, :now}}, {:zone, zone}}, _environment, options) do
+  defp value_of(
+         {:binary, :mul, {:temporal, {:deictic, :now}}, {:zone, zone}},
+         _environment,
+         options
+       ) do
     now_in(zone, options)
   end
 
-  def eval({:convert, {:temporal, {:deictic, :now}}, {:zone, zone}}, _environment, options) do
+  defp value_of({:convert, {:temporal, {:deictic, :now}}, {:zone, zone}}, _environment, options) do
     now_in(zone, options)
   end
 
   # `tomorrow at 9:00 - 17:00` ends on the day it starts, as it does with `to`.
-  def eval({:binary, :sub, left, {:temporal, %{hour: _hour} = fields}}, environment, options)
-      when not is_map_key(fields, :day) do
+  defp value_of({:binary, :sub, left, {:temporal, %{hour: _hour} = fields}}, environment, options)
+       when not is_map_key(fields, :day) do
     with {:ok, left_value} <- eval(left, environment, options),
          {:ok, right_value} <- eval_end(fields, left_value, options) do
       combine(:sub, left_value, right_value, options)
     end
   end
 
-  def eval({:binary, operator, left, right}, environment, options) do
+  defp value_of({:binary, operator, left, right}, environment, options) do
     with {:ok, left_value} <- eval(left, environment, options),
          {:ok, right_value} <- eval(right, environment, options) do
       combine(operator, left_value, right_value, options)
@@ -245,7 +258,7 @@ defmodule Reckon.Evaluator do
   # different year for each: asked on 1 November 2026 the April was 2027, as
   # the nearer one, and the June 2026, so the span ran backwards and was
   # refused. The far end now takes its year from the near one.
-  def eval({:convert, expression, {:temporal, fields}}, environment, options) do
+  defp value_of({:convert, expression, {:temporal, fields}}, environment, options) do
     with {:ok, value} <- eval(expression, environment, options),
          {:ok, target_unit} <- eval_end(fields, value, options) do
       convert(value, target_unit, options)
@@ -255,21 +268,21 @@ defmodule Reckon.Evaluator do
   # `100 USD in pounds` and `5 kg in pounds`. The word is money or a weight, and
   # only what is being converted says which: the line may hold no more than
   # `price in pounds`.
-  def eval({:convert, expression, {:unit_or_currency, unit, code}}, environment, options) do
+  defp value_of({:convert, expression, {:unit_or_currency, unit, code}}, environment, options) do
     with {:ok, value} <- eval(expression, environment, options),
          {:ok, target} <- eval(target_for(value, unit, code), environment, options) do
       convert(value, target, options)
     end
   end
 
-  def eval({:convert, expression, target}, environment, options) do
+  defp value_of({:convert, expression, target}, environment, options) do
     with {:ok, value} <- eval(expression, environment, options),
          {:ok, target_unit} <- eval(target, environment, options) do
       convert(value, target_unit, options)
     end
   end
 
-  def eval(other, _environment, _options) do
+  defp value_of(other, _environment, _options) do
     {:error, {:cannot_evaluate, other}}
   end
 
@@ -454,7 +467,7 @@ defmodule Reckon.Evaluator do
   end
 
   defp apply_operator(:pow, left, right) when is_number(left) and is_number(right) do
-    {:ok, power(left, right)}
+    Magnitude.power(left, right)
   end
 
   # Addition and subtraction need conformable quantities. `Localize.Unit.Math`
@@ -511,9 +524,13 @@ defmodule Reckon.Evaluator do
     end
   end
 
-  # `m^2` is `m × m`. Only whole, positive powers are supported here; the
-  # general case needs dimension arithmetic that arrives with the unit work in
-  # a later milestone.
+  # `m^2` is `m × m`. Only whole, positive powers are read, and none past
+  # `@largest_unit_power`. Each one is another multiplication.
+  defp apply_operator(:pow, %Unit{}, right)
+       when is_integer(right) and right > @largest_unit_power do
+    {:error, :out_of_range}
+  end
+
   defp apply_operator(:pow, %Unit{} = left, right) when is_integer(right) and right > 0 do
     Enum.reduce_while(2..right//1, {:ok, left}, fn _step, {:ok, accumulated} ->
       case Math.mult(accumulated, left) do
@@ -897,14 +914,6 @@ defmodule Reckon.Evaluator do
 
   defp plain(:sub, left, right) do
     left - right
-  end
-
-  defp power(base, exponent) when is_integer(base) and is_integer(exponent) and exponent >= 0 do
-    Integer.pow(base, exponent)
-  end
-
-  defp power(base, exponent) do
-    :math.pow(base, exponent)
   end
 
   # ── Conversion ──────────────────────────────────────────────────────────

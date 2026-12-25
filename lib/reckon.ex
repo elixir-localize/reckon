@@ -9,7 +9,8 @@ defmodule Reckon do
   A line is prose with a calculation in it. `$25/hour * 14 hours` is an
   amount of money, `1.234,5 Meter in Kilometer` is a distance to a German
   reader, and `3 weeks from Tuesday` is a date. A line with no calculation in it
-  is refused, and a line that cannot be answered says why: nothing raises.
+  is refused, and a line that cannot be answered says why: nothing raises. That
+  includes a line of more than 500 characters, and a number over `1.0e100`.
 
   ## Which languages are read
 
@@ -28,7 +29,7 @@ defmodule Reckon do
 
   """
 
-  alias Reckon.{Line, Sheet}
+  alias Reckon.{Line, Options, Sheet}
 
   @sheet_options [:locale, :prefer_local, :zone, :reference_datetime]
 
@@ -63,8 +64,10 @@ defmodule Reckon do
 
   * `{:error, reason}`. `Reckon.Refusal.message/2` has words for a reason the
     reader can do something about. The reason is `:no_expression` for a line that
-    calculates nothing, and `:not_one_line` for text of several lines or for
-    anything that is not text.
+    calculates nothing, `:not_one_line` for text of several lines or for
+    anything that is not text, `{:too_long, limit}` for a line of more
+    characters than `limit`, and `:out_of_range` for a number too large or too
+    close to zero to work with.
 
   ### Examples
 
@@ -82,7 +85,7 @@ defmodule Reckon do
   def calculate(source, options \\ [])
 
   def calculate(source, options) when is_binary(source) do
-    sheet = Sheet.new(source, Keyword.take(options, @sheet_options))
+    sheet = Sheet.new(source, Options.take(options, @sheet_options))
 
     answer(sheet.lines)
   end

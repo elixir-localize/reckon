@@ -742,6 +742,74 @@ defmodule Reckon.SheetTest do
     end
   end
 
+  describe "a line too long to read" do
+    @terms Enum.map_join(1..125, " ", fn _term -> "1 +" end)
+
+    test "is refused, and stops no line around it" do
+      assert [first, long, last] =
+               Sheet.new("b = 5\n" <> @terms <> " 1 + 1\nb * 2", locale: :en).lines
+
+      assert {long.kind, long.error, long.formatted} == {:expression, {:too_long, 500}, nil}
+      assert {first.formatted, last.formatted} == {"5", "10"}
+    end
+
+    test "is one of more than 500 characters, however many bytes they are" do
+      assert [%{error: {:too_long, 500}}] =
+               Sheet.new(String.duplicate("a", 501), locale: :en).lines
+
+      assert [%{error: :no_expression}] = Sheet.new(String.duplicate("a", 500), locale: :en).lines
+      assert [%{error: :no_expression}] = Sheet.new(String.duplicate("é", 500), locale: :en).lines
+    end
+
+    test "is not one with a long comment, and a long heading or note is still that" do
+      long = String.duplicate("word ", 1_000)
+
+      assert answers("2 + 2 // " <> long) == ["4"]
+      assert [%{kind: :heading, error: nil}] = Sheet.new("# " <> long, locale: :en).lines
+      assert [%{kind: :comment, error: nil}] = Sheet.new("// " <> long, locale: :en).lines
+    end
+
+    test "is written back out as it was" do
+      long = String.duplicate("word ", 200)
+
+      assert long |> Sheet.new(locale: :en) |> Sheet.to_source() == long
+    end
+  end
+
+  describe "options that cannot be read" do
+    test "are given their defaults" do
+      for options <- [
+            [prefer_local: nil],
+            [prefer_local: "yes"],
+            [reference_datetime: nil],
+            [reference_datetime: ~D[2026-06-15]],
+            [reference_datetime: "now"]
+          ] do
+        assert [%{formatted: "4"}, %{formatted: today}] =
+                 Sheet.new("2 + 2\ntoday", [locale: :en] ++ options).lines
+
+        assert is_binary(today), inspect(options)
+      end
+
+      for options <- [nil, %{}, 7, [1]] do
+        assert [%{formatted: "4"}] = Sheet.new("2 + 2", options).lines
+      end
+    end
+
+    test "a sheet of something other than text is an empty one" do
+      for source <- [nil, 7, :sum, %{}, [~c"2 + 2"]] do
+        assert [%{kind: :blank}] = Sheet.new(source, locale: :en).lines
+      end
+    end
+
+    test "nor do they stop a sheet being evaluated again" do
+      sheet = Sheet.new("2 + 2", locale: :en)
+
+      assert Sheet.evaluate(sheet, reference_datetime: nil) == sheet
+      assert Sheet.evaluate(sheet, nil) == sheet
+    end
+  end
+
   describe "text that is not valid UTF-8" do
     # A line is read with Unicode patterns, which raise on such bytes rather
     # than failing. One pasted from somewhere with another encoding must not

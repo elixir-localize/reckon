@@ -74,7 +74,9 @@ defmodule Reckon.Sheet do
 
   alias Almanac.Text
   alias Localize.Unit
-  alias Reckon.{Evaluator, Line, Locales, Trip, Value}
+  alias Reckon.{Evaluator, Line, Locales, Options, Trip, Value}
+
+  @options [:locale, :prefer_local, :zone, :reference_datetime]
 
   @exported_answer ~r/[ ]{3}\/\/ .*$/
 
@@ -109,12 +111,18 @@ defmodule Reckon.Sheet do
     place says so rather than being answered for one picked here.
     See `Reckon.Sky`.
 
+  * `:prefer_local` - whether a quantity is answered in the units the reader's
+    territory uses. Defaults to `false`.
+
   * `:reference_datetime` - the moment the sheet is read at. Defaults to
     `DateTime.utc_now/0`.
 
+  An option that cannot be read is given its default.
+
   ### Returns
 
-  * A `t:Reckon.Sheet.t/0` with every line evaluated.
+  * A `t:Reckon.Sheet.t/0` with every line evaluated. It has one blank line
+    when `source` is not text.
 
   ### Examples
 
@@ -124,7 +132,11 @@ defmodule Reckon.Sheet do
 
   """
   @spec new(String.t(), keyword()) :: t()
-  def new(source, options \\ []) when is_binary(source) do
+  def new(source, options \\ [])
+
+  def new(source, options) when is_binary(source) do
+    options = Options.take(options, @options)
+
     # A pasted line may carry bytes that are not valid UTF-8, and everything
     # below reads text with Unicode patterns, which raise on them rather than
     # failing. See `Almanac.Text`.
@@ -132,7 +144,7 @@ defmodule Reckon.Sheet do
 
     locale = options |> Keyword.get_lazy(:locale, &Localize.get_locale/0) |> resolve_locale()
 
-    prefer_local = Keyword.get(options, :prefer_local, false)
+    prefer_local = Keyword.get(options, :prefer_local) == true
     zone = Keyword.get(options, :zone)
 
     source
@@ -141,6 +153,10 @@ defmodule Reckon.Sheet do
     |> Enum.map(fn {text, index} -> Line.classify(index, text, locale) end)
     |> then(&%__MODULE__{locale: locale, prefer_local: prefer_local, zone: zone, lines: &1})
     |> evaluate(Keyword.take(options, [:reference_datetime]))
+  end
+
+  def new(_not_text, options) do
+    new("", options)
   end
 
   @doc """
@@ -193,9 +209,19 @@ defmodule Reckon.Sheet do
   # in Sydney was told yesterday's date until eleven in the morning.
   defp clock(zone, options) do
     options
-    |> Keyword.get_lazy(:reference_datetime, &DateTime.utc_now/0)
+    |> Options.take([:reference_datetime])
+    |> Keyword.get(:reference_datetime)
+    |> moment()
     |> on_clock_of(zone)
     |> then(&[reference_datetime: &1, reference_date: DateTime.to_date(&1)])
+  end
+
+  defp moment(%DateTime{} = moment) do
+    moment
+  end
+
+  defp moment(_unstated) do
+    DateTime.utc_now()
   end
 
   # The zone may come from a browser, so one nobody has heard of is possible. The

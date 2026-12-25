@@ -40,9 +40,12 @@ defmodule Reckon.Highlight do
 
   """
 
-  alias Reckon.{Lexicon, Line, Token, Tokenizer}
+  alias Almanac.Text
+  alias Reckon.{Lexicon, Line, Options, Token, Tokenizer}
 
   @type segment :: {atom() | [atom()] | nil, String.t()}
+
+  @options [:locale, :variables, :mark_authored]
 
   @trailing_comment ~r{//.*$}u
   # The classes `:mark_authored` can mark.
@@ -84,7 +87,9 @@ defmodule Reckon.Highlight do
 
   * A list of `{class, text}` segments whose texts concatenate to `source`.
     `class` is a token kind, one of `:heading`, `:comment` or `:label`, or
-    `nil` for text that carries no colour.
+    `nil` for text that carries no colour. A line too long to be read is one
+    segment with no colour, a byte that is not valid UTF-8 comes back as the
+    replacement character, and the list is empty when `source` is not text.
 
   ### Examples
 
@@ -96,16 +101,40 @@ defmodule Reckon.Highlight do
 
   """
   @spec line(String.t(), keyword()) :: [segment()]
-  def line(source, options \\ []) when is_binary(source) do
+  def line(source, options \\ [])
+
+  def line(source, options) when is_binary(source) do
+    source = Text.scrub(source)
+    options = Options.take(options, @options)
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
-    variables = options |> Keyword.get(:variables, []) |> MapSet.new()
+
+    variables =
+      options
+      |> Keyword.get(:variables)
+      |> names()
 
     0
     |> Line.classify(source, locale)
     |> segments(source, locale, variables)
     |> colour_tags()
     |> Enum.reject(fn {_class, text} -> text == "" end)
-    |> mark_authored(locale, Keyword.get(options, :mark_authored, false))
+    |> mark_authored(locale, Keyword.get(options, :mark_authored) == true)
+  end
+
+  def line(_not_text, _options) do
+    []
+  end
+
+  defp names(%MapSet{} = names) do
+    names
+  end
+
+  defp names(names) when is_list(names) do
+    MapSet.new(names)
+  end
+
+  defp names(_unstated) do
+    MapSet.new()
   end
 
   defp mark_authored(segments, _locale, false) do
@@ -155,7 +184,11 @@ defmodule Reckon.Highlight do
 
   """
   @spec lines(String.t(), keyword()) :: [[segment()]]
-  def lines(source, options \\ []) when is_binary(source) do
+  def lines(source, options \\ [])
+
+  def lines(source, options) when is_binary(source) do
+    options = Options.take(options, @options)
+
     {segments, _bound} =
       source
       |> String.split("\n")
@@ -166,6 +199,10 @@ defmodule Reckon.Highlight do
       end)
 
     segments
+  end
+
+  def lines(_not_text, _options) do
+    []
   end
 
   # A tag is not tokenized — it is lifted out of the line before the engine

@@ -129,6 +129,11 @@ defmodule Reckon.Line do
   # still be missing however the words are read.
   @disagreements [:incompatible, :unsupported_operation]
 
+  # The most characters a line is read with, leaving out its comment and its
+  # tags. The time a line takes grows with its length, and a line people write
+  # is well under this.
+  @longest 500
+
   @doc """
   Classifies a line of source text.
 
@@ -144,7 +149,9 @@ defmodule Reckon.Line do
 
   ### Returns
 
-  * A `t:Reckon.Line.t/0` with no value yet.
+  * A `t:Reckon.Line.t/0` with no value yet. A line of more than 500
+    characters, not counting its comment and tags, is an expression with the
+    error `{:too_long, 500}` and is not read any further.
 
   ### Examples
 
@@ -178,8 +185,14 @@ defmodule Reckon.Line do
       Regex.match?(@comment, source) -> %{line | kind: :comment}
       Regex.match?(@heading, source) -> %{line | kind: :heading}
       body == "" -> %{line | kind: :blank, tags: tags}
+      too_long?(body) -> %{line | kind: :expression, tags: tags, error: {:too_long, @longest}}
       true -> classify_body(%{line | tags: tags}, body, locale)
     end
+  end
+
+  # A character is at least a byte, so most lines need no counting.
+  defp too_long?(body) do
+    byte_size(body) > @longest and String.length(body) > @longest
   end
 
   # The rest are decided by the shape of what is left, most particular first: a
@@ -265,6 +278,11 @@ defmodule Reckon.Line do
       when kind in [:trip, :trip_stop, :trip_end] do
     # So are the lines of a trip, for the same reason: a stop's dates depend on
     # every stop above it, and the sheet is what holds them.
+    line
+  end
+
+  # What `classify/3` refused to read has its error already.
+  def evaluate(%__MODULE__{error: {:too_long, _longest}} = line, _context) do
     line
   end
 

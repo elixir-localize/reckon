@@ -110,6 +110,67 @@ defmodule Reckon.EvaluatorTest do
     end
   end
 
+  # Each of these raised, or was still being worked out seconds later.
+  describe "a number too large or too small to work with" do
+    @too_large "1" <> String.duplicate("0", 400)
+
+    test "is refused, whichever operation makes it" do
+      for line <- [
+            "1e308 * 10",
+            "1e308 + 1e308",
+            "1e99 * 1e99",
+            "1e99 / 1e-99",
+            "1e-99 / 1e99",
+            "5% of what is 1e308",
+            "9 ^ 9 ^ 9",
+            "10 ^ 10 ^ 10",
+            "2 ^ 2 ^ 2 ^ 2 ^ 2 ^ 2 ^ 2",
+            "2 ^ 1000000",
+            "2.5 ^ 99999999999",
+            "2 ^ -99999999999",
+            "3 km ^ 9999999",
+            "1e99 km * 1e99",
+            "$1e99 * 1e99",
+            "$1e99/hour * 1e99 hours",
+            "$1e99 / $1e-99",
+            "$1000 after 1e50 years at 5%"
+          ] do
+        assert eval(line) == {:error, :out_of_range}, line
+      end
+    end
+
+    test "is refused when it is written out" do
+      for line <- [
+            @too_large,
+            @too_large <> " * 1.5",
+            @too_large <> " / 3",
+            @too_large <> "% of 3",
+            @too_large <> " km in miles",
+            "$" <> @too_large <> " * 1.5",
+            "$1000 after " <> @too_large <> " months at 5%"
+          ] do
+        assert eval(line) == {:error, :out_of_range}, String.slice(line, -12, 12)
+      end
+    end
+
+    test "is refused in a variable, where it was worked out elsewhere" do
+      assert eval("x * 2", %{"x" => 1.0e308}) == {:error, :out_of_range}
+    end
+
+    test "a power with no answer says why" do
+      assert eval("0 ^ -1") == {:error, :division_by_zero}
+      assert eval("(-8) ^ 0.5") == {:error, :not_a_real_number}
+    end
+
+    test "what is within range is answered as before" do
+      assert value("2 ^ 256") == Integer.pow(2, 256)
+      assert value("2 ^ -2") == 0.25
+      assert value("1e40 * 1e40") == 1.0e40 * 1.0e40
+      assert value("3 m ^ 2").name == "square-meter"
+      assert value("3 m ^ 15").name == "pow15-meter"
+    end
+  end
+
   describe "variables" do
     test "a bound variable resolves" do
       assert value("cost * 2", %{"cost" => 550}) == 1100

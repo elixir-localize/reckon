@@ -75,6 +75,25 @@ defmodule Reckon.RefusalTest do
     end
   end
 
+  describe "a line that asks for too much" do
+    test "says what was too much of it" do
+      assert {nil, "a number too large or too small" <> _} = answer("9 ^ 9 ^ 9", :en)
+      assert {nil, "too many days" <> _} = answer("99999999999 working days from today", :en)
+      assert {nil, message} = answer(String.duplicate("word ", 200), :en)
+      assert message =~ ~r/at most .?500.? characters/u
+    end
+
+    test "in each language" do
+      for reason <- [:out_of_range, :too_many_days, {:too_long, 500}] do
+        messages =
+          for locale <- [:en, :de, :es, :fr, :ja], do: Refusal.message(reason, locale: locale)
+
+        assert Enum.all?(messages, &is_binary/1)
+        assert length(Enum.uniq(messages)) == 5
+      end
+    end
+  end
+
   describe "the message is the reader's own language" do
     test "German, Spanish, French and Japanese each have their own words" do
       messages =

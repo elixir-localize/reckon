@@ -883,6 +883,44 @@ defmodule Reckon.TemporalTest do
     end
   end
 
+  # Tempo steps through working days one at a time, so these ran for as long
+  # as the number was large.
+  describe "more working days than can be counted" do
+    test "are refused, in either direction and in each language" do
+      for {line, locale} <- [
+            {"99999999999 working days from today", :en},
+            {"99999999999 working days before today", :en},
+            {"99999999999 Arbeitstage ab heute", :de},
+            {"working days from January 1, 2026 to December 31, 9999", :en}
+          ] do
+        assert answer(line, locale: locale) == :too_many_days, line
+      end
+    end
+
+    test "are a great many" do
+      assert answer("December 24, 2026 + 5000 workdays", locale: :en) == "February 22, 2046"
+      assert answer("workdays from January 1, 2026 to January 1, 2226") == "52,177"
+    end
+  end
+
+  describe "a line of many times" do
+    test "is read as many, and in reasonable time" do
+      for time <- ["6pm ", "6:00 ", "Q1 2026 "] do
+        line = String.duplicate(time, 50)
+        {microseconds, segments} = :timer.tc(fn -> Scanner.scan(line, locale: :en) end)
+
+        assert Enum.count(segments, &match?({:temporal, _fields, _source}, &1)) == 50
+        assert microseconds < 2_000_000
+      end
+    end
+
+    test "leaves a time with an offset or a date as one" do
+      for time <- ["2026-06-15T18:00+02:00", "June 15, 2026 at 18:00", "18:00:30"] do
+        assert [{:temporal, _fields, ^time}] = Scanner.scan(time, locale: :en)
+      end
+    end
+  end
+
   describe "workdays follow the reader's working week" do
     # The clearest single case of the two halves of the product being the same
     # thing. Soulver hardcodes Monday to Friday; CLDR knows better, Tempo reads

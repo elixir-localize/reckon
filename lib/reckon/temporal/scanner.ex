@@ -54,6 +54,12 @@ defmodule Reckon.Temporal.Scanner do
   @day_period ~r/\d\s*[ap](m|\.\s?m\.)(?!\p{L})/iu
   @quarter ~r/\bq[1-4]\b/iu
 
+  # A time by the clock, and not the offset of one, `18:00+02:00`.
+  @one_clock_time ~r/(?<![\d:+\-−.])\d{1,2}:\d{2}/u
+
+  # What one date or time holds no more than one of.
+  @once [@day_period, @quarter, @one_clock_time]
+
   # An hour standing immediately before the locale's word for one, which is
   # what makes `18 Uhr` a time and a bare `Uhr` nothing at all.
   @hour_before ~r/\p{Nd}\s*$/u
@@ -337,7 +343,8 @@ defmodule Reckon.Temporal.Scanner do
   end
 
   defp source_match(source, locale, window) do
-    if not spans_an_operator?(source) and temporal_shape?(source, locale) do
+    if not spans_an_operator?(source) and temporal_shape?(source, locale) and
+         not repeats?(source) do
       source
       |> parse(locale)
       |> abbreviated_zone(source, locale)
@@ -419,6 +426,12 @@ defmodule Reckon.Temporal.Scanner do
 
   defp spans_an_operator?(source) do
     Regex.match?(@operator_between, source)
+  end
+
+  # `6pm 6pm` is two times and never one, and a failed parse is the expensive
+  # kind: without this a line that lists its times took seconds.
+  defp repeats?(source) do
+    Enum.any?(@once, &match?([_, _ | _], Regex.scan(&1, source)))
   end
 
   # A window is only worth offering to the parser if it looks like a date or a

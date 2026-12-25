@@ -52,7 +52,7 @@ defmodule Reckon.Parser do
 
   """
 
-  alias Reckon.{Finance, Inversion, Sky, Token}
+  alias Reckon.{Finance, Inversion, Magnitude, Sky, Token}
   alias Reckon.Temporal.{Recurrence, Relative, Uncertain, Workdays}
 
   # {left, right} binding powers. Right < left makes an operator
@@ -173,6 +173,9 @@ defmodule Reckon.Parser do
   * `{:error, :no_expression}` when the line carries no arithmetic at all —
     an empty line, or pure prose. This is an ordinary outcome, not a fault.
 
+  * `{:error, :out_of_range}` when the line holds a number too large or too
+    close to zero to work with.
+
   * `{:error, reason}` for a malformed expression, such as an operator with
     nothing to its right.
 
@@ -195,9 +198,15 @@ defmodule Reckon.Parser do
   def parse(tokens, options \\ []) when is_list(tokens) do
     variables = options |> Keyword.get(:variables, []) |> MapSet.new()
 
-    # Financial phrases have three or four slots and no fixed word order, so
-    # they are recognised whole rather than assembled from infix operators.
-    # See `Reckon.Finance`.
+    with :ok <- Magnitude.check_tokens(tokens) do
+      recognise(tokens, variables, options)
+    end
+  end
+
+  # Financial phrases have three or four slots and no fixed word order, so they
+  # are recognised whole rather than assembled from infix operators. See
+  # `Reckon.Finance`.
+  defp recognise(tokens, variables, options) do
     case Finance.match(tokens, Keyword.get(options, :locale, :en)) do
       {:ok, node} ->
         {:ok, node}

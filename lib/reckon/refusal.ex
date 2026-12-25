@@ -103,6 +103,21 @@ defmodule Reckon.Refusal do
     with_locale(options, fn -> ~t"when? — add #{example = "trip from March 3"}" end)
   end
 
+  # A number no line is answered with. See `Reckon.Magnitude`.
+  def message(:out_of_range, options) do
+    with_locale(options, fn -> ~t"a number too large or too small to work with" end)
+  end
+
+  def message(:too_many_days, options) do
+    with_locale(options, fn -> ~t"too many days to count — try a shorter time" end)
+  end
+
+  def message({:too_long, longest}, options) when is_integer(longest) do
+    with_locale(options, fn ->
+      ~t"too long to read — write at most #{count = longest} characters"
+    end)
+  end
+
   # An interval whose ends do not make a span. Unlike most refusals this one
   # always speaks: `:no_expression` fires on every line of prose, so a message
   # there would be noise on every sheet, but these fire only when the reader

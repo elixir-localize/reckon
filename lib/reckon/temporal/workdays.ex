@@ -33,6 +33,10 @@ defmodule Reckon.Temporal.Workdays do
   alias Reckon.{Lexicon, Temporal, Token}
   alias Tempo.IntervalEndpointsError
 
+  # The most days counted, which is some hundreds of years. Tempo steps through
+  # them one at a time, so a line asking for more would hold up the sheet.
+  @most_days 100_000
+
   @type node_type :: {:workdays, atom(), map()}
 
   @doc """
@@ -180,11 +184,17 @@ defmodule Reckon.Temporal.Workdays do
   * `{:ok, value}` — a `Tempo` date, an integer count, a boolean, or a
     localized weekday name.
 
+  * `{:error, :too_many_days}` when more than 100,000 days would be counted.
+
   * `{:error, reason}` when the dates cannot be resolved.
 
   """
   @spec evaluate(atom(), map(), keyword()) :: {:ok, term()} | {:error, term()}
   def evaluate(kind, slots, options \\ [])
+
+  def evaluate(:shift, %{count: count}, _options) when abs(count) > @most_days do
+    {:error, :too_many_days}
+  end
 
   def evaluate(:shift, slots, options) do
     with {:ok, date} <- resolve(slots.date, options) do
@@ -195,7 +205,8 @@ defmodule Reckon.Temporal.Workdays do
   def evaluate(:between, slots, options) do
     with {:ok, from} <- resolve(slots.from, options),
          {:ok, to} <- resolve_end(slots.to, from, options),
-         {:ok, interval} <- interval(from, to) do
+         {:ok, interval} <- interval(from, to),
+         :ok <- countable(from, to) do
       Tempo.count_workdays(interval, slots.territory)
     end
   end
@@ -210,6 +221,17 @@ defmodule Reckon.Temporal.Workdays do
     with {:ok, tempo} <- resolve(slots.date, options),
          {:ok, date} <- Tempo.to_date(tempo) do
       Localize.Calendar.localize(date, :day_of_week, locale: slots.locale)
+    end
+  end
+
+  defp countable(from, to) do
+    with {:ok, from} <- Tempo.to_date(from),
+         {:ok, to} <- Tempo.to_date(to) do
+      if Date.diff(to, from) > @most_days do
+        {:error, :too_many_days}
+      else
+        :ok
+      end
     end
   end
 

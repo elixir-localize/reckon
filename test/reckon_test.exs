@@ -47,7 +47,13 @@ defmodule ReckonTest do
           [locale: 7],
           [zone: "Nowhere/Atlantis"],
           [zone: 7],
-          [unknown: true]
+          [prefer_local: nil],
+          [reference_datetime: nil],
+          [reference_datetime: ~D[2026-06-15]],
+          [unknown: true],
+          [1],
+          %{},
+          nil
         ] do
       assert Reckon.calculate("2 + 2", options) == {:ok, "4"}, inspect(options)
     end

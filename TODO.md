@@ -18,6 +18,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **`2 días en horas` is read as a trip** — it refuses with `:no_trip`, because `días` is a stay and `en` puts it somewhere. A stay followed by a unit is a conversion.
 
+* [ ] **A variable named `a` is not found** — `a = 5` and then `a + 1` answers 1, and `a * 2` is refused, where `b` and `m` are read. `a` is the article before it is a name. Found 2026-12-26.
+
 * [ ] **A variable with a unit inside its name is not found** — `room square feet = 120` and then `room square feet * 2` answers `2 square feet`. The parser gathers a variable's name from plain words, and a unit is not one.
 
 * [ ] **A bare `francs`, `pesos` or `kroner` is ignored** — `100 EUR in francs` answers `€100.00`, as though nothing had been asked, because several countries have one and nothing says which. A reader whose own currency it is should get that one, as `rupees` does, and anybody else should be asked which they mean.
@@ -47,6 +49,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **Two ISO dates joined by a dash are subtracted** — `2026-06-15–2026-06-17` answers -44, each date read as three numbers.
 
 ## Blocked
+
+* [ ] **`1 m/s^4` raises** — a quantity per a unit to the fourth power or higher, `1 kg/m^4` and `2 W/(m^2 K^4)` too, raises `Protocol.UndefinedError`. Found 2026-12-26. Blocked on Localize, whose `Localize.Unit.to_string/2` raises for `meter-per-pow4-second`; it is in Localize's `TODO.md`.
 
 * [ ] **A bare per-unit reaches the answer untranslated** — `1日あたり100`, `100 per day` and `100 pro Tag` all answer `100 per-day`, the raw CLDR identifier. Reckon models it correctly — a `Localize.Unit` with an empty numerator and `day` as the denominator, which is what `Reckon.Rate` exists *not* to duplicate — and `Localize.Unit.to_string/2` answers `{:ok, "100 per-day"}` for it in every locale, where the same unit with a numerator gives "100 kilometers per hour" and "100 Kilometer pro Stunde". Blocked on Localize rendering a per-unit whose numerator is empty: the compound pattern and the denominator's own name are both already there (`en` long `[0, " per ", 1]`, `de` `[0, " pro ", 1]`, short `[0, "/", 1]`; `day` renders as "day" and "Tag"), so the fix is to apply the pattern with no first operand.
 
