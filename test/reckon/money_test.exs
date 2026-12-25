@@ -133,7 +133,7 @@ defmodule Reckon.MoneyTest do
       # Conversion needs an Open Exchange Rates app id. Without one there are
       # no rates, and a made-up answer would be worse than none.
       assert {:no_exchange_rate, :USD, :EUR} = answer("10 USD in EUR")
-      assert shown("10 USD in EUR") == nil
+      assert is_nil(shown("10 USD in EUR"))
     end
   end
 
@@ -279,7 +279,7 @@ defmodule Reckon.MoneyTest do
       # before parsing so its digits cannot leak into the arithmetic. That is
       # the right rule, but it does mean the noun the phrase needs goes with
       # it. Writing the noun outside a label is what makes it count.
-      assert shown("monthly repayment: $10,000, 6 years, 6%") == nil
+      assert is_nil(shown("monthly repayment: $10,000, 6 years, 6%"))
     end
 
     test "@ before a rate is 'at', not a line reference" do

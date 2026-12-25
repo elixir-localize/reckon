@@ -47,7 +47,7 @@ defmodule Reckon.Tokenizer do
   """
 
   alias Almanac.Text
-  alias Reckon.{Currency, Lexicon, SalesTax, Token, Units}
+  alias Reckon.{Currency, Lexicon, Locales, SalesTax, Token, Units}
   alias Reckon.Temporal.{Scanner, TimeRange, Zones}
   alias Reckon.Tokenizer.{CalendarTarget, Punctuation, TimeOfDay}
 
@@ -137,20 +137,20 @@ defmodule Reckon.Tokenizer do
   # Languages written without word spaces. Splitting on whitespace yields one
   # enormous token, so these are segmented against the locale's own vocabulary
   # instead.
-  @unspaced ~w(ja zh th ko lo km my)
+  @unspaced ~w(ja zh th ko lo km my)a
 
   @doc """
   Tokenizes a line of text.
 
   ### Arguments
 
-  * `input` - the line to tokenize.
+  * `input` is the line to tokenize.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale whose number format and operator lexicon apply.
+  * `:locale` is the locale whose number format and operator lexicon apply.
     Defaults to `Localize.get_locale/0`.
 
   ### Returns
@@ -188,7 +188,7 @@ defmodule Reckon.Tokenizer do
       |> join_units(locale)
       |> join_ordinals()
       |> join_day_of_month(locale)
-      |> TimeOfDay.join(lexicon_locale(locale))
+      |> TimeOfDay.join(locale)
       |> join_percentages()
       |> join_money(locale)
       |> mark_currencies(locale)
@@ -196,7 +196,7 @@ defmodule Reckon.Tokenizer do
       |> join_taxes(locale)
       |> join_zones(locale)
       |> Punctuation.join()
-      |> CalendarTarget.mark(locale, lexicon_locale(locale))
+      |> CalendarTarget.mark(locale)
       |> mark_currency_names(locale)
       |> mark_preferences(locale)
       |> promote_everyday()
@@ -236,7 +236,10 @@ defmodule Reckon.Tokenizer do
     {tokens, _cursor} =
       Enum.flat_map_reduce(chunks, 0, fn
         {:temporal, fields, source}, cursor ->
-          token = :temporal |> Token.new(fields, source) |> Token.at(cursor, byte_size(source))
+          token =
+            :temporal
+            |> Token.new(fields, source)
+            |> Token.at(cursor, byte_size(source))
 
           {[token], cursor + byte_size(source)}
 
@@ -284,7 +287,11 @@ defmodule Reckon.Tokenizer do
   end
 
   defp offset_zone({:ok, zone}, source, _locale, cursor) do
-    [:zone |> Token.new(zone, source) |> Token.at(cursor, byte_size(source))]
+    [
+      :zone
+      |> Token.new(zone, source)
+      |> Token.at(cursor, byte_size(source))
+    ]
   end
 
   defp offset_zone(:error, source, locale, cursor) do
@@ -472,7 +479,7 @@ defmodule Reckon.Tokenizer do
       {:ok, unit, source, consumed} ->
         joined = Token.covering(Token.new(:unit, unit, source), Enum.take(tokens, consumed))
 
-        [joined | tokens |> Enum.drop(consumed) |> join_units(locale)]
+        [joined | join_units(Enum.drop(tokens, consumed), locale)]
 
       :error ->
         [token | join_units(rest, locale)]
@@ -618,9 +625,7 @@ defmodule Reckon.Tokenizer do
   end
 
   defp recurring?(tokens, locale) do
-    language = lexicon_locale(locale)
-
-    Enum.any?(tokens, &Lexicon.every?(&1.source, language))
+    Enum.any?(tokens, &Lexicon.every?(&1.source, locale))
   end
 
   defp join_positions([], _locale) do
@@ -956,7 +961,7 @@ defmodule Reckon.Tokenizer do
       {:ok, code, source, consumed} ->
         token = Token.covering(Token.new(:currency, code, source), Enum.take(rest, consumed))
 
-        [keyword, token | rest |> Enum.drop(consumed) |> mark_currency_names(locale)]
+        [keyword, token | mark_currency_names(Enum.drop(rest, consumed), locale)]
 
       :error ->
         rest = or_currency(rest, locale)
@@ -1012,38 +1017,33 @@ defmodule Reckon.Tokenizer do
   # of those keeps its stronger reading. `local` is not a unit in any locale's
   # vocabulary, but the ordering costs nothing and the alternative is a rule
   # nobody can see.
-  defp mark_preferences(tokens, locale) do
-    mark_preferences(tokens, locale, lexicon_locale(locale))
-  end
+  defp mark_preferences(tokens, locale, previous \\ nil)
 
-  defp mark_preferences(tokens, locale, lexicon, previous \\ nil)
-
-  defp mark_preferences([], _locale, _lexicon, _previous) do
+  defp mark_preferences([], _locale, _previous) do
     []
   end
 
   defp mark_preferences(
          [%Token{kind: :word, source: word} = token | rest],
          locale,
-         lexicon,
          previous
        ) do
-    if Lexicon.preference?(word, lexicon) and target_position?(previous, rest) do
-      {covered, rest} = with_usage(token, rest, lexicon)
-      usage = usage_of(covered, lexicon)
+    if Lexicon.preference?(word, locale) and target_position?(previous, rest) do
+      {covered, rest} = with_usage(token, rest, locale)
+      usage = usage_of(covered, locale)
       source = Enum.map_join(covered, " ", & &1.source)
 
       [
         Token.covering(Token.new(:preference, {locale, usage}, source), covered)
-        | mark_preferences(rest, locale, lexicon, token)
+        | mark_preferences(rest, locale, token)
       ]
     else
-      [token | mark_preferences(rest, locale, lexicon, token)]
+      [token | mark_preferences(rest, locale, token)]
     end
   end
 
-  defp mark_preferences([token | rest], locale, lexicon, _previous) do
-    [token | mark_preferences(rest, locale, lexicon, token)]
+  defp mark_preferences([token | rest], locale, _previous) do
+    [token | mark_preferences(rest, locale, token)]
   end
 
   # `local` and `preferred` are ordinary words, and claiming them wherever they
@@ -1068,25 +1068,25 @@ defmodule Reckon.Tokenizer do
 
   # A usage word counts only directly after the preference word, which is what
   # lets `height` and `weight` stay ordinary variable names everywhere else.
-  defp with_usage(token, [%Token{kind: :word, source: word} = next | rest], lexicon) do
-    case Lexicon.usage(word, lexicon) do
+  defp with_usage(token, [%Token{kind: :word, source: word} = next | rest], locale) do
+    case Lexicon.usage(word, locale) do
       {:ok, _usage} -> {[token, next], rest}
       :error -> {[token], [next | rest]}
     end
   end
 
-  defp with_usage(token, rest, _lexicon) do
+  defp with_usage(token, rest, _locale) do
     {[token], rest}
   end
 
-  defp usage_of([_preference, %Token{source: word}], lexicon) do
-    case Lexicon.usage(word, lexicon) do
+  defp usage_of([_preference, %Token{source: word}], locale) do
+    case Lexicon.usage(word, locale) do
       {:ok, usage} -> usage
       :error -> :default
     end
   end
 
-  defp usage_of(_covered, _lexicon) do
+  defp usage_of(_covered, _locale) do
     :default
   end
 
@@ -1099,10 +1099,10 @@ defmodule Reckon.Tokenizer do
       {:ok, tax, source, consumed} ->
         token = Token.covering(Token.new(:tax, tax, source), Enum.take(tokens, consumed))
 
-        [token | tokens |> Enum.drop(consumed) |> join_taxes(locale)]
+        [token | join_taxes(Enum.drop(tokens, consumed), locale)]
 
       :error ->
-        [hd(tokens) | tokens |> tl() |> join_taxes(locale)]
+        [hd(tokens) | join_taxes(tl(tokens), locale)]
     end
   end
 
@@ -1114,15 +1114,17 @@ defmodule Reckon.Tokenizer do
   # without word spaces is split by the segmenter and must be put back the way
   # it was typed: `消費税`, not `消費 税`.
   defp longest_tax(tokens, locale) do
-    words = tokens |> Enum.take(@maximum_tax_words) |> Enum.take_while(&(&1.kind == :word))
-    language = lexicon_locale(locale)
+    words =
+      tokens
+      |> Enum.take(@maximum_tax_words)
+      |> Enum.take_while(&(&1.kind == :word))
 
     words
     |> Enum.count()
     |> countdown()
     |> Enum.flat_map(&tax_candidates(words, &1))
     |> Enum.find_value(:error, fn {source, length} ->
-      if SalesTax.names_tax?(source, language) do
+      if SalesTax.names_tax?(source, locale) do
         {:ok, SalesTax.named(source), source, length}
       end
     end)
@@ -1133,7 +1135,9 @@ defmodule Reckon.Tokenizer do
   defp tax_candidates(words, length) do
     taken = Enum.take(words, length)
 
-    for joiner <- [" ", ""], do: {Enum.map_join(taken, joiner, & &1.source), length}
+    for joiner <- [" ", ""] do
+      {Enum.map_join(taken, joiner, & &1.source), length}
+    end
   end
 
   defp join_zones([], _locale) do
@@ -1145,10 +1149,10 @@ defmodule Reckon.Tokenizer do
       {:ok, zone, source, consumed} ->
         token = Token.covering(Token.new(:zone, zone, source), Enum.take(tokens, consumed))
 
-        [token | tokens |> Enum.drop(consumed) |> join_zones(locale)]
+        [token | join_zones(Enum.drop(tokens, consumed), locale)]
 
       :error ->
-        [hd(tokens) | tokens |> tl() |> join_zones(locale)]
+        [hd(tokens) | join_zones(tl(tokens), locale)]
     end
   end
 
@@ -1157,13 +1161,19 @@ defmodule Reckon.Tokenizer do
   end
 
   defp longest_zone(tokens, locale) do
-    words = tokens |> Enum.take(@maximum_zone_words) |> Enum.take_while(&(&1.kind == :word))
+    words =
+      tokens
+      |> Enum.take(@maximum_zone_words)
+      |> Enum.take_while(&(&1.kind == :word))
 
     words
     |> Enum.count()
     |> countdown()
     |> Enum.find_value(:error, fn length ->
-      source = words |> Enum.take(length) |> Enum.map_join(" ", & &1.source)
+      source =
+        words
+        |> Enum.take(length)
+        |> Enum.map_join(" ", & &1.source)
 
       case Zones.resolve(source, locale) do
         {:ok, zone} -> {:ok, zone, source, length}
@@ -1196,10 +1206,10 @@ defmodule Reckon.Tokenizer do
   defp join_deictic_phrases(words, locale) do
     case longest_deictic_phrase(words, locale) do
       {:ok, phrase, consumed} ->
-        [phrase | words |> Enum.drop(consumed) |> join_deictic_phrases(locale)]
+        [phrase | join_deictic_phrases(Enum.drop(words, consumed), locale)]
 
       :error ->
-        [hd(words) | words |> tl() |> join_deictic_phrases(locale)]
+        [hd(words) | join_deictic_phrases(tl(words), locale)]
     end
   end
 
@@ -1208,7 +1218,6 @@ defmodule Reckon.Tokenizer do
   # spell one when pushed together — `to` and `day` — become a date.
   defp longest_deictic_phrase(words, locale) do
     run = Enum.take(words, @maximum_deictic_words)
-    language = lexicon_locale(locale)
 
     run
     |> Enum.count()
@@ -1216,7 +1225,7 @@ defmodule Reckon.Tokenizer do
     |> Enum.take_while(&(&1 >= 2))
     |> Enum.flat_map(&deictic_candidates(run, &1))
     |> Enum.find_value(:error, fn {phrase, length} ->
-      case Lexicon.deictic(phrase, language) do
+      case Lexicon.deictic(phrase, locale) do
         {:ok, {_period, _offset}} -> {:ok, phrase, length}
         _not_a_period -> nil
       end
@@ -1228,7 +1237,9 @@ defmodule Reckon.Tokenizer do
   defp deictic_candidates(words, length) do
     taken = Enum.take(words, length)
 
-    for joiner <- [" ", ""], do: {Enum.map_join(taken, joiner, & &1), length}
+    for joiner <- [" ", ""] do
+      {Enum.map_join(taken, joiner, & &1), length}
+    end
   end
 
   # `scan/2` yields numbers already parsed, and everything else as text runs.
@@ -1255,8 +1266,10 @@ defmodule Reckon.Tokenizer do
       Map.has_key?(@operators, piece) or piece == "->" ->
         [piece]
 
-      language(locale) in @unspaced ->
-        piece |> String.split(~r/\s+/, trim: true) |> Enum.flat_map(&segment(&1, locale))
+      Locales.language(locale) in @unspaced ->
+        piece
+        |> String.split(~r/\s+/, trim: true)
+        |> Enum.flat_map(&segment(&1, locale))
 
       true ->
         String.split(piece, ~r/\s+/, trim: true)
@@ -1278,7 +1291,7 @@ defmodule Reckon.Tokenizer do
   # keeps each run's own boundaries without anything here knowing which script
   # is which.
   defp segment(text, locale) do
-    case Unicode.String.split(text, break: :word, locale: language(locale), trim: true) do
+    case Unicode.String.split(text, break: :word, locale: Locales.language(locale), trim: true) do
       pieces when is_list(pieces) ->
         Enum.flat_map(pieces, &split_compound(&1, locale))
 
@@ -1346,7 +1359,7 @@ defmodule Reckon.Tokenizer do
   # opens the phrase after the unit and is no part of the word before it, so
   # splitting on one would invent a boundary rather than restore it.
   defp direction?(word, locale) do
-    case Lexicon.role(word, lexicon_locale(locale)) do
+    case Lexicon.role(word, locale) do
       {:ok, role} -> role in [:before, :after]
       :error -> false
     end
@@ -1368,14 +1381,14 @@ defmodule Reckon.Tokenizer do
   # A word may be a keyword, a unit, both, or neither. Both readings are kept
   # when they exist — `in` is the conversion keyword and also `inch`.
   defp classify_word(word, locale) do
-    case Lexicon.deictic(word, lexicon_locale(locale)) do
+    case Lexicon.deictic(word, locale) do
       {:ok, moment} -> Token.new(:temporal, {:deictic, moment}, word)
       :error -> classify_ordinary_word(word, locale)
     end
   end
 
   defp classify_ordinary_word(word, locale) do
-    keyword = Lexicon.role(word, lexicon_locale(locale))
+    keyword = Lexicon.role(word, locale)
     unit = resolve_unit(word, locale)
 
     case {keyword, unit} do
@@ -1388,7 +1401,7 @@ defmodule Reckon.Tokenizer do
       # An everyday word keeps both readings and starts as prose. The line
       # decides which one wins — see `promote_everyday/2`.
       {:error, {:ok, unit_name}} ->
-        if Units.everyday?(word) and language(locale) == "en" do
+        if Units.everyday?(word) and Locales.language(locale) == :en do
           Token.new(:word, word, word, unit: unit_name)
         else
           Token.new(:unit, unit_name, word)
@@ -1420,7 +1433,7 @@ defmodule Reckon.Tokenizer do
   # Unity's gallon is American, whoever is writing, and so are its `gal`, `pt`
   # and `qt`. English is where the word alone does not say which is meant.
   defp local_unit(unit, locale) do
-    if language(locale) == "en" do
+    if Locales.language(locale) == :en do
       Almanac.Units.local(unit, locale)
     else
       unit
@@ -1433,39 +1446,10 @@ defmodule Reckon.Tokenizer do
   # `nights` so that `3 nights` stays prose, and re-adding it here would undo
   # that on every English sheet.
   defp localized_unit(word, locale) do
-    if language(locale) == "en" do
+    if Locales.language(locale) == :en do
       :error
     else
       Almanac.Units.resolve(word, locale)
-    end
-  end
-
-  # A sheet arrives holding a resolved tag, so the common case is a field read.
-  # Both of these are called per word, and re-validating a tag that is already
-  # a tag put a CLDR lookup in the middle of the tokenizer's inner loop.
-  defp language(%Localize.LanguageTag{language: language}) do
-    to_string(language)
-  end
-
-  defp language(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, tag} -> to_string(tag.language)
-      _other -> "en"
-    end
-  end
-
-  # The lexicon is keyed by language, and `Localize` is deliberately permissive
-  # about locales it holds no data for — a request for `pt-BR` resolves to a
-  # tag whose `:cldr_locale_id` is a locale we do have. Follow that resolution
-  # so the operator vocabulary matches the data the rest of the line uses.
-  defp lexicon_locale(%Localize.LanguageTag{} = tag) do
-    tag
-  end
-
-  defp lexicon_locale(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, tag} -> tag
-      _other -> :en
     end
   end
 end

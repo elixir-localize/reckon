@@ -7,7 +7,11 @@ defmodule Reckon.LanguagesTest do
   # the way somebody who speaks it would write it. A test that exercises
   # German with English input proves nothing about German.
   defp answer(source, locale) do
-    last = source |> Sheet.new(locale: locale) |> Map.fetch!(:lines) |> List.last()
+    last =
+      source
+      |> Sheet.new(locale: locale)
+      |> Map.fetch!(:lines)
+      |> List.last()
 
     last.formatted || last.error
   end
@@ -495,7 +499,7 @@ defmodule Reckon.LanguagesTest do
       # not — and none of these forms is written down anywhere in the pad.
       answer = dates("jeden ersten Montag", :de)
 
-      assert answer != nil
+      refute is_nil(answer)
       assert dates("jeder erste Montag", :de) == answer
       assert dates("jedem ersten Montag", :de) == answer
     end
@@ -503,7 +507,7 @@ defmodule Reckon.LanguagesTest do
     test "and the same holds further up the ordinals" do
       answer = dates("jeden zweiten Freitag", :de)
 
-      assert answer != nil
+      refute is_nil(answer)
       assert dates("jedem zweiten Freitag", :de) == answer
       assert dates("jeder zweite Freitag", :de) == answer
     end
@@ -511,7 +515,7 @@ defmodule Reckon.LanguagesTest do
     test "French reads the singular and the plural alike" do
       answer = dates("quatrième jeudi de novembre", :fr)
 
-      assert answer != nil
+      refute is_nil(answer)
       assert dates("quatrièmes jeudi de novembre", :fr) == answer
     end
 
@@ -520,7 +524,7 @@ defmodule Reckon.LanguagesTest do
       # different word rather than a form of `deuxième`, so it is authored.
       answer = dates("chaque deuxième mardi", :fr)
 
-      assert answer != nil
+      refute is_nil(answer)
       assert dates("chaque second mardi", :fr) == answer
     end
   end

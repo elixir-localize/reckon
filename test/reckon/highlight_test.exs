@@ -8,7 +8,7 @@ defmodule Reckon.HighlightTest do
   defp classes(source, options \\ []) do
     source
     |> Highlight.line(Keyword.put_new(options, :locale, :en))
-    |> Enum.reject(fn {class, _text} -> class == nil end)
+    |> Enum.reject(fn {class, _text} -> is_nil(class) end)
   end
 
   describe "the line is reproduced exactly" do

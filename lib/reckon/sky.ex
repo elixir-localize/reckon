@@ -93,19 +93,19 @@ defmodule Reckon.Sky do
 
   ### Arguments
 
-  * `event` - the event, from `match/2`.
+  * `event` is the event, from `match/2`.
 
-  * `slots` - the date, zone and locale.
+  * `slots` are the date, zone and locale.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:reference_datetime` - the moment the question is asked. `today` is the
+  * `:reference_datetime` is the moment the question is asked. `today` is the
     day it falls on in the place being asked about. Defaults to
     `DateTime.utc_now/0`.
 
-  * `:reference_date` - what `today` means everywhere, when no
+  * `:reference_date` is what `today` means everywhere, when no
     `:reference_datetime` is given.
 
   ### Returns
@@ -124,6 +124,14 @@ defmodule Reckon.Sky do
     is an ordinary fact of high latitudes rather than a failure: the sun does
     not rise in a polar winter, and the moon skips a day roughly monthly
     everywhere.
+
+  ### Example
+
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("moonrise in Tokyo", locale: :en)
+      iex> {:ok, {:sky, event, slots}} = Reckon.Sky.match(tokens, locale: :en)
+      iex> {:ok, rise} = Reckon.Sky.evaluate(event, slots, reference_datetime: ~U[2026-06-01 02:00:00Z])
+      iex> {DateTime.to_date(rise), rise.time_zone}
+      {~D[2026-06-01], "Asia/Tokyo"}
 
   """
   @spec evaluate(event(), slots(), keyword()) :: {:ok, term()} | {:error, term()}
@@ -273,7 +281,7 @@ defmodule Reckon.Sky do
     moon = Astro.lunar_phase_emoji(angle)
     lit = lit_percentage(Astro.illuminated_fraction_of_moon_at(moment), locale)
 
-    with_locale(locale, fn -> ~t"#{phase} #{moon} · #{lit} lit" end)
+    Reckon.Gettext.in_language(locale, fn -> ~t"#{phase} #{moon} · #{lit} lit" end)
   end
 
   # A whole name per phase rather than a word assembled from `waxing` and
@@ -283,7 +291,7 @@ defmodule Reckon.Sky do
   defp phase_name(phase, locale) do
     {_ceiling, name} = Enum.find(@phase_names, fn {ceiling, _name} -> phase < ceiling end)
 
-    with_locale(locale, fn -> phase_message(name) end)
+    Reckon.Gettext.in_language(locale, fn -> phase_message(name) end)
   end
 
   defp phase_message(:new_moon) do
@@ -318,17 +326,6 @@ defmodule Reckon.Sky do
     ~t"Waning crescent"
   end
 
-  defp with_locale(locale, fun) do
-    Gettext.with_locale(Reckon.Gettext, gettext_locale(locale), fun)
-  end
-
-  defp gettext_locale(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, language_tag} -> to_string(language_tag.language)
-      {:error, _reason} -> "en"
-    end
-  end
-
   # CLDR's percent, so a German sheet writes `29 %` with its non-breaking
   # space and an English one writes `29%` without.
   defp lit_percentage(fraction, locale) do
@@ -347,15 +344,15 @@ defmodule Reckon.Sky do
 
   ### Arguments
 
-  * `tokens` - the tokens for one line.
+  * `tokens` are the tokens for one line.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:zone` - the reader's own IANA zone, used when the line names no place.
+  * `:zone` is the reader's own IANA zone, used when the line names no place.
 
-  * `:locale` - the locale the answer is written in.
+  * `:locale` is the locale the answer is written in.
 
   ### Returns
 
@@ -378,7 +375,7 @@ defmodule Reckon.Sky do
   """
   @spec match([Token.t()], keyword()) :: {:ok, node_type()} | :error
   def match(tokens, options \\ []) when is_list(tokens) do
-    words = Enum.map(tokens, &(&1.source |> String.trim() |> String.downcase()))
+    words = Enum.map(tokens, &String.downcase(String.trim(&1.source)))
 
     case event(words, Keyword.get_lazy(options, :locale, &Localize.get_locale/0)) do
       {:ok, event} -> {:ok, {:sky, event, slots(tokens, options)}}
@@ -398,7 +395,10 @@ defmodule Reckon.Sky do
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
 
     %{
-      date: tokens |> Enum.find(&(&1.kind == :temporal)) |> value(),
+      date:
+        tokens
+        |> Enum.find(&(&1.kind == :temporal))
+        |> value(),
       zone: place(tokens, locale) || home(Keyword.get(options, :zone)),
       locale: locale
     }
@@ -450,9 +450,9 @@ defmodule Reckon.Sky do
   end
 
   defp named_place(tokens, locale) do
-    case tokens |> Enum.drop_while(&(not preposition?(&1, locale))) |> Enum.drop(1) do
-      [] -> nil
-      following -> lookup(following, locale)
+    case Enum.drop_while(tokens, &(not preposition?(&1, locale))) do
+      [_preposition, first | following] -> lookup([first | following], locale)
+      _nothing_after_it -> nil
     end
   end
 
@@ -460,7 +460,7 @@ defmodule Reckon.Sky do
   # Tokyo` reach this the same way — even though the events themselves are
   # only named in English so far.
   defp preposition?(%Token{kind: :keyword, source: source}, locale) do
-    Lexicon.role(String.downcase(source), language(locale)) == {:ok, :to}
+    Lexicon.role(String.downcase(source), locale) == {:ok, :to}
   end
 
   defp preposition?(_token, _locale) do
@@ -512,16 +512,5 @@ defmodule Reckon.Sky do
 
   defp without_date_particle(leading, _rest) do
     leading
-  end
-
-  # The lexicon is keyed by language, so a regional tag reads its parent's
-  # vocabulary rather than falling all the way back to English.
-  defp language(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, tag} -> String.to_existing_atom(to_string(tag.language))
-      {:error, _reason} -> :en
-    end
-  rescue
-    ArgumentError -> :en
   end
 end

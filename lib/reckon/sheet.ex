@@ -94,27 +94,27 @@ defmodule Reckon.Sheet do
 
   ### Arguments
 
-  * `source` - the whole sheet as text, one line per line.
+  * `source` is the whole sheet as text, one line per line.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale that governs how numbers and units are read and
+  * `:locale` is the locale that governs how numbers and units are read and
     written. Defaults to `Localize.get_locale/0`. Changing it and rebuilding
     re-reads the sheet, which is the point: `1.234,5` is a different number in
     `:de` than in `:en`.
 
-  * `:zone` - the reader's own IANA time zone. It is the clock `today` and
+  * `:zone` is the reader's own IANA time zone. It is the clock `today` and
     `now` are read on, and where `sunrise` is asked about when the line names
     no place. Defaults to `nil`: the clock is then UTC, and a line that needs a
     place says so rather than being answered for one picked here.
     See `Reckon.Sky`.
 
-  * `:prefer_local` - whether a quantity is answered in the units the reader's
+  * `:prefer_local` is whether a quantity is answered in the units the reader's
     territory uses. Defaults to `false`.
 
-  * `:reference_datetime` - the moment the sheet is read at. Defaults to
+  * `:reference_datetime` is the moment the sheet is read at. Defaults to
     `DateTime.utc_now/0`.
 
   An option that cannot be read is given its default.
@@ -124,7 +124,7 @@ defmodule Reckon.Sheet do
   * A `t:Reckon.Sheet.t/0` with every line evaluated. It has one blank line
     when `source` is not text.
 
-  ### Examples
+  ### Example
 
       iex> sheet = Reckon.Sheet.new("2 + 2\\n3 meters to feet", locale: :en)
       iex> Enum.map(sheet.lines, & &1.formatted)
@@ -142,7 +142,10 @@ defmodule Reckon.Sheet do
     # failing. See `Almanac.Text`.
     source = Text.scrub(source)
 
-    locale = options |> Keyword.get_lazy(:locale, &Localize.get_locale/0) |> resolve_locale()
+    locale =
+      options
+      |> Keyword.get_lazy(:locale, &Localize.get_locale/0)
+      |> resolve_locale()
 
     prefer_local = Keyword.get(options, :prefer_local) == true
     zone = Keyword.get(options, :zone)
@@ -164,19 +167,26 @@ defmodule Reckon.Sheet do
 
   ### Arguments
 
-  * `sheet` - the sheet to evaluate.
+  * `sheet` is the sheet to evaluate.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:reference_datetime` - the moment the sheet is read at. Defaults to
+  * `:reference_datetime` is the moment the sheet is read at. Defaults to
     `DateTime.utc_now/0`.
 
   ### Returns
 
   * The sheet with every line's value, formatted answer, error and
     dependencies brought up to date.
+
+  ### Example
+
+      iex> sheet = Reckon.Sheet.new("today", locale: :en)
+      iex> sheet = Reckon.Sheet.evaluate(sheet, reference_datetime: ~U[2026-06-01 12:00:00Z])
+      iex> hd(sheet.lines).formatted
+      "June 1, 2026"
 
   """
   @spec evaluate(t(), keyword()) :: t()
@@ -318,7 +328,9 @@ defmodule Reckon.Sheet do
   end
 
   defp covers(answers) do
-    answers |> Map.keys() |> MapSet.new()
+    answers
+    |> Map.keys()
+    |> MapSet.new()
   end
 
   # The block an aggregate reports on, given the lines above it in the order
@@ -376,14 +388,11 @@ defmodule Reckon.Sheet do
 
   # A declaration binds its name for the lines below, and re-declaring shadows
   # the earlier value from that point on.
-  defp bind_variable(state, %Line{kind: :declaration, name: name, value: value})
+  defp bind_variable(state, %Line{kind: :declaration, name: name, value: value, index: index})
        when not is_nil(name) and not is_nil(value) do
     state
     |> Map.update!(:variables, &Map.put(&1, name, value))
-    |> Map.update!(
-      :declared_at,
-      &Map.put(&1, name, state |> Map.fetch!(:lines) |> hd() |> Map.fetch!(:index))
-    )
+    |> Map.update!(:declared_at, &Map.put(&1, name, index))
   end
 
   defp bind_variable(state, _line) do
@@ -395,9 +404,9 @@ defmodule Reckon.Sheet do
 
   ### Arguments
 
-  * `sheet` - an evaluated sheet.
+  * `sheet` is an evaluated sheet.
 
-  * `rates` - the exchange rates used to total a sheet written in more than one
+  * `rates` are the exchange rates used to total a sheet written in more than one
     currency, in the form `Money.sum/2` takes. Defaults to the latest retrieved
     rates.
 
@@ -434,15 +443,15 @@ defmodule Reckon.Sheet do
 
   ### Arguments
 
-  * `sheet` - an evaluated sheet.
+  * `sheet` is an evaluated sheet.
 
-  * `index` - the zero-based index of the line to trace from.
+  * `index` is the zero-based index of the line to trace from.
 
   ### Returns
 
   * A sorted list of line indexes. The line itself is not included.
 
-  ### Examples
+  ### Example
 
       iex> sheet = Reckon.Sheet.new("cost = 10\\ncost * 2\\n@2 + 1")
       iex> Reckon.Sheet.dependents(sheet, 0)
@@ -453,10 +462,10 @@ defmodule Reckon.Sheet do
   def dependents(%__MODULE__{lines: lines}, index) do
     lines
     |> Enum.reduce(MapSet.new([index]), fn line, reached ->
-      if line.depends_on |> MapSet.intersection(reached) |> Enum.any?() do
-        MapSet.put(reached, line.index)
-      else
+      if MapSet.disjoint?(line.depends_on, reached) do
         reached
+      else
+        MapSet.put(reached, line.index)
       end
     end)
     |> MapSet.delete(index)
@@ -468,17 +477,17 @@ defmodule Reckon.Sheet do
 
   ### Arguments
 
-  * `sheet` - the sheet to update.
+  * `sheet` is the sheet to update.
 
-  * `index` - the zero-based index of the line to replace.
+  * `index` is the zero-based index of the line to replace.
 
-  * `source` - the line's new text.
+  * `source` is the line's new text.
 
   ### Returns
 
   * The re-evaluated sheet. An index outside the sheet returns it unchanged.
 
-  ### Examples
+  ### Example
 
       iex> sheet = Reckon.Sheet.new("2 + 2")
       iex> sheet = Reckon.Sheet.put_line(sheet, 0, "3 + 3")
@@ -517,13 +526,13 @@ defmodule Reckon.Sheet do
 
   ### Arguments
 
-  * `sheet` - an evaluated sheet.
+  * `sheet` is an evaluated sheet.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:title` - the heading to put at the top. Defaults to `"Sheet"`.
+  * `:title` is the heading to put at the top. Defaults to `"Sheet"`.
 
   ### Returns
 
@@ -532,12 +541,12 @@ defmodule Reckon.Sheet do
   ### Examples
 
       iex> markdown =
-      ...>   "19 + 22" |> Reckon.Sheet.new(locale: :en) |> Reckon.Sheet.to_markdown()
+      ...>   Reckon.Sheet.to_markdown(Reckon.Sheet.new("19 + 22", locale: :en))
       iex> markdown =~ "19 + 22   // 41"
       true
 
       iex> markdown =
-      ...>   "19 + 22" |> Reckon.Sheet.new(locale: :de) |> Reckon.Sheet.to_markdown()
+      ...>   Reckon.Sheet.to_markdown(Reckon.Sheet.new("19 + 22", locale: :de))
       iex> markdown =~ "Locale: `de`"
       true
 
@@ -593,7 +602,7 @@ defmodule Reckon.Sheet do
 
   ### Arguments
 
-  * `markdown` - the file's contents.
+  * `markdown` is the file's contents.
 
   ### Returns
 
@@ -606,7 +615,7 @@ defmodule Reckon.Sheet do
 
   ### Examples
 
-      iex> markdown = Reckon.Sheet.new("19 + 22", locale: :en) |> Reckon.Sheet.to_markdown()
+      iex> markdown = Reckon.Sheet.to_markdown(Reckon.Sheet.new("19 + 22", locale: :en))
       iex> {:ok, source, locale} = Reckon.Sheet.from_markdown(markdown)
       iex> {source, to_string(locale)}
       {"19 + 22", "en"}
@@ -716,16 +725,19 @@ defmodule Reckon.Sheet do
   end
 
   defp total_line(%__MODULE__{} = sheet) do
-    case total(sheet) do
-      nil ->
-        nil
+    total = total(sheet)
 
-      total ->
-        case Value.format(total, locale: sheet.locale) do
-          {:ok, formatted} -> "\n**Total:** #{formatted}"
-          {:error, _reason} -> nil
-        end
+    if not is_nil(total) do
+      written_total(Value.format(total, locale: sheet.locale))
     end
+  end
+
+  defp written_total({:ok, formatted}) do
+    "\n**Total:** #{formatted}"
+  end
+
+  defp written_total({:error, _reason}) do
+    nil
   end
 
   @doc """
@@ -733,15 +745,15 @@ defmodule Reckon.Sheet do
 
   ### Arguments
 
-  * `sheet` - the sheet to render.
+  * `sheet` is the sheet to render.
 
   ### Returns
 
   * The sheet's lines joined with newlines — the same text `new/2` was given.
 
-  ### Examples
+  ### Example
 
-      iex> "2 + 2\\n3 + 3" |> Reckon.Sheet.new() |> Reckon.Sheet.to_source()
+      iex> Reckon.Sheet.to_source(Reckon.Sheet.new("2 + 2\\n3 + 3"))
       "2 + 2\\n3 + 3"
 
   """
@@ -787,10 +799,7 @@ defmodule Reckon.Sheet do
   # sum: a page that will not add will not average either, and one that adds
   # in the reader's currency averages in it too.
   defp combine(values, :average, locale, rates) do
-    case add_together(values, locale, rates) do
-      nil -> nil
-      total -> divide(total, length(values))
-    end
+    mean(values, locale, rates)
   end
 
   # The median needs an order rather than a sum, and an order over money or
@@ -842,10 +851,17 @@ defmodule Reckon.Sheet do
     if rem(count, 2) == 1 do
       Enum.at(values, above)
     else
-      case values |> Enum.slice(above - 1, 2) |> add_together(locale, rates) do
-        nil -> nil
-        total -> divide(total, 2)
-      end
+      values
+      |> Enum.slice(above - 1, 2)
+      |> mean(locale, rates)
+    end
+  end
+
+  defp mean(values, locale, rates) do
+    total = add_together(values, locale, rates)
+
+    if not is_nil(total) do
+      divide(total, length(values))
     end
   end
 
@@ -1021,7 +1037,7 @@ defmodule Reckon.Sheet do
   end
 
   defp one_currency?(values) do
-    values |> Enum.uniq_by(& &1.currency) |> length() == 1
+    match?([_one], Enum.uniq_by(values, & &1.currency))
   end
 
   # A total that cannot be restated in the reader's currency is still a correct

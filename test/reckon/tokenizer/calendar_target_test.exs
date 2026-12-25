@@ -50,7 +50,7 @@ defmodule Reckon.Tokenizer.CalendarTargetTest do
     test "with no word between, when the name can only be a calendar" do
       assert answer("June 21, 2026 Hebrew calendar", :en) == "6 Tamuz 5786"
       assert answer("2026年6月21日 和暦", :ja) == "令和8年6月21日"
-      assert answer("June 21, 2026 Hebrew", :en) == nil
+      assert is_nil(answer("June 21, 2026 Hebrew", :en))
     end
 
     test "whether it is written, worked out or named" do

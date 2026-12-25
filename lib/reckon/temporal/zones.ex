@@ -47,10 +47,10 @@ defmodule Reckon.Temporal.Zones do
 
   ### Arguments
 
-  * `name` - a city, country, airport code, zone abbreviation or IANA
+  * `name` is a city, country, airport code, zone abbreviation or IANA
     identifier.
 
-  * `locale` - the locale the name is written in. Defaults to `:en`, whose
+  * `locale` is the locale the name is written in. Defaults to `:en`, whose
     abbreviations are read in every locale.
 
   ### Returns

@@ -2,12 +2,6 @@ defmodule Reckon.Evaluator do
   @moduledoc """
   Evaluates a `Reckon.Parser` AST to a value.
 
-  ## The value lattice, so far
-
-  M1 covers two kinds: plain numbers and `Localize.Unit` quantities.
-  Percentages, money, rates and temporal values join them in later milestones,
-  and each will widen the arithmetic tables below rather than replace them.
-
   ## Units are values, not annotations
 
   Because the parser treats a unit as an operand meaning "one of these",
@@ -33,7 +27,7 @@ defmodule Reckon.Evaluator do
   alias Reckon.{Finance, Inversion, Magnitude, Parser, Percentage, Rate, SalesTax, Sky, Temporal}
   alias Reckon.Temporal.{Calendars, Moment, Recurrence, Uncertain, Window, Workdays, Zones}
 
-  # `Decimal` is in the lattice even though nothing in M1 produces one: the
+  # `Decimal` is in the lattice even though no literal is one: the
   # number scanner can be asked for decimals, `Localize.Unit` values may carry
   # them, and money will bring them in as a matter of course. Declaring it now
   # keeps the defensive clauses below reachable — the alternative, a narrower
@@ -91,18 +85,18 @@ defmodule Reckon.Evaluator do
 
   ### Arguments
 
-  * `ast` - the tree produced by `Reckon.Parser.parse/2`.
+  * `ast` is the tree produced by `Reckon.Parser.parse/2`.
 
-  * `environment` - a map of variable name to value. Defaults to `%{}`.
+  * `environment` is a map of variable name to value. Defaults to `%{}`.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:reference_date` - the day `today` names, and the one a bare time or a
+  * `:reference_date` is the day `today` names, and the one a bare time or a
     date without a year is read against. Defaults to `Date.utc_today/0`.
 
-  * `:reference_datetime` - the moment `now` names, on the reader's own clock.
+  * `:reference_datetime` is the moment `now` names, on the reader's own clock.
     Defaults to `DateTime.utc_now/0`.
 
   ### Returns

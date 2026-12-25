@@ -143,9 +143,9 @@ defmodule Reckon.Line do
 
   ### Arguments
 
-  * `index` - the zero-based position of the line in the sheet.
+  * `index` is the zero-based position of the line in the sheet.
 
-  * `source` - the line's text.
+  * `source` is the line's text.
 
   ### Returns
 
@@ -175,7 +175,12 @@ defmodule Reckon.Line do
   def classify(index, source, locale \\ :en) when is_integer(index) and is_binary(source) do
     source = Text.scrub(source)
     line = %__MODULE__{index: index, source: source}
-    stripped = source |> String.replace(@trailing_comment, "") |> String.trim()
+
+    stripped =
+      source
+      |> String.replace(@trailing_comment, "")
+      |> String.trim()
+
     {tags, body} = extract_tags(stripped)
 
     # Three kinds are decided by the whole line, before anything looks at what
@@ -232,7 +237,7 @@ defmodule Reckon.Line do
   * A `t:Regex.t/0` whose whole match is the tag as written, `#` included, and
     whose one capture is the name.
 
-  ### Examples
+  ### Example
 
       iex> Regex.run(Reckon.Line.tag_pattern(), " 18 #food")
       ["#food", "food"]
@@ -248,18 +253,26 @@ defmodule Reckon.Line do
 
   ### Arguments
 
-  * `line` - a line from `classify/2`.
+  * `line` is a line from `classify/2`.
 
-  * `context` - a map with `:variables` (name to value), `:answers` (line
-    index to value) and `:locale`, and optionally `:clock`, the
-    `:reference_date` and `:reference_datetime` options of
-    `Reckon.Evaluator.eval/3`.
+  * `context` is a map with `:variables` (name to value), `:answers` (line
+    index to value), `:declared_at` (name to the index of the line declaring
+    it) and `:locale`. It may also have `:zone` and `:prefer_local`, as
+    `Reckon.Sheet.new/2` takes, and `:clock`, the `:reference_date` and
+    `:reference_datetime` options of `Reckon.Evaluator.eval/3`.
 
   ### Returns
 
   * The line with `:value`, `:formatted`, `:error` and `:depends_on` filled
     in. A line that cannot be evaluated carries an `:error` and no value; it
     never raises.
+
+  ### Example
+
+      iex> line = Reckon.Line.classify(0, "19 + 22")
+      iex> context = %{variables: %{}, answers: %{}, declared_at: %{}, locale: :en}
+      iex> Reckon.Line.evaluate(line, context).formatted
+      "41"
 
   """
   @spec evaluate(t(), map()) :: t()
@@ -320,7 +333,9 @@ defmodule Reckon.Line do
     with {:ok, tokens} <- Tokenizer.tokenize(expression, locale: locale) do
       case compute(tokens, context) do
         {:error, reason} when elem(reason, 0) in @disagreements ->
-          tokens |> retry(context, reason) |> report(tokens, locale)
+          tokens
+          |> retry(context, reason)
+          |> report(tokens, locale)
 
         result ->
           report(result, tokens, locale)
@@ -500,7 +515,10 @@ defmodule Reckon.Line do
       |> Enum.map(fn [_whole, name] -> String.downcase(name) end)
       |> Enum.uniq()
 
-    {tags, (" " <> body) |> String.replace(@tag, "") |> String.trim()}
+    {tags,
+     (" " <> body)
+     |> String.replace(@tag, "")
+     |> String.trim()}
   end
 
   # `nil` rather than `:error`, for the same reason as the aggregate below it:
@@ -522,6 +540,8 @@ defmodule Reckon.Line do
   end
 
   defp normalize_name(name) do
-    name |> String.split() |> Enum.join(" ")
+    name
+    |> String.split()
+    |> Enum.join(" ")
   end
 end

@@ -40,10 +40,13 @@ defmodule Reckon.Temporal.Relative do
 
   ### Arguments
 
-  * `tokens` - the line's tokens.
+  * `tokens` are the line's tokens.
 
-  * `options` - the parse options. Only `:locale` is read, and it defaults to
-    `:en`.
+  * `options` is a keyword list of options.
+
+  ### Options
+
+  * `:locale` is the locale whose words to read. Defaults to `:en`.
 
   ### Returns
 
@@ -111,7 +114,7 @@ defmodule Reckon.Temporal.Relative do
 
   defp direction(phrase, locale, position) do
     phrase
-    |> Enum.map_join(" ", &(&1.source |> String.trim() |> String.downcase()))
+    |> Enum.map_join(" ", &String.downcase(String.trim(&1.source)))
     |> role_direction(locale, position)
   end
 

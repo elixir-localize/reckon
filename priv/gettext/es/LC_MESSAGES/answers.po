@@ -11,17 +11,17 @@ msgstr ""
 "Language: es\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/reckon/value.ex:159
+#: lib/reckon/value.ex:165
 #, elixir-autogen, icu-format
 msgid "no"
 msgstr "no"
 
-#: lib/reckon/value.ex:155
+#: lib/reckon/value.ex:161
 #, elixir-autogen, icu-format
 msgid "yes"
 msgstr "sí"
 
-#: lib/reckon/value.ex:384
+#: lib/reckon/value.ex:394
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -42,22 +42,22 @@ msgstr "¿qué lugar? — prueba {$example}"
 msgid "where is {$name}?"
 msgstr "¿dónde está {$name}?"
 
-#: lib/reckon/trip.ex:437
+#: lib/reckon/trip.ex:455
 #, elixir-autogen, icu-format
 msgid "{$nights} nights"
 msgstr ".input {$nights :number}\n.match $nights\none {{{$nights} noche}}\n*   {{{$nights} noches}}\n"
 
-#: lib/reckon/trip.ex:457
+#: lib/reckon/trip.ex:476
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, exactly"
 msgstr ".input {$nights :number}\n.match $nights\none {{{$nights} noche, exactamente}}\n*   {{{$nights} noches, exactamente}}\n"
 
-#: lib/reckon/trip.ex:452
+#: lib/reckon/trip.ex:470
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, {$over} over"
 msgstr ".input {$nights :number}\n.input {$over :number}\n.match $nights\none {{{$nights} noche, {$over} de más}}\n*   {{{$nights} noches, {$over} de más}}\n"
 
-#: lib/reckon/trip.ex:444
+#: lib/reckon/trip.ex:462
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, {$spare} to spare"
 msgstr ".input {$nights :number}\n.input {$spare :number}\n.match $nights\none {{{$nights} noche, {$spare} de sobra}}\n*   {{{$nights} noches, {$spare} de sobra}}\n"
@@ -92,47 +92,47 @@ msgstr "ese día la Luna no sale allí"
 msgid "the moon does not set there that day"
 msgstr "ese día la Luna no se pone allí"
 
-#: lib/reckon/sky.ex:298
+#: lib/reckon/sky.ex:306
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr "Cuarto creciente"
 
-#: lib/reckon/sky.ex:306
+#: lib/reckon/sky.ex:314
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr "Luna llena"
 
-#: lib/reckon/sky.ex:314
+#: lib/reckon/sky.ex:322
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr "Cuarto menguante"
 
-#: lib/reckon/sky.ex:290
+#: lib/reckon/sky.ex:298
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr "Luna nueva"
 
-#: lib/reckon/sky.ex:318
+#: lib/reckon/sky.ex:326
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr "Luna menguante"
 
-#: lib/reckon/sky.ex:310
+#: lib/reckon/sky.ex:318
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr "Gibosa menguante"
 
-#: lib/reckon/sky.ex:294
+#: lib/reckon/sky.ex:302
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr "Luna creciente"
 
-#: lib/reckon/sky.ex:302
+#: lib/reckon/sky.ex:310
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr "Gibosa creciente"
 
-#: lib/reckon/sky.ex:276
+#: lib/reckon/sky.ex:284
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · {$lit} iluminada"
@@ -171,3 +171,8 @@ msgstr "demasiado largo para leerlo — escribe como máximo {$count} caracteres
 #, elixir-autogen, icu-format
 msgid "too many days to count — try a shorter time"
 msgstr "demasiados días para contarlos — prueba con un período más corto"
+
+#: lib/reckon/temporal/window.ex:353
+#, elixir-autogen, icu-format
+msgid "no overlap"
+msgstr "sin coincidencia"

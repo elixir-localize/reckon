@@ -73,7 +73,9 @@ defmodule Reckon.LocalesTest do
 
   describe "suggestions" do
     test "offer only locales whose data was downloaded" do
-      tags = Locales.suggestions() |> Enum.map(&elem(&1, 1))
+      tags =
+        Locales.suggestions()
+        |> Enum.map(&elem(&1, 1))
 
       assert "en-AU" in tags
       assert "en-GB" in tags
@@ -90,7 +92,9 @@ defmodule Reckon.LocalesTest do
     end
 
     test "each is named in its own language" do
-      names = Locales.suggestions() |> Enum.map(&elem(&1, 0))
+      names =
+        Locales.suggestions()
+        |> Enum.map(&elem(&1, 0))
 
       assert "Australian English" in names
       assert "Deutsch" in names
@@ -99,7 +103,9 @@ defmodule Reckon.LocalesTest do
     test "no two suggestions read the same" do
       # A list with two rows both saying "English" tells the reader nothing
       # about which one they are choosing.
-      names = Locales.suggestions() |> Enum.map(&elem(&1, 0))
+      names =
+        Locales.suggestions()
+        |> Enum.map(&elem(&1, 0))
 
       assert names == Enum.uniq(names)
     end

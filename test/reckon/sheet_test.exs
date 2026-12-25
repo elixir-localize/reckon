@@ -56,7 +56,7 @@ defmodule Reckon.SheetTest do
       # named "14" either.
       line = Reckon.Line.classify(0, "14:45")
 
-      assert line.label == nil
+      assert is_nil(line.label)
     end
 
     test "a trailing double-slash comment is ignored" do
@@ -122,7 +122,7 @@ defmodule Reckon.SheetTest do
 
       assert [_heading, line] = sheet.lines
       assert line.error == {:dangling_line_reference, 1}
-      assert line.formatted == nil
+      assert is_nil(line.formatted)
     end
   end
 
@@ -196,19 +196,19 @@ defmodule Reckon.SheetTest do
       # Skipping it would answer `41` for a sheet whose middle line is a
       # distance, under a label reading `Total`. There is no total of a number
       # and a distance, so there is no answer.
-      assert Sheet.total(Sheet.new("19\n3 meters\n22", locale: :en)) == nil
+      assert is_nil(Sheet.total(Sheet.new("19\n3 meters\n22", locale: :en)))
     end
 
     test "and so does a quantity of the wrong kind" do
       # Both are quantities and neither can be added to the other. The old
       # behaviour kept whichever came first and reported it as the total of
       # the page, in that line's own unit.
-      assert Sheet.total(Sheet.new("3 meters\n100 kg", locale: :en)) == nil
+      assert is_nil(Sheet.total(Sheet.new("3 meters\n100 kg", locale: :en)))
     end
 
     test "and a mix of shapes, whichever two" do
-      assert Sheet.total(Sheet.new("19\n$3", locale: :en)) == nil
-      assert Sheet.total(Sheet.new("3 meters\n$3", locale: :en)) == nil
+      assert is_nil(Sheet.total(Sheet.new("19\n$3", locale: :en)))
+      assert is_nil(Sheet.total(Sheet.new("3 meters\n$3", locale: :en)))
     end
 
     test "but compatible units still total, converted into the first" do
@@ -338,20 +338,20 @@ defmodule Reckon.SheetTest do
     test "a currency with no rate has no total" do
       sheet = Sheet.new("100 EUR\n20 USD", locale: "en-AU")
 
-      assert Sheet.total(sheet, %{}) == nil
+      assert is_nil(Sheet.total(sheet, %{}))
     end
 
     test "a line built from another line refuses the total rather than counting it twice" do
       # `@1 + 100` already contains the 41. Adding both reports 182 for a sheet
       # whose independent answers come to 141 — or to 41, depending on which
       # line you consider the real one, which is the reason there is no answer.
-      assert Sheet.total(Sheet.new("19 + 22\n@1 + 100", locale: :en)) == nil
+      assert is_nil(Sheet.total(Sheet.new("19 + 22\n@1 + 100", locale: :en)))
     end
 
     test "and it follows the chain, not just the single step" do
       # The declaration in the middle is not counted, so only the transitive
       # closure shows that line 1's answer is inside line 3.
-      assert Sheet.total(Sheet.new("19 + 22\ntotal = @1\ntotal + 5", locale: :en)) == nil
+      assert is_nil(Sheet.total(Sheet.new("19 + 22\ntotal = @1\ntotal + 5", locale: :en)))
     end
 
     test "but a declaration is not double counted, because it is never counted" do
@@ -416,13 +416,16 @@ defmodule Reckon.SheetTest do
     test "source round-trips" do
       source = "# Trip\ncost = 10\ncost * 2"
 
-      assert source |> Sheet.new(locale: :en) |> Sheet.to_source() == source
+      assert Sheet.to_source(Sheet.new(source, locale: :en)) == source
     end
   end
 
   describe "Markdown export" do
     test "answers are written as the sheet's own comment syntax" do
-      markdown = "19 + 22" |> Sheet.new(locale: :en) |> Sheet.to_markdown()
+      markdown =
+        "19 + 22"
+        |> Sheet.new(locale: :en)
+        |> Sheet.to_markdown()
 
       assert markdown =~ "19 + 22   // 41"
     end
@@ -432,9 +435,18 @@ defmodule Reckon.SheetTest do
       # screenshot. `//` is the sheet's own marker for text the engine ignores,
       # so the exported block pastes straight back in.
       original = "# Trip\n\n19 + 22\nhotel = 120\nhotel * 3"
-      markdown = original |> Sheet.new(locale: :en) |> Sheet.to_markdown()
 
-      block = markdown |> String.split("```") |> Enum.at(1) |> String.trim()
+      markdown =
+        original
+        |> Sheet.new(locale: :en)
+        |> Sheet.to_markdown()
+
+      block =
+        markdown
+        |> String.split("```")
+        |> Enum.at(1)
+        |> String.trim()
+
       reimported = Sheet.new(block, locale: :en)
 
       assert Enum.map(reimported.lines, & &1.formatted) ==
@@ -445,12 +457,15 @@ defmodule Reckon.SheetTest do
     end
 
     test "the locale is recorded, because it decides what the numbers mean" do
-      assert "1.234,5" |> Sheet.new(locale: :de) |> Sheet.to_markdown() =~ "Locale: `de`"
-      assert "1,234.5" |> Sheet.new(locale: :en) |> Sheet.to_markdown() =~ "Locale: `en`"
+      assert Sheet.to_markdown(Sheet.new("1.234,5", locale: :de)) =~ "Locale: `de`"
+      assert Sheet.to_markdown(Sheet.new("1,234.5", locale: :en)) =~ "Locale: `en`"
     end
 
     test "a set is exported whole, not as the margin's summary" do
-      markdown = "every Friday the 13th" |> Sheet.new(locale: :en) |> Sheet.to_markdown()
+      markdown =
+        "every Friday the 13th"
+        |> Sheet.new(locale: :en)
+        |> Sheet.to_markdown()
 
       # The margin truncates because it has one line. A file does not.
       #
@@ -460,11 +475,17 @@ defmodule Reckon.SheetTest do
       # was written and drops out of the window in July 2029.
       refute markdown =~ "…"
       refute markdown =~ "5 dates"
-      assert markdown |> then(&Regex.scan(~r/\b\w{3} \d{1,2}, \d{4}\b/, &1)) |> length() >= 5
+
+      assert markdown
+             |> then(&Regex.scan(~r/\b\w{3} \d{1,2}, \d{4}\b/, &1))
+             |> length() >= 5
     end
 
     test "lines with no answer keep their text and gain no comment" do
-      markdown = "# Trip\n\njust a note" |> Sheet.new(locale: :en) |> Sheet.to_markdown()
+      markdown =
+        "# Trip\n\njust a note"
+        |> Sheet.new(locale: :en)
+        |> Sheet.to_markdown()
 
       assert markdown =~ "# Trip"
       assert markdown =~ "just a note"
@@ -472,15 +493,19 @@ defmodule Reckon.SheetTest do
     end
 
     test "the total is included when there is one" do
-      assert "19\n22" |> Sheet.new(locale: :en) |> Sheet.to_markdown() =~ "**Total:** 41"
-      refute "# only a heading" |> Sheet.new(locale: :en) |> Sheet.to_markdown() =~ "Total"
+      assert Sheet.to_markdown(Sheet.new("19\n22", locale: :en)) =~ "**Total:** 41"
+      refute Sheet.to_markdown(Sheet.new("# only a heading", locale: :en)) =~ "Total"
     end
   end
 
   describe "Markdown import" do
     test "an export round-trips exactly" do
       original = "# Trip\n\nBreakfast: 19 + 22\nhotel = 120\nhotel * 3\n// a note\nsum"
-      markdown = original |> Sheet.new(locale: :en) |> Sheet.to_markdown()
+
+      markdown =
+        original
+        |> Sheet.new(locale: :en)
+        |> Sheet.to_markdown()
 
       assert {:ok, ^original, locale} = Sheet.from_markdown(markdown)
       assert to_string(locale) == "en"
@@ -494,7 +519,10 @@ defmodule Reckon.SheetTest do
 
       cycle = fn source ->
         {:ok, back, locale} =
-          source |> Sheet.new(locale: :en) |> Sheet.to_markdown() |> Sheet.from_markdown()
+          source
+          |> Sheet.new(locale: :en)
+          |> Sheet.to_markdown()
+          |> Sheet.from_markdown()
 
         {back, locale}
       end
@@ -507,7 +535,11 @@ defmodule Reckon.SheetTest do
 
     test "a comment somebody wrote survives" do
       original = "19 + 22 // paid cash"
-      markdown = original |> Sheet.new(locale: :en) |> Sheet.to_markdown()
+
+      markdown =
+        original
+        |> Sheet.new(locale: :en)
+        |> Sheet.to_markdown()
 
       assert {:ok, ^original, locale} = Sheet.from_markdown(markdown)
       assert to_string(locale) == "en"
@@ -557,7 +589,7 @@ defmodule Reckon.SheetTest do
       # separators would invent an answer the user did not write.
       sheet = Sheet.new(source, locale: :en)
       assert [line] = sheet.lines
-      assert line.formatted == nil
+      assert is_nil(line.formatted)
       assert line.error == {:unexpected, ","}
     end
 
@@ -607,13 +639,13 @@ defmodule Reckon.SheetTest do
       # is a date counted from today now, which is the reading a person means;
       # what it has not been since is a length.
       assert [line] = Sheet.new("in 3 weeks", locale: :en).lines
-      assert line.error == nil
+      assert is_nil(line.error)
       refute line.formatted =~ "inch"
 
       # A unit nobody counts from today keeps the refusal rather than quietly
       # becoming inch-metres.
       assert [other] = Sheet.new("in 3 meters", locale: :en).lines
-      assert other.formatted == nil
+      assert is_nil(other.formatted)
       assert other.error == {:unexpected, "in"}
     end
 
@@ -621,8 +653,8 @@ defmodule Reckon.SheetTest do
       sheet = Sheet.new("3 m + 4 kg", locale: :en)
 
       assert [line] = sheet.lines
-      assert line.formatted == nil
-      assert line.error != nil
+      assert is_nil(line.formatted)
+      refute is_nil(line.error)
     end
   end
 
@@ -725,15 +757,15 @@ defmodule Reckon.SheetTest do
 
   describe "robustness" do
     test "an empty sheet does not crash" do
-      assert Sheet.new("", locale: :en).lines |> Enum.map(& &1.kind) == [:blank]
+      assert Enum.map(Sheet.new("", locale: :en).lines, & &1.kind) == [:blank]
     end
 
     test "malformed lines carry an error and leave the rest of the sheet working" do
       sheet = Sheet.new("2 +\n19 + 22", locale: :en)
 
       assert [broken, working] = sheet.lines
-      assert broken.error != nil
-      assert broken.formatted == nil
+      refute is_nil(broken.error)
+      assert is_nil(broken.formatted)
       assert working.formatted == "41"
     end
 
@@ -772,7 +804,7 @@ defmodule Reckon.SheetTest do
     test "is written back out as it was" do
       long = String.duplicate("word ", 200)
 
-      assert long |> Sheet.new(locale: :en) |> Sheet.to_source() == long
+      assert Sheet.to_source(Sheet.new(long, locale: :en)) == long
     end
   end
 

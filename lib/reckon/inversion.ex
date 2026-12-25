@@ -47,13 +47,13 @@ defmodule Reckon.Inversion do
 
   ### Arguments
 
-  * `tokens` - the tokens for one line.
+  * `tokens` are the tokens for one line.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale whose vocabulary applies. Defaults to
+  * `:locale` is the locale whose vocabulary applies. Defaults to
     `Localize.get_locale/0`.
 
   ### Returns
@@ -64,7 +64,7 @@ defmodule Reckon.Inversion do
   * `:error` otherwise, including for a line that says `what` but asks nothing
     this can solve.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("180 is what % off 200", locale: :en)
       iex> {:ok, {:inversion, kind, _slots}} = Reckon.Inversion.match(tokens, locale: :en)
@@ -77,8 +77,8 @@ defmodule Reckon.Inversion do
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
     words = Enum.map(tokens, &String.downcase(&1.source))
 
-    if Enum.any?(words, &Lexicon.what?(&1, lexicon_locale(locale))) do
-      solve(tokens, words, lexicon_locale(locale))
+    if Enum.any?(words, &Lexicon.what?(&1, locale)) do
+      solve(tokens, words, locale)
     else
       :error
     end
@@ -181,16 +181,11 @@ defmodule Reckon.Inversion do
         Lexicon.what?(String.downcase(token.source), locale)
       end)
 
-    if is_integer(hole) do
-      tokens
-      |> Enum.drop(hole)
-      |> Enum.find(&(&1.kind == :unit))
-      |> case do
-        nil -> :error
-        token -> {:ok, token.value}
-      end
-    else
-      :error
+    following = Enum.drop(tokens, hole || length(tokens))
+
+    case Enum.drop_while(following, &(&1.kind != :unit)) do
+      [%Token{value: unit} | _rest] -> {:ok, unit}
+      [] -> :error
     end
   end
 
@@ -236,16 +231,16 @@ defmodule Reckon.Inversion do
 
   ### Arguments
 
-  * `kind` - which question it is.
+  * `kind` is which question it is.
 
-  * `slots` - the values the matcher extracted.
+  * `slots` are the values the matcher extracted.
 
   ### Returns
 
   * `{:ok, value}`, or `{:error, reason}` when the numbers do not permit an
     answer — dividing by a whole of zero, most obviously.
 
-  ### Examples
+  ### Example
 
       iex> Reckon.Inversion.evaluate(:percent_off, %{part: 180, whole: 200, locale: :en})
       {:ok, %Reckon.Percentage{value: 10.0}}
@@ -320,7 +315,10 @@ defmodule Reckon.Inversion do
   # falls away — but only when both sides agree, because the ratio of dollars
   # to euros is not a number this can produce.
   defp as_number(%Money{} = money) do
-    {:ok, money |> Money.to_decimal() |> Decimal.to_float()}
+    {:ok,
+     money
+     |> Money.to_decimal()
+     |> Decimal.to_float()}
   end
 
   defp as_number(value) when is_number(value) do
@@ -333,14 +331,5 @@ defmodule Reckon.Inversion do
 
   defp as_number(other) do
     {:error, {:incompatible, :question, other}}
-  end
-
-  defp lexicon_locale(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, tag} -> String.to_existing_atom(to_string(tag.language))
-      {:error, _reason} -> :en
-    end
-  rescue
-    ArgumentError -> :en
   end
 end

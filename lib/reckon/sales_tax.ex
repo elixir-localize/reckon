@@ -55,13 +55,13 @@ defmodule Reckon.SalesTax do
 
   ### Arguments
 
-  * `word` - the word naming the tax, as written.
+  * `word` is the word naming the tax, as written.
 
   ### Returns
 
   * A `t:Reckon.SalesTax.t/0` whose `:rate` is `nil`.
 
-  ### Examples
+  ### Example
 
       iex> Reckon.SalesTax.named("VAT")
       %Reckon.SalesTax{name: "VAT", rate: nil}
@@ -77,9 +77,9 @@ defmodule Reckon.SalesTax do
 
   ### Arguments
 
-  * `word` - the word to test.
+  * `word` is the word to test.
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -107,13 +107,13 @@ defmodule Reckon.SalesTax do
 
   ### Arguments
 
-  * `tax` - the sales tax.
+  * `tax` is the sales tax.
 
   ### Returns
 
   * A number.
 
-  ### Examples
+  ### Example
 
       iex> Reckon.SalesTax.gross_multiplier(%Reckon.SalesTax{
       ...>   name: "VAT",

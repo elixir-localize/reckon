@@ -36,15 +36,15 @@ defmodule Reckon.Temporal.Calendars do
 
   ### Arguments
 
-  * `date` - a `t:Date.t/0`.
+  * `date` is a `t:Date.t/0`.
 
-  * `calendar` - the target calendar module.
+  * `calendar` is the target calendar module.
 
   ### Returns
 
   * `{:ok, date}` in the target calendar, or `{:error, reason}`.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, date} =
       ...>   Reckon.Temporal.Calendars.convert(~D[2026-06-15], Calendrical.Hebrew)

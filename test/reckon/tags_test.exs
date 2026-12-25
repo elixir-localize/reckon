@@ -12,7 +12,9 @@ defmodule Reckon.TagsTest do
   end
 
   defp answer(source) do
-    source |> answers() |> List.last()
+    source
+    |> answers()
+    |> List.last()
   end
 
   describe "tagging a line" do
@@ -83,19 +85,19 @@ defmodule Reckon.TagsTest do
     test "a tag nothing carries has no answer, rather than an answer of zero" do
       # Zero would be a claim that the sheet holds nothing under that tag. It
       # more often means the tag is a typo.
-      assert answer(@bill <> "sum #carol") == nil
+      assert is_nil(answer(@bill <> "sum #carol"))
     end
 
     test "several tagged aggregates each see the whole section" do
       # A block boundary between them would leave the second reporting on what
       # the first had already passed.
-      assert answers(@bill <> "sum #ann\nsum #bob\nsum #ann") |> Enum.take(-3) ==
+      assert Enum.take(answers(@bill <> "sum #ann\nsum #bob\nsum #ann"), -3) ==
                ["72", "37", "72"]
     end
 
     test "and an aggregate is never counted into another one" do
       # `sum #ann` carries `#ann` itself. Counted, the second would double it.
-      assert answers(@bill <> "sum #ann\nsum #ann") |> Enum.take(-2) == ["72", "72"]
+      assert Enum.take(answers(@bill <> "sum #ann\nsum #ann"), -2) == ["72", "72"]
     end
 
     test "a tagged line still counts in the block's own total" do
@@ -118,14 +120,14 @@ defmodule Reckon.TagsTest do
     """
 
     test "so one tag means one thing per section" do
-      assert answers(@trip) |> Enum.reject(&is_nil/1) == ["30", "20", "30", "60", "60"]
+      assert Enum.reject(answers(@trip), &is_nil/1) == ["30", "20", "30", "60", "60"]
     end
 
     test "and a total under its own heading sees the section it is in" do
       # The consequence of the rule, stated as a test so it cannot surprise
       # anyone twice: tagged lines and the line totalling them belong under
       # one heading.
-      assert answer(@trip <> "\n# The damage\nsum #food") == nil
+      assert is_nil(answer(@trip <> "\n# The damage\nsum #food"))
     end
   end
 

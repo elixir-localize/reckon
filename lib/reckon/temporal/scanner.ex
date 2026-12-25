@@ -145,13 +145,13 @@ defmodule Reckon.Temporal.Scanner do
 
   ### Arguments
 
-  * `text` - the line to scan.
+  * `text` is the line to scan.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale whose date patterns and month names apply. Defaults
+  * `:locale` is the locale whose date patterns and month names apply. Defaults
     to `Localize.get_locale/0`.
 
   ### Returns
@@ -304,7 +304,11 @@ defmodule Reckon.Temporal.Scanner do
   # an O(words²) parse count into one cheap test per starting position, and cut
   # this example sheet from six seconds to well under one.
   defp starts_temporal?(source, locale) do
-    first = source |> String.trim_leading() |> String.split(~r/\s/u, parts: 2) |> hd()
+    first =
+      source
+      |> String.trim_leading()
+      |> String.split(~r/\s/u, parts: 2)
+      |> hd()
 
     Regex.match?(@starts_date, first) or CalendarNames.in?(first, locale)
   end
@@ -327,7 +331,12 @@ defmodule Reckon.Temporal.Scanner do
     source = close(source)
 
     if String.ends_with?(source, ".") do
-      [source, source |> String.trim_trailing(".") |> close()]
+      [
+        source,
+        source
+        |> String.trim_trailing(".")
+        |> close()
+      ]
     else
       [source]
     end

@@ -34,7 +34,7 @@ defmodule Reckon.Temporal.Uncertain do
 
   ### Arguments
 
-  * `tokens` - the tokens for one line.
+  * `tokens` are the tokens for one line.
 
   ### Returns
 
@@ -126,7 +126,9 @@ defmodule Reckon.Temporal.Uncertain do
 
   # ISO 8601 wants four digits, so a year before 1000 is padded.
   defp pad(year) do
-    year |> Integer.to_string() |> String.pad_leading(4, "0")
+    year
+    |> Integer.to_string()
+    |> String.pad_leading(4, "0")
   end
 
   @doc """
@@ -134,11 +136,17 @@ defmodule Reckon.Temporal.Uncertain do
 
   ### Arguments
 
-  * `iso` - an ISO 8601-2 string from `match/1`.
+  * `iso` is an ISO 8601-2 string from `match/1`.
 
   ### Returns
 
   * `{:ok, tempo}` on success, or `{:error, reason}`.
+
+  ### Example
+
+      iex> {:ok, tempo} = Reckon.Temporal.Uncertain.resolve("198X")
+      iex> to_string(tempo)
+      "198XY"
 
   """
   @spec resolve(String.t()) :: {:ok, Tempo.t()} | {:error, term()}
@@ -155,11 +163,18 @@ defmodule Reckon.Temporal.Uncertain do
 
   ### Arguments
 
-  * `tempo` - the value to describe.
+  * `tempo` is the value to describe.
 
   ### Returns
 
   * `{:ok, string}` on success, or `{:error, reason}`.
+
+  ### Example
+
+      iex> {:ok, tempo} = Reckon.Temporal.Uncertain.resolve("198X")
+      iex> {:ok, words} = Reckon.Temporal.Uncertain.explain(tempo)
+      iex> String.contains?(words, "1980 – 1989")
+      true
 
   """
   @spec explain(Tempo.t()) :: {:ok, String.t()} | {:error, term()}
@@ -185,7 +200,10 @@ defmodule Reckon.Temporal.Uncertain do
   # marks are gathered and the strongest one reported. A reader wants to know
   # the value is approximate, not which field carries the tilde.
   defp qualifier(%Tempo{} = tempo) do
-    marks = tempo |> Tempo.qualification() |> marks()
+    marks =
+      tempo
+      |> Tempo.qualification()
+      |> marks()
 
     cond do
       :both in marks -> " Uncertain and approximate."

@@ -50,7 +50,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Blocked
 
-* [ ] **`1 m/s^4` raises** — a quantity per a unit to the fourth power or higher, `1 kg/m^4` and `2 W/(m^2 K^4)` too, raises `Protocol.UndefinedError`. Found 2026-12-26. Blocked on Localize, whose `Localize.Unit.to_string/2` raises for `meter-per-pow4-second`; it is in Localize's `TODO.md`.
+* [ ] **`1 m/s^4` raises** — a quantity per a unit to the fourth power or higher, `1 kg/m^4` and `2 W/(m^2 K^4)` too, raises `Protocol.UndefinedError`. Found 2026-12-26. Fixed in Localize 1.16.2, which is not released and has no date: raise the `localize` floor to it then, and `1 m/s^4` answers `1 m/pow4 second`, since CLDR has no pattern above the third power.
 
 * [ ] **A bare per-unit reaches the answer untranslated** — `1日あたり100`, `100 per day` and `100 pro Tag` all answer `100 per-day`, the raw CLDR identifier. Reckon models it correctly — a `Localize.Unit` with an empty numerator and `day` as the denominator, which is what `Reckon.Rate` exists *not* to duplicate — and `Localize.Unit.to_string/2` answers `{:ok, "100 per-day"}` for it in every locale, where the same unit with a numerator gives "100 kilometers per hour" and "100 Kilometer pro Stunde". Blocked on Localize rendering a per-unit whose numerator is empty: the compound pattern and the denominator's own name are both already there (`en` long `[0, " per ", 1]`, `de` `[0, " pro ", 1]`, short `[0, "/", 1]`; `day` renders as "day" and "Tag"), so the fix is to apply the pattern with no first operand.
 

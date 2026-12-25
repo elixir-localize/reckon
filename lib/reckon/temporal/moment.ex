@@ -23,9 +23,9 @@ defmodule Reckon.Temporal.Moment do
 
   ### Arguments
 
-  * `moment` - a `t:t/0` or a `t:DateTime.t/0`.
+  * `moment` is a `t:t/0` or a `t:DateTime.t/0`.
 
-  * `zone` - the name of a time zone.
+  * `zone` is the name of a time zone.
 
   ### Returns
 
@@ -33,7 +33,7 @@ defmodule Reckon.Temporal.Moment do
 
   * `{:error, reason}` when there is no such zone.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, moment} =
       ...>   Reckon.Temporal.Moment.shift_zone(~U[2026-06-15 18:00:00Z], "+05:30")
@@ -61,11 +61,11 @@ defmodule Reckon.Temporal.Moment do
 
   ### Arguments
 
-  * `moment` - a `t:t/0` or a `t:DateTime.t/0`.
+  * `moment` is a `t:t/0` or a `t:DateTime.t/0`.
 
-  * `duration` - a `t:Tempo.Duration.t/0`.
+  * `duration` is a `t:Tempo.Duration.t/0`.
 
-  * `operator` - `:add` or `:sub`.
+  * `operator` is `:add` or `:sub`.
 
   ### Returns
 
@@ -73,7 +73,7 @@ defmodule Reckon.Temporal.Moment do
 
   * `{:error, reason}` when the duration is not one a clock can be moved by.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, duration} = Tempo.Duration.new(hour: 2)
       iex> Reckon.Temporal.Moment.shift(~U[2026-06-15 18:00:00Z], duration, :sub)
@@ -110,7 +110,7 @@ defmodule Reckon.Temporal.Moment do
 
   ### Arguments
 
-  * `from`, `to` - each a `t:t/0`, a `t:DateTime.t/0` or a `Tempo` value.
+  * `from` and `to` are each a `t:t/0`, a `t:DateTime.t/0` or a `Tempo` value.
 
   ### Returns
 
@@ -121,7 +121,7 @@ defmodule Reckon.Temporal.Moment do
   * `{:error, reason}` when the end is before the start, or one of them is not
     a time or a day.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, window} =
       ...>   Reckon.Temporal.Moment.span(~U[2026-06-15 22:00:00Z], ~U[2026-06-15 06:00:00Z])

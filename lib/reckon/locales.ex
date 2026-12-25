@@ -60,7 +60,7 @@ defmodule Reckon.Locales do
   * A list of `{name, tag}` tuples, the name written in that locale's own
     language.
 
-  ### Examples
+  ### Example
 
       iex> {name, tag} = hd(Reckon.Locales.suggestions())
       iex> is_binary(name) and is_binary(tag)
@@ -88,7 +88,7 @@ defmodule Reckon.Locales do
 
   ### Arguments
 
-  * `locale` - a BCP 47 language tag as typed, an atom, or an already-resolved
+  * `locale` is a BCP 47 language tag as typed, an atom, or an already-resolved
     `t:Localize.LanguageTag.t/0`.
 
   ### Returns
@@ -143,6 +143,43 @@ defmodule Reckon.Locales do
 
   def resolve(_locale) do
     {:error, :unknown}
+  end
+
+  @doc """
+  The language a locale is written in, which names the words it is read with.
+
+  The vocabulary in `Reckon.Lexicon` and the messages in an answer belong to a
+  language rather than to a territory: `de-AT` says `von` exactly as `de` does.
+
+  ### Arguments
+
+  * `locale` is a `t:Localize.LanguageTag.t/0`, a string or an atom. A tag has
+    been validated already and is read as it stands.
+
+  ### Returns
+
+  * The language, an atom. It is `:en` for what is not a locale.
+
+  ### Examples
+
+      iex> {:ok, tag} = Reckon.Locales.resolve("de-AT")
+      iex> Reckon.Locales.language(tag)
+      :de
+
+      iex> Reckon.Locales.language("not a locale")
+      :en
+
+  """
+  @spec language(locale()) :: atom()
+  def language(%Localize.LanguageTag{language: language}) do
+    language
+  end
+
+  def language(locale) do
+    case Localize.validate_locale(locale) do
+      {:ok, language_tag} -> language_tag.language
+      {:error, _reason} -> :en
+    end
   end
 
   # An empty locale is not a locale, and `Localize.validate_locale/1` does not

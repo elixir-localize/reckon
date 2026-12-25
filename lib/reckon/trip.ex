@@ -68,9 +68,9 @@ defmodule Reckon.Trip do
 
   ### Arguments
 
-  * `body` - the line's text, with any comment and tags already taken off.
+  * `body` is the line's text, with any comment and tags already taken off.
 
-  * `locale` - the locale whose trip vocabulary to read.
+  * `locale` is the locale whose trip vocabulary to read.
 
   ### Returns
 
@@ -139,9 +139,9 @@ defmodule Reckon.Trip do
 
   ### Arguments
 
-  * `line` - a classified line.
+  * `line` is a classified line.
 
-  * `locale` - the locale whose trip vocabulary to read.
+  * `locale` is the locale whose trip vocabulary to read.
 
   ### Returns
 
@@ -204,7 +204,11 @@ defmodule Reckon.Trip do
   # The place keeps the case it was written in — it is a proper noun on its way
   # to the zone table, not a word to be matched.
   defp forward(body, vocabulary) do
-    written = body |> String.trim() |> String.split(" ", trim: true)
+    written =
+      body
+      |> String.trim()
+      |> String.split(" ", trim: true)
+
     lowered = Enum.map(written, &String.downcase/1)
 
     stop(lowered, written, vocabulary)
@@ -223,7 +227,10 @@ defmodule Reckon.Trip do
   end
 
   defp nights({nights, ""}, written) do
-    {:ok, nights, written |> Enum.drop(3) |> Enum.join(" ")}
+    {:ok, nights,
+     written
+     |> Enum.drop(3)
+     |> Enum.join(" ")}
   end
 
   defp nights(_parsed, _written) do
@@ -285,17 +292,17 @@ defmodule Reckon.Trip do
 
   ### Arguments
 
-  * `document` - every classified line of the sheet.
+  * `document` is every classified line of the sheet.
 
-  * `index` - the index of the opening line.
+  * `index` is the index of the opening line.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale the dates are read and written in.
+  * `:locale` is the locale the dates are read and written in.
 
-  * `:reference_date` - the day a date without a year is read against.
+  * `:reference_date` is the day a date without a year is read against.
     Defaults to `Date.utc_today/0`.
 
   ### Returns
@@ -305,6 +312,17 @@ defmodule Reckon.Trip do
 
   * `{:error, :no_start_date}` when the opening line names no day to start on,
     which is the one fact a trip cannot be planned without.
+
+  ### Example
+
+      iex> document = [
+      ...>   Reckon.Line.classify(0, "Trip: March 3, 2026"),
+      ...>   Reckon.Line.classify(1, "2 nights in Tokyo"),
+      ...>   Reckon.Line.classify(2, "3 nights in Kyoto")
+      ...> ]
+      iex> {:ok, summary, answers} = Reckon.Trip.plan(document, 0, locale: :en)
+      iex> {summary, Map.keys(answers)}
+      {"5 nights", [1, 2]}
 
   """
   @spec plan([Line.t()], non_neg_integer(), keyword()) ::
@@ -434,13 +452,13 @@ defmodule Reckon.Trip do
   end
 
   defp verdict(nights, nil, locale) do
-    with_locale(locale, fn -> ~t"#{nights = number(nights, locale)} nights" end)
+    Reckon.Gettext.in_language(locale, fn -> ~t"#{nights = number(nights, locale)} nights" end)
   end
 
   defp verdict(nights, available, locale) when nights < available do
     spare = number(available - nights, locale)
 
-    with_locale(locale, fn ->
+    Reckon.Gettext.in_language(locale, fn ->
       ~t"#{nights = number(nights, locale)} nights, #{spare = spare} to spare"
     end)
   end
@@ -448,13 +466,15 @@ defmodule Reckon.Trip do
   defp verdict(nights, available, locale) when nights > available do
     over = number(nights - available, locale)
 
-    with_locale(locale, fn ->
+    Reckon.Gettext.in_language(locale, fn ->
       ~t"#{nights = number(nights, locale)} nights, #{over = over} over"
     end)
   end
 
   defp verdict(nights, _exact, locale) do
-    with_locale(locale, fn -> ~t"#{nights = number(nights, locale)} nights, exactly" end)
+    Reckon.Gettext.in_language(locale, fn ->
+      ~t"#{nights = number(nights, locale)} nights, exactly"
+    end)
   end
 
   # Formatted before it reaches the message, so the message cannot format it a
@@ -464,17 +484,6 @@ defmodule Reckon.Trip do
     case Localize.Number.to_string(count, locale: locale) do
       {:ok, formatted} -> formatted
       {:error, _reason} -> to_string(count)
-    end
-  end
-
-  defp with_locale(locale, fun) do
-    Gettext.with_locale(Reckon.Gettext, gettext_locale(locale), fun)
-  end
-
-  defp gettext_locale(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, language_tag} -> to_string(language_tag.language)
-      {:error, _reason} -> "en"
     end
   end
 end

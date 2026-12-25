@@ -24,9 +24,9 @@ defmodule Reckon.Tokenizer.CalendarTarget do
   @date_units ~w(day week month quarter year decade century)
 
   @doc false
-  @spec mark([Token.t()], Locales.locale(), Locales.locale()) :: [Token.t()]
-  def mark(tokens, locale, lexicon) do
-    mark(tokens, [], locale, Lexicon.calendar_openings(lexicon))
+  @spec mark([Token.t()], Locales.locale()) :: [Token.t()]
+  def mark(tokens, locale) do
+    mark(tokens, [], locale, Lexicon.calendar_openings(locale))
   end
 
   # `seen` is what stands before, nearest first.

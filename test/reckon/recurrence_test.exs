@@ -28,7 +28,7 @@ defmodule Reckon.RecurrenceTest do
       %Tempo{form: {:all, _members}} = set ->
         set
         |> Tempo.IntervalSet.members()
-        |> Enum.map(&(&1 |> Tempo.Interval.from() |> Tempo.to_date() |> elem(1)))
+        |> Enum.map(&elem(Tempo.to_date(Tempo.Interval.from(&1)), 1))
 
       other ->
         other
@@ -239,7 +239,7 @@ defmodule Reckon.RecurrenceTest do
 
       set
       |> Tempo.IntervalSet.members()
-      |> Enum.map(&(&1 |> Tempo.Interval.from() |> Tempo.to_date() |> elem(1)))
+      |> Enum.map(&elem(Tempo.to_date(Tempo.Interval.from(&1)), 1))
     end
 
     test "a November rule is answerable on the 31st of a month" do
@@ -268,11 +268,11 @@ defmodule Reckon.RecurrenceTest do
     end
 
     test "a single date is not a recurrence" do
-      assert dates("10 June") |> is_struct(Tempo)
+      assert is_struct(dates("10 June"), Tempo)
     end
 
     test "date arithmetic is not a recurrence" do
-      assert dates("June 12, 2026 + 3 weeks") |> is_struct(Tempo)
+      assert is_struct(dates("June 12, 2026 + 3 weeks"), Tempo)
     end
 
     # Naming one occasion is not naming a recurrence. These claimed the line
@@ -493,7 +493,10 @@ defmodule Reckon.RecurrenceTest do
 
   describe "rendering a set of dates" do
     test "the margin gets the dates and a count when there are more" do
-      formatted = Sheet.new("every Monday", locale: :en).lines |> hd() |> Map.fetch!(:formatted)
+      formatted =
+        Sheet.new("every Monday", locale: :en).lines
+        |> hd()
+        |> Map.fetch!(:formatted)
 
       # The count leads, because a margin truncates from the right and "how
       # many" is the part worth keeping when the list is cut short.
@@ -602,8 +605,8 @@ defmodule Reckon.RecurrenceTest do
     test "one locale's vocabulary is not another's" do
       # The lexicons do not pool. `jeden` is not an English word and reading it
       # as one would make an English sheet quietly accept German.
-      assert Sheet.new("jeden Montag", locale: :en).lines |> hd() |> Map.get(:value) == nil
-      assert Sheet.new("every Monday", locale: :de).lines |> hd() |> Map.get(:value) == nil
+      assert is_nil(Map.get(hd(Sheet.new("jeden Montag", locale: :en).lines), :value))
+      assert is_nil(Map.get(hd(Sheet.new("every Monday", locale: :de).lines), :value))
     end
 
     test "a regional tag reads its language's lexicon" do

@@ -42,7 +42,7 @@ defmodule Reckon.Units do
 
   ### Arguments
 
-  * `name` - the word to test.
+  * `name` is the word to test.
 
   ### Returns
 

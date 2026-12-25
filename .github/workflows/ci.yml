@@ -71,6 +71,12 @@ jobs:
       - name: Compile (warnings as errors)
         run: mix compile --warnings-as-errors
 
+      # Fails when a message has changed and the files under `priv/gettext`
+      # have not.
+      - name: Check translations
+        if: matrix.lint
+        run: mix gettext.extract --check-up-to-date
+
       # The `test` alias downloads the locale data and the dictionaries first.
       - name: Run tests
         run: mix test

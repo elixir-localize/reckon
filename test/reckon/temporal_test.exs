@@ -405,7 +405,7 @@ defmodule Reckon.TemporalTest do
 
     test "the whole phrase answers end to end" do
       assert shown("last day of the month") == shown("last of this month")
-      assert shown("first day of next month") != nil
+      refute is_nil(shown("first day of next month"))
       assert shown("last day of February 2028") =~ "February 29"
     end
 
@@ -589,7 +589,10 @@ defmodule Reckon.TemporalTest do
     end
 
     test "a deictic date takes part in arithmetic like any other" do
-      expected = Date.utc_today() |> Date.add(21) |> expected_date()
+      expected =
+        Date.utc_today()
+        |> Date.add(21)
+        |> expected_date()
 
       assert answer("today + 3 weeks") == expected
     end
@@ -819,9 +822,9 @@ defmodule Reckon.TemporalTest do
       # note mentioning a city would sprout a time in the margin. What matters
       # is that no answer is *shown* — whether the line records a `:bare_zone`
       # error along the way is an internal detail.
-      assert shown("flight to Paris") == nil
-      assert shown("meeting in London next week") == nil
-      assert shown("Paris") == nil
+      assert is_nil(shown("flight to Paris"))
+      assert is_nil(shown("meeting in London next week"))
+      assert is_nil(shown("Paris"))
     end
 
     test "a time with no source zone cannot be converted" do
@@ -841,7 +844,9 @@ defmodule Reckon.TemporalTest do
       {:ok, left} = Window.new(~T[09:00:00], ~T[17:00:00], zone: from_zone)
       {:ok, right} = Window.new(~T[09:00:00], ~T[17:00:00], zone: to_zone)
 
-      left |> Window.intersect(right) |> Window.hours()
+      left
+      |> Window.intersect(right)
+      |> Window.hours()
     end
 
     test "two cities that share part of a working day" do
@@ -850,7 +855,9 @@ defmodule Reckon.TemporalTest do
       assert expected > 0
 
       assert answer("9am to 5pm London and 9am to 5pm New York") ==
-               expected |> trunc() |> then(&"#{&1} hours")
+               expected
+               |> trunc()
+               |> then(&"#{&1} hours")
     end
 
     test "two cities that share none of it" do
@@ -863,6 +870,22 @@ defmodule Reckon.TemporalTest do
       # "0 hours" is too easily read as a rounding artefact. The question is
       # whether they ever meet, and the answer is no.
       assert answer("9am to 5pm London and 9am to 5pm Tokyo") == "no overlap"
+    end
+
+    test "an empty overlap is said in the reader's own language" do
+      for {line, locale, expected} <- [
+            {"9:00-12:00 London und 9:00-12:00 Tokio", :de, "keine Überschneidung"},
+            {"9:00-12:00 London und 9:00-12:00 Tokio", "de-AT", "keine Überschneidung"},
+            {"9:00-12:00 Londres et 9:00-12:00 Tokyo", :fr, "aucun chevauchement"},
+            {"9:00-12:00 Londres y 9:00-12:00 Tokio", :es, "sin coincidencia"}
+          ] do
+        assert answer(line, locale: locale) == expected, line
+      end
+
+      {:ok, left} = Window.new(~T[09:00:00], ~T[12:00:00], zone: "Europe/London")
+      {:ok, right} = Window.new(~T[09:00:00], ~T[12:00:00], zone: "Asia/Tokyo")
+
+      assert Window.format(Window.intersect(left, right), locale: :ja) == {:ok, "重なりなし"}
     end
 
     test "a clock span still renders as its length" do
@@ -878,7 +901,7 @@ defmodule Reckon.TemporalTest do
       {:ok, window} = Window.new(~T[09:00:00], ~T[17:00:00], zone: "Europe/London")
       {:ok, moved} = Window.in_zone(window, "America/New_York")
 
-      assert moved.from |> DateTime.to_time() == ~T[09:00:00]
+      assert DateTime.to_time(moved.from) == ~T[09:00:00]
       assert moved.from.time_zone == "America/New_York"
     end
   end
@@ -1043,8 +1066,8 @@ defmodule Reckon.TemporalTest do
       # `Chinese`, `Indian` and `Japanese` are ordinary words. A note
       # mentioning one must not sprout a date in the margin — the same rule
       # that keeps `flight to Paris` from becoming a clock reading.
-      assert shown("trip to Chinese restaurant") == nil
-      assert shown("Hebrew") == nil
+      assert is_nil(shown("trip to Chinese restaurant"))
+      assert is_nil(shown("Hebrew"))
     end
 
     test "an out-of-range conversion is reported, not raised" do
@@ -1104,7 +1127,7 @@ defmodule Reckon.TemporalTest do
     test "a sheet of only dates has no total" do
       sheet = Sheet.new("June 12, 2026 + 3 weeks", locale: :en)
 
-      assert Sheet.total(sheet) == nil
+      assert is_nil(Sheet.total(sheet))
     end
   end
 

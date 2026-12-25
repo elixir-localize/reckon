@@ -883,9 +883,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the line's whole text, trimmed.
+  * `word` is the line's whole text, trimmed.
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -928,9 +928,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `words` - the line's words, in order.
+  * `words` are the line's words, in order.
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -995,9 +995,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `noun` - the noun as written, in any case, with or without its accents.
+  * `noun` is the noun as written, in any case, with or without its accents.
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -1030,7 +1030,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -1052,7 +1052,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -1083,9 +1083,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the word to test.
+  * `word` is the word to test.
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -1113,7 +1113,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -1139,7 +1139,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -1172,10 +1172,10 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the surface form to look up. A phrase is written with one space
+  * `word` is the surface form to look up. A phrase is written with one space
     between its words, as the tokenizer rejoins it.
 
-  * `locale` - a locale identifier. Locales without an authored table fall
+  * `locale` is a locale identifier. Locales without an authored table fall
     back to `:en`.
 
   ### Returns
@@ -1220,9 +1220,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the surface form to look up.
+  * `word` is the surface form to look up.
 
-  * `locale` - a locale identifier. Only locales with an authored lexicon
+  * `locale` is a locale identifier. Only locales with an authored lexicon
     resolve; others fall back to `:en`.
 
   ### Returns
@@ -1264,9 +1264,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the word to part, in any case.
+  * `word` is the word to part, in any case.
 
-  * `locale` - a locale identifier. Only a locale whose lexicon has an elided
+  * `locale` is a locale identifier. Only a locale whose lexicon has an elided
     form parts anything.
 
   ### Returns
@@ -1308,7 +1308,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - a locale identifier.
+  * `locale` is a locale identifier.
 
   ### Returns
 
@@ -1316,9 +1316,9 @@ defmodule Reckon.Lexicon do
     the `:en` table, so a sheet degrades to English operator words rather than
     losing the ability to calculate.
 
-  ### Examples
+  ### Example
 
-      iex> Reckon.Lexicon.lexicon(:en) |> Map.fetch!(:to)
+      iex> Map.fetch!(Reckon.Lexicon.lexicon(:en), :to)
       ["to", "in", "as", "->"]
 
   """
@@ -1338,7 +1338,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - the locale whose authored vocabulary is wanted.
+  * `locale` is the locale whose authored vocabulary is wanted.
 
   ### Returns
 
@@ -1361,17 +1361,30 @@ defmodule Reckon.Lexicon do
     recurrence = Map.get(@recurrence, language, @recurrence.en)
 
     [
-      @lexicons |> Map.get(language, @lexicons.en) |> Map.values() |> List.flatten(),
+      @lexicons
+      |> Map.get(language, @lexicons.en)
+      |> Map.values()
+      |> List.flatten(),
       recurrence.every,
       recurrence.weekday,
       recurrence.what,
       List.flatten(recurrence.day_of_week),
       Map.keys(recurrence.ordinals),
-      recurrence.links |> Map.values() |> List.flatten(),
-      recurrence.exceptions |> Map.values() |> List.flatten() |> Enum.flat_map(&String.split/1),
-      @aggregates |> Map.get(language, @aggregates.en) |> Map.values() |> List.flatten(),
+      recurrence.links
+      |> Map.values()
+      |> List.flatten(),
+      recurrence.exceptions
+      |> Map.values()
+      |> List.flatten()
+      |> Enum.flat_map(&String.split/1),
+      @aggregates
+      |> Map.get(language, @aggregates.en)
+      |> Map.values()
+      |> List.flatten(),
       Map.get(@preferences, language, @preferences.en),
-      @usages |> Map.get(language, @usages.en) |> Map.keys(),
+      @usages
+      |> Map.get(language, @usages.en)
+      |> Map.keys(),
       # Split, because a form may be several words — `lever du soleil` is three
       # — and what the underline marks is words.
       @sky
@@ -1379,7 +1392,10 @@ defmodule Reckon.Lexicon do
       |> Map.values()
       |> List.flatten()
       |> Enum.flat_map(&String.split/1),
-      @trip |> Map.get(language, @trip.en) |> Map.values() |> List.flatten(),
+      @trip
+      |> Map.get(language, @trip.en)
+      |> Map.values()
+      |> List.flatten(),
       Map.get(@taxes, language, @taxes.en),
       @currency_nouns
       |> Map.get(language, @currency_nouns.en)
@@ -1392,8 +1408,14 @@ defmodule Reckon.Lexicon do
       |> Map.values()
       |> List.flatten()
       |> Enum.flat_map(&String.split/1),
-      @finance |> Map.get(language, @finance.en) |> Map.fetch!(:frequencies) |> Map.keys(),
-      @uncertainty |> Map.get(language, @uncertainty.en) |> Map.values() |> List.flatten()
+      @finance
+      |> Map.get(language, @finance.en)
+      |> Map.fetch!(:frequencies)
+      |> Map.keys(),
+      @uncertainty
+      |> Map.get(language, @uncertainty.en)
+      |> Map.values()
+      |> List.flatten()
       # CLDR supplies the rest: month and weekday names, unit names, currency
       # symbols and the words for a calendar unit, so a duration and an amount
       # are read in every locale without a word of them being written here.
@@ -1411,15 +1433,15 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - a locale identifier.
+  * `locale` is a locale identifier.
 
   ### Returns
 
   * A map of moment to surface forms.
 
-  ### Examples
+  ### Example
 
-      iex> Reckon.Lexicon.deictics(:en) |> Map.fetch!(:today)
+      iex> Map.fetch!(Reckon.Lexicon.deictics(:en), :today)
       ["today"]
 
   """
@@ -1441,10 +1463,10 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the surface form to test, already downcased. A two-word marker
+  * `word` is the surface form to test, already downcased. A two-word marker
     is written with one space between its words.
 
-  * `locale` - a locale identifier. Locales without an authored table fall
+  * `locale` is a locale identifier. Locales without an authored table fall
     back to `:en`.
 
   ### Returns
@@ -1484,9 +1506,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the surface form to test, already downcased.
+  * `word` is the surface form to test, already downcased.
 
-  * `locale` - a locale identifier. Locales without an authored table fall
+  * `locale` is a locale identifier. Locales without an authored table fall
     back to `:en`.
 
   ### Returns
@@ -1527,9 +1549,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the surface form to test, already downcased.
+  * `word` is the surface form to test, already downcased.
 
-  * `locale` - a locale identifier. Locales without an authored table fall
+  * `locale` is a locale identifier. Locales without an authored table fall
     back to `:en`.
 
   ### Returns
@@ -1565,9 +1587,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the surface form to test, already downcased.
+  * `word` is the surface form to test, already downcased.
 
-  * `locale` - a locale identifier. Locales without an authored table fall
+  * `locale` is a locale identifier. Locales without an authored table fall
     back to `:en`.
 
   ### Returns
@@ -1593,9 +1615,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the surface form to look up, already downcased.
+  * `word` is the surface form to look up, already downcased.
 
-  * `locale` - a locale identifier. Locales without an authored table fall
+  * `locale` is a locale identifier. Locales without an authored table fall
     back to `:en`.
 
   ### Returns
@@ -1631,7 +1653,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - a locale identifier. Locales without an authored table fall
+  * `locale` is a locale identifier. Locales without an authored table fall
     back to `:en`.
 
   ### Returns
@@ -1646,7 +1668,7 @@ defmodule Reckon.Lexicon do
       iex> {["except"], :before} in Reckon.Lexicon.exceptions(:en)
       true
 
-      iex> Reckon.Lexicon.exceptions(:ja) |> List.last()
+      iex> List.last(Reckon.Lexicon.exceptions(:ja))
       {["以外"], :after}
 
   """
@@ -1669,9 +1691,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the surface form to look up, already downcased.
+  * `word` is the surface form to look up, already downcased.
 
-  * `locale` - a locale identifier. Locales without an authored table fall
+  * `locale` is a locale identifier. Locales without an authored table fall
     back to `:en`.
 
   ### Returns
@@ -1710,9 +1732,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the surface form to test, already downcased.
+  * `word` is the surface form to test, already downcased.
 
-  * `locale` - a locale identifier. Locales without an authored table fall
+  * `locale` is a locale identifier. Locales without an authored table fall
     back to `:en`.
 
   ### Returns
@@ -1750,9 +1772,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `words` - the line's words, already downcased.
+  * `words` are the line's words, already downcased.
 
-  * `locale` - a locale identifier. Locales without an authored table fall
+  * `locale` is a locale identifier. Locales without an authored table fall
     back to `:en`.
 
   ### Returns
@@ -1787,14 +1809,14 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - a locale identifier.
+  * `locale` is a locale identifier.
 
   ### Returns
 
   * A map with `:every`, `:weekday`, `:links` and `:ordinals` keys, among
     others.
 
-  ### Examples
+  ### Example
 
       iex> Reckon.Lexicon.recurrence(:en).every
       ["every", "each"]
@@ -1852,7 +1874,7 @@ defmodule Reckon.Lexicon do
 
   * A list of locale identifiers.
 
-  ### Examples
+  ### Example
 
       iex> Reckon.Lexicon.known_locales()
       [:de, :en, :es, :fr, :ja]
@@ -1860,7 +1882,9 @@ defmodule Reckon.Lexicon do
   """
   @spec known_locales() :: [atom()]
   def known_locales do
-    @lexicons |> Map.keys() |> Enum.sort()
+    @lexicons
+    |> Map.keys()
+    |> Enum.sort()
   end
 
   @doc """
@@ -1870,9 +1894,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the surface form to look up.
+  * `word` is the surface form to look up.
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -1900,7 +1924,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -1927,7 +1951,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -1956,7 +1980,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -1987,9 +2011,9 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `word` - the surface form to look up.
+  * `word` is the surface form to look up.
 
-  * `locale` - the locale whose vocabulary to read.
+  * `locale` is the locale whose vocabulary to read.
 
   ### Returns
 
@@ -2027,26 +2051,11 @@ defmodule Reckon.Lexicon do
   # resolved rather than used as keys directly: `Map.get(@lexicons, "de", ...)`
   # misses and falls through to English, which would cost a German sheet its
   # German operator words without failing anything.
-  defp language(%Localize.LanguageTag{language: language}) do
-    language
-  end
-
-  defp language(locale) when is_atom(locale) and not is_nil(locale) do
-    if Map.has_key?(@lexicons, locale) do
-      locale
-    else
-      resolve_language(locale)
-    end
+  defp language(locale) when is_map_key(@lexicons, locale) do
+    locale
   end
 
   defp language(locale) do
-    resolve_language(locale)
-  end
-
-  defp resolve_language(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, language_tag} -> language_tag.language
-      {:error, _reason} -> :en
-    end
+    Locales.language(locale)
   end
 end

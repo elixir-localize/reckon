@@ -40,13 +40,13 @@ defmodule Reckon.Percentage do
 
   ### Arguments
 
-  * `value` - the percentage as written.
+  * `value` is the percentage as written.
 
   ### Returns
 
   * A `t:Reckon.Percentage.t/0`.
 
-  ### Examples
+  ### Example
 
       iex> Reckon.Percentage.new(10)
       %Reckon.Percentage{value: 10}
@@ -62,15 +62,15 @@ defmodule Reckon.Percentage do
 
   ### Arguments
 
-  * `percentage` - the percentage to convert.
+  * `percentage` is the percentage to convert.
 
   ### Returns
 
   * A float.
 
-  ### Examples
+  ### Example
 
-      iex> 20 |> Reckon.Percentage.new() |> Reckon.Percentage.to_decimal()
+      iex> Reckon.Percentage.to_decimal(Reckon.Percentage.new(20))
       0.2
 
   """
@@ -87,7 +87,7 @@ defmodule Reckon.Percentage do
 
   ### Arguments
 
-  * `value` - a number or an existing percentage.
+  * `value` is a number or an existing percentage.
 
   ### Returns
 
@@ -116,17 +116,17 @@ defmodule Reckon.Percentage do
 
   ### Arguments
 
-  * `percentage` - the percentage.
+  * `percentage` is the percentage.
 
-  * `value` - the number the percentage is of.
+  * `value` is the number the percentage is of.
 
   ### Returns
 
   * The portion, as a float.
 
-  ### Examples
+  ### Example
 
-      iex> 10 |> Reckon.Percentage.new() |> Reckon.Percentage.of(200)
+      iex> Reckon.Percentage.of(Reckon.Percentage.new(10), 200)
       20.0
 
   """
@@ -140,13 +140,13 @@ defmodule Reckon.Percentage do
 
   ### Arguments
 
-  * `percentage` - the percentage to format.
+  * `percentage` is the percentage to format.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale to format in. Defaults to `Localize.get_locale/0`.
+  * `:locale` is the locale to format in. Defaults to `Localize.get_locale/0`.
 
   ### Returns
 

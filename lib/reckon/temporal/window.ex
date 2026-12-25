@@ -30,6 +30,10 @@ defmodule Reckon.Temporal.Window do
 
   """
 
+  use Localize.Message.Sigils,
+    backend: Reckon.Gettext,
+    sigils: [domain: "answers"]
+
   defstruct [:from, :to]
 
   @type t :: %__MODULE__{from: DateTime.t() | nil, to: DateTime.t() | nil}
@@ -39,21 +43,21 @@ defmodule Reckon.Temporal.Window do
 
   ### Arguments
 
-  * `from`, `to` - `t:Time.t/0` endpoints.
+  * `from` and `to` are `t:Time.t/0` endpoints.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:date` - the day to anchor to. Defaults to `Date.utc_today/0`.
+  * `:date` is the day to anchor to. Defaults to `Date.utc_today/0`.
 
-  * `:zone` - the IANA zone name. Defaults to `"Etc/UTC"`.
+  * `:zone` is the IANA zone name. Defaults to `"Etc/UTC"`.
 
   ### Returns
 
   * `{:ok, window}` on success, or `{:error, reason}`.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, window} =
       ...>   Reckon.Temporal.Window.new(~T[09:00:00], ~T[17:00:00], date: ~D[2026-06-15])
@@ -108,13 +112,24 @@ defmodule Reckon.Temporal.Window do
 
   ### Arguments
 
-  * `window` - the window to move.
+  * `window` is the window to move.
 
-  * `zone` - the IANA zone name.
+  * `zone` is the IANA zone name.
 
   ### Returns
 
   * `{:ok, window}` on success, or `{:error, reason}`.
+
+  ### Example
+
+      iex> {:ok, window} =
+      ...>   Reckon.Temporal.Window.new(~T[09:00:00], ~T[17:00:00],
+      ...>     date: ~D[2026-06-01],
+      ...>     zone: "Europe/London"
+      ...>   )
+      iex> {:ok, moved} = Reckon.Temporal.Window.in_zone(window, "America/New_York")
+      iex> DateTime.to_iso8601(moved.from)
+      "2026-06-01T09:00:00-04:00"
 
   """
   @spec in_zone(t(), String.t()) :: {:ok, t()} | {:error, term()}
@@ -130,14 +145,14 @@ defmodule Reckon.Temporal.Window do
 
   ### Arguments
 
-  * `left`, `right` - the windows to intersect.
+  * `left` and `right` are the windows to intersect.
 
   ### Returns
 
   * A window. When the two do not meet, its endpoints are `nil` — an empty
     window, which is a real answer rather than an error.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, morning} =
       ...>   Reckon.Temporal.Window.new(~T[09:00:00], ~T[12:00:00], date: ~D[2026-06-15])
@@ -198,11 +213,20 @@ defmodule Reckon.Temporal.Window do
 
   ### Arguments
 
-  * `window` - the window to test.
+  * `window` is the window to test.
 
   ### Returns
 
   * `true` or `false`.
+
+  ### Examples
+
+      iex> {:ok, window} = Reckon.Temporal.Window.new(~T[09:00:00], ~T[17:00:00])
+      iex> Reckon.Temporal.Window.empty?(window)
+      false
+
+      iex> Reckon.Temporal.Window.empty?(%Reckon.Temporal.Window{})
+      true
 
   """
   @spec empty?(t()) :: boolean()
@@ -223,11 +247,17 @@ defmodule Reckon.Temporal.Window do
 
   ### Arguments
 
-  * `window` - the window to measure.
+  * `window` is the window to measure.
 
   ### Returns
 
   * A float. An empty window is zero hours long.
+
+  ### Example
+
+      iex> {:ok, window} = Reckon.Temporal.Window.new(~T[09:00:00], ~T[17:00:00])
+      iex> Reckon.Temporal.Window.hours(window)
+      8.0
 
   """
   @spec hours(t()) :: float()
@@ -244,13 +274,13 @@ defmodule Reckon.Temporal.Window do
 
   ### Arguments
 
-  * `window` - the window to measure.
+  * `window` is the window to measure.
 
   ### Returns
 
   * `{:ok, unit}`, or `{:error, reason}`.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, window} =
       ...>   Reckon.Temporal.Window.new(~T[09:00:00], ~T[17:30:00], date: ~D[2026-06-15])
@@ -280,17 +310,26 @@ defmodule Reckon.Temporal.Window do
 
   ### Arguments
 
-  * `window` - the window to format.
+  * `window` is the window to format.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale to format in. Defaults to `Localize.get_locale/0`.
+  * `:locale` is the locale to format in. Defaults to `Localize.get_locale/0`.
 
   ### Returns
 
   * `{:ok, string}` on success, or `{:error, reason}`.
+
+  ### Examples
+
+      iex> {:ok, window} = Reckon.Temporal.Window.new(~T[09:00:00], ~T[17:00:00])
+      iex> Reckon.Temporal.Window.format(window, locale: :en)
+      {:ok, "8 hours"}
+
+      iex> Reckon.Temporal.Window.format(%Reckon.Temporal.Window{}, locale: :de)
+      {:ok, "keine Überschneidung"}
 
   """
   @spec format(t(), keyword()) :: {:ok, String.t()} | {:error, term()}
@@ -310,10 +349,7 @@ defmodule Reckon.Temporal.Window do
     end
   end
 
-  # Not yet a translated message: the operator lexicon and the answer
-  # vocabulary both arrive with M6, and inventing a half-localized string now
-  # would be worse than one plain English one.
-  defp no_overlap(_locale) do
-    "no overlap"
+  defp no_overlap(locale) do
+    Reckon.Gettext.in_language(locale, fn -> ~t"no overlap" end)
   end
 end

@@ -424,7 +424,7 @@ defmodule Reckon.TokenizerTest do
       {:ok, tokens} =
         Tokenizer.tokenize("$19 for breakfast + 22 EUR at 20% on 3/7/2026", locale: :en)
 
-      placed = Enum.reject(tokens, &(&1.start == nil))
+      placed = Enum.reject(tokens, &is_nil(&1.start))
 
       assert length(placed) == length(tokens)
 
@@ -534,7 +534,11 @@ defmodule Reckon.TokenizerTest do
 
   describe "a unit named in several words" do
     defp converted(line, locale) do
-      line = line |> Reckon.Sheet.new(locale: locale) |> Map.fetch!(:lines) |> List.last()
+      line =
+        line
+        |> Reckon.Sheet.new(locale: locale)
+        |> Map.fetch!(:lines)
+        |> List.last()
 
       line.formatted
     end

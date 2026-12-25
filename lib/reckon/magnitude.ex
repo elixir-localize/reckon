@@ -79,7 +79,7 @@ defmodule Reckon.Magnitude do
 
   * `{:error, :out_of_range}`.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("2 + 2", locale: :en)
       iex> Reckon.Magnitude.check_tokens(tokens)

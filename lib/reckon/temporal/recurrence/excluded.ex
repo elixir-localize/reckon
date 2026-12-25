@@ -14,15 +14,15 @@ defmodule Reckon.Temporal.Recurrence.Excluded do
   @doc false
   # The words with the exception blanked out of them, so that every other word
   # keeps its place, then the weekdays left out and where the exception starts.
-  @spec split([String.t()], Locales.locale(), Locales.locale()) ::
+  @spec split([String.t()], Locales.locale()) ::
           {:ok, [String.t()], [1..7], non_neg_integer() | nil} | :error
-  def split(words, locale, lexicon_locale) do
-    phrases = Lexicon.exceptions(lexicon_locale)
+  def split(words, locale) do
+    phrases = Lexicon.exceptions(locale)
 
     case locate(words, phrases) do
       {kind, index, length} ->
         words
-        |> excluded(kind, index, length, locale, lexicon_locale)
+        |> excluded(kind, index, length, locale)
         |> settle(kind, words)
 
       nil ->
@@ -59,25 +59,25 @@ defmodule Reckon.Temporal.Recurrence.Excluded do
 
   # Japanese writes the days first: `日曜日以外`. They are the run of days and
   # joining words that ends where the exception begins.
-  defp excluded(words, :after, index, length, locale, lexicon_locale) do
+  defp excluded(words, :after, index, length, locale) do
     run =
       words
       |> Enum.take(index)
       |> Enum.reverse()
-      |> Enum.take_while(&WeekdayList.part?(&1, locale, lexicon_locale))
+      |> Enum.take_while(&WeekdayList.part?(&1, locale))
       |> Enum.reverse()
 
-    with {:ok, days, _used} <- WeekdayList.take(run, locale, lexicon_locale) do
+    with {:ok, days, _used} <- WeekdayList.take(run, locale) do
       start = index - length(run)
 
       {:ok, blank(words, start, index + length), days, start}
     end
   end
 
-  defp excluded(words, _before, index, length, locale, lexicon_locale) do
+  defp excluded(words, _before, index, length, locale) do
     following = Enum.drop(words, index + length)
 
-    with {:ok, days, used} <- WeekdayList.take(following, locale, lexicon_locale) do
+    with {:ok, days, used} <- WeekdayList.take(following, locale) do
       {:ok, blank(words, index, index + length + used), days, index}
     end
   end

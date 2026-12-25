@@ -19,11 +19,11 @@ defmodule Reckon.MagnitudeTest do
 
     test "a decimal is held to the same range, and is never infinite or not a number" do
       for text <- ["0", "1e100", "-1e100", "1e-100"] do
-        assert {:ok, _decimal} = text |> Decimal.new() |> Magnitude.check()
+        assert {:ok, _decimal} = Magnitude.check(Decimal.new(text))
       end
 
       for text <- ["1.1e100", "1e-101", "Infinity", "-Infinity", "NaN"] do
-        assert text |> Decimal.new() |> Magnitude.check() == {:error, :out_of_range}
+        assert Magnitude.check(Decimal.new(text)) == {:error, :out_of_range}
       end
     end
 

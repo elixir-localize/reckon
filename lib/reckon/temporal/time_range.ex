@@ -103,7 +103,10 @@ defmodule Reckon.Temporal.TimeRange do
 
     %{
       between: Enum.map(ranges, & &1.between),
-      hours: hours |> Enum.map(&claim(&1, text)) |> Enum.uniq(),
+      hours:
+        hours
+        |> Enum.map(&claim(&1, text))
+        |> Enum.uniq(),
       turned: for(time <- times, time.turned?, into: %{}, do: {time.start, time.hour})
     }
   end

@@ -47,18 +47,18 @@ defmodule Reckon.Telemetry do
 
   ### Arguments
 
-  * `reason` - the error the line carried, of any shape. Only its category
+  * `reason` is the error the line carried, of any shape. Only its category
     survives into the event.
 
-  * `tokens` - the line's tokens, reduced to their kinds.
+  * `tokens` are the line's tokens, reduced to their kinds.
 
-  * `locale` - the locale the line was read in.
+  * `locale` is the locale the line was read in.
 
   ### Returns
 
   * `:ok`.
 
-  ### Examples
+  ### Example
 
       iex> Reckon.Telemetry.refused(:no_expression, [], :en)
       :ok
@@ -80,7 +80,7 @@ defmodule Reckon.Telemetry do
 
   * The `:telemetry` event name, as a list of atoms.
 
-  ### Examples
+  ### Example
 
       iex> Reckon.Telemetry.refused_event()
       [:reckon, :line, :refused]

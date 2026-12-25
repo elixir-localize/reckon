@@ -55,7 +55,7 @@ defmodule Reckon.TimelineTest do
         |> Enum.chunk_every(2, 1, :discard)
         |> Enum.map(fn [a, b] -> Float.round(b - a, 3) end)
 
-      assert Enum.uniq(gaps) |> length() == 1
+      assert length(Enum.uniq(gaps)) == 1
     end
 
     test "an axis carries a readable number of ticks whatever its length" do

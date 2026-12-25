@@ -156,13 +156,13 @@ defmodule Reckon.Parser do
 
   ### Arguments
 
-  * `tokens` - the tokens produced by `Reckon.Tokenizer.tokenize/2`.
+  * `tokens` are the tokens produced by `Reckon.Tokenizer.tokenize/2`.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:variables` - the names currently bound in the sheet, as a list or
+  * `:variables` are the names currently bound in the sheet, as a list or
     `MapSet`. A bare word matching one of these parses as a variable
     reference; every other bare word is discarded as prose. Defaults to `[]`.
 
@@ -196,7 +196,10 @@ defmodule Reckon.Parser do
   """
   @spec parse([Token.t()], keyword()) :: {:ok, ast()} | {:error, atom()}
   def parse(tokens, options \\ []) when is_list(tokens) do
-    variables = options |> Keyword.get(:variables, []) |> MapSet.new()
+    variables =
+      options
+      |> Keyword.get(:variables, [])
+      |> MapSet.new()
 
     with :ok <- Magnitude.check_tokens(tokens) do
       recognise(tokens, variables, options)
@@ -238,15 +241,12 @@ defmodule Reckon.Parser do
   end
 
   defp parse_expression_tokens(tokens, variables) do
-    case tokens |> skip_noise(variables) |> parse_expression(0, variables) do
-      {:ok, ast, rest} ->
-        ast |> leftover(rest, variables) |> quantified()
+    expression = skip_noise(tokens, variables)
 
-      {:error, :no_expression} ->
-        {:error, :no_expression}
-
-      {:error, reason} ->
-        {:error, reason}
+    with {:ok, ast, rest} <- parse_expression(expression, 0, variables) do
+      ast
+      |> leftover(rest, variables)
+      |> quantified()
     end
   end
 
@@ -298,9 +298,12 @@ defmodule Reckon.Parser do
   end
 
   defp discard_or_refuse(ast, remaining) do
-    case Enum.find(remaining, &(&1.kind in @meaningful)) do
-      nil -> {:ok, ast}
-      token -> {:error, {:unexpected, token.source}}
+    unread = Enum.find(remaining, &(&1.kind in @meaningful))
+
+    if is_nil(unread) do
+      {:ok, ast}
+    else
+      {:error, {:unexpected, unread.source}}
     end
   end
 
@@ -568,22 +571,14 @@ defmodule Reckon.Parser do
   end
 
   defp infix_operator([%Token{kind: :operator, value: operator} | rest], _variables) do
-    case Map.fetch(@binding_powers, operator) do
-      {:ok, binding_powers} -> {:ok, operator, binding_powers, rest}
-      :error -> :none
-    end
+    binding(operator, rest)
   end
 
   defp infix_operator([%Token{kind: :keyword, value: role} = token | rest] = tokens, variables) do
-    case keyword_reading(token, rest, variables) do
-      :unit ->
-        {:ok, :juxtapose, @juxtaposition, tokens}
-
-      :keyword ->
-        case Map.fetch(@binding_powers, role) do
-          {:ok, binding_powers} -> {:ok, role, binding_powers, rest}
-          :error -> :none
-        end
+    if keyword_reading(token, rest, variables) == :unit do
+      {:ok, :juxtapose, @juxtaposition, tokens}
+    else
+      binding(role, rest)
     end
   end
 
@@ -629,6 +624,13 @@ defmodule Reckon.Parser do
 
   defp infix_operator(_tokens, _variables) do
     :none
+  end
+
+  defp binding(operator, rest) do
+    case Map.fetch(@binding_powers, operator) do
+      {:ok, binding_powers} -> {:ok, operator, binding_powers, rest}
+      :error -> :none
+    end
   end
 
   # A keyword that also names a unit, with nothing after it to operate on, is
@@ -739,7 +741,10 @@ defmodule Reckon.Parser do
     |> Enum.count()
     |> countdown()
     |> Enum.find_value(:error, fn length ->
-      name = words |> Enum.take(length) |> Enum.map_join(" ", & &1.source)
+      name =
+        words
+        |> Enum.take(length)
+        |> Enum.map_join(" ", & &1.source)
 
       if MapSet.member?(variables, name) do
         {:ok, name, Enum.drop(tokens, length)}

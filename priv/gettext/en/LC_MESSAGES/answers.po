@@ -11,17 +11,17 @@ msgstr ""
 "Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/reckon/value.ex:159
+#: lib/reckon/value.ex:165
 #, elixir-autogen, icu-format
 msgid "no"
 msgstr "no"
 
-#: lib/reckon/value.ex:155
+#: lib/reckon/value.ex:161
 #, elixir-autogen, icu-format
 msgid "yes"
 msgstr "yes"
 
-#: lib/reckon/value.ex:384
+#: lib/reckon/value.ex:394
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -42,22 +42,22 @@ msgstr ""
 msgid "where is {$name}?"
 msgstr ""
 
-#: lib/reckon/trip.ex:437
+#: lib/reckon/trip.ex:455
 #, elixir-autogen, icu-format
 msgid "{$nights} nights"
 msgstr ".input {$nights :number}\n.match $nights\none {{{$nights} night}}\n*   {{{$nights} nights}}\n"
 
-#: lib/reckon/trip.ex:457
+#: lib/reckon/trip.ex:476
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, exactly"
 msgstr ".input {$nights :number}\n.match $nights\none {{{$nights} night, exactly}}\n*   {{{$nights} nights, exactly}}\n"
 
-#: lib/reckon/trip.ex:452
+#: lib/reckon/trip.ex:470
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, {$over} over"
 msgstr ".input {$nights :number}\n.input {$over :number}\n.match $nights\none {{{$nights} night, {$over} over}}\n*   {{{$nights} nights, {$over} over}}\n"
 
-#: lib/reckon/trip.ex:444
+#: lib/reckon/trip.ex:462
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, {$spare} to spare"
 msgstr ".input {$nights :number}\n.input {$spare :number}\n.match $nights\none {{{$nights} night, {$spare} to spare}}\n*   {{{$nights} nights, {$spare} to spare}}\n"
@@ -92,47 +92,47 @@ msgstr ""
 msgid "the moon does not set there that day"
 msgstr ""
 
-#: lib/reckon/sky.ex:298
+#: lib/reckon/sky.ex:306
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr ""
 
-#: lib/reckon/sky.ex:306
+#: lib/reckon/sky.ex:314
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr ""
 
-#: lib/reckon/sky.ex:314
+#: lib/reckon/sky.ex:322
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr ""
 
-#: lib/reckon/sky.ex:290
+#: lib/reckon/sky.ex:298
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr ""
 
-#: lib/reckon/sky.ex:318
+#: lib/reckon/sky.ex:326
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr ""
 
-#: lib/reckon/sky.ex:310
+#: lib/reckon/sky.ex:318
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr ""
 
-#: lib/reckon/sky.ex:294
+#: lib/reckon/sky.ex:302
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr ""
 
-#: lib/reckon/sky.ex:302
+#: lib/reckon/sky.ex:310
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr ""
 
-#: lib/reckon/sky.ex:276
+#: lib/reckon/sky.ex:284
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr ""
@@ -170,4 +170,9 @@ msgstr ""
 #: lib/reckon/refusal.ex:112
 #, elixir-autogen, icu-format
 msgid "too many days to count — try a shorter time"
+msgstr ""
+
+#: lib/reckon/temporal/window.ex:353
+#, elixir-autogen, icu-format
+msgid "no overlap"
 msgstr ""

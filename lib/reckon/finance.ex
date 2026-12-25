@@ -64,7 +64,7 @@ defmodule Reckon.Finance do
 
   ### Arguments
 
-  * `tokens` - the tokens for one line.
+  * `tokens` are the tokens for one line.
 
   ### Returns
 
@@ -74,7 +74,7 @@ defmodule Reckon.Finance do
   * `:error` otherwise, which is the common case — the line is then parsed as
     an ordinary expression.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, tokens} =
       ...>   Reckon.Tokenizer.tokenize("$1,000 after 3 years at 7%", locale: :en)
@@ -154,12 +154,12 @@ defmodule Reckon.Finance do
 
   # `compounding monthly` overrides the default of yearly compounding.
   defp compounding(words, vocabulary) do
-    case Enum.find_index(words, &(&1 in vocabulary.compounding)) do
-      nil ->
-        :annually
+    index = Enum.find_index(words, &(&1 in vocabulary.compounding))
 
-      index ->
-        words |> Enum.at(index + 1) |> then(&Map.get(vocabulary.frequencies, &1, :annually))
+    if is_nil(index) do
+      :annually
+    else
+      Map.get(vocabulary.frequencies, Enum.at(words, index + 1), :annually)
     end
   end
 
@@ -214,9 +214,9 @@ defmodule Reckon.Finance do
 
   ### Arguments
 
-  * `kind` - the calculation, from `match/1`.
+  * `kind` is the calculation, from `match/1`.
 
-  * `slots` - the principal, rate, term and compounding frequency.
+  * `slots` are the principal, rate, term and compounding frequency.
 
   ### Returns
 
@@ -224,6 +224,14 @@ defmodule Reckon.Finance do
 
   * `{:error, reason}` when the figures make no sense — a term of zero years,
     or a rate of zero where the formula divides by it.
+
+  ### Example
+
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("$1,000 after 2 years at 5%", locale: :en)
+      iex> {:ok, {:finance, kind, slots}} = Reckon.Finance.match(tokens)
+      iex> {:ok, money} = Reckon.Finance.evaluate(kind, slots)
+      iex> Money.equal?(money, Money.new(:USD, "1102.50"))
+      true
 
   """
   @spec evaluate(atom(), slots()) :: {:ok, Money.t()} | {:error, term()}

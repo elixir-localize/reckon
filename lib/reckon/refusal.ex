@@ -27,11 +27,11 @@ defmodule Reckon.Refusal do
 
   ### Arguments
 
-  * `reason` - the reason from `t:Reckon.Line.t/0`'s `:error`.
+  * `reason` is the reason from `t:Reckon.Line.t/0`'s `:error`.
 
   ### Options
 
-  * `:locale` - the locale to render in. Defaults to the current locale.
+  * `:locale` is the locale to render in. Defaults to the current locale.
 
   ### Returns
 
@@ -162,13 +162,6 @@ defmodule Reckon.Refusal do
         :error -> Localize.get_locale()
       end
 
-    Gettext.with_locale(Reckon.Gettext, gettext_locale(locale), fun)
-  end
-
-  defp gettext_locale(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, language_tag} -> to_string(language_tag.language)
-      {:error, _reason} -> "en"
-    end
+    Reckon.Gettext.in_language(locale, fun)
   end
 end

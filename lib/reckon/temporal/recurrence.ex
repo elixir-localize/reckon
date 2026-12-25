@@ -138,13 +138,13 @@ defmodule Reckon.Temporal.Recurrence do
 
   ### Arguments
 
-  * `tokens` - the tokens for one line.
+  * `tokens` are the tokens for one line.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale whose weekday and month names apply. Defaults to
+  * `:locale` is the locale whose weekday and month names apply. Defaults to
     `Localize.get_locale/0`.
 
   ### Returns
@@ -154,7 +154,7 @@ defmodule Reckon.Temporal.Recurrence do
 
   * `:error` when the line is not a recurrence.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, tokens} =
       ...>   Reckon.Tokenizer.tokenize("every Friday the 13th", locale: :en)
@@ -167,9 +167,9 @@ defmodule Reckon.Temporal.Recurrence do
   @spec match([Token.t()], keyword()) :: {:ok, {:recurrence, String.t(), Date.t()}} | :error
   def match(tokens, options \\ []) when is_list(tokens) do
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
-    words = words(tokens, lexicon_locale(locale))
+    words = words(tokens, locale)
 
-    if recurring?(words, tokens, lexicon_locale(locale)) do
+    if recurring?(words, tokens, locale) do
       build(tokens, locale, options)
     else
       :error
@@ -232,11 +232,10 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   defp build(tokens, locale, options) do
-    lexicon = lexicon_locale(locale)
     tokens = Enum.flat_map(tokens, &part_ordinal/1)
-    {spacing, spent} = find_spacing(tokens, locale, lexicon)
+    {spacing, spent} = find_spacing(tokens, locale)
 
-    with {:ok, facts} <- facts(spend(tokens, spent), spacing, locale, lexicon),
+    with {:ok, facts} <- facts(spend(tokens, spent), spacing, locale),
          {:ok, {frequency, parts}} <- compose(facts),
          {:ok, frequency, interval} <- space(frequency, facts) do
       from = start_date(tokens, options)
@@ -278,10 +277,13 @@ defmodule Reckon.Temporal.Recurrence do
     List.update_at(tokens, index, &%{&1 | kind: :word, value: "", source: ""})
   end
 
-  defp facts(tokens, spacing, locale, lexicon) do
-    words = tokens |> words(lexicon) |> WeekdayList.split(locale)
+  defp facts(tokens, spacing, locale) do
+    words =
+      tokens
+      |> words(locale)
+      |> WeekdayList.split(locale)
 
-    with {:ok, words, excluded, exception_position} <- Excluded.split(words, locale, lexicon) do
+    with {:ok, words, excluded, exception_position} <- Excluded.split(words, locale) do
       {month, month_words} = find_month(words, tokens, locale)
 
       # A Japanese month is a number and its counter — `11月` — and CLDR's
@@ -292,20 +294,20 @@ defmodule Reckon.Temporal.Recurrence do
       # answered with the 4th of every month instead of the 4th Thursday.
       remaining = blank(words, month_words)
 
-      {ordinal, ordinal_position} = find_ordinal(remaining, tokens, lexicon)
-      {days, weekday_position} = WeekdayList.find(remaining, locale, lexicon)
+      {ordinal, ordinal_position} = find_ordinal(remaining, tokens, locale)
+      {days, weekday_position} = WeekdayList.find(remaining, locale)
 
       without(
         %{
           days: days,
-          month: kept_to(month, month_words, words, lexicon),
+          month: kept_to(month, month_words, words, locale),
           ordinal: ordinal,
           # Whether the ordinal names a position or a day of the month comes
           # down to where it sits. `4th Thursday` puts it before the weekday
           # and means the fourth one; `Friday the 13th` puts it after and means
           # the 13th day.
           trailing?: !!(ordinal && weekday_position && ordinal_position > weekday_position),
-          working: working(remaining, lexicon),
+          working: working(remaining, locale),
           coarser_period?: coarser_period?(tokens),
           names_a_month?: Enum.any?(tokens, &(&1.kind == :unit and &1.value == "month")),
           spacing: spacing
@@ -318,8 +320,8 @@ defmodule Reckon.Temporal.Recurrence do
     end
   end
 
-  defp working(words, lexicon) do
-    if Enum.any?(words, &Lexicon.weekday?(&1, lexicon)) do
+  defp working(words, locale) do
+    if Enum.any?(words, &Lexicon.weekday?(&1, locale)) do
       @working_week
     else
       []
@@ -647,25 +649,25 @@ defmodule Reckon.Temporal.Recurrence do
   # How often the line repeats, and the token that says how far apart when one
   # does. A count stands in front of the period, `every 2 weeks on Monday`, or
   # of the weekday itself, `every other Monday`.
-  defp find_spacing(tokens, locale, lexicon) do
-    period = find_period(tokens, lexicon)
+  defp find_spacing(tokens, locale) do
+    period = find_period(tokens, locale)
 
     case period || {nil, nil} do
       {{_frequency, interval}, _spent} when interval > 1 -> period
-      other -> weekday_spacing(tokens, locale, lexicon) || other
+      other -> weekday_spacing(tokens, locale) || other
     end
   end
 
   # Only the first day named may be spaced apart, since the rest of its list
   # goes with it. `every Monday and every other Friday` is two rules, and the
   # frequency given it is one that no rule has.
-  defp weekday_spacing(tokens, locale, lexicon) do
-    within_period? = within_period?(tokens, locale, lexicon)
+  defp weekday_spacing(tokens, locale) do
+    within_period? = within_period?(tokens, locale)
 
     spacings =
       for {token, index} <- Enum.with_index(tokens),
-          frequency = weekday_frequency(token, locale, lexicon) do
-        {frequency, weekday_interval(tokens, index, within_period?, lexicon)}
+          frequency = weekday_frequency(token, locale) do
+        {frequency, weekday_interval(tokens, index, within_period?, locale)}
       end
 
     case Enum.split_while(spacings, &(not spaced_apart?(&1))) do
@@ -684,14 +686,14 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   # Mondays come round by the week and working days by the day.
-  defp weekday_frequency(token, locale, lexicon) do
+  defp weekday_frequency(token, locale) do
     word =
       [token]
-      |> words(lexicon)
+      |> words(locale)
       |> List.first("")
 
     cond do
-      Lexicon.weekday?(word, lexicon) -> "DAILY"
+      Lexicon.weekday?(word, locale) -> "DAILY"
       WeekdayList.weekday?(String.trim_trailing(word, ","), locale) -> "WEEKLY"
       true -> nil
     end
@@ -701,48 +703,52 @@ defmodule Reckon.Temporal.Recurrence do
   # but for the second. `every second Monday` is every other one, which is the
   # only way German has to say it, unless the line names a period for it to be
   # second in: `every second Monday of the month`.
-  defp weekday_interval(tokens, index, within_period?, lexicon) do
-    position = position(preceding(tokens, index - 1), lexicon)
+  defp weekday_interval(tokens, index, within_period?, locale) do
+    position = position(preceding(tokens, index - 1), locale)
 
     cond do
-      is_nil(position) -> interval_before(tokens, index, lexicon)
+      is_nil(position) -> interval_before(tokens, index, locale)
       position != 2 or within_period? -> nil
-      marker_ends_at?(tokens, index - 2, lexicon) -> {2, index - 1}
+      marker_ends_at?(tokens, index - 2, locale) -> {2, index - 1}
       true -> nil
     end
   end
 
-  defp position(%Token{kind: :ordinal, value: value}, _lexicon) do
+  defp position(%Token{kind: :ordinal, value: value}, _locale) do
     value
   end
 
-  defp position(%Token{source: source}, lexicon) do
-    case Lexicon.ordinal(String.downcase(source), lexicon) do
+  defp position(%Token{source: source}, locale) do
+    case Lexicon.ordinal(String.downcase(source), locale) do
       {:ok, position} -> position
       :error -> nil
     end
   end
 
-  defp position(nil, _lexicon) do
+  defp position(nil, _locale) do
     nil
   end
 
   # Whether the line names a month, or any period of one or longer, which
   # Japanese does inside the marker: `毎月第二月曜日`.
-  defp within_period?(tokens, locale, lexicon) do
-    words = tokens |> words(lexicon) |> WeekdayList.split(locale)
+  defp within_period?(tokens, locale) do
+    words =
+      tokens
+      |> words(locale)
+      |> WeekdayList.split(locale)
+
     {month, month_words} = find_month(words, tokens, locale)
 
-    not is_nil(kept_to(month, month_words, words, lexicon)) or
-      Enum.any?(tokens, &(named_period(&1, lexicon) in @holding_periods))
+    not is_nil(kept_to(month, month_words, words, locale)) or
+      Enum.any?(tokens, &(named_period(&1, locale) in @holding_periods))
   end
 
-  defp named_period(%Token{kind: :unit, value: unit}, _lexicon) do
+  defp named_period(%Token{kind: :unit, value: unit}, _locale) do
     unit
   end
 
-  defp named_period(%Token{source: source}, lexicon) do
-    case Lexicon.period(String.downcase(source), lexicon) do
+  defp named_period(%Token{source: source}, locale) do
+    case Lexicon.period(String.downcase(source), locale) do
       {:ok, {unit, _interval}} -> unit
       :error -> nil
     end
@@ -864,7 +870,9 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   defp every?(%Token{} = token, locale) do
-    token.source |> String.downcase() |> Lexicon.every?(locale)
+    token.source
+    |> String.downcase()
+    |> Lexicon.every?(locale)
   end
 
   defp every?(_token, _locale) do
@@ -933,31 +941,24 @@ defmodule Reckon.Temporal.Recurrence do
     end)
   end
 
-  # The lexicon is keyed by language, so a regional tag reads its parent's
-  # vocabulary rather than falling all the way back to English.
-  defp lexicon_locale(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, tag} -> String.to_existing_atom(to_string(tag.language))
-      {:error, _reason} -> :en
-    end
-  rescue
-    ArgumentError -> :en
-  end
-
   # A stated year bounds the rule to that year; otherwise take a handful.
   defp bound(rule, tokens) do
-    case find_year(tokens) do
-      nil -> "#{rule};COUNT=#{@default_count}"
-      year -> "#{rule};UNTIL=#{year}-12-31"
+    year = find_year(tokens)
+
+    if is_nil(year) do
+      "#{rule};COUNT=#{@default_count}"
+    else
+      "#{rule};UNTIL=#{year}-12-31"
     end
   end
 
   defp start_date(tokens, options) do
-    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    year = find_year(tokens)
 
-    case find_year(tokens) do
-      nil -> reference
-      year -> Date.new!(year, 1, 1)
+    if is_nil(year) do
+      Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    else
+      Date.new!(year, 1, 1)
     end
   end
 
@@ -1008,11 +1009,8 @@ defmodule Reckon.Temporal.Recurrence do
     end)
   end
 
-  defp month_of_token(%{kind: :temporal, value: value}) when is_map(value) do
-    case Map.get(value, :month) do
-      nil -> nil
-      month -> {month, []}
-    end
+  defp month_of_token(%{kind: :temporal, value: %{month: month}}) when not is_nil(month) do
+    {month, []}
   end
 
   defp month_of_token(_token) do
@@ -1024,13 +1022,20 @@ defmodule Reckon.Temporal.Recurrence do
 
   ### Arguments
 
-  * `rule` - an RFC 5545 rule string.
+  * `rule` is an RFC 5545 rule string.
 
-  * `from` - the date to start searching at.
+  * `from` is the date to start searching at.
 
   ### Returns
 
   * `{:ok, interval_set}` on success, or `{:error, reason}`.
+
+  ### Example
+
+      iex> rule = "FREQ=WEEKLY;BYDAY=FR;COUNT=2"
+      iex> {:ok, fridays} = Reckon.Temporal.Recurrence.occurrences(rule, ~D[2026-06-01])
+      iex> Reckon.Value.format(fridays, locale: :en)
+      {:ok, "Jun 5, 2026, Jun 12, 2026"}
 
   """
   @spec occurrences(String.t(), Date.t()) :: {:ok, Tempo.t()} | {:error, term()}
@@ -1038,13 +1043,9 @@ defmodule Reckon.Temporal.Recurrence do
     # Tempo 2 returns a tuple from every conversion that can fail, so the
     # starting date is unwrapped before the rule is built. Passed through as a
     # tuple it reached the rule as `{:ok, ~o"..."}` and was refused.
-    with {:ok, start} <- Tempo.from_elixir(from) do
-      recurrence = Tempo.RRule.parse!(rule, from: start)
-
+    with {:ok, start} <- Tempo.from_elixir(from),
+         {:ok, recurrence} <- Tempo.RRule.parse(rule, from: start) do
       Tempo.to_interval(recurrence)
     end
-  rescue
-    # A rule the library rejects must show no answer, not take the sheet down.
-    exception -> {:error, exception}
   end
 end

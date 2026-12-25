@@ -170,7 +170,11 @@ defmodule Reckon.LexiconTest do
     test "name one currency each, in every form" do
       for language <- @languages do
         nouns = Lexicon.currency_nouns(language)
-        forms = nouns |> Map.values() |> List.flatten()
+
+        forms =
+          nouns
+          |> Map.values()
+          |> List.flatten()
 
         assert forms == Enum.uniq(forms)
 

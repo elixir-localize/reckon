@@ -66,20 +66,20 @@ defmodule Reckon.Highlight do
 
   ### Arguments
 
-  * `source` - one line of the sheet, exactly as typed.
+  * `source` is one line of the sheet, exactly as typed.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale to read the line in, which decides what is a number
+  * `:locale` is the locale to read the line in, which decides what is a number
     and what is a unit. Defaults to `Localize.get_locale/0`.
 
-  * `:variables` - the names bound above this line. A word matching one is
+  * `:variables` are the names bound above this line. A word matching one is
     coloured as a variable, which is the only way to see at a glance that a
     name was recognised rather than skipped as prose. Defaults to `[]`.
 
-  * `:mark_authored` - also report which segments are words this library
+  * `:mark_authored` is whether to report which segments are words this library
     had to be told, as against read from CLDR. Those come back with a class of
     `[kind, :authored]` in place of `kind`. Defaults to `false`.
 
@@ -157,11 +157,12 @@ defmodule Reckon.Highlight do
   # one segment and is two authored words; `Australian dollars` is one segment
   # and neither word is ours.
   defp authored?(text, authored) do
-    case text |> String.downcase() |> String.split(~r/\s+/, trim: true) do
-      [] -> false
-      [word] -> MapSet.member?(authored, word)
-      words -> Enum.all?(words, &MapSet.member?(authored, &1))
-    end
+    words =
+      text
+      |> String.downcase()
+      |> String.split(~r/\s+/, trim: true)
+
+    match?([_ | _], words) and Enum.all?(words, &MapSet.member?(authored, &1))
   end
 
   @doc """
@@ -169,17 +170,22 @@ defmodule Reckon.Highlight do
 
   ### Arguments
 
-  * `source` - the sheet's text.
+  * `source` is the sheet's text.
 
-  * `options` - a keyword list of options, as `line/2`.
+  * `options` is a keyword list of options.
+
+  ### Options
+
+  * The options of `line/2`, except `:variables`. The names a sheet declares
+    are bound for the lines below them.
 
   ### Returns
 
   * A list of segment lists, one per line, in order.
 
-  ### Examples
+  ### Example
 
-      iex> Reckon.Highlight.lines("# Trip\\n19 + 22", locale: :en) |> length()
+      iex> length(Reckon.Highlight.lines("# Trip\\n19 + 22", locale: :en))
       2
 
   """
@@ -385,7 +391,10 @@ defmodule Reckon.Highlight do
     |> Enum.count()
     |> countdown()
     |> Enum.find_value(:error, fn length ->
-      name = words |> Enum.take(length) |> Enum.map_join(" ", & &1.source)
+      name =
+        words
+        |> Enum.take(length)
+        |> Enum.map_join(" ", & &1.source)
 
       if MapSet.member?(variables, name) do
         {:ok, length}

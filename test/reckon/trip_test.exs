@@ -231,16 +231,16 @@ defmodule Reckon.TripTest do
     end
 
     test "and one night is one night in every language" do
-      assert answers("Reise: 3.3.2026\n1 Nacht in Tokio", locale: :de) |> List.first() ==
+      assert List.first(answers("Reise: 3.3.2026\n1 Nacht in Tokio", locale: :de)) ==
                "1 Nacht"
 
-      assert answers("voyage : 3 mars 2026\n1 nuit à Tokyo", locale: :fr) |> List.first() ==
+      assert List.first(answers("voyage : 3 mars 2026\n1 nuit à Tokyo", locale: :fr)) ==
                "1 nuit"
 
       assert answers("viaje: 3 de marzo de 2026\n1 noche en Tokio", locale: :es)
              |> List.first() == "1 noche"
 
-      assert answers("旅程 2026-03-03\n東京: 1泊", locale: :ja) |> List.first() == "1 泊"
+      assert List.first(answers("旅程 2026-03-03\n東京: 1泊", locale: :ja)) == "1 泊"
     end
 
     test "and an English word is not a trip on a German sheet" do

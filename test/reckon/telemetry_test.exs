@@ -89,7 +89,7 @@ defmodule Reckon.TelemetryTest do
 
       assert [%{reason: :unexpected} = metadata] = collect([])
       refute Map.has_key?(metadata, :source)
-      refute metadata |> Map.values() |> Enum.any?(&(to_string(&1) =~ "in"))
+      refute Enum.any?(Map.values(metadata), &(to_string(&1) =~ "in"))
     end
 
     test "a pasted essay cannot become an unbounded metric label" do

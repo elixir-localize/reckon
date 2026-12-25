@@ -146,7 +146,7 @@ defmodule Reckon.SkyTest do
       # read `アムステルダム` as `アムステルタム` — a word that is not
       # Amsterdam, and that nothing should resolve to a place.
       assert place("アムステルダムの日の出", locale: :ja) == "Europe/Amsterdam"
-      assert place("アムステルタムの日の出", locale: :ja) == nil
+      assert is_nil(place("アムステルタムの日の出", locale: :ja))
       assert place("東京の日の出", locale: :ja) == "Asia/Tokyo"
 
       # And the line answers end to end, for the date it names rather than for
@@ -219,7 +219,7 @@ defmodule Reckon.SkyTest do
       }
 
       for {locale, line} <- asked do
-        assert answer(line, locale: locale) != nil
+        refute is_nil(answer(line, locale: locale))
         refute answer(line, locale: locale) =~ "Full moon"
       end
     end
@@ -237,7 +237,7 @@ defmodule Reckon.SkyTest do
 
     test "with no zone at all, the line asks for a place rather than guessing" do
       assert error("sunrise") == {:no_location, :sunrise}
-      assert answer("sunrise") == nil
+      assert is_nil(answer("sunrise"))
     end
 
     test "and says so in words the reader can act on" do
@@ -258,7 +258,7 @@ defmodule Reckon.SkyTest do
       assert error("sunrise on December 21, 2026", zone: "Arctic/Longyearbyen") ==
                {:no_event, :sunrise}
 
-      assert answer("sunrise on December 21, 2026", zone: "Arctic/Longyearbyen") == nil
+      assert is_nil(answer("sunrise on December 21, 2026", zone: "Arctic/Longyearbyen"))
     end
   end
 
@@ -315,7 +315,7 @@ defmodule Reckon.SkyTest do
       assert error("sunrise in Atlantis", zone: "Australia/Sydney") ==
                {:unknown_place, "Atlantis"}
 
-      assert answer("sunrise in Atlantis", zone: "Australia/Sydney") == nil
+      assert is_nil(answer("sunrise in Atlantis", zone: "Australia/Sydney"))
     end
 
     test "which it says in the reader's own words, and their own capitals" do

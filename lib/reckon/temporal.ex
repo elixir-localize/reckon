@@ -52,21 +52,21 @@ defmodule Reckon.Temporal do
 
   ### Arguments
 
-  * `fields` - the map from `Calendrical.parse/2` with `as: :map`, a
+  * `fields` is the map from `Calendrical.parse/2` with `as: :map`, a
     `{:deictic, moment}` tuple naming a day or a period relative to today, or
     a `{:at, day, time}` tuple giving one of those a time of day, or
     a `{:period_day, {period, offset}, day}` tuple naming a day at a position
     inside such a period.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:reference_date` - the date from which "nearest" is measured when the
+  * `:reference_date` is the date from which "nearest" is measured when the
     year is missing, and the day `today` names. Defaults to
     `Date.utc_today/0`.
 
-  * `:reference_datetime` - the moment `now` names, on the reader's own clock.
+  * `:reference_datetime` is the moment `now` names, on the reader's own clock.
     Defaults to `DateTime.utc_now/0`.
 
   ### Returns
@@ -152,15 +152,34 @@ defmodule Reckon.Temporal do
     reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
 
     case moment do
-      :today -> from_date(reference)
-      :tomorrow -> reference |> Date.add(1) |> from_date()
-      :yesterday -> reference |> Date.add(-1) |> from_date()
+      :today ->
+        from_date(reference)
+
+      :tomorrow ->
+        reference
+        |> Date.add(1)
+        |> from_date()
+
+      :yesterday ->
+        reference
+        |> Date.add(-1)
+        |> from_date()
+
       # CLDR names these in most locales — `übermorgen`, `après-demain`,
       # 明後日 — and now that the vocabulary is read from it rather than
       # transcribed, they arrive here and mean what they say.
-      :day_after_tomorrow -> reference |> Date.add(2) |> from_date()
-      :day_before_yesterday -> reference |> Date.add(-2) |> from_date()
-      :now -> from_datetime(Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0))
+      :day_after_tomorrow ->
+        reference
+        |> Date.add(2)
+        |> from_date()
+
+      :day_before_yesterday ->
+        reference
+        |> Date.add(-2)
+        |> from_date()
+
+      :now ->
+        from_datetime(Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0))
     end
   end
 
@@ -184,7 +203,11 @@ defmodule Reckon.Temporal do
         {:error, {:unsupported_temporal, :day_of_week}}
 
       true ->
-        with {:ok, tempo} <- fields |> supply_year(reference) |> to_components() |> build() do
+        with {:ok, tempo} <-
+               fields
+               |> supply_year(reference)
+               |> to_components()
+               |> build() do
           apply_parsed_zone(tempo, Map.get(fields, :time_zone), options)
         end
     end
@@ -282,15 +305,15 @@ defmodule Reckon.Temporal do
 
   ### Arguments
 
-  * `fields` - the temporal fields of the end of the span.
+  * `fields` are the temporal fields of the end of the span.
 
-  * `start` - the date the span runs from, as a `t:Date.t/0`.
+  * `start` is the date the span runs from, as a `t:Date.t/0`.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:reference_date` - the date other bare fields are completed against.
+  * `:reference_date` is the date other bare fields are completed against.
     Defaults to `Date.utc_today/0`.
 
   ### Returns
@@ -455,7 +478,7 @@ defmodule Reckon.Temporal do
 
   ### Arguments
 
-  * `unit` - a `t:Localize.Unit.t/0`.
+  * `unit` is a `t:Localize.Unit.t/0`.
 
   ### Returns
 
@@ -465,7 +488,7 @@ defmodule Reckon.Temporal do
   * `{:error, reason}` otherwise — `3.5 weeks` has no unambiguous calendar
     meaning, and neither does `3 metres`.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, weeks} = Localize.Unit.new(3, "week")
       iex> {:ok, duration} = Reckon.Temporal.duration(weeks)
@@ -518,7 +541,7 @@ defmodule Reckon.Temporal do
 
   ### Arguments
 
-  * `tempo` - a `Tempo` value.
+  * `tempo` is a `Tempo` value.
 
   ### Returns
 
@@ -568,15 +591,15 @@ defmodule Reckon.Temporal do
 
   ### Arguments
 
-  * `tempo` - the temporal value.
+  * `tempo` is the temporal value.
 
-  * `zone` - a `t:Reckon.Temporal.Zones.t/0`.
+  * `zone` is a `t:Reckon.Temporal.Zones.t/0`.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:reference_date` - the date to anchor a bare time to. Defaults to
+  * `:reference_date` is the date to anchor a bare time to. Defaults to
     `Date.utc_today/0`.
 
   ### Returns
@@ -588,6 +611,14 @@ defmodule Reckon.Temporal do
 
   * `{:error, reason}` when the value carries no clock time, or the zone is
     not in the loaded timezone database.
+
+  ### Example
+
+      iex> {:ok, six} = Tempo.from_elixir(~T[18:00:00])
+      iex> {:ok, sydney} = Reckon.Temporal.Zones.resolve("Sydney")
+      iex> {:ok, time} = Reckon.Temporal.in_zone(six, sydney, reference_date: ~D[2026-06-01])
+      iex> DateTime.to_iso8601(time)
+      "2026-06-01T18:00:00+10:00"
 
   """
   @spec in_zone(Tempo.t(), Zones.t(), keyword()) ::
@@ -622,13 +653,13 @@ defmodule Reckon.Temporal do
 
   ### Arguments
 
-  * `datetime` - a `t:DateTime.t/0`.
+  * `datetime` is a `t:DateTime.t/0`.
 
   ### Returns
 
   * `{:ok, tempo}`, to the minute.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, tempo} = Reckon.Temporal.wall_clock(~U[2026-06-15 18:00:00Z])
       iex> Reckon.Temporal.format(tempo, locale: :de)
@@ -648,13 +679,13 @@ defmodule Reckon.Temporal do
 
   ### Arguments
 
-  * `value` - a temporal token's value, as `resolve/2` takes.
+  * `value` is a temporal token's value, as `resolve/2` takes.
 
   ### Returns
 
   * The value, with no time zone.
 
-  ### Examples
+  ### Example
 
       iex> Reckon.Temporal.without_zone(%{day: 3, month: 3, time_zone: "+02:00"})
       %{day: 3, month: 3}
@@ -678,13 +709,13 @@ defmodule Reckon.Temporal do
 
   ### Arguments
 
-  * `value` - a `Tempo` value or a `Tempo.Duration`.
+  * `value` is a `Tempo` value or a `Tempo.Duration`.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale to format in. Defaults to `Localize.get_locale/0`.
+  * `:locale` is the locale to format in. Defaults to `Localize.get_locale/0`.
 
   ### Returns
 

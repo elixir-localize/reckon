@@ -71,10 +71,10 @@ defmodule Reckon.Currency do
 
   ### Arguments
 
-  * `marker` - a symbol such as `€`, a prefixed symbol such as `A$`, or an
+  * `marker` is a symbol such as `€`, a prefixed symbol such as `A$`, or an
     ISO code in capitals such as `USD`.
 
-  * `locale` - the locale that decides what a bare `$` means.
+  * `locale` is the locale that decides what a bare `$` means.
 
   ### Returns
 
@@ -111,9 +111,9 @@ defmodule Reckon.Currency do
 
   ### Arguments
 
-  * `marker` - the text to test.
+  * `marker` is the text to test.
 
-  * `locale` - the locale that decides what a bare `$` means.
+  * `locale` is the locale that decides what a bare `$` means.
 
   ### Returns
 
@@ -140,10 +140,10 @@ defmodule Reckon.Currency do
 
   ### Arguments
 
-  * `name` - the name as written, such as `Australian dollar` or
+  * `name` is the name as written, such as `Australian dollar` or
     `Australischer Dollar`.
 
-  * `locale` - the locale whose currency names apply.
+  * `locale` is the locale whose currency names apply.
 
   ### Returns
 
@@ -176,7 +176,7 @@ defmodule Reckon.Currency do
 
   ### Arguments
 
-  * `locale` - the locale whose currency names apply.
+  * `locale` is the locale whose currency names apply.
 
   ### Returns
 

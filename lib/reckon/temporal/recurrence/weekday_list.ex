@@ -50,12 +50,12 @@ defmodule Reckon.Temporal.Recurrence.WeekdayList do
   end
 
   @doc false
-  @spec find([String.t()], Locales.locale(), Locales.locale()) ::
+  @spec find([String.t()], Locales.locale()) ::
           {[1..7], non_neg_integer() | nil}
-  def find(words, locale, lexicon_locale) do
+  def find(words, locale) do
     {before, rest} = Enum.split_while(words, &(not weekday?(&1, locale)))
 
-    case take(rest, locale, lexicon_locale) do
+    case take(rest, locale) do
       {:ok, days, _used} -> {days, length(before)}
       :error -> {[], nil}
     end
@@ -64,13 +64,13 @@ defmodule Reckon.Temporal.Recurrence.WeekdayList do
   # The list the words open with, after any words that join, and how many of
   # them it takes.
   @doc false
-  @spec take([String.t()], Locales.locale(), Locales.locale()) ::
+  @spec take([String.t()], Locales.locale()) ::
           {:ok, [1..7], non_neg_integer()} | :error
-  def take(words, locale, lexicon_locale) do
-    {_links, rest} = take_links(words, lexicon_locale, [])
+  def take(words, locale) do
+    {_links, rest} = take_links(words, locale, [])
 
     with {:ok, day, rest} <- next_day(rest, locale) do
-      {days, rest} = collect(rest, [day], locale, lexicon_locale)
+      {days, rest} = collect(rest, [day], locale)
 
       {:ok, Enum.sort(Enum.uniq(days)), length(words) - length(rest)}
     end
@@ -78,9 +78,9 @@ defmodule Reckon.Temporal.Recurrence.WeekdayList do
 
   # Whether a word may stand in a list, as a day or between two.
   @doc false
-  @spec part?(String.t(), Locales.locale(), Locales.locale()) :: boolean()
-  def part?(word, locale, lexicon_locale) do
-    weekday?(word, locale) or link(word, lexicon_locale) != :error
+  @spec part?(String.t(), Locales.locale()) :: boolean()
+  def part?(word, locale) do
+    weekday?(word, locale) or link(word, locale) != :error
   end
 
   @doc false
@@ -91,12 +91,12 @@ defmodule Reckon.Temporal.Recurrence.WeekdayList do
 
   # `days` holds the days read so far, the latest first, since that is the one
   # a span runs from.
-  defp collect(words, [latest | _earlier] = days, locale, lexicon_locale) do
-    {links, rest} = take_links(words, lexicon_locale, [])
+  defp collect(words, [latest | _earlier] = days, locale) do
+    {links, rest} = take_links(words, locale, [])
 
     case next_day(rest, locale) do
       {:ok, day, rest} ->
-        collect(rest, reached(latest, day, links) ++ days, locale, lexicon_locale)
+        collect(rest, reached(latest, day, links) ++ days, locale)
 
       :error ->
         {days, words}

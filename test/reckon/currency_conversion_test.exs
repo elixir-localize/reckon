@@ -106,13 +106,18 @@ defmodule Reckon.CurrencyConversionTest do
       # `100 USD per kg in British pounds` answered `$45.36/pound`.
       [line] = Sheet.new("100 USD per kg in British pounds", locale: :en).lines
 
-      assert line.formatted == nil
+      assert is_nil(line.formatted)
     end
   end
 
   describe "a currency named without its country" do
     defp bare(line, locale) do
-      line = line |> Sheet.new(locale: locale) |> Map.fetch!(:lines) |> List.last()
+      line =
+        line
+        |> Sheet.new(locale: locale)
+        |> Map.fetch!(:lines)
+        |> List.last()
+
       {:no_exchange_rate, :EUR, code} = line.error
 
       code
@@ -152,7 +157,10 @@ defmodule Reckon.CurrencyConversionTest do
       assert answer("5 kg in pounds", "en") == "11.023113 pounds"
       assert answer("5 kg in Pfund", "de") == "11,023113 Pfund"
 
-      box = Sheet.new("box = 5 kg\nbox in pounds", locale: :en).lines |> List.last()
+      box =
+        Sheet.new("box = 5 kg\nbox in pounds", locale: :en).lines
+        |> List.last()
+
       assert box.formatted == "11.023113 pounds"
     end
 

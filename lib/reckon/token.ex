@@ -48,15 +48,15 @@ defmodule Reckon.Token do
 
   ### Arguments
 
-  * `kind` - the primary classification of the token.
+  * `kind` is the primary classification of the token.
 
-  * `value` - the token's semantic value. For `:number` this is the parsed
+  * `value` is the token's semantic value. For `:number` this is the parsed
     number, for `:unit` the resolved CLDR unit name, for `:keyword` the role
     atom, and for `:operator` the operator atom.
 
-  * `source` - the exact text the token was read from.
+  * `source` is the exact text the token was read from.
 
-  * `alternatives` - a keyword list of other readings, keyed by kind. Defaults
+  * `alternatives` is a keyword list of other readings, keyed by kind. Defaults
     to `[]`.
 
   ### Returns
@@ -89,19 +89,19 @@ defmodule Reckon.Token do
 
   ### Arguments
 
-  * `token` - the token to place.
+  * `token` is the token to place.
 
-  * `start` - the byte offset the token begins at.
+  * `start` is the byte offset the token begins at.
 
-  * `length` - how many bytes it covers.
+  * `length` is how many bytes it covers.
 
   ### Returns
 
   * The token with its span recorded.
 
-  ### Examples
+  ### Example
 
-      iex> token = :number |> Reckon.Token.new(2, "02") |> Reckon.Token.at(4, 2)
+      iex> token = Reckon.Token.at(Reckon.Token.new(:number, 2, "02"), 4, 2)
       iex> {token.start, token.length}
       {4, 2}
 
@@ -121,19 +121,19 @@ defmodule Reckon.Token do
 
   ### Arguments
 
-  * `token` - the combined token.
+  * `token` is the combined token.
 
-  * `covering` - the tokens it was built from, in source order.
+  * `covering` are the tokens it was built from, in source order.
 
   ### Returns
 
   * The token spanning from the first covered token to the last. A token built
     from nothing placed is returned unchanged, so a caller need not check.
 
-  ### Examples
+  ### Example
 
-      iex> at = Reckon.Token.new(:word, "@", "@") |> Reckon.Token.at(0, 1)
-      iex> three = Reckon.Token.new(:number, 3, "3") |> Reckon.Token.at(1, 1)
+      iex> at = Reckon.Token.at(Reckon.Token.new(:word, "@", "@"), 0, 1)
+      iex> three = Reckon.Token.at(Reckon.Token.new(:number, 3, "3"), 1, 1)
       iex> reference = Reckon.Token.new(:line_ref, 3, "@3")
       iex> token = Reckon.Token.covering(reference, [at, three])
       iex> {token.start, token.length}
@@ -142,15 +142,22 @@ defmodule Reckon.Token do
   """
   @spec covering(t(), [t()]) :: t()
   def covering(%__MODULE__{} = token, covering) do
-    placed = Enum.filter(covering, &(&1.start != nil and &1.length != nil))
+    placed = Enum.filter(covering, &(not is_nil(&1.start) and not is_nil(&1.length)))
 
     case placed do
       [] ->
         token
 
       tokens ->
-        start = tokens |> Enum.map(& &1.start) |> Enum.min()
-        finish = tokens |> Enum.map(&(&1.start + &1.length)) |> Enum.max()
+        start =
+          tokens
+          |> Enum.map(& &1.start)
+          |> Enum.min()
+
+        finish =
+          tokens
+          |> Enum.map(&(&1.start + &1.length))
+          |> Enum.max()
 
         at(token, start, finish - start)
     end
@@ -167,9 +174,9 @@ defmodule Reckon.Token do
 
   ### Arguments
 
-  * `tokens` - the tokens a name may start at the head of, in source order.
+  * `tokens` are the tokens a name may start at the head of, in source order.
 
-  * `maximum_length` - the most characters a run may have, which is the length
+  * `maximum_length` is the most characters a run may have, which is the length
     of the longest name worth looking for.
 
   ### Returns
@@ -217,9 +224,9 @@ defmodule Reckon.Token do
 
   ### Arguments
 
-  * `token` - the token to read.
+  * `token` is the token to read.
 
-  * `kind` - the alternative kind to look for.
+  * `kind` is the alternative kind to look for.
 
   ### Returns
 
@@ -253,15 +260,15 @@ defmodule Reckon.Token do
 
   ### Arguments
 
-  * `token` - the token to test.
+  * `token` is the token to test.
 
-  * `kind` - the kind to test for.
+  * `kind` is the kind to test for.
 
   ### Returns
 
   * `true` or `false`.
 
-  ### Examples
+  ### Example
 
       iex> token = Reckon.Token.new(:keyword, :to, "in", unit: "inch")
       iex> Reckon.Token.is?(token, :unit)
@@ -288,7 +295,7 @@ defmodule Reckon.Token do
 
   ### Arguments
 
-  * `token` - the token to demote.
+  * `token` is the token to demote.
 
   ### Returns
 

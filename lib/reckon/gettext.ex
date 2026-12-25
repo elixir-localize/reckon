@@ -7,8 +7,7 @@ defmodule Reckon.Gettext do
   Almost everything in an answer is already localized, because CLDR supplies
   it: the numbers, the dates, the unit names, the currency symbols. What is
   left is the handful of words this program writes itself — `yes`, `no`, and
-  the `N dates` that heads a truncated set. Three strings, and until they went
-  through here a German sheet answered a German question with `5 dates`.
+  the `N dates` that heads a truncated set, with the reasons a line is refused.
 
   The messages are in the domain `answers` and the languages those the lexicon
   covers. Any other language is answered with the English words.
@@ -28,4 +27,38 @@ defmodule Reckon.Gettext do
   use Gettext.Backend,
     otp_app: :reckon,
     interpolation: Localize.Gettext.Interpolation
+
+  alias Reckon.Locales
+
+  @doc """
+  Runs a function with its messages in the language of a locale.
+
+  Gettext does no parent-locale fallback of its own: a sheet in `de-AT` would
+  find no `de-AT` messages and answer in English. So the language alone is
+  asked for.
+
+  ### Arguments
+
+  * `locale` is a `t:Localize.LanguageTag.t/0`, a string or an atom.
+
+  * `function` is a function of no arguments that writes the message.
+
+  ### Returns
+
+  * What `function` returns.
+
+  ### Example
+
+      iex> Reckon.Gettext.in_language("de-AT", fn ->
+      ...>   Gettext.dgettext(Reckon.Gettext, "answers", "yes")
+      ...> end)
+      "ja"
+
+  """
+  @spec in_language(Locales.locale(), (-> result)) :: result when result: term()
+  def in_language(locale, function) when is_function(function, 0) do
+    language = to_string(Locales.language(locale))
+
+    Gettext.with_locale(__MODULE__, language, function)
+  end
 end

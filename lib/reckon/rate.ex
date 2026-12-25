@@ -63,16 +63,16 @@ defmodule Reckon.Rate do
 
   ### Arguments
 
-  * `amount` - a `t:Money.t/0`.
+  * `amount` is a `t:Money.t/0`.
 
-  * `per` - a `t:Localize.Unit.t/0` giving the denominator. Its value is
+  * `per` is a `t:Localize.Unit.t/0` giving the denominator. Its value is
     normalised to one, so `$99 per 2 weeks` becomes `$49.50 per week`.
 
   ### Returns
 
   * `{:ok, rate}` on success, or `{:error, reason}`.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, week} = Localize.Unit.new(1, "week")
       iex> {:ok, rate} = Reckon.Rate.new(Money.new(:USD, 99), week)
@@ -111,9 +111,9 @@ defmodule Reckon.Rate do
 
   ### Arguments
 
-  * `rate` - the rate to convert.
+  * `rate` is the rate to convert.
 
-  * `target` - a `t:Localize.Unit.t/0` naming the new denominator.
+  * `target` is a `t:Localize.Unit.t/0` naming the new denominator.
 
   ### Returns
 
@@ -122,7 +122,7 @@ defmodule Reckon.Rate do
   * `{:error, reason}` when the denominators are not conformable — there is no
     sensible reading of dollars per week as dollars per kilogram.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, day} = Localize.Unit.new(1, "day")
       iex> {:ok, week} = Localize.Unit.new(1, "week")
@@ -160,15 +160,15 @@ defmodule Reckon.Rate do
 
   ### Arguments
 
-  * `rate` - the rate.
+  * `rate` is the rate.
 
-  * `quantity` - a `t:Localize.Unit.t/0` conformable with the denominator.
+  * `quantity` is a `t:Localize.Unit.t/0` conformable with the denominator.
 
   ### Returns
 
   * `{:ok, money}` on success, or `{:error, reason}`.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, week} = Localize.Unit.new(1, "week")
       iex> {:ok, rate} = Reckon.Rate.new(Money.new(:USD, 50), week)
@@ -189,13 +189,13 @@ defmodule Reckon.Rate do
 
   ### Arguments
 
-  * `left`, `right` - the rates to add.
+  * `left` and `right` are the rates to add.
 
   ### Returns
 
   * `{:ok, rate}` on success, or `{:error, reason}`.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, day} = Localize.Unit.new(1, "day")
       iex> {:ok, week} = Localize.Unit.new(1, "week")
@@ -219,19 +219,19 @@ defmodule Reckon.Rate do
 
   ### Arguments
 
-  * `rate` - the rate to format.
+  * `rate` is the rate to format.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale to format in. Defaults to `Localize.get_locale/0`.
+  * `:locale` is the locale to format in. Defaults to `Localize.get_locale/0`.
 
   ### Returns
 
   * `{:ok, string}` on success, or `{:error, reason}`.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, week} = Localize.Unit.new(1, "week")
       iex> {:ok, rate} = Reckon.Rate.new(Money.new(:USD, 99), week)
@@ -256,7 +256,10 @@ defmodule Reckon.Rate do
   defp singular_name(%Unit{} = unit, locale) do
     with {:ok, formatted} <- Unit.to_string(%{unit | value: 1}, locale: locale),
          {:ok, one} <- Localize.Number.to_string(1, locale: locale) do
-      {:ok, formatted |> String.replace_prefix(one, "") |> String.trim()}
+      {:ok,
+       formatted
+       |> String.replace_prefix(one, "")
+       |> String.trim()}
     end
   end
 end

@@ -107,14 +107,14 @@ defmodule Reckon.Timeline do
 
   ### Arguments
 
-  * `value` - an evaluated value. Recurrence sets, windows, dates and instants
+  * `value` is an evaluated value. Recurrence sets, windows, dates and instants
     can be drawn; everything else cannot.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale the tick and mark labels are written in. Defaults to
+  * `:locale` is the locale the tick and mark labels are written in. Defaults to
     `Localize.get_locale/0`.
 
   ### Returns
@@ -224,8 +224,15 @@ defmodule Reckon.Timeline do
     zone = zone_of(unzoned)
     spans = Enum.map(unzoned, fn {from, to} -> {shift(from, zone), shift(to, zone)} end)
 
-    earliest = spans |> Enum.map(&elem(&1, 0)) |> Enum.min(DateTime)
-    latest = spans |> Enum.map(&elem(&1, 1)) |> Enum.max(DateTime)
+    earliest =
+      spans
+      |> Enum.map(&elem(&1, 0))
+      |> Enum.min(DateTime)
+
+    latest =
+      spans
+      |> Enum.map(&elem(&1, 1))
+      |> Enum.max(DateTime)
 
     {unit, step} = step_for(DateTime.diff(latest, earliest, :second), granularity(spans))
     {from, to} = axis(earliest, latest, unit, step)
@@ -433,7 +440,9 @@ defmodule Reckon.Timeline do
   end
 
   defp floor_to(at, :month, _step) do
-    at |> floor_to(:day, 1) |> Map.put(:day, 1)
+    at
+    |> floor_to(:day, 1)
+    |> Map.put(:day, 1)
   end
 
   defp floor_to(at, :year, step) do

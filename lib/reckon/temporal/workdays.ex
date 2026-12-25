@@ -44,13 +44,13 @@ defmodule Reckon.Temporal.Workdays do
 
   ### Arguments
 
-  * `tokens` - the tokens for one line.
+  * `tokens` are the tokens for one line.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale whose territory supplies the working week.
+  * `:locale` is the locale whose territory supplies the working week.
     Defaults to `Localize.get_locale/0`.
 
   ### Returns
@@ -58,6 +58,13 @@ defmodule Reckon.Temporal.Workdays do
   * `{:ok, {:workdays, kind, slots}}` when the line asks a workday question.
 
   * `:error` otherwise.
+
+  ### Example
+
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("20 workdays after June 1, 2026", locale: :en)
+      iex> {:ok, {:workdays, kind, slots}} = Reckon.Temporal.Workdays.match(tokens, locale: :en)
+      iex> {kind, slots.count, slots.territory}
+      {:shift, 20, :US}
 
   """
   @spec match([Token.t()], keyword()) :: {:ok, node_type()} | :error
@@ -67,12 +74,12 @@ defmodule Reckon.Temporal.Workdays do
     dates = Enum.filter(tokens, &(&1.kind == :temporal))
 
     cond do
-      Lexicon.day_of_week?(words, lexicon_locale(locale)) and dates != [] ->
+      Lexicon.day_of_week?(words, locale) and match?([_ | _], dates) ->
         {:ok,
          {:workdays, :day_of_week,
           %{date: hd(dates).value, territory: territory(locale), locale: locale}}}
 
-      not mentions_workdays?(words, lexicon_locale(locale)) ->
+      not mentions_workdays?(words, locale) ->
         :error
 
       # `every workday until June` names a series of days; this module answers
@@ -84,7 +91,7 @@ defmodule Reckon.Temporal.Workdays do
       # The marker is the whole difference: `workday until June` is still
       # this module's, oddly phrased as it is, because nothing in it says how
       # often.
-      Enum.any?(words, &Lexicon.every?(&1, lexicon_locale(locale))) ->
+      Enum.any?(words, &Lexicon.every?(&1, locale)) ->
         :error
 
       true ->
@@ -102,24 +109,27 @@ defmodule Reckon.Temporal.Workdays do
          {:workdays, :between,
           %{
             from: hd(dates).value,
-            to: dates |> Enum.at(1) |> Map.fetch!(:value),
+            to:
+              dates
+              |> Enum.at(1)
+              |> Map.fetch!(:value),
             territory: territory,
             locale: locale
           }}}
 
       # `December 24 + 2 workdays` — the date that many working days on.
-      dates != [] and count ->
+      match?([_ | _], dates) and count ->
         {:ok,
          {:workdays, :shift,
           %{
             date: hd(dates).value,
-            count: signed(count, words, lexicon_locale(locale)),
+            count: signed(count, words, locale),
             territory: territory,
             locale: locale
           }}}
 
       # `is Friday a workday` — yes or no.
-      dates != [] ->
+      match?([_ | _], dates) ->
         {:ok,
          {:workdays, :workday?, %{date: hd(dates).value, territory: territory, locale: locale}}}
 
@@ -143,17 +153,6 @@ defmodule Reckon.Temporal.Workdays do
     Enum.any?(words, &Lexicon.weekday?(&1, locale))
   end
 
-  # The lexicon is keyed by language, so a regional tag reads its parent's
-  # vocabulary rather than falling all the way back to English.
-  defp lexicon_locale(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, tag} -> String.to_existing_atom(to_string(tag.language))
-      {:error, _reason} -> :en
-    end
-  rescue
-    ArgumentError -> :en
-  end
-
   defp find_count(tokens) do
     Enum.find_value(tokens, fn token ->
       if token.kind in [:number, :ordinal] and is_integer(token.value) do
@@ -175,9 +174,16 @@ defmodule Reckon.Temporal.Workdays do
 
   ### Arguments
 
-  * `kind` - the question, from `match/2`.
+  * `kind` is the question, from `match/2`.
 
-  * `slots` - the dates, count and territory.
+  * `slots` are the dates, count and territory.
+
+  * `options` is a keyword list of options.
+
+  ### Options
+
+  * `:reference_date` is the day a date without a year is read against.
+    Defaults to `Date.utc_today/0`.
 
   ### Returns
 
@@ -187,6 +193,14 @@ defmodule Reckon.Temporal.Workdays do
   * `{:error, :too_many_days}` when more than 100,000 days would be counted.
 
   * `{:error, reason}` when the dates cannot be resolved.
+
+  ### Example
+
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("20 workdays after June 1, 2026", locale: :en)
+      iex> {:ok, {:workdays, kind, slots}} = Reckon.Temporal.Workdays.match(tokens, locale: :en)
+      iex> {:ok, date} = Reckon.Temporal.Workdays.evaluate(kind, slots)
+      iex> Tempo.to_date(date)
+      {:ok, ~D[2026-06-29]}
 
   """
   @spec evaluate(atom(), map(), keyword()) :: {:ok, term()} | {:error, term()}

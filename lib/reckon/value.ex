@@ -37,15 +37,15 @@ defmodule Reckon.Value do
 
   ### Arguments
 
-  * `value` - a number or a `t:Localize.Unit.t/0`.
+  * `value` is a number or a `t:Localize.Unit.t/0`.
 
-  * `options` - a keyword list of options.
+  * `options` is a keyword list of options.
 
   ### Options
 
-  * `:locale` - the locale to format in. Defaults to `Localize.get_locale/0`.
+  * `:locale` is the locale to format in. Defaults to `Localize.get_locale/0`.
 
-  * `:maximum_fractional_digits` - how many fractional digits to show.
+  * `:maximum_fractional_digits` is how many fractional digits to show.
     Defaults to `6`.
 
   ### Returns
@@ -81,7 +81,9 @@ defmodule Reckon.Value do
   # own units where that means something, not for silence where it does not.
   def format(%Unit{} = unit, options) do
     if Keyword.get(options, :prefer_local, false) do
-      unit |> localize(options) |> format_localized(options)
+      unit
+      |> localize(options)
+      |> format_localized(options)
     else
       Unit.to_string(unit, format_options(options))
     end
@@ -102,7 +104,9 @@ defmodule Reckon.Value do
       end)
 
     with {:ok, texts} <- formatted do
-      texts |> Enum.reverse() |> Localize.List.to_string(format_options(options))
+      texts
+      |> Enum.reverse()
+      |> Localize.List.to_string(format_options(options))
     end
   end
 
@@ -135,7 +139,11 @@ defmodule Reckon.Value do
   # still to come.
   def format(%Tempo{form: {:all, _members}} = set, options) do
     locale = locale_of(options)
-    dates = set |> Tempo.IntervalSet.members() |> Enum.map(&Tempo.Interval.from/1)
+
+    dates =
+      set
+      |> Tempo.IntervalSet.members()
+      |> Enum.map(&Tempo.Interval.from/1)
 
     formatted =
       dates
@@ -146,8 +154,6 @@ defmodule Reckon.Value do
     {:ok, summarise(formatted, length(dates), locale)}
   end
 
-  # `is Friday a workday` deserves a word, not `true`. Not yet a translated
-  # message — the answer vocabulary arrives with the operator lexicon in M6.
   # `is 3 July 2026 a workday` deserves a word, not `true`. The word is
   # translated: a German sheet answering `ja` is the whole point of the
   # project, and answering `yes` would undo it in one syllable.
@@ -213,15 +219,19 @@ defmodule Reckon.Value do
 
   ### Arguments
 
-  * `value` - any evaluated value.
+  * `value` is any evaluated value.
 
-  * `options` - a keyword list of options, as `format/2`.
+  * `options` is a keyword list of options.
+
+  ### Options
+
+  * The options of `format/2`.
 
   ### Returns
 
   * `{:ok, parts}` where parts is a list of strings, or `{:error, reason}`.
 
-  ### Examples
+  ### Example
 
       iex> Reckon.Value.detail(42, locale: :en)
       {:ok, ["42"]}
@@ -236,7 +246,7 @@ defmodule Reckon.Value do
     parts =
       set
       |> Tempo.IntervalSet.members()
-      |> Enum.map(&(&1 |> Tempo.Interval.from() |> format_occurrence(locale)))
+      |> Enum.map(&format_occurrence(Tempo.Interval.from(&1), locale))
       |> Enum.reject(&is_nil/1)
 
     {:ok, parts}
@@ -254,7 +264,7 @@ defmodule Reckon.Value do
 
   ### Arguments
 
-  * `value` - any evaluated value.
+  * `value` is any evaluated value.
 
   ### Returns
 
@@ -396,19 +406,7 @@ defmodule Reckon.Value do
   # other formatter here is passed `locale:` directly; this is the one that
   # cannot be.
   defp with_locale(options, fun) do
-    Gettext.with_locale(Reckon.Gettext, gettext_locale(locale_of(options)), fun)
-  end
-
-  # Narrowed to the language subtag, because Gettext does no parent-locale
-  # fallback of its own: a sheet in `de-AT` would find no `de-AT` directory and
-  # answer in English, which is exactly the failure this is here to fix. An
-  # unresolvable locale falls back to English rather than raising — a formatter
-  # sits on the render path.
-  defp gettext_locale(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, language_tag} -> to_string(language_tag.language)
-      {:error, _reason} -> "en"
-    end
+    Reckon.Gettext.in_language(locale_of(options), fun)
   end
 
   defp format_options(options) do

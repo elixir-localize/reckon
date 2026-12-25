@@ -105,6 +105,14 @@ defmodule Reckon.Lexicon.Words do
   * Elixir source that evaluates to `languages`. The same words always give the
     same text.
 
+  ### Example
+
+      iex> {:ok, words} = Reckon.Lexicon.Words.read(:de)
+      iex> text = Reckon.Lexicon.Words.render(%{de: words})
+      iex> {languages, _bindings} = Code.eval_string(text)
+      iex> languages == %{de: words}
+      true
+
   """
   @spec render(%{atom() => t()}) :: String.t()
   def render(languages) when is_map(languages) do
