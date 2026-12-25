@@ -41,17 +41,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # `mix.exs` has Almanac as `path: "../almanac"`. The action checks out only
-      # inside this folder, so the checkout is moved to stand beside it.
-      - name: Checkout Almanac
-        uses: actions/checkout@v7
-        with:
-          repository: elixir-localize/almanac
-          path: almanac
-
-      - name: Move Almanac beside Reckon
-        run: mv almanac ../almanac
-
       - name: Set up Elixir
         uses: erlef/setup-beam@v1
         with:
@@ -117,17 +106,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      # `mix.exs` has Almanac as `path: "../almanac"`. The action checks out only
-      # inside this folder, so the checkout is moved to stand beside it.
-      - name: Checkout Almanac
-        uses: actions/checkout@v7
-        with:
-          repository: elixir-localize/almanac
-          path: almanac
-
-      - name: Move Almanac beside Reckon
-        run: mv almanac ../almanac
 
       - name: Set up Elixir
         uses: erlef/setup-beam@v1

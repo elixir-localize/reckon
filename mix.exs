@@ -49,9 +49,8 @@ defmodule Reckon.MixProject do
   defp deps do
     [
       # The names a reader types for places, currencies, units, months and
-      # calendars. A checkout beside this one until it is published, so that
-      # the two can be worked on together.
-      {:almanac, path: "../almanac"},
+      # calendars.
+      {:almanac, "~> 0.1"},
 
       # Localize supplies number, unit and date formatting and locale-aware
       # number parsing. Calendrical parses dates, times and intervals against

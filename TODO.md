@@ -4,7 +4,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Open
 
-* [ ] **Publish 0.1.0** — once `almanac` is on hex and the path in `mix.exs` is a version. LocalizePad then depends on the hex package.
+* [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
 * [ ] **A quantity of something is refused** — `$25/hour * 14 hours of work` has no answer, where `14 hours at work` and `14 hours` have. The word after `of` is prose, and `of` still wants a value there.
 
