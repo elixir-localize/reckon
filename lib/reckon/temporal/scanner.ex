@@ -221,7 +221,9 @@ defmodule Reckon.Temporal.Scanner do
   end
 
   # Walk the word list, trying the longest temporal window at each position.
-  defp claim(_text, [], _locale, claimed), do: Enum.reverse(claimed)
+  defp claim(_text, [], _locale, claimed) do
+    Enum.reverse(claimed)
+  end
 
   defp claim(text, [{start, _length} | later_words] = words, locale, claimed) do
     case longest_match(text, words, locale) do
@@ -415,7 +417,9 @@ defmodule Reckon.Temporal.Scanner do
     end
   end
 
-  defp spans_an_operator?(source), do: Regex.match?(@operator_between, source)
+  defp spans_an_operator?(source) do
+    Regex.match?(@operator_between, source)
+  end
 
   # A window is only worth offering to the parser if it looks like a date or a
   # time. See the moduledoc: this filter is what stops `2026 + 1` becoming a
@@ -469,8 +473,13 @@ defmodule Reckon.Temporal.Scanner do
     |> Enum.reverse()
   end
 
-  defp prepend_text(segments, ""), do: segments
-  defp prepend_text(segments, text), do: [{:text, text} | segments]
+  defp prepend_text(segments, "") do
+    segments
+  end
+
+  defp prepend_text(segments, text) do
+    [{:text, text} | segments]
+  end
 
   # Byte offsets and lengths of each candidate window.
   #
@@ -525,7 +534,9 @@ defmodule Reckon.Temporal.Scanner do
     |> Enum.map(fn [{offset, size}] -> after_opening(text, {start + offset, size}) end)
   end
 
-  defp whitespace_spans(_text, _empty), do: []
+  defp whitespace_spans(_text, _empty) do
+    []
+  end
 
   defp after_opening(text, {start, length} = span) do
     case Regex.run(@opening, binary_part(text, start, length), return: :index) do

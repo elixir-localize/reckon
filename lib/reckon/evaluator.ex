@@ -340,15 +340,22 @@ defmodule Reckon.Evaluator do
 
   # ── Negation ────────────────────────────────────────────────────────────
 
-  defp negate(value) when is_number(value), do: {:ok, -value}
-  defp negate(%Unit{} = unit), do: {:ok, Math.negate(unit)}
+  defp negate(value) when is_number(value) do
+    {:ok, -value}
+  end
+
+  defp negate(%Unit{} = unit) do
+    {:ok, Math.negate(unit)}
+  end
 
   # Everything else. A date has no negative, and neither has a zone or a
   # currency — but a line can still ask for one, because a hyphen is a minus
   # sign to the tokenizer: `après-demain` arrives here as the negation of a
   # date. This module promises never to raise on the render path, and without
   # this clause that line raised.
-  defp negate(value), do: {:error, {:cannot_negate, describe(value)}}
+  defp negate(value) do
+    {:error, {:cannot_negate, describe(value)}}
+  end
 
   # ── Arithmetic on the reader's day ──────────────────────────────────────
 
@@ -417,7 +424,9 @@ defmodule Reckon.Evaluator do
 
     Enum.find_value(environment, {:error, {:undeclared_rate, name}}, fn
       {key, %Percentage{} = rate} ->
-        if String.downcase(key) == wanted, do: {:ok, %{tax | rate: rate}}
+        if String.downcase(key) == wanted do
+          {:ok, %{tax | rate: rate}}
+        end
 
       _not_a_rate ->
         nil
@@ -452,8 +461,13 @@ defmodule Reckon.Evaluator do
   # converts the right operand into the left's unit and reports a
   # `UnitConversionError` when the dimensions disagree, which is exactly the
   # message the user needs.
-  defp apply_operator(:add, %Unit{} = left, %Unit{} = right), do: Math.add(left, right)
-  defp apply_operator(:sub, %Unit{} = left, %Unit{} = right), do: Math.sub(left, right)
+  defp apply_operator(:add, %Unit{} = left, %Unit{} = right) do
+    Math.add(left, right)
+  end
+
+  defp apply_operator(:sub, %Unit{} = left, %Unit{} = right) do
+    Math.sub(left, right)
+  end
 
   # A quantity plus a bare number is meaningless — `3 metres + 2` has no
   # answer, and guessing one would be worse than declining.
@@ -467,7 +481,9 @@ defmodule Reckon.Evaluator do
     {:error, {:incompatible, :number, right.name}}
   end
 
-  defp apply_operator(:mul, %Unit{} = left, %Unit{} = right), do: Math.mult(left, right)
+  defp apply_operator(:mul, %Unit{} = left, %Unit{} = right) do
+    Math.mult(left, right)
+  end
 
   # Multiplication is commutative, but `Math.mult/2` wants the quantity first —
   # and `3 meters` reaches us as `3 × meter`, number first.
@@ -479,7 +495,9 @@ defmodule Reckon.Evaluator do
     Math.mult(right, left)
   end
 
-  defp apply_operator(:div, %Unit{} = left, %Unit{} = right), do: Math.div(left, right)
+  defp apply_operator(:div, %Unit{} = left, %Unit{} = right) do
+    Math.div(left, right)
+  end
 
   defp apply_operator(:div, %Unit{} = left, right) when is_number(right) do
     Math.div(left, right)
@@ -507,8 +525,13 @@ defmodule Reckon.Evaluator do
 
   # ── Money ───────────────────────────────────────────────────────────────
 
-  defp apply_operator(:add, %Money{} = left, %Money{} = right), do: Money.add(left, right)
-  defp apply_operator(:sub, %Money{} = left, %Money{} = right), do: Money.sub(left, right)
+  defp apply_operator(:add, %Money{} = left, %Money{} = right) do
+    Money.add(left, right)
+  end
+
+  defp apply_operator(:sub, %Money{} = left, %Money{} = right) do
+    Money.sub(left, right)
+  end
 
   defp apply_operator(:mul, %Money{} = left, right) when is_number(right) do
     Money.mult(left, right)
@@ -570,10 +593,17 @@ defmodule Reckon.Evaluator do
   end
 
   # `$50/week × 12 weeks` is the whole point of having rates.
-  defp apply_operator(:mul, %Rate{} = left, %Unit{} = right), do: Rate.multiply(left, right)
-  defp apply_operator(:mul, %Unit{} = left, %Rate{} = right), do: Rate.multiply(right, left)
+  defp apply_operator(:mul, %Rate{} = left, %Unit{} = right) do
+    Rate.multiply(left, right)
+  end
 
-  defp apply_operator(:add, %Rate{} = left, %Rate{} = right), do: Rate.add(left, right)
+  defp apply_operator(:mul, %Unit{} = left, %Rate{} = right) do
+    Rate.multiply(right, left)
+  end
+
+  defp apply_operator(:add, %Rate{} = left, %Rate{} = right) do
+    Rate.add(left, right)
+  end
 
   defp apply_operator(:mul, %Rate{} = left, right) when is_number(right) do
     with {:ok, amount} <- Money.mult(left.amount, right) do
@@ -710,13 +740,23 @@ defmodule Reckon.Evaluator do
   # A zone with nothing to anchor it is not a value. `flight to Paris` must
   # stay an ordinary note rather than becoming a clock reading, so this
   # declines rather than inventing "the time in Paris".
-  defp apply_operator(_operator, %Zones{}, _right), do: {:error, :bare_zone}
-  defp apply_operator(_operator, _left, %Zones{}), do: {:error, :bare_zone}
+  defp apply_operator(_operator, %Zones{}, _right) do
+    {:error, :bare_zone}
+  end
+
+  defp apply_operator(_operator, _left, %Zones{}) do
+    {:error, :bare_zone}
+  end
 
   # A calendar with nothing to name is not a value either, and for the same
   # reason: `Chinese` and `Indian` are ordinary words.
-  defp apply_operator(_operator, {:calendar, _calendar}, _right), do: {:error, :bare_calendar}
-  defp apply_operator(_operator, _left, {:calendar, _calendar}), do: {:error, :bare_calendar}
+  defp apply_operator(_operator, {:calendar, _calendar}, _right) do
+    {:error, :bare_calendar}
+  end
+
+  defp apply_operator(_operator, _left, {:calendar, _calendar}) do
+    {:error, :bare_calendar}
+  end
 
   # ── Temporal arithmetic ─────────────────────────────────────────────────
 
@@ -851,8 +891,13 @@ defmodule Reckon.Evaluator do
     Tempo.shift(tempo, Tempo.Duration.negate(duration))
   end
 
-  defp plain(:add, left, right), do: left + right
-  defp plain(:sub, left, right), do: left - right
+  defp plain(:add, left, right) do
+    left + right
+  end
+
+  defp plain(:sub, left, right) do
+    left - right
+  end
 
   defp power(base, exponent) when is_integer(base) and is_integer(exponent) and exponent >= 0 do
     Integer.pow(base, exponent)
@@ -958,7 +1003,9 @@ defmodule Reckon.Evaluator do
   end
 
   # `$30/day in month` and `€30/day in €/month` both ask for the same thing.
-  defp convert(%Rate{} = rate, %Unit{} = target), do: Rate.convert(rate, target)
+  defp convert(%Rate{} = rate, %Unit{} = target) do
+    Rate.convert(rate, target)
+  end
 
   defp convert(%Rate{} = rate, {:rate_target, _code, target}) do
     Rate.convert(rate, target)
@@ -978,18 +1025,59 @@ defmodule Reckon.Evaluator do
     {:error, {:cannot_convert, describe(source), describe(target)}}
   end
 
-  defp describe(%Unit{} = unit), do: unit.name
-  defp describe(%Tempo{}), do: :temporal
-  defp describe(%Tempo.Duration{}), do: :duration
-  defp describe(%Localize.Duration{}), do: :duration
-  defp describe(%Zones{name: name}), do: name
-  defp describe(%DateTime{}), do: :zoned_time
-  defp describe(%Moment{}), do: :zoned_time
-  defp describe(%Percentage{}), do: :percentage
-  defp describe(%Money{currency: code}), do: code
-  defp describe(%Rate{}), do: :rate
-  defp describe(%Window{}), do: :window
-  defp describe(%SalesTax{name: name}), do: name
-  defp describe(value) when is_number(value), do: :number
-  defp describe(other), do: other
+  defp describe(%Unit{} = unit) do
+    unit.name
+  end
+
+  defp describe(%Tempo{}) do
+    :temporal
+  end
+
+  defp describe(%Tempo.Duration{}) do
+    :duration
+  end
+
+  defp describe(%Localize.Duration{}) do
+    :duration
+  end
+
+  defp describe(%Zones{name: name}) do
+    name
+  end
+
+  defp describe(%DateTime{}) do
+    :zoned_time
+  end
+
+  defp describe(%Moment{}) do
+    :zoned_time
+  end
+
+  defp describe(%Percentage{}) do
+    :percentage
+  end
+
+  defp describe(%Money{currency: code}) do
+    code
+  end
+
+  defp describe(%Rate{}) do
+    :rate
+  end
+
+  defp describe(%Window{}) do
+    :window
+  end
+
+  defp describe(%SalesTax{name: name}) do
+    name
+  end
+
+  defp describe(value) when is_number(value) do
+    :number
+  end
+
+  defp describe(other) do
+    other
+  end
 end

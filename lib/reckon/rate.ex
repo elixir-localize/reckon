@@ -88,13 +88,23 @@ defmodule Reckon.Rate do
     end
   end
 
-  def new(_amount, per), do: {:error, {:not_a_rate_denominator, per}}
+  def new(_amount, per) do
+    {:error, {:not_a_rate_denominator, per}}
+  end
 
   # `$99 per 2 weeks` is $49.50 a week. Dividing by one is a no-op, so the
   # common case costs nothing.
-  defp scale(amount, 1), do: {:ok, amount}
-  defp scale(_amount, 0), do: {:error, :division_by_zero}
-  defp scale(amount, value), do: Money.div(amount, value)
+  defp scale(amount, 1) do
+    {:ok, amount}
+  end
+
+  defp scale(_amount, 0) do
+    {:error, :division_by_zero}
+  end
+
+  defp scale(amount, value) do
+    Money.div(amount, value)
+  end
 
   @doc """
   Converts a rate to a different denominator.

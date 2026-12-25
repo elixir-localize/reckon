@@ -308,7 +308,9 @@ defmodule Reckon.Parser do
 
   # A prefix position is where an operand is expected. `in` read here means the
   # unit `inch`, not the conversion keyword — position is what disambiguates.
-  defp parse_prefix([], _variables, _binding_power), do: {:error, :no_expression}
+  defp parse_prefix([], _variables, _binding_power) do
+    {:error, :no_expression}
+  end
 
   defp parse_prefix([%Token{kind: kind, value: value} | rest], _variables, _binding_power)
        when kind in [:number, :ordinal] do
@@ -487,8 +489,13 @@ defmodule Reckon.Parser do
     end
   end
 
-  defp combine(left, :to, right), do: {:convert, left, right}
-  defp combine(left, :intersect, right), do: {:binary, :intersect, left, right}
+  defp combine(left, :to, right) do
+    {:convert, left, right}
+  end
+
+  defp combine(left, :intersect, right) do
+    {:binary, :intersect, left, right}
+  end
 
   # Both of these need a point on the right — a date, a time — for the left to
   # be after or before, and a bare unit is not one. It must not be added
@@ -507,8 +514,13 @@ defmodule Reckon.Parser do
 
   # `3 weeks after March 14` is `March 14 + 3 weeks` with the operands
   # reversed, and `3 days before` is the same with a subtraction.
-  defp combine(left, :after, right), do: {:binary, :add, right, left}
-  defp combine(left, :before, right), do: {:binary, :sub, right, left}
+  defp combine(left, :after, right) do
+    {:binary, :add, right, left}
+  end
+
+  defp combine(left, :before, right) do
+    {:binary, :sub, right, left}
+  end
 
   # `10% of 200`, `VAT on $300`. The preposition is kept in the tree rather
   # than lowered to arithmetic here, because it carries meaning the operands
@@ -518,16 +530,29 @@ defmodule Reckon.Parser do
     {:phrase, role, left, right}
   end
 
-  defp combine(left, :per, right), do: {:binary, :div, left, right}
+  defp combine(left, :per, right) do
+    {:binary, :div, left, right}
+  end
 
   # A postpositional particle puts its operands the other way round: `700の20%`
   # is "20% of 700" and `1日あたり100` is "100 per day". Swapping here keeps one
   # evaluator for both word orders — the alternative was a second set of
   # arithmetic clauses that differ only in which side they read first.
-  defp combine(left, :of_reversed, right), do: {:phrase, :of, right, left}
-  defp combine(left, :per_reversed, right), do: {:binary, :div, right, left}
-  defp combine(left, :juxtapose, right), do: {:binary, :mul, left, right}
-  defp combine(left, operator, right), do: {:binary, @operator_nodes[operator], left, right}
+  defp combine(left, :of_reversed, right) do
+    {:phrase, :of, right, left}
+  end
+
+  defp combine(left, :per_reversed, right) do
+    {:binary, :div, right, left}
+  end
+
+  defp combine(left, :juxtapose, right) do
+    {:binary, :mul, left, right}
+  end
+
+  defp combine(left, operator, right) do
+    {:binary, @operator_nodes[operator], left, right}
+  end
 
   defp infix_operator([%Token{kind: :operator, value: :rparen} | _rest], _variables) do
     :none
@@ -593,7 +618,9 @@ defmodule Reckon.Parser do
     end
   end
 
-  defp infix_operator(_tokens, _variables), do: :none
+  defp infix_operator(_tokens, _variables) do
+    :none
+  end
 
   # A keyword that also names a unit, with nothing after it to operate on, is
   # the unit. `12 ft + 3 in` ends in three inches; reading `in` as conversion
@@ -663,7 +690,9 @@ defmodule Reckon.Parser do
     end
   end
 
-  defp skip_noise(tokens, _variables), do: tokens
+  defp skip_noise(tokens, _variables) do
+    tokens
+  end
 
   # Used in prefix position, where an operand is expected. Drops the same
   # non-variable words, and additionally drops keywords that carry no unit
@@ -687,7 +716,9 @@ defmodule Reckon.Parser do
     end
   end
 
-  defp skip_to_operand(tokens, _variables), do: tokens
+  defp skip_to_operand(tokens, _variables) do
+    tokens
+  end
 
   # Variable names may be phrases ("monthly rent"), so match the longest run of
   # words that names something bound. Longest-first matters: with both `rent`
@@ -707,8 +738,13 @@ defmodule Reckon.Parser do
     end)
   end
 
-  defp countdown(0), do: []
-  defp countdown(count), do: Enum.to_list(count..1//-1)
+  defp countdown(0) do
+    []
+  end
+
+  defp countdown(count) do
+    Enum.to_list(count..1//-1)
+  end
 
   defp unit(%Token{value: unit} = token) do
     case Token.as(token, :currency) do

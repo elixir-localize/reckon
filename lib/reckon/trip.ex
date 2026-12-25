@@ -115,8 +115,13 @@ defmodule Reckon.Trip do
 
   # The opening noun leads the line. `Reise ab 3. März` and `voyage du 3 mars`
   # both start with it, and a line merely *mentioning* a trip does not open one.
-  defp opens?([first | _rest], vocabulary), do: first in vocabulary.opens
-  defp opens?([], _vocabulary), do: false
+  defp opens?([first | _rest], vocabulary) do
+    first in vocabulary.opens
+  end
+
+  defp opens?([], _vocabulary) do
+    false
+  end
 
   # Only the spelling that names its place outright is claimed at
   # classification time. `Tokyo: 3 nights` and `東京に3泊` are stops too, but
@@ -184,7 +189,9 @@ defmodule Reckon.Trip do
     reversed(body, Lexicon.trip(locale))
   end
 
-  def stop(%Line{}, _locale), do: :error
+  def stop(%Line{}, _locale) do
+    :error
+  end
 
   # `3 nights in Tokyo`, `3 nuits à Paris`, `3 Nächte in Tokio`.
   #
@@ -355,7 +362,9 @@ defmodule Reckon.Trip do
     end
   end
 
-  defp closing_answer(answers, _line, _locale, _options), do: answers
+  defp closing_answer(answers, _line, _locale, _options) do
+    answers
+  end
 
   defp closing_date(block, locale, options) do
     block
@@ -382,7 +391,9 @@ defmodule Reckon.Trip do
     |> Enum.reject(&is_nil/1)
   end
 
-  defp dates(%Line{}, _locale, _options), do: []
+  defp dates(%Line{}, _locale, _options) do
+    []
+  end
 
   defp resolve(fields, options) do
     case resolved(fields, options) do

@@ -89,10 +89,21 @@ defmodule Reckon.Temporal.Relative do
     counted(direction(last, locale, :trailing), duration(rest))
   end
 
-  defp counted(nil, _duration), do: nil
-  defp counted(_direction, nil), do: nil
-  defp counted(:add, duration), do: {:ok, {:binary, :add, today(), duration}}
-  defp counted(:sub, duration), do: {:ok, {:binary, :sub, today(), duration}}
+  defp counted(nil, _duration) do
+    nil
+  end
+
+  defp counted(_direction, nil) do
+    nil
+  end
+
+  defp counted(:add, duration) do
+    {:ok, {:binary, :add, today(), duration}}
+  end
+
+  defp counted(:sub, duration) do
+    {:ok, {:binary, :sub, today(), duration}}
+  end
 
   defp direction([], _locale, _position) do
     nil
@@ -116,8 +127,13 @@ defmodule Reckon.Temporal.Relative do
   # A line cannot *begin* with a conversion — `3 metres in feet` needs the
   # metres first — so `in` or `en` opening one is the future rather than a
   # conversion target. At the end of a line it is neither.
-  defp future(:leading), do: :add
-  defp future(:trailing), do: nil
+  defp future(:leading) do
+    :add
+  end
+
+  defp future(:trailing) do
+    nil
+  end
 
   defp duration([%Token{kind: :number, value: count}, %Token{kind: :unit, value: unit}])
        when is_number(count) and is_binary(unit) do

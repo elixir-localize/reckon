@@ -117,7 +117,12 @@ defmodule Reckon.Locales do
   @spec resolve(tag() | String.t() | atom()) ::
           {:ok, tag()} | {:error, :unknown | {:unsupported, String.t()}}
   def resolve(locale) when is_binary(locale) or is_atom(locale) or is_struct(locale) do
-    locale = if is_binary(locale), do: String.trim(locale), else: locale
+    locale =
+      if is_binary(locale) do
+        String.trim(locale)
+      else
+        locale
+      end
 
     case validate(locale) do
       {:ok, language_tag} ->
@@ -136,16 +141,29 @@ defmodule Reckon.Locales do
     end
   end
 
-  def resolve(_locale), do: {:error, :unknown}
+  def resolve(_locale) do
+    {:error, :unknown}
+  end
 
   # An empty locale is not a locale, and `Localize.validate_locale/1` does not
   # treat it as one to reject — it hands back a tag whose language is the
   # default, so `""` would resolve to English and be answered rather than
   # refused. The combobox produces exactly this on every clearing keystroke.
-  defp validate(""), do: {:error, :blank}
-  defp validate(nil), do: {:error, :blank}
-  defp validate(:""), do: {:error, :blank}
-  defp validate(locale), do: Localize.validate_locale(locale)
+  defp validate("") do
+    {:error, :blank}
+  end
+
+  defp validate(nil) do
+    {:error, :blank}
+  end
+
+  defp validate(:"") do
+    {:error, :blank}
+  end
+
+  defp validate(locale) do
+    Localize.validate_locale(locale)
+  end
 
   defp display_name(tag) do
     case Localize.Language.display_name(tag, locale: tag) do
@@ -157,6 +175,11 @@ defmodule Reckon.Locales do
   # Several languages name themselves in lower case — "français", "español" —
   # and CLDR is right to. In a list of proper nouns beside "Deutsch" they read
   # as a mistake, so the first letter is raised and the rest left alone.
-  defp capitalize(<<first::utf8, rest::binary>>), do: String.upcase(<<first::utf8>>) <> rest
-  defp capitalize(name), do: name
+  defp capitalize(<<first::utf8, rest::binary>>) do
+    String.upcase(<<first::utf8>>) <> rest
+  end
+
+  defp capitalize(name) do
+    name
+  end
 end

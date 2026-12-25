@@ -283,10 +283,17 @@ defmodule Reckon.Sheet do
     %{state | lines: [line | state.lines], answers: put_answer(state.answers, line)}
   end
 
-  defp error_of({:error, reason}), do: reason
-  defp error_of(nil), do: nil
+  defp error_of({:error, reason}) do
+    reason
+  end
 
-  defp covers(answers), do: answers |> Map.keys() |> MapSet.new()
+  defp error_of(nil) do
+    nil
+  end
+
+  defp covers(answers) do
+    answers |> Map.keys() |> MapSet.new()
+  end
 
   # The block an aggregate reports on, given the lines above it in the order
   # they were accumulated — most recent first.
@@ -329,10 +336,17 @@ defmodule Reckon.Sheet do
     |> Enum.reverse()
   end
 
-  defp tagged?(%Line{tags: carried}, tags), do: Enum.all?(tags, &(&1 in carried))
+  defp tagged?(%Line{tags: carried}, tags) do
+    Enum.all?(tags, &(&1 in carried))
+  end
 
-  defp put_answer(answers, %Line{value: nil}), do: answers
-  defp put_answer(answers, %Line{index: index, value: value}), do: Map.put(answers, index, value)
+  defp put_answer(answers, %Line{value: nil}) do
+    answers
+  end
+
+  defp put_answer(answers, %Line{index: index, value: value}) do
+    Map.put(answers, index, value)
+  end
 
   # A declaration binds its name for the lines below, and re-declaring shadows
   # the earlier value from that point on.
@@ -346,7 +360,9 @@ defmodule Reckon.Sheet do
     )
   end
 
-  defp bind_variable(state, _line), do: state
+  defp bind_variable(state, _line) do
+    state
+  end
 
   @doc """
   Returns the total of the sheet's expression lines.
@@ -592,7 +608,9 @@ defmodule Reckon.Sheet do
     end
   end
 
-  def from_markdown(_markdown), do: {:error, :empty}
+  def from_markdown(_markdown) do
+    {:error, :empty}
+  end
 
   # The first fenced block, or the whole document when there is none.
   defp fenced_block(markdown) do
@@ -652,7 +670,9 @@ defmodule Reckon.Sheet do
     |> Enum.max(fn -> 0 end)
   end
 
-  defp markdown_line(%Line{formatted: nil} = line, _width), do: String.trim_trailing(line.source)
+  defp markdown_line(%Line{formatted: nil} = line, _width) do
+    String.trim_trailing(line.source)
+  end
 
   defp markdown_line(%Line{} = line, width) do
     source = String.trim_trailing(line.source)
@@ -729,9 +749,13 @@ defmodule Reckon.Sheet do
   # else is a page of unlike things, and a page of unlike things has no answer
   # — not a partial one taken over whichever values happened to agree with the
   # topmost line.
-  defp combine([], _function, _locale, _rates), do: nil
+  defp combine([], _function, _locale, _rates) do
+    nil
+  end
 
-  defp combine(values, :sum, locale, rates), do: add_together(values, locale, rates)
+  defp combine(values, :sum, locale, rates) do
+    add_together(values, locale, rates)
+  end
 
   # The average is the sum shared out, so it is exactly as answerable as the
   # sum: a page that will not add will not average either, and one that adds
@@ -759,8 +783,13 @@ defmodule Reckon.Sheet do
   # already converted — the smallest of a metre and 50 cm is half a metre,
   # written in the unit the sheet chose, exactly as the sum and the median
   # are.
-  defp combine(values, :minimum, locale, rates), do: end_of(values, locale, rates, &List.first/1)
-  defp combine(values, :maximum, locale, rates), do: end_of(values, locale, rates, &List.last/1)
+  defp combine(values, :minimum, locale, rates) do
+    end_of(values, locale, rates, &List.first/1)
+  end
+
+  defp combine(values, :maximum, locale, rates) do
+    end_of(values, locale, rates, &List.last/1)
+  end
 
   # Counting asks nothing of the values but that they be entries, so it
   # answers where the others refuse: a page of metres and kilograms has no
@@ -769,7 +798,9 @@ defmodule Reckon.Sheet do
   # What it counts is what the others use, which is what keeps the sum shared
   # out by the count equal to the average. A date is not an entry here for the
   # same reason it is not part of the total.
-  defp combine(values, :count, _locale, _rates), do: length(values)
+  defp combine(values, :count, _locale, _rates) do
+    length(values)
+  end
 
   defp end_of(values, locale, rates, pick) do
     case ordered(values, locale, rates) do
@@ -796,12 +827,25 @@ defmodule Reckon.Sheet do
   # shape has its own arithmetic for it. Money keeps more decimal places than
   # its currency shows; the formatter rounds, so the sheet reports a currency
   # amount rather than a repeating fraction.
-  defp divide(value, count) when is_number(value), do: value / count
-  defp divide(%Unit{} = unit, count), do: unwrap(Unit.Math.div(unit, count))
-  defp divide(%Money{} = money, count), do: unwrap(Money.div(money, count))
+  defp divide(value, count) when is_number(value) do
+    value / count
+  end
 
-  defp unwrap({:ok, value}), do: value
-  defp unwrap({:error, _reason}), do: nil
+  defp divide(%Unit{} = unit, count) do
+    unwrap(Unit.Math.div(unit, count))
+  end
+
+  defp divide(%Money{} = money, count) do
+    unwrap(Money.div(money, count))
+  end
+
+  defp unwrap({:ok, value}) do
+    value
+  end
+
+  defp unwrap({:error, _reason}) do
+    nil
+  end
 
   # Sorting is only defined within a shape, and only once the values are
   # commensurable: euros and dollars compare after conversion, metres and
@@ -859,7 +903,9 @@ defmodule Reckon.Sheet do
     end
   end
 
-  defp sort_money(values), do: Enum.sort_by(values, & &1.amount, {:asc, Decimal})
+  defp sort_money(values) do
+    Enum.sort_by(values, & &1.amount, {:asc, Decimal})
+  end
 
   # All or nothing. A median taken over the subset that happened to convert is
   # the median of a different page.
@@ -872,11 +918,21 @@ defmodule Reckon.Sheet do
     end)
   end
 
-  defp comparable_amount?(%Unit{value: value}), do: is_number(value) or match?(%Decimal{}, value)
+  defp comparable_amount?(%Unit{value: value}) do
+    is_number(value) or match?(%Decimal{}, value)
+  end
 
-  defp decimal(%Decimal{} = value), do: value
-  defp decimal(value) when is_integer(value), do: Decimal.new(value)
-  defp decimal(value) when is_float(value), do: Decimal.from_float(value)
+  defp decimal(%Decimal{} = value) do
+    value
+  end
+
+  defp decimal(value) when is_integer(value) do
+    Decimal.new(value)
+  end
+
+  defp decimal(value) when is_float(value) do
+    Decimal.from_float(value)
+  end
 
   defp add_together(values, locale, rates) do
     cond do
@@ -938,7 +994,9 @@ defmodule Reckon.Sheet do
     end
   end
 
-  defp one_currency?(values), do: values |> Enum.uniq_by(& &1.currency) |> length() == 1
+  defp one_currency?(values) do
+    values |> Enum.uniq_by(& &1.currency) |> length() == 1
+  end
 
   # A total that cannot be restated in the reader's currency is still a correct
   # total, so it is reported as it stands rather than withheld.
@@ -949,7 +1007,9 @@ defmodule Reckon.Sheet do
     end
   end
 
-  defp convert(sum, _no_currency, _rates), do: sum
+  defp convert(sum, _no_currency, _rates) do
+    sum
+  end
 
   # A total adds up answers that stand on their own, and `@3 + 100` does not:
   # line 3's answer is already inside it, so adding both puts that answer into
@@ -991,7 +1051,9 @@ defmodule Reckon.Sheet do
     end)
   end
 
-  defp summable?(value), do: Value.kind(value) in [:number, :quantity, :money]
+  defp summable?(value) do
+    Value.kind(value) in [:number, :quantity, :money]
+  end
 
   defp format(value, locale, prefer_local) do
     case Value.format(value, locale: locale, prefer_local: prefer_local) do

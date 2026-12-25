@@ -204,7 +204,9 @@ defmodule Reckon.Inversion do
 
   defp find(tokens, :percentage) do
     Enum.find_value(tokens, fn token ->
-      if token.kind == :percentage, do: %Percentage{value: token.value}
+      if token.kind == :percentage do
+        %Percentage{value: token.value}
+      end
     end)
   end
 
@@ -297,7 +299,9 @@ defmodule Reckon.Inversion do
     end
   end
 
-  def evaluate(kind, _slots), do: {:error, {:unsupported_question, kind}}
+  def evaluate(kind, _slots) do
+    {:error, {:unsupported_question, kind}}
+  end
 
   # The three comparisons differ only in the fraction they form, so the
   # arithmetic that turns one into an answer is written once.
@@ -315,10 +319,21 @@ defmodule Reckon.Inversion do
   # A percentage of two money amounts is a plain percentage, so the currency
   # falls away — but only when both sides agree, because the ratio of dollars
   # to euros is not a number this can produce.
-  defp as_number(%Money{} = money), do: {:ok, money |> Money.to_decimal() |> Decimal.to_float()}
-  defp as_number(value) when is_number(value), do: {:ok, value}
-  defp as_number(%Decimal{} = value), do: {:ok, Decimal.to_float(value)}
-  defp as_number(other), do: {:error, {:incompatible, :question, other}}
+  defp as_number(%Money{} = money) do
+    {:ok, money |> Money.to_decimal() |> Decimal.to_float()}
+  end
+
+  defp as_number(value) when is_number(value) do
+    {:ok, value}
+  end
+
+  defp as_number(%Decimal{} = value) do
+    {:ok, Decimal.to_float(value)}
+  end
+
+  defp as_number(other) do
+    {:error, {:incompatible, :question, other}}
+  end
 
   defp lexicon_locale(locale) do
     case Localize.validate_locale(locale) do

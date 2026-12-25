@@ -70,7 +70,12 @@ defmodule Reckon.Temporal.Window do
          {:ok, finish} <- at(date, to, zone) do
       # A finish earlier on the clock than the start means the following day —
       # `10pm to 6am` is a night shift, not a negative span.
-      finish = if DateTime.compare(finish, start) == :lt, do: add_day(finish), else: finish
+      finish =
+        if DateTime.compare(finish, start) == :lt do
+          add_day(finish)
+        else
+          finish
+        end
 
       {:ok, %__MODULE__{from: start, to: finish}}
     end
@@ -91,7 +96,9 @@ defmodule Reckon.Temporal.Window do
     end
   end
 
-  defp add_day(datetime), do: DateTime.add(datetime, 86_400, :second)
+  defp add_day(datetime) do
+    DateTime.add(datetime, 86_400, :second)
+  end
 
   @doc """
   Re-reads the window's wall-clock times in another zone.
@@ -154,13 +161,37 @@ defmodule Reckon.Temporal.Window do
     end
   end
 
-  defp later(nil, _right), do: nil
-  defp later(_left, nil), do: nil
-  defp later(left, right), do: if(DateTime.compare(left, right) == :gt, do: left, else: right)
+  defp later(nil, _right) do
+    nil
+  end
 
-  defp earlier(nil, _right), do: nil
-  defp earlier(_left, nil), do: nil
-  defp earlier(left, right), do: if(DateTime.compare(left, right) == :lt, do: left, else: right)
+  defp later(_left, nil) do
+    nil
+  end
+
+  defp later(left, right) do
+    if DateTime.compare(left, right) == :gt do
+      left
+    else
+      right
+    end
+  end
+
+  defp earlier(nil, _right) do
+    nil
+  end
+
+  defp earlier(_left, nil) do
+    nil
+  end
+
+  defp earlier(left, right) do
+    if DateTime.compare(left, right) == :lt do
+      left
+    else
+      right
+    end
+  end
 
   @doc """
   Whether the window is empty.
@@ -175,9 +206,17 @@ defmodule Reckon.Temporal.Window do
 
   """
   @spec empty?(t()) :: boolean()
-  def empty?(%__MODULE__{from: nil}), do: true
-  def empty?(%__MODULE__{to: nil}), do: true
-  def empty?(%__MODULE__{}), do: false
+  def empty?(%__MODULE__{from: nil}) do
+    true
+  end
+
+  def empty?(%__MODULE__{to: nil}) do
+    true
+  end
+
+  def empty?(%__MODULE__{}) do
+    false
+  end
 
   @doc """
   The window's length in hours.
@@ -193,7 +232,11 @@ defmodule Reckon.Temporal.Window do
   """
   @spec hours(t()) :: float()
   def hours(%__MODULE__{} = window) do
-    if empty?(window), do: 0.0, else: DateTime.diff(window.to, window.from) / 3600
+    if empty?(window) do
+      0.0
+    else
+      DateTime.diff(window.to, window.from) / 3600
+    end
   end
 
   @doc """
@@ -270,5 +313,7 @@ defmodule Reckon.Temporal.Window do
   # Not yet a translated message: the operator lexicon and the answer
   # vocabulary both arrive with M6, and inventing a half-localized string now
   # would be worse than one plain English one.
-  defp no_overlap(_locale), do: "no overlap"
+  defp no_overlap(_locale) do
+    "no overlap"
+  end
 end

@@ -121,7 +121,11 @@ defmodule Reckon.Finance do
   # Interest *earned* on savings, or interest *paid* on a loan. A frequency
   # qualifier — "monthly interest", "total interest" — marks the loan reading.
   defp interest_kind(words, vocabulary) do
-    if frequency(words, vocabulary), do: {:ok, :loan_interest}, else: {:ok, :interest}
+    if frequency(words, vocabulary) do
+      {:ok, :loan_interest}
+    else
+      {:ok, :interest}
+    end
   end
 
   # A form may be more than one word — `present value`, `valeur actuelle` — so
@@ -130,15 +134,21 @@ defmodule Reckon.Finance do
     phrase = Enum.join(words, " ")
 
     Enum.any?(candidates, fn candidate ->
-      if String.contains?(candidate, " "),
-        do: String.contains?(phrase, candidate),
-        else: candidate in words
+      if String.contains?(candidate, " ") do
+        String.contains?(phrase, candidate)
+      else
+        candidate in words
+      end
     end)
   end
 
   defp frequency(words, vocabulary) do
     Enum.find_value(words, fn word ->
-      if word in vocabulary.total, do: :total, else: Map.get(vocabulary.frequencies, word)
+      if word in vocabulary.total do
+        :total
+      else
+        Map.get(vocabulary.frequencies, word)
+      end
     end)
   end
 
@@ -174,17 +184,30 @@ defmodule Reckon.Finance do
     |> Enum.chunk_every(2, 1, :discard)
     |> Enum.find_value(:error, fn
       [%Token{kind: :number, value: count}, %Token{kind: :unit, value: unit}] ->
-        if unit in @calendar_units, do: {:ok, count * years_per(unit)}
+        if unit in @calendar_units do
+          {:ok, count * years_per(unit)}
+        end
 
       _other ->
         nil
     end)
   end
 
-  defp years_per("year"), do: 1
-  defp years_per("month"), do: 1 / 12
-  defp years_per("week"), do: 1 / 52
-  defp years_per("day"), do: 1 / 365
+  defp years_per("year") do
+    1
+  end
+
+  defp years_per("month") do
+    1 / 12
+  end
+
+  defp years_per("week") do
+    1 / 52
+  end
+
+  defp years_per("day") do
+    1 / 365
+  end
 
   @doc """
   Evaluates a matched financial phrase.

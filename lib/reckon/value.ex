@@ -151,13 +151,20 @@ defmodule Reckon.Value do
   # `is 3 July 2026 a workday` deserves a word, not `true`. The word is
   # translated: a German sheet answering `ja` is the whole point of the
   # project, and answering `yes` would undo it in one syllable.
-  def format(true, options), do: {:ok, with_locale(options, fn -> ~t"yes" end)}
-  def format(false, options), do: {:ok, with_locale(options, fn -> ~t"no" end)}
+  def format(true, options) do
+    {:ok, with_locale(options, fn -> ~t"yes" end)}
+  end
+
+  def format(false, options) do
+    {:ok, with_locale(options, fn -> ~t"no" end)}
+  end
 
   # Some answers are words rather than quantities — a weekday's name, and
   # later an explanation of how a value was read. They are already localized
   # by whatever produced them.
-  def format(text, _options) when is_binary(text), do: {:ok, text}
+  def format(text, _options) when is_binary(text) do
+    {:ok, text}
+  end
 
   # A date in another calendar. `Localize.Date` reads CLDR's patterns for that
   # calendar, so a Japanese date on a `:ja` sheet gets its imperial era rather
@@ -278,22 +285,69 @@ defmodule Reckon.Value do
           | :boolean
           | :text
           | :unknown
-  def kind(%Unit{}), do: :quantity
-  def kind(%Tempo{form: {:all, _members}}), do: :temporal_set
-  def kind(%Tempo{}), do: :temporal
-  def kind(%Tempo.Duration{}), do: :duration
-  def kind(%Localize.Duration{}), do: :duration
-  def kind(%DateTime{}), do: :zoned_time
-  def kind(%Moment{}), do: :zoned_time
-  def kind(%Reckon.Percentage{}), do: :percentage
-  def kind(%Money{}), do: :money
-  def kind(%Reckon.Rate{}), do: :rate
-  def kind(%Reckon.Temporal.Window{}), do: :window
-  def kind(value) when is_boolean(value), do: :boolean
-  def kind(value) when is_binary(value), do: :text
-  def kind(%Date{}), do: :temporal
-  def kind(value) when is_number(value), do: :number
-  def kind(_other), do: :unknown
+  def kind(%Unit{}) do
+    :quantity
+  end
+
+  def kind(%Tempo{form: {:all, _members}}) do
+    :temporal_set
+  end
+
+  def kind(%Tempo{}) do
+    :temporal
+  end
+
+  def kind(%Tempo.Duration{}) do
+    :duration
+  end
+
+  def kind(%Localize.Duration{}) do
+    :duration
+  end
+
+  def kind(%DateTime{}) do
+    :zoned_time
+  end
+
+  def kind(%Moment{}) do
+    :zoned_time
+  end
+
+  def kind(%Reckon.Percentage{}) do
+    :percentage
+  end
+
+  def kind(%Money{}) do
+    :money
+  end
+
+  def kind(%Reckon.Rate{}) do
+    :rate
+  end
+
+  def kind(%Reckon.Temporal.Window{}) do
+    :window
+  end
+
+  def kind(value) when is_boolean(value) do
+    :boolean
+  end
+
+  def kind(value) when is_binary(value) do
+    :text
+  end
+
+  def kind(%Date{}) do
+    :temporal
+  end
+
+  def kind(value) when is_number(value) do
+    :number
+  end
+
+  def kind(_other) do
+    :unknown
+  end
 
   # Localize spells the option `:max_fractional_digits`; this module's own
   # option follows the house convention of complete words, so translate at the
@@ -311,7 +365,9 @@ defmodule Reckon.Value do
     end
   end
 
-  defp summarise([], _count, _locale), do: ""
+  defp summarise([], _count, _locale) do
+    ""
+  end
 
   # The count goes first when the list is cut short. A margin truncates from
   # the right, so "5 dates · Nov 13 …" still says how many there are while

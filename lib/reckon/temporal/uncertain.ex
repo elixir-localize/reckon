@@ -95,8 +95,19 @@ defmodule Reckon.Temporal.Uncertain do
   end
 
   defp qualified_year(year, approximate?, before_era?) when is_integer(year) do
-    sign = if before_era?, do: "-", else: ""
-    qualifier = if approximate?, do: "~", else: ""
+    sign =
+      if before_era? do
+        "-"
+      else
+        ""
+      end
+
+    qualifier =
+      if approximate? do
+        "~"
+      else
+        ""
+      end
 
     "#{sign}#{pad(year)}#{qualifier}"
   end
@@ -107,12 +118,16 @@ defmodule Reckon.Temporal.Uncertain do
 
   defp find_year(tokens) do
     Enum.find_value(tokens, fn token ->
-      if token.kind == :number and is_integer(token.value) and token.value > 0, do: token.value
+      if token.kind == :number and is_integer(token.value) and token.value > 0 do
+        token.value
+      end
     end)
   end
 
   # ISO 8601 wants four digits, so a year before 1000 is padded.
-  defp pad(year), do: year |> Integer.to_string() |> String.pad_leading(4, "0")
+  defp pad(year) do
+    year |> Integer.to_string() |> String.pad_leading(4, "0")
+  end
 
   @doc """
   Builds the value an imprecise date names.
@@ -181,6 +196,11 @@ defmodule Reckon.Temporal.Uncertain do
     end
   end
 
-  defp marks(nil), do: []
-  defp marks(qualifications), do: Map.values(qualifications)
+  defp marks(nil) do
+    []
+  end
+
+  defp marks(qualifications) do
+    Map.values(qualifications)
+  end
 end

@@ -108,7 +108,9 @@ defmodule Reckon.Highlight do
     |> mark_authored(locale, Keyword.get(options, :mark_authored, false))
   end
 
-  defp mark_authored(segments, _locale, false), do: segments
+  defp mark_authored(segments, _locale, false) do
+    segments
+  end
 
   defp mark_authored(segments, locale, true) do
     authored = Lexicon.authored(locale)
@@ -183,7 +185,11 @@ defmodule Reckon.Highlight do
     Line.tag_pattern()
     |> Regex.split(text, include_captures: true)
     |> Enum.map(fn part ->
-      if String.starts_with?(part, "#"), do: {:tag, part}, else: {nil, part}
+      if String.starts_with?(part, "#") do
+        {:tag, part}
+      else
+        {nil, part}
+      end
     end)
   end
 
@@ -200,11 +206,21 @@ defmodule Reckon.Highlight do
   # A heading and a comment are whole-line decisions, and neither is tokenized
   # at all — colouring a comment's contents as arithmetic would claim the
   # engine read something it deliberately skipped.
-  defp segments(%Line{kind: :heading}, source, _locale, _variables), do: [{:heading, source}]
-  defp segments(%Line{kind: :comment}, source, _locale, _variables), do: [{:comment, source}]
-  defp segments(%Line{kind: :blank}, source, _locale, _variables), do: [{nil, source}]
+  defp segments(%Line{kind: :heading}, source, _locale, _variables) do
+    [{:heading, source}]
+  end
 
-  defp segments(%Line{expression: nil}, source, _locale, _variables), do: [{nil, source}]
+  defp segments(%Line{kind: :comment}, source, _locale, _variables) do
+    [{:comment, source}]
+  end
+
+  defp segments(%Line{kind: :blank}, source, _locale, _variables) do
+    [{nil, source}]
+  end
+
+  defp segments(%Line{expression: nil}, source, _locale, _variables) do
+    [{nil, source}]
+  end
 
   defp segments(%Line{expression: expression} = line, source, locale, variables) do
     {body, comment} = split_comment(source)
@@ -225,8 +241,13 @@ defmodule Reckon.Highlight do
 
   # Whatever precedes the expression is the label, the name of a declaration,
   # or leading space.
-  defp prefix(_line, ""), do: []
-  defp prefix(%Line{label: nil, name: nil}, text), do: [{nil, text}]
+  defp prefix(_line, "") do
+    []
+  end
+
+  defp prefix(%Line{label: nil, name: nil}, text) do
+    [{nil, text}]
+  end
 
   # The name being *bound* is the most useful thing on a declaration line, and
   # it was the dimmest — labels are muted, and a name shared that class. It now
@@ -243,7 +264,9 @@ defmodule Reckon.Highlight do
     end
   end
 
-  defp prefix(_line, text), do: [{:label, text}]
+  defp prefix(_line, text) do
+    [{:label, text}]
+  end
 
   defp split_comment(source) do
     case Regex.run(@trailing_comment, source, return: :index) do
@@ -284,7 +307,9 @@ defmodule Reckon.Highlight do
   # runs are matched longest-first, exactly as `Reckon.Parser` does. Asking
   # the question a different way here is how a highlighter starts disagreeing
   # with the engine it is supposed to be reporting on.
-  defp classify([], _variables), do: []
+  defp classify([], _variables) do
+    []
+  end
 
   defp classify([%Token{kind: :word} | _rest] = tokens, variables) do
     case longest_name(tokens, variables) do
@@ -302,7 +327,12 @@ defmodule Reckon.Highlight do
   # showed `week` as a unit while the engine read it as 5 would be reporting
   # on a parse that never happened.
   defp classify([%Token{kind: :unit, source: source} = token | rest], variables) do
-    class = if MapSet.member?(variables, source), do: :variable, else: :unit
+    class =
+      if MapSet.member?(variables, source) do
+        :variable
+      else
+        :unit
+      end
 
     [{token, class} | classify(rest, variables)]
   end
@@ -320,12 +350,19 @@ defmodule Reckon.Highlight do
     |> Enum.find_value(:error, fn length ->
       name = words |> Enum.take(length) |> Enum.map_join(" ", & &1.source)
 
-      if MapSet.member?(variables, name), do: {:ok, length}
+      if MapSet.member?(variables, name) do
+        {:ok, length}
+      end
     end)
   end
 
-  defp countdown(0), do: []
-  defp countdown(count), do: Enum.to_list(count..1//-1)
+  defp countdown(0) do
+    []
+  end
+
+  defp countdown(count) do
+    Enum.to_list(count..1//-1)
+  end
 
   # A token whose span overlaps the one before it would make the gap negative
   # and the line unreproducible. None should, but a highlighter that corrupts

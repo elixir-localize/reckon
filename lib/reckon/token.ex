@@ -240,7 +240,9 @@ defmodule Reckon.Token do
 
   """
   @spec as(t(), kind()) :: {:ok, term()} | :error
-  def as(%__MODULE__{kind: kind, value: value}, kind), do: {:ok, value}
+  def as(%__MODULE__{kind: kind, value: value}, kind) do
+    {:ok, value}
+  end
 
   def as(%__MODULE__{alternatives: alternatives}, kind) do
     Keyword.fetch(alternatives, kind)
@@ -313,5 +315,7 @@ defmodule Reckon.Token do
     end
   end
 
-  def demote(%__MODULE__{} = token), do: token
+  def demote(%__MODULE__{} = token) do
+    token
+  end
 end

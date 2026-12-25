@@ -87,14 +87,27 @@ defmodule Reckon.Telemetry do
 
   """
   @spec refused_event() :: [:reckon | :line | :refused, ...]
-  def refused_event, do: @refused
+  def refused_event do
+    @refused
+  end
 
   # Only the leading atom. Every payload these tuples carry is either the
   # user's own word or a unit name it resolved to, and neither belongs here.
-  defp category(reason) when is_atom(reason), do: reason
-  defp category(reason) when is_tuple(reason) and tuple_size(reason) > 0, do: elem(reason, 0)
-  defp category(%module{}), do: module
-  defp category(_reason), do: :unknown
+  defp category(reason) when is_atom(reason) do
+    reason
+  end
+
+  defp category(reason) when is_tuple(reason) and tuple_size(reason) > 0 do
+    elem(reason, 0)
+  end
+
+  defp category(%module{}) do
+    module
+  end
+
+  defp category(_reason) do
+    :unknown
+  end
 
   # The kinds in order, which describes the grammar of the line and nothing
   # about its content. Bounded length, because a metric label should not grow

@@ -53,7 +53,9 @@ defmodule Reckon.Percentage do
 
   """
   @spec new(number()) :: t()
-  def new(value) when is_number(value), do: %__MODULE__{value: value}
+  def new(value) when is_number(value) do
+    %__MODULE__{value: value}
+  end
 
   @doc """
   Returns the percentage as a plain multiplier — 10% becomes 0.1.
@@ -73,7 +75,9 @@ defmodule Reckon.Percentage do
 
   """
   @spec to_decimal(t()) :: float()
-  def to_decimal(%__MODULE__{value: value}), do: value / 100
+  def to_decimal(%__MODULE__{value: value}) do
+    value / 100
+  end
 
   @doc """
   Coerces a bare number into a percentage, treating 1.0 as 100%.
@@ -99,8 +103,13 @@ defmodule Reckon.Percentage do
 
   """
   @spec coerce(number() | t()) :: t()
-  def coerce(%__MODULE__{} = percentage), do: percentage
-  def coerce(value) when is_number(value), do: new(value * 100)
+  def coerce(%__MODULE__{} = percentage) do
+    percentage
+  end
+
+  def coerce(value) when is_number(value) do
+    new(value * 100)
+  end
 
   @doc """
   Applies the percentage to a value, returning the portion it represents.

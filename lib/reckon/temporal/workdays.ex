@@ -152,7 +152,9 @@ defmodule Reckon.Temporal.Workdays do
 
   defp find_count(tokens) do
     Enum.find_value(tokens, fn token ->
-      if token.kind in [:number, :ordinal] and is_integer(token.value), do: token.value
+      if token.kind in [:number, :ordinal] and is_integer(token.value) do
+        token.value
+      end
     end)
   end
 

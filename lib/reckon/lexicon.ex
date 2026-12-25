@@ -917,7 +917,9 @@ defmodule Reckon.Lexicon do
     @aggregates
     |> Map.get(language(locale), @aggregates.en)
     |> Enum.find_value(:error, fn {function, words} ->
-      if word in words, do: {:ok, function}
+      if word in words do
+        {:ok, function}
+      end
     end)
   end
 
@@ -962,7 +964,9 @@ defmodule Reckon.Lexicon do
     |> Map.get(language(locale), @sky.en)
     |> sky_forms()
     |> Enum.find_value(:error, fn {form, event} ->
-      if names_event?(form, words, spaced, tight), do: {:ok, event}
+      if names_event?(form, words, spaced, tight) do
+        {:ok, event}
+      end
     end)
   end
 
@@ -982,7 +986,9 @@ defmodule Reckon.Lexicon do
     end
   end
 
-  defp latin_script?(form), do: String.match?(form, ~r/[a-z]/u)
+  defp latin_script?(form) do
+    String.match?(form, ~r/[a-z]/u)
+  end
 
   @doc """
   The currency a bare noun such as `dollars` names by custom.
@@ -1201,7 +1207,9 @@ defmodule Reckon.Lexicon do
     locale
     |> deictics()
     |> Enum.find_value(:error, fn {moment, forms} ->
-      if downcased in forms, do: {:ok, moment}
+      if downcased in forms do
+        {:ok, moment}
+      end
     end)
   end
 
@@ -1242,7 +1250,9 @@ defmodule Reckon.Lexicon do
     locale
     |> lexicon()
     |> Enum.find_value(:error, fn {role, forms} ->
-      if downcased in forms, do: {:ok, role}
+      if downcased in forms do
+        {:ok, role}
+      end
     end)
   end
 
@@ -2017,13 +2027,21 @@ defmodule Reckon.Lexicon do
   # resolved rather than used as keys directly: `Map.get(@lexicons, "de", ...)`
   # misses and falls through to English, which would cost a German sheet its
   # German operator words without failing anything.
-  defp language(%Localize.LanguageTag{language: language}), do: language
-
-  defp language(locale) when is_atom(locale) and not is_nil(locale) do
-    if Map.has_key?(@lexicons, locale), do: locale, else: resolve_language(locale)
+  defp language(%Localize.LanguageTag{language: language}) do
+    language
   end
 
-  defp language(locale), do: resolve_language(locale)
+  defp language(locale) when is_atom(locale) and not is_nil(locale) do
+    if Map.has_key?(@lexicons, locale) do
+      locale
+    else
+      resolve_language(locale)
+    end
+  end
+
+  defp language(locale) do
+    resolve_language(locale)
+  end
 
   defp resolve_language(locale) do
     case Localize.validate_locale(locale) do

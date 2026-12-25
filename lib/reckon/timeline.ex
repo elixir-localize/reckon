@@ -165,8 +165,13 @@ defmodule Reckon.Timeline do
     {:ok, [{from, to}]}
   end
 
-  defp spans(%DateTime{} = at), do: {:ok, [{at, at}]}
-  defp spans(%Moment{at: at}), do: {:ok, [{at, at}]}
+  defp spans(%DateTime{} = at) do
+    {:ok, [{at, at}]}
+  end
+
+  defp spans(%Moment{at: at}) do
+    {:ok, [{at, at}]}
+  end
 
   defp spans(%Date{} = date) do
     with {:ok, from} <- midnight(date) do
@@ -180,7 +185,9 @@ defmodule Reckon.Timeline do
     end
   end
 
-  defp spans(_other), do: :error
+  defp spans(_other) do
+    :error
+  end
 
   defp interval_span(interval) do
     from = tempo_instant(Tempo.Interval.from(interval))
@@ -203,7 +210,9 @@ defmodule Reckon.Timeline do
     end
   end
 
-  defp tempo_instant(_other), do: :error
+  defp tempo_instant(_other) do
+    :error
+  end
 
   defp midnight(%Date{} = date) do
     with {:ok, naive} <- NaiveDateTime.new(date, ~T[00:00:00]) do
@@ -290,10 +299,21 @@ defmodule Reckon.Timeline do
     end
   end
 
-  defp unit_seconds(:hour), do: 3600
-  defp unit_seconds(:day), do: @seconds_per_day
-  defp unit_seconds(:month), do: 2_629_800
-  defp unit_seconds(:year), do: 31_557_600
+  defp unit_seconds(:hour) do
+    3600
+  end
+
+  defp unit_seconds(:day) do
+    @seconds_per_day
+  end
+
+  defp unit_seconds(:month) do
+    2_629_800
+  end
+
+  defp unit_seconds(:year) do
+    31_557_600
+  end
 
   defp mark({from, to}, axis_from, seconds, unit, locale) do
     %Mark{
@@ -367,11 +387,21 @@ defmodule Reckon.Timeline do
     Localize.Time.to_string(value, locale: locale, format: format)
   end
 
-  defp iso(%Date{} = date), do: Date.to_iso8601(date)
-  defp iso(%Time{} = time), do: Time.to_iso8601(time)
+  defp iso(%Date{} = date) do
+    Date.to_iso8601(date)
+  end
 
-  defp advance(at, :hour, step), do: DateTime.add(at, step * 3600, :second)
-  defp advance(at, :day, step), do: DateTime.add(at, step * @seconds_per_day, :second)
+  defp iso(%Time{} = time) do
+    Time.to_iso8601(time)
+  end
+
+  defp advance(at, :hour, step) do
+    DateTime.add(at, step * 3600, :second)
+  end
+
+  defp advance(at, :day, step) do
+    DateTime.add(at, step * @seconds_per_day, :second)
+  end
 
   defp advance(at, :month, step) do
     at
@@ -398,7 +428,9 @@ defmodule Reckon.Timeline do
     %{at | minute: 0, second: 0, microsecond: {0, 0}, hour: at.hour - Integer.mod(at.hour, step)}
   end
 
-  defp floor_to(at, :day, _step), do: %{at | hour: 0, minute: 0, second: 0, microsecond: {0, 0}}
+  defp floor_to(at, :day, _step) do
+    %{at | hour: 0, minute: 0, second: 0, microsecond: {0, 0}}
+  end
 
   defp floor_to(at, :month, _step) do
     at |> floor_to(:day, 1) |> Map.put(:day, 1)

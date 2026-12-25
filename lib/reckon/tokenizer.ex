@@ -330,7 +330,9 @@ defmodule Reckon.Tokenizer do
   # un-highlight a wrong guess.
   defp element_spans(elements, text, cursor \\ 0)
 
-  defp element_spans([], _text, _cursor), do: []
+  defp element_spans([], _text, _cursor) do
+    []
+  end
 
   defp element_spans([element | rest], text, cursor) when is_binary(element) do
     case locate(text, element, cursor) do
@@ -359,7 +361,9 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  defp next_text_start(_none, text, _cursor), do: byte_size(text)
+  defp next_text_start(_none, text, _cursor) do
+    byte_size(text)
+  end
 
   defp locate(text, fragment, cursor) when cursor <= byte_size(text) do
     case :binary.match(text, fragment, scope: {cursor, byte_size(text) - cursor}) do
@@ -368,7 +372,9 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  defp locate(_text, _fragment, _cursor), do: :error
+  defp locate(_text, _fragment, _cursor) do
+    :error
+  end
 
   defp tokenize_span({element, nil, _length}, _text, locale, _offset) do
     tokenize_element(element, locale)
@@ -440,8 +446,13 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  defp join_line_references([token | rest]), do: [token | join_line_references(rest)]
-  defp join_line_references([]), do: []
+  defp join_line_references([token | rest]) do
+    [token | join_line_references(rest)]
+  end
+
+  defp join_line_references([]) do
+    []
+  end
 
   # `3 mètres carrés` is square metres, and `mètres` alone is a unit too, so a
   # name read one word at a time converted an area as though it were a length.
@@ -452,7 +463,9 @@ defmodule Reckon.Tokenizer do
   #
   # It runs before anything can claim a part: `100` in `litres aux 100 km` is
   # a number, and `par` in `mètres par seconde` an operator.
-  defp join_units([], _locale), do: []
+  defp join_units([], _locale) do
+    []
+  end
 
   defp join_units([token | rest] = tokens, locale) do
     case longest_unit(tokens, locale) do
@@ -507,7 +520,9 @@ defmodule Reckon.Tokenizer do
   # scanner takes the digits and leaves the suffix behind. Ordinals matter for
   # recurrence phrases — `4th Thursday of November` — so put them back
   # together.
-  defp join_ordinals([]), do: []
+  defp join_ordinals([]) do
+    []
+  end
 
   # The suffix may already have been classified. `st` is Unity's abbreviation
   # for the stone, so `1st` arrived here as the number 1 and a unit and left
@@ -528,7 +543,9 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  defp join_ordinals([token | rest]), do: [token | join_ordinals(rest)]
+  defp join_ordinals([token | rest]) do
+    [token | join_ordinals(rest)]
+  end
 
   # Whether a number and the word behind it are one written ordinal.
   #
@@ -606,7 +623,9 @@ defmodule Reckon.Tokenizer do
     Enum.any?(tokens, &Lexicon.every?(&1.source, language))
   end
 
-  defp join_positions([], _locale), do: []
+  defp join_positions([], _locale) do
+    []
+  end
 
   defp join_positions([%Token{} = position | rest], locale) do
     case day_in_period(position, rest, locale) do
@@ -750,7 +769,9 @@ defmodule Reckon.Tokenizer do
   end
 
   # `20%` and `20 percent` are one value, not a number beside a symbol.
-  defp join_percentages([]), do: []
+  defp join_percentages([]) do
+    []
+  end
 
   defp join_percentages([
          %Token{kind: :number, value: value} = number,
@@ -781,12 +802,16 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  defp join_percentages([token | rest]), do: [token | join_percentages(rest)]
+  defp join_percentages([token | rest]) do
+    [token | join_percentages(rest)]
+  end
 
   # Money is only money when it is written as such — `$19`, `19 USD`,
   # `USD 19`. A bare number stays a number, which is the whole point of
   # `Reckon.Currency`.
-  defp join_money([], _locale), do: []
+  defp join_money([], _locale) do
+    []
+  end
 
   defp join_money(
          [
@@ -826,7 +851,9 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  defp join_money([token | rest], locale), do: [token | join_money(rest, locale)]
+  defp join_money([token | rest], locale) do
+    [token | join_money(rest, locale)]
+  end
 
   defp money_token(code, amount, source) do
     Token.new(:money, Money.new(code, to_decimal(amount)), source)
@@ -834,8 +861,13 @@ defmodule Reckon.Tokenizer do
 
   # Money is decimal all the way down; going through the float would give
   # 19.999999999999996 for amounts a person typed exactly.
-  defp to_decimal(amount) when is_integer(amount), do: Decimal.new(amount)
-  defp to_decimal(amount) when is_float(amount), do: Decimal.from_float(amount)
+  defp to_decimal(amount) when is_integer(amount) do
+    Decimal.new(amount)
+  end
+
+  defp to_decimal(amount) when is_float(amount) do
+    Decimal.from_float(amount)
+  end
 
   # A currency code with no amount beside it is a conversion *target*:
   # the `EUR` in `10 USD in EUR`. Runs after `join_money/2` so a code that
@@ -868,7 +900,11 @@ defmodule Reckon.Tokenizer do
   # basket` prose: `in` is a conversion keyword, but `the basket` is not a unit,
   # so nothing in that line asks for `items` to be one.
   defp promote_everyday(tokens) do
-    if converts?(tokens), do: Enum.map(tokens, &promote/1), else: tokens
+    if converts?(tokens) do
+      Enum.map(tokens, &promote/1)
+    else
+      tokens
+    end
   end
 
   defp promote(%Token{kind: :word} = token) do
@@ -878,7 +914,9 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  defp promote(token), do: token
+  defp promote(token) do
+    token
+  end
 
   # `local units` is itself a resolved target, so a line asking for it needs no
   # other unit to prove it is a conversion — `2 cups in local units` has none.
@@ -889,8 +927,13 @@ defmodule Reckon.Tokenizer do
       (Enum.any?(tokens, &conversion?/1) and Enum.any?(tokens, &(&1.kind == :unit)))
   end
 
-  defp conversion?(%Token{kind: :keyword, value: :to}), do: true
-  defp conversion?(_token), do: false
+  defp conversion?(%Token{kind: :keyword, value: :to}) do
+    true
+  end
+
+  defp conversion?(_token) do
+    false
+  end
 
   # `200 EUR in Australian dollars`. CLDR names every currency in every
   # language, so this needs no vocabulary of its own — but currency names are
@@ -904,7 +947,9 @@ defmodule Reckon.Tokenizer do
   # Every pass before this one has had its say, so part of a name may already
   # be something else: `pounds` a unit, `New Zealand` a zone, `Indian` a
   # calendar. The whole name outranks its parts, so it is matched as text.
-  defp mark_currency_names([], _locale), do: []
+  defp mark_currency_names([], _locale) do
+    []
+  end
 
   defp mark_currency_names([%Token{kind: :keyword, value: :to} = keyword | rest], locale) do
     case longest_currency_name(rest, locale) do
@@ -973,7 +1018,9 @@ defmodule Reckon.Tokenizer do
 
   defp mark_preferences(tokens, locale, lexicon, previous \\ nil)
 
-  defp mark_preferences([], _locale, _lexicon, _previous), do: []
+  defp mark_preferences([], _locale, _lexicon, _previous) do
+    []
+  end
 
   defp mark_preferences(
          [%Token{kind: :word, source: word} = token | rest],
@@ -1007,9 +1054,17 @@ defmodule Reckon.Tokenizer do
   # after `in`/`to`, or at the very end of the line with the value before it.
   # `local shop` fails both: something follows it, and no conversion introduced
   # it, so it stays the ordinary word it was.
-  defp target_position?(%Token{kind: :keyword, value: :to}, _rest), do: true
-  defp target_position?(_previous, []), do: true
-  defp target_position?(_previous, _rest), do: false
+  defp target_position?(%Token{kind: :keyword, value: :to}, _rest) do
+    true
+  end
+
+  defp target_position?(_previous, []) do
+    true
+  end
+
+  defp target_position?(_previous, _rest) do
+    false
+  end
 
   # A usage word counts only directly after the preference word, which is what
   # lets `height` and `weight` stay ordinary variable names everywhere else.
@@ -1020,7 +1075,9 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  defp with_usage(token, rest, _lexicon), do: {[token], rest}
+  defp with_usage(token, rest, _lexicon) do
+    {[token], rest}
+  end
 
   defp usage_of([_preference, %Token{source: word}], lexicon) do
     case Lexicon.usage(word, lexicon) do
@@ -1029,9 +1086,13 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  defp usage_of(_covered, _lexicon), do: :default
+  defp usage_of(_covered, _lexicon) do
+    :default
+  end
 
-  defp join_taxes([], _locale), do: []
+  defp join_taxes([], _locale) do
+    []
+  end
 
   defp join_taxes([%Token{kind: :word} | _rest] = tokens, locale) do
     case longest_tax(tokens, locale) do
@@ -1045,7 +1106,9 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  defp join_taxes([token | rest], locale), do: [token | join_taxes(rest, locale)]
+  defp join_taxes([token | rest], locale) do
+    [token | join_taxes(rest, locale)]
+  end
 
   # Joined without a space as well as with one, because a script written
   # without word spaces is split by the segmenter and must be put back the way
@@ -1073,7 +1136,9 @@ defmodule Reckon.Tokenizer do
     for joiner <- [" ", ""], do: {Enum.map_join(taken, joiner, & &1.source), length}
   end
 
-  defp join_zones([], _locale), do: []
+  defp join_zones([], _locale) do
+    []
+  end
 
   defp join_zones([%Token{kind: :word} | _rest] = tokens, locale) do
     case longest_zone(tokens, locale) do
@@ -1087,7 +1152,9 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  defp join_zones([token | rest], locale), do: [token | join_zones(rest, locale)]
+  defp join_zones([token | rest], locale) do
+    [token | join_zones(rest, locale)]
+  end
 
   defp longest_zone(tokens, locale) do
     words = tokens |> Enum.take(@maximum_zone_words) |> Enum.take_while(&(&1.kind == :word))
@@ -1105,8 +1172,13 @@ defmodule Reckon.Tokenizer do
     end)
   end
 
-  defp countdown(0), do: []
-  defp countdown(count), do: Enum.to_list(count..1//-1)
+  defp countdown(0) do
+    []
+  end
+
+  defp countdown(count) do
+    Enum.to_list(count..1//-1)
+  end
 
   # A locale names a period relative to today in words that are each ordinary
   # on their own — `this` and `month`, `le` and `mois` and `dernier` — so the
@@ -1117,7 +1189,9 @@ defmodule Reckon.Tokenizer do
   #
   # Rejoined, the phrase reaches `classify_word/2` as one string and matches
   # the lexicon entry CLDR wrote, with nothing further to do.
-  defp join_deictic_phrases([], _locale), do: []
+  defp join_deictic_phrases([], _locale) do
+    []
+  end
 
   defp join_deictic_phrases(words, locale) do
     case longest_deictic_phrase(words, locale) do
@@ -1369,7 +1443,9 @@ defmodule Reckon.Tokenizer do
   # A sheet arrives holding a resolved tag, so the common case is a field read.
   # Both of these are called per word, and re-validating a tag that is already
   # a tag put a CLDR lookup in the middle of the tokenizer's inner loop.
-  defp language(%Localize.LanguageTag{language: language}), do: to_string(language)
+  defp language(%Localize.LanguageTag{language: language}) do
+    to_string(language)
+  end
 
   defp language(locale) do
     case Localize.validate_locale(locale) do
@@ -1382,7 +1458,9 @@ defmodule Reckon.Tokenizer do
   # about locales it holds no data for — a request for `pt-BR` resolves to a
   # tag whose `:cldr_locale_id` is a locale we do have. Follow that resolution
   # so the operator vocabulary matches the data the rest of the line uses.
-  defp lexicon_locale(%Localize.LanguageTag{} = tag), do: tag
+  defp lexicon_locale(%Localize.LanguageTag{} = tag) do
+    tag
+  end
 
   defp lexicon_locale(locale) do
     case Localize.validate_locale(locale) do

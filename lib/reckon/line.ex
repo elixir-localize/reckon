@@ -226,7 +226,9 @@ defmodule Reckon.Line do
 
   """
   @spec tag_pattern() :: Regex.t()
-  def tag_pattern, do: @tag
+  def tag_pattern do
+    @tag
+  end
 
   @doc """
   Evaluates a classified line against the sheet's current state.
@@ -318,7 +320,9 @@ defmodule Reckon.Line do
     {:error, reason}
   end
 
-  defp report(result, _tokens, _locale), do: result
+  defp report(result, _tokens, _locale) do
+    result
+  end
 
   defp retry(tokens, context, reason) do
     demoted = Enum.map(tokens, &Token.demote/1)
@@ -409,7 +413,9 @@ defmodule Reckon.Line do
     end
   end
 
-  defp resolve_line_references(node, _answers), do: {:ok, node}
+  defp resolve_line_references(node, _answers) do
+    {:ok, node}
+  end
 
   # The graph records which *lines* a line depends on, whether the dependency
   # was written as `@3` or as a variable that line 3 declared. Both are edges;
@@ -450,10 +456,21 @@ defmodule Reckon.Line do
     references(expression) ++ references(target)
   end
 
-  defp references({:neg, expression}), do: references(expression)
-  defp references({:line_ref, _line} = node), do: [node]
-  defp references({:variable, _name} = node), do: [node]
-  defp references(_node), do: []
+  defp references({:neg, expression}) do
+    references(expression)
+  end
+
+  defp references({:line_ref, _line} = node) do
+    [node]
+  end
+
+  defp references({:variable, _name} = node) do
+    [node]
+  end
+
+  defp references(_node) do
+    []
+  end
 
   # Every tag on the line, lowercased so `#Ann` and `#ann` are one tag, and the
   # line with them taken out. Order is kept and duplicates are not, because a

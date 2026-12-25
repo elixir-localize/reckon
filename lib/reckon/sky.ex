@@ -142,7 +142,9 @@ defmodule Reckon.Sky do
     {:error, {:unknown_place, place}}
   end
 
-  def evaluate(event, %{zone: nil}, _options), do: {:error, {:no_location, event}}
+  def evaluate(event, %{zone: nil}, _options) do
+    {:error, {:no_location, event}}
+  end
 
   def evaluate(event, slots, options) do
     with {:ok, point} <- place(slots.zone),
@@ -153,16 +155,32 @@ defmodule Reckon.Sky do
     end
   end
 
-  defp compute(:sunrise, point, date, zone), do: Astro.sunrise(point, date, time_zone: zone)
-  defp compute(:sunset, point, date, zone), do: Astro.sunset(point, date, time_zone: zone)
-  defp compute(:moonrise, point, date, zone), do: Astro.moonrise(point, date, time_zone: zone)
-  defp compute(:moonset, point, date, zone), do: Astro.moonset(point, date, time_zone: zone)
+  defp compute(:sunrise, point, date, zone) do
+    Astro.sunrise(point, date, time_zone: zone)
+  end
+
+  defp compute(:sunset, point, date, zone) do
+    Astro.sunset(point, date, time_zone: zone)
+  end
+
+  defp compute(:moonrise, point, date, zone) do
+    Astro.moonrise(point, date, time_zone: zone)
+  end
+
+  defp compute(:moonset, point, date, zone) do
+    Astro.moonset(point, date, time_zone: zone)
+  end
 
   # Astro distinguishes a polar night from a moon that stays up all day. The
   # sheet does not: each is the same answer to the reader, which is that the
   # event they asked about does not happen there that day.
-  defp report({:ok, %DateTime{} = date_time}, _event), do: {:ok, date_time}
-  defp report({:error, _reason}, event), do: {:error, {:no_event, event}}
+  defp report({:ok, %DateTime{} = date_time}, _event) do
+    {:ok, date_time}
+  end
+
+  defp report({:error, _reason}, event) do
+    {:error, {:no_event, event}}
+  end
 
   defp place(zone) do
     case Cities.coordinates(zone) do
@@ -268,14 +286,37 @@ defmodule Reckon.Sky do
     with_locale(locale, fn -> phase_message(name) end)
   end
 
-  defp phase_message(:new_moon), do: ~t"New moon"
-  defp phase_message(:waxing_crescent), do: ~t"Waxing crescent"
-  defp phase_message(:first_quarter), do: ~t"First quarter"
-  defp phase_message(:waxing_gibbous), do: ~t"Waxing gibbous"
-  defp phase_message(:full_moon), do: ~t"Full moon"
-  defp phase_message(:waning_gibbous), do: ~t"Waning gibbous"
-  defp phase_message(:last_quarter), do: ~t"Last quarter"
-  defp phase_message(:waning_crescent), do: ~t"Waning crescent"
+  defp phase_message(:new_moon) do
+    ~t"New moon"
+  end
+
+  defp phase_message(:waxing_crescent) do
+    ~t"Waxing crescent"
+  end
+
+  defp phase_message(:first_quarter) do
+    ~t"First quarter"
+  end
+
+  defp phase_message(:waxing_gibbous) do
+    ~t"Waxing gibbous"
+  end
+
+  defp phase_message(:full_moon) do
+    ~t"Full moon"
+  end
+
+  defp phase_message(:waning_gibbous) do
+    ~t"Waning gibbous"
+  end
+
+  defp phase_message(:last_quarter) do
+    ~t"Last quarter"
+  end
+
+  defp phase_message(:waning_crescent) do
+    ~t"Waning crescent"
+  end
 
   defp with_locale(locale, fun) do
     Gettext.with_locale(Reckon.Gettext, gettext_locale(locale), fun)
@@ -347,7 +388,9 @@ defmodule Reckon.Sky do
 
   # `Sonnenaufgang`, `lever du soleil`, `月の出` — the vocabulary is the
   # reader's, and lives with the rest of it in `Reckon.Lexicon`.
-  defp event(words, locale), do: Lexicon.sky_event(words, locale)
+  defp event(words, locale) do
+    Lexicon.sky_event(words, locale)
+  end
 
   # The place named on the line wins over the reader's own, which is the whole
   # point of naming one.
@@ -377,8 +420,13 @@ defmodule Reckon.Sky do
     nil
   end
 
-  defp value(nil), do: nil
-  defp value(%Token{value: value}), do: value
+  defp value(nil) do
+    nil
+  end
+
+  defp value(%Token{value: value}) do
+    value
+  end
 
   # Three ways a line can say where, in the order they are trusted.
   #
@@ -415,7 +463,9 @@ defmodule Reckon.Sky do
     Lexicon.role(String.downcase(source), language(locale)) == {:ok, :to}
   end
 
-  defp preposition?(_token, _locale), do: false
+  defp preposition?(_token, _locale) do
+    false
+  end
 
   # Matched in lower case and reported as typed. The reader wrote `Atlantis`
   # and the message that comes back should say `Atlantis`.

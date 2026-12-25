@@ -11,7 +11,9 @@ defmodule Reckon.TagsTest do
     |> Enum.map(& &1.formatted)
   end
 
-  defp answer(source), do: source |> answers() |> List.last()
+  defp answer(source) do
+    source |> answers() |> List.last()
+  end
 
   describe "tagging a line" do
     test "a tag is lifted out before the line is read, so the arithmetic is untouched" do

@@ -351,7 +351,9 @@ defmodule Reckon.Temporal do
   # since what counts as a zone name is the caller's business. Resolving it
   # here means abbreviations, IANA names and airport codes all arrive by the
   # same route as a city typed on its own.
-  defp apply_parsed_zone(tempo, nil, _options), do: {:ok, tempo}
+  defp apply_parsed_zone(tempo, nil, _options) do
+    {:ok, tempo}
+  end
 
   defp apply_parsed_zone(tempo, zone_string, options) do
     case Zones.resolve(zone_string) do
@@ -374,7 +376,9 @@ defmodule Reckon.Temporal do
     Map.put(fields, :year, year)
   end
 
-  defp supply_year(fields, _reference), do: fields
+  defp supply_year(fields, _reference) do
+    fields
+  end
 
   defp valid_date?(year, month, day) do
     match?({:ok, _date}, Date.new(year, month, day_named(year, month, day)))
@@ -430,7 +434,9 @@ defmodule Reckon.Temporal do
     )
   end
 
-  defp build([]), do: {:error, :no_temporal_fields}
+  defp build([]) do
+    {:error, :no_temporal_fields}
+  end
 
   defp build(components) do
     Tempo.new(components)
@@ -475,15 +481,21 @@ defmodule Reckon.Temporal do
     end
   end
 
-  def duration(other), do: {:error, {:not_a_duration, other}}
+  def duration(other) do
+    {:error, {:not_a_duration, other}}
+  end
 
   defp calendar_component(name) when name in ~w(year month week day hour minute second) do
     {:ok, String.to_existing_atom(name)}
   end
 
-  defp calendar_component(name), do: {:error, {:not_a_calendar_unit, name}}
+  defp calendar_component(name) do
+    {:error, {:not_a_calendar_unit, name}}
+  end
 
-  defp whole_number(value) when is_integer(value), do: {:ok, value}
+  defp whole_number(value) when is_integer(value) do
+    {:ok, value}
+  end
 
   defp whole_number(value) when is_float(value) do
     if value == Float.round(value) do
@@ -493,7 +505,9 @@ defmodule Reckon.Temporal do
     end
   end
 
-  defp whole_number(value), do: {:error, {:fractional_duration, value}}
+  defp whole_number(value) do
+    {:error, {:fractional_duration, value}}
+  end
 
   @doc """
   Converts a time-only value into an Elixir `Time`.
@@ -540,7 +554,9 @@ defmodule Reckon.Temporal do
     end
   end
 
-  def to_time(_other), do: :error
+  def to_time(_other) do
+    :error
+  end
 
   @doc """
   Anchors a temporal value to a time zone, producing a `DateTime`.
@@ -725,7 +741,9 @@ defmodule Reckon.Temporal do
     end
   end
 
-  def format(other, _options), do: {:error, {:unformattable, other}}
+  def format(other, _options) do
+    {:error, {:unformattable, other}}
+  end
 
   # `now` is `2026Y8M17DT1H15M`, and Tempo converts it to none of `Date`,
   # `Time` or `NaiveDateTime`: a value resolved to the minute is an interval
