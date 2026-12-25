@@ -86,7 +86,7 @@ defmodule Reckon.Telemetry do
       [:reckon, :line, :refused]
 
   """
-  @spec refused_event() :: [atom()]
+  @spec refused_event() :: [:reckon | :line | :refused, ...]
   def refused_event, do: @refused
 
   # Only the leading atom. Every payload these tuples carry is either the
