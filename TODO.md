@@ -6,15 +6,9 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
-* [ ] **A number after a weekday is taken as its day** — `last Friday 5 km` and `meeting last Monday, 2 hours` list month-end dates, and `Monday 3 hours` is refused. The number is the quantity's where a unit follows it. Found 2026-12-27.
-
-* [ ] **A later date less an earlier one is refused** — `today - June 1, 2025` and `June 5 - June 1` have no answer, where `June 1 to June 5` has. Found 2026-12-27.
-
-* [ ] **Months to a day are read as a move** — `months until June 1` answers May 1, where `days until June 1` counts. A month has no fixed length, so it needs months and days. Found 2026-12-27.
-
 ## Blocked
 
-* [ ] **`Monday June 5` is answered though it is no Monday** — `Calendrical.parse/2` drops a weekday that is not the date's in the current year, and reads `Monday, Wednesday` as Wednesday, so nothing here can refuse it. Blocked on Calendrical keeping the weekday or refusing the date.
+* [ ] **`Monday June 5` is answered though it is no Monday** — `Localize.Date.parse/2` drops the weekday of a date with no year, and reads `Monday, Wednesday` as Wednesday, so nothing here can refuse it. Reported to the Localize session 2026-12-27. Blocked on Localize keeping the weekday.
 
 * [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then. Blocked on unity ~> 1.4.
 
@@ -31,6 +25,12 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A day beside an amount is a remark** — `Monday 3 hours` is 3 hours and `last Friday 5 km` is 5 km, where the number was taken as a day of the month. 2026-12-27.
+
+* [x] **A later date less an earlier one** — `today - June 1, 2025` and `June 5 - June 1` are the time between them; `June 5 to June 1` is still refused. 2026-12-27.
+
+* [x] **Months and years to a day** — `months until June 1` is 5 months and 5 days, and `June 1 to June 5 in hours` is 96 hours. 2026-12-27.
 
 * [x] **A weekday has its own date** — `6 PM on Friday` is the coming Friday, `last Friday` the one that has been, and `Monday of next week` the one inside that week. 2026-12-27.
 

@@ -48,12 +48,37 @@ defmodule Reckon.Temporal.CountdownTest do
     end
   end
 
-  test "a day that has gone is not counted to, and a month is no day" do
+  test "in months and years, with what is left over in days" do
+    for {locale, source, expected} <- [
+          {:en, "months until June 1", "5 months, 5 days"},
+          {:en, "months until June", "5 months, 5 days"},
+          {:en, "months until June 27", "6 months"},
+          {:en, "months until June 27, 2030", "42 months"},
+          {:en, "months since June 1", "6 months, 26 days"},
+          {:en, "years until June 1, 2030", "3 years, 5 months, 5 days"},
+          {:de, "Monate bis 1. Juni", "5 Monate, 5 Tage"},
+          {:fr, "mois jusqu'au 1 juin", "5 mois et 5 jours"},
+          {:es, "años desde 1 de junio de 2020", "6 años, 6 meses y 26 días"}
+        ] do
+      assert answer(source, locale) == expected, source
+    end
+  end
+
+  test "a span is converted to one unit" do
+    assert answer("today to June 1 in days") == "156 days"
+    assert answer("now to 6pm in hours") == "6 hours"
+    assert answer("June 5 - June 1 in days") == "4 days"
+    assert answer("June 1 - June 5 in hours") == "96 hours"
+  end
+
+  test "a day that has gone is not counted to, and a month is no day to count from" do
     assert answer("days until June 1, 2025") == {:error, {:interval, :order}}
-    assert answer("days until June") == {:error, :not_a_day}
+    assert answer("days until June") == "156 days"
+    assert answer("days since June") == {:error, :not_a_day}
   end
 
   test "one unit before a date is still a date" do
+    assert answer("month before June 1") == "May 1, 2027"
     assert answer("day before June 1") == "May 31, 2027"
     assert answer("3 days before June 1") == "May 29, 2027"
   end

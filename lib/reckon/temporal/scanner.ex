@@ -33,9 +33,9 @@ defmodule Reckon.Temporal.Scanner do
 
   """
 
-  alias Almanac.{CalendarNames, HourMarkers}
+  alias Almanac.{CalendarNames, HourMarkers, Weekdays}
   alias Calendrical.Japanese
-  alias Reckon.Lexicon
+  alias Reckon.{Currency, Lexicon, Units}
   alias Reckon.Temporal.{LetteredTime, PointedTime, TimeRange, Zones}
 
   # `14:30Uhr`, which the parser reads with a space and not without one.
@@ -367,6 +367,41 @@ defmodule Reckon.Temporal.Scanner do
     |> window_source(words, window)
     |> without_punctuation()
     |> Enum.find_value(&source_match(&1, locale, window))
+    |> not_a_quantity(text, words, locale)
+  end
+
+  # `Friday 5` is a day, and the 5 of `Friday 5 km` is how far.
+  defp not_a_quantity({:ok, %{day: _day} = fields, _source, window} = match, text, words, locale)
+       when window > 1 and not is_map_key(fields, :month) and not is_map_key(fields, :hour) do
+    if weekday?(window_source(text, words, 1), locale) and
+         measured?(Enum.at(words, window), text, locale) do
+      nil
+    else
+      match
+    end
+  end
+
+  defp not_a_quantity(match, _text, _words, _locale) do
+    match
+  end
+
+  defp weekday?(word, locale) do
+    word = String.trim_trailing(word, ",")
+
+    match?({:ok, _weekday}, Weekdays.resolve(word, locale))
+  end
+
+  defp measured?(nil, _text, _locale) do
+    false
+  end
+
+  defp measured?({start, length}, text, locale) do
+    word =
+      text
+      |> binary_part(start, length)
+      |> String.trim_trailing(",")
+
+    Units.named?(word, locale) or Currency.currency?(word, locale)
   end
 
   # `at 5pm. Call Bob` ends a sentence where `5 p.m.` ends an abbreviation, so

@@ -96,14 +96,41 @@ defmodule Reckon.Tokenizer.NamedDaysTest do
   end
 
   test "a short name alone and two days at once are no day" do
-    for source <- ["Sun", "sat fat 5 g", "sun 5 km", "Monday, Wednesday"] do
+    for source <- ["Sun", "Monday, Wednesday"] do
       assert {:error, _reason} = answer(source), source
     end
   end
 
   test "a remark after last Friday makes it no repeat" do
     assert answer("last Friday lunch") == "December 25, 2026"
-    assert {:error, _reason} = answer("last Friday $50")
+  end
+
+  test "a day beside an amount is a remark" do
+    for {locale, source, expected} <- [
+          {:en, "last Friday $50", "$50.00"},
+          {:en, "last Friday 5 km", "5 kilometers"},
+          {:en, "meeting last Monday, 2 hours", "2 hours"},
+          {:en, "Monday 3 hours", "3 hours"},
+          {:en, "Monday 3 hours * $20/hour", "$60.00"},
+          {:en, "Friday lunch $20", "$20.00"},
+          {:en, "sun 5 km", "5 kilometers"},
+          {:de, "Montag 3 Stunden", "3 Stunden"},
+          {:fr, "lundi 3 heures", "3 heures"},
+          {:es, "lunes 3 horas", "3 horas"},
+          {:ja, "月曜日 3時間", "3 時間"}
+        ] do
+      assert answer(source, locale) == expected, source
+    end
+  end
+
+  test "a day beside another date is no remark" do
+    assert {:error, _reason} = answer("Friday next month")
+  end
+
+  test "a French hour after a day is a time" do
+    assert answer("lundi 9h réunion", :fr) == "28 déc. 2026, 09:00"
+    assert answer("lundi 9h", :fr) == "28 déc. 2026, 09:00"
+    assert answer("demain 18h", :fr) == "28 déc. 2026, 18:00"
   end
 
   test "a repeat keeps its weekdays" do

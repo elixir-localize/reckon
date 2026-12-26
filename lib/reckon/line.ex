@@ -346,10 +346,18 @@ defmodule Reckon.Line do
     end
   end
 
+  # `Monday 3 hours` is refused for the 3, and is read again with its day a
+  # remark.
   defp compute_or_retry(tokens, context) do
     case compute(tokens, context) do
-      {:error, reason} when elem(reason, 0) in @disagreements -> retry(tokens, context, reason)
-      result -> result
+      {:error, {:unexpected, _word} = reason} ->
+        again(Token.demote_days(tokens), tokens, context, reason)
+
+      {:error, reason} when elem(reason, 0) in @disagreements ->
+        retry(tokens, context, reason)
+
+      result ->
+        result
     end
   end
 
@@ -400,9 +408,13 @@ defmodule Reckon.Line do
   defp retry(tokens, context, reason) do
     demoted =
       tokens
-      |> Token.demote_weeks()
+      |> Token.demote_days()
       |> Enum.map(&Token.demote/1)
 
+    again(demoted, tokens, context, reason)
+  end
+
+  defp again(demoted, tokens, context, reason) do
     if demoted == tokens do
       {:error, reason}
     else

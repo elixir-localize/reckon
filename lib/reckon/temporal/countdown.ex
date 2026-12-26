@@ -8,16 +8,25 @@ defmodule Reckon.Temporal.Countdown do
   # The unit has no number before it. `3 days before June 1` is a date, and so
   # is `day before June 1`, which has another word.
   #
-  # A month and a year have no fixed length, so neither is counted in.
+  # A month and a year have no fixed length, so what is left over is in days:
+  # `months until June 1` is 5 months and 5 days.
+  #
+  # `June 1 to June 5 in hours` asks the same of two days that are given first.
 
-  alias Localize.Unit
+  alias Localize.{Duration, Unit}
   alias Reckon.{Lexicon, Temporal, Token}
   alias Reckon.Temporal.Moment
 
   @seconds %{"week" => 604_800, "day" => 86_400, "hour" => 3600, "minute" => 60, "second" => 1}
-  @whole_days ["week", "day"]
+  @calendar_units ["month", "year"]
+  @whole_days ["year", "month", "week", "day"]
 
-  @type slots :: %{unit: String.t(), from: map() | tuple() | nil, to: map() | tuple() | nil}
+  @type slots :: %{
+          unit: String.t(),
+          from: map() | tuple() | nil,
+          to: map() | tuple() | nil,
+          either?: boolean()
+        }
 
   @doc false
   @spec match([Token.t()], keyword()) :: {:ok, {:countdown, :between, slots()}} | :error
@@ -30,8 +39,26 @@ defmodule Reckon.Temporal.Countdown do
     |> asked(locale)
   end
 
+  defp asked(
+         [
+           %Token{kind: :temporal, value: from},
+           %Token{value: joiner},
+           %Token{kind: :temporal, value: to},
+           %Token{value: :to},
+           %Token{kind: :unit, value: unit}
+         ],
+         _locale
+       )
+       when joiner in [:to, :minus] and (is_map_key(@seconds, unit) or unit in @calendar_units) do
+    if dated?(from) do
+      {:ok, {:countdown, :between, %{unit: unit, from: from, to: to, either?: joiner == :minus}}}
+    else
+      :error
+    end
+  end
+
   defp asked([%Token{kind: :unit, value: unit}, %Token{} = word | rest], locale)
-       when is_map_key(@seconds, unit) do
+       when is_map_key(@seconds, unit) or unit in @calendar_units do
     word = String.downcase(word.source)
 
     Enum.find_value([:between, :until, :since], :error, fn kind ->
@@ -69,7 +96,7 @@ defmodule Reckon.Temporal.Countdown do
   end
 
   defp slots(unit, from, to) do
-    {:ok, {:countdown, :between, %{unit: unit, from: from, to: to}}}
+    {:ok, {:countdown, :between, %{unit: unit, from: from, to: to, either?: false}}}
   end
 
   # `días hasta el viernes`
@@ -78,13 +105,54 @@ defmodule Reckon.Temporal.Countdown do
   end
 
   @doc false
-  @spec evaluate(:between, slots(), keyword()) :: {:ok, Unit.t()} | {:error, term()}
+  @spec evaluate(:between, slots(), keyword()) ::
+          {:ok, Unit.t() | Duration.t()} | {:error, term()}
   def evaluate(:between, %{unit: unit} = slots, options) do
     with {:ok, from} <- start(slots, options),
          {:ok, to} <- finish(slots, from, options),
-         {:ok, seconds} <- seconds(from, to) do
-      Unit.new(amount(seconds, @seconds[unit]), unit)
+         {:ok, from} <- naive(from),
+         {:ok, to} <- naive(to),
+         {:ok, from, to} <- in_order(from, to, slots.either?) do
+      count(from, to, unit)
     end
+  end
+
+  defp in_order(from, to, either?) do
+    cond do
+      not NaiveDateTime.before?(to, from) -> {:ok, from, to}
+      either? -> {:ok, to, from}
+      true -> {:error, {:interval, :order}}
+    end
+  end
+
+  defp count(from, to, unit) when unit in @calendar_units do
+    with {:ok, duration} <-
+           Duration.new(NaiveDateTime.to_date(from), NaiveDateTime.to_date(to)) do
+      in_calendar_units(duration, unit)
+    end
+  end
+
+  defp count(from, to, unit) do
+    from
+    |> then(&NaiveDateTime.diff(to, &1))
+    |> amount(@seconds[unit])
+    |> Unit.new(unit)
+  end
+
+  defp in_calendar_units(%Duration{year: years, month: months, day: 0}, "month") do
+    Unit.new(years * 12 + months, "month")
+  end
+
+  defp in_calendar_units(%Duration{year: years, month: months} = duration, "month") do
+    {:ok, %{duration | year: 0, month: years * 12 + months}}
+  end
+
+  defp in_calendar_units(%Duration{year: years, month: 0, day: 0}, "year") do
+    Unit.new(years, "year")
+  end
+
+  defp in_calendar_units(duration, "year") do
+    {:ok, duration}
   end
 
   defp start(%{from: nil, unit: unit, to: to}, options) do
@@ -134,6 +202,17 @@ defmodule Reckon.Temporal.Countdown do
     end
   end
 
+  # `days until June` is to the first of it.
+  defp finish(%{to: %{month: _month} = to} = slots, start, options)
+       when not is_map_key(to, :day) do
+    finish(%{slots | to: Map.put(to, :day, 1)}, start, options)
+  end
+
+  # In `June 5 - June 1` neither end says which comes first.
+  defp finish(%{to: to, either?: true}, _start, options) when not is_map_key(to, :day_of_week) do
+    Temporal.resolve(to, options)
+  end
+
   defp finish(%{to: to}, start, options) when is_map(to) do
     with {:ok, from} <- naive(start) do
       Temporal.resolve_end(to, NaiveDateTime.to_date(from), options)
@@ -148,6 +227,19 @@ defmodule Reckon.Temporal.Countdown do
     Map.merge(time, %{year: day.year, month: day.month, day: day.day})
   end
 
+  # `9am to 5pm in minutes` is between two times of one day.
+  defp dated?(fields) when is_map(fields) do
+    is_map_key(fields, :day) or is_map_key(fields, :day_of_week)
+  end
+
+  defp dated?({:deictic, moment}) do
+    is_atom(moment)
+  end
+
+  defp dated?(value) do
+    match?({:at, _day, _time}, value)
+  end
+
   defp timed?({:at, _day, _time}) do
     true
   end
@@ -158,17 +250,6 @@ defmodule Reckon.Temporal.Countdown do
 
   defp timed?(fields) do
     is_map(fields) and is_map_key(fields, :hour)
-  end
-
-  defp seconds(from, to) do
-    with {:ok, from} <- naive(from),
-         {:ok, to} <- naive(to) do
-      if NaiveDateTime.before?(to, from) do
-        {:error, {:interval, :order}}
-      else
-        {:ok, NaiveDateTime.diff(to, from)}
-      end
-    end
   end
 
   defp naive(%NaiveDateTime{} = at) do

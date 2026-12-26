@@ -88,8 +88,15 @@ defmodule Reckon.Temporal.TimeRangeTest do
       assert answer("today – tomorrow") == "1 day"
     end
 
-    test "is still a subtraction where it can" do
-      assert answer("June 16 - June 15") == {:interval, :order}
+    test "is a difference where the later is first" do
+      assert answer("June 16 - June 15") == "1 day"
+      assert answer("tomorrow - today") == "1 day"
+      assert answer("June 5, 2026 6pm - June 5, 2026 9am") == "9 hours"
+      assert answer("June 1, 2026 - June 5, 2025") == "11 months, 27 days"
+    end
+
+    test "but a span with a word in it runs from the first to the last" do
+      assert answer("June 5, 2026 to June 1, 2026") == {:interval, :order}
     end
   end
 

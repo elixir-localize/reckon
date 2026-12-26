@@ -27,7 +27,11 @@ defmodule Reckon.Tokenizer.TimeOfDay do
     phrases = Lexicon.at(lexicon)
 
     tokens
-    |> whole_hours(phrases, Lexicon.on_day(lexicon))
+    |> whole_hours(%{
+      phrases: phrases,
+      on: Lexicon.on_day(lexicon),
+      bare?: Locales.language(lexicon) in [:fr, :es]
+    })
     |> pointed_times(text, phrases)
     |> words(nil, List.flatten(phrases))
     |> join_times(%{
@@ -37,47 +41,50 @@ defmodule Reckon.Tokenizer.TimeOfDay do
     })
   end
 
-  # `demain à 18h` and `à 18h vendredi`, where `18h` alone is a length.
-  defp whole_hours([], _phrases, _on) do
+  # `demain à 18h`, `lundi 9h` and `à 18h vendredi`, where `18h` alone is a length.
+  # A day and nothing but the hour is a time where the language writes one so.
+  defp whole_hours([], _words) do
     []
   end
 
-  defp whole_hours([token | rest] = tokens, phrases, on) do
-    phrase = Enum.find(phrases, &(opening(tokens, &1) == &1))
+  defp whole_hours([token | rest] = tokens, words) do
+    phrase = Enum.find(words.phrases, &(opening(tokens, &1) == &1))
 
     cond do
-      day?(token) -> [token | hour_after(rest, phrases, on)]
-      is_nil(phrase) -> [token | whole_hours(rest, phrases, on)]
-      true -> hour_before_day(tokens, length(phrase), phrases, on)
+      day?(token) -> [token | hour_after(rest, words)]
+      is_nil(phrase) -> [token | whole_hours(rest, words)]
+      true -> hour_before_day(tokens, length(phrase), words)
     end
   end
 
-  defp hour_after(tokens, phrases, on) do
-    phrase = Enum.find(phrases, [], &(opening(tokens, &1) == &1))
+  defp hour_after(tokens, words) do
+    phrase = Enum.find(words.phrases, [], &(opening(tokens, &1) == &1))
     {opening, rest} = Enum.split(tokens, length(phrase))
 
     case {phrase, whole_hour(rest)} do
-      {[_word | _], {:ok, hour, rest}} -> opening ++ [hour | whole_hours(rest, phrases, on)]
-      _no_hour -> whole_hours(tokens, phrases, on)
+      {[_word | _], {:ok, hour, rest}} -> opening ++ [hour | whole_hours(rest, words)]
+      {[], {:ok, hour, []}} when words.bare? -> [hour]
+      {[], {:ok, hour, [%Token{kind: :word} | _] = rest}} when words.bare? -> [hour | rest]
+      _no_hour -> whole_hours(tokens, words)
     end
   end
 
-  defp hour_before_day([token | rest] = tokens, length, phrases, on) do
+  defp hour_before_day([token | rest] = tokens, length, words) do
     {opening, after_phrase} = Enum.split(tokens, length)
 
     case whole_hour(after_phrase) do
-      {:ok, hour, more} -> on_day(tokens, opening ++ [hour], more, phrases, on)
-      :error -> [token | whole_hours(rest, phrases, on)]
+      {:ok, hour, more} -> on_day(tokens, opening ++ [hour], more, words)
+      :error -> [token | whole_hours(rest, words)]
     end
   end
 
-  defp on_day([token | rest], read, more, phrases, on) do
-    day = Enum.find(more, &(String.downcase(&1.source) not in on))
+  defp on_day([token | rest], read, more, words) do
+    day = Enum.find(more, &(String.downcase(&1.source) not in words.on))
 
     if not is_nil(day) and day?(day) do
-      read ++ whole_hours(more, phrases, on)
+      read ++ whole_hours(more, words)
     else
-      [token | whole_hours(rest, phrases, on)]
+      [token | whole_hours(rest, words)]
     end
   end
 

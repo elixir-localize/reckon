@@ -333,26 +333,67 @@ defmodule Reckon.Token do
   end
 
   @doc false
-  # `dinner next week $50`, where the week is a remark beside the money. One with
-  # an operator or a conversion beside it is part of the sum.
-  @spec demote_weeks([t()]) :: [t()]
-  def demote_weeks(tokens) do
-    [nil | tokens]
-    |> Enum.zip(tokens)
-    |> Enum.zip(Enum.drop(tokens, 1) ++ [nil])
-    |> Enum.map(fn {{previous, token}, next} -> demote_week(token, previous, next) end)
+  # `dinner next week $50` and `Monday 3 hours`, where the week or the weekday is
+  # a remark beside the amount. One with an operator, a conversion or another
+  # date beside it is part of the sum.
+  @spec demote_days([t()]) :: [t()]
+  def demote_days(tokens) do
+    tokens
+    |> without_commas()
+    |> demote_apart()
   end
 
-  defp demote_week(%__MODULE__{value: {:week, _, _}, source: source} = token, previous, next) do
-    if joins?(previous) or joins?(next) do
-      token
+  # `last Monday, 2 hours`
+  defp without_commas([
+         %__MODULE__{} = day,
+         %__MODULE__{kind: :operator, value: :comma} = comma,
+         %__MODULE__{kind: kind} = amount | rest
+       ])
+       when kind in [:number, :money] do
+    if day?(day.value) do
+      [day, %{comma | kind: :word, value: comma.source} | without_commas([amount | rest])]
     else
-      %{token | kind: :word, value: source, alternatives: []}
+      [day, comma | without_commas([amount | rest])]
     end
   end
 
-  defp demote_week(token, _previous, _next) do
-    token
+  defp without_commas([token | rest]) do
+    [token | without_commas(rest)]
+  end
+
+  defp without_commas([]) do
+    []
+  end
+
+  defp demote_apart(tokens) do
+    [nil | tokens]
+    |> Enum.zip(tokens)
+    |> Enum.zip(Enum.drop(tokens, 1) ++ [nil])
+    |> Enum.map(fn {{previous, token}, next} -> demote_day(token, previous, next) end)
+  end
+
+  defp demote_day(%__MODULE__{value: value, source: source} = token, previous, next) do
+    if day?(value) and not joins?(previous) and not joins?(next) do
+      %{token | kind: :word, value: source, alternatives: []}
+    else
+      token
+    end
+  end
+
+  defp day?({:week, _offset, _first}) do
+    true
+  end
+
+  defp day?({:period_day, {{:week, _first}, _offset}, _position}) do
+    true
+  end
+
+  defp day?(%{day_of_week: _weekday} = fields) do
+    not is_map_key(fields, :month) and not is_map_key(fields, :hour)
+  end
+
+  defp day?(_value) do
+    false
   end
 
   defp joins?(nil) do
@@ -360,7 +401,7 @@ defmodule Reckon.Token do
   end
 
   defp joins?(%__MODULE__{kind: kind}) do
-    kind in [:operator, :keyword]
+    kind in [:operator, :keyword, :temporal]
   end
 
   @doc false

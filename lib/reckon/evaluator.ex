@@ -293,6 +293,15 @@ defmodule Reckon.Evaluator do
     end
   end
 
+  # `June 5 - June 1` is as far as `June 1 - June 5`. With `to` between them the
+  # first has to be the earlier, since a span is asked for and not a difference.
+  defp value_of({:binary, :sub, left, right}, environment, options) do
+    with {:ok, left_value} <- eval(left, environment, options),
+         {:ok, right_value} <- eval(right, environment, options) do
+      apart(left_value, right_value, options)
+    end
+  end
+
   defp value_of({:binary, operator, left, right}, environment, options) do
     with {:ok, left_value} <- eval(left, environment, options),
          {:ok, right_value} <- eval(right, environment, options) do
@@ -412,6 +421,16 @@ defmodule Reckon.Evaluator do
          {:ok, product} <- Magnitude.check(product) do
       combine(:div, product, divisor, options)
     end
+  end
+
+  defp apart(%Tempo{} = left, %Tempo{} = right, options) do
+    with {:error, {:interval, :order}} <- combine(:sub, left, right, options) do
+      combine(:sub, right, left, options)
+    end
+  end
+
+  defp apart(left, right, options) do
+    combine(:sub, left, right, options)
   end
 
   # The near end of a span is whatever the expression evaluated to, which is a
