@@ -145,7 +145,7 @@ defmodule Reckon.Lexicon do
       # with infix words. `100キロメートルをマイルで` reads "100 kilometres, as
       # miles" — and `を` happens to sit *between* the two operands in the same
       # order English uses, so an infix parser can take it as-is.
-      to: ["を", "は", "→"],
+      to: ["を", "は"],
       after: ["後"],
       before: ["前"],
       intersect: ["と", "∩"],

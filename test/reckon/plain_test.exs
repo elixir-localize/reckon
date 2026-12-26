@@ -273,4 +273,33 @@ defmodule Reckon.PlainTest do
       assert Plain.plain("") == ""
     end
   end
+
+  describe "an arrow to the right" do
+    test "converts as -> does, on every sheet" do
+      for {source, locale, expected} <- [
+            {"5 km → miles", :en, "3.106856 miles"},
+            {"5km→miles", :en, "3.106856 miles"},
+            {"5 km ⇒ miles", :en, "3.106856 miles"},
+            {"5 km ➡️ miles", :en, "3.106856 miles"},
+            {"9am → 5pm", :en, "8 hours"},
+            {"100 km → Meilen", :de, "62,137119 Meilen"},
+            {"5 km → millas", :es, "3,106856 millas"},
+            {"5 km → マイル", :ja, "3.106856 マイル"},
+            {"→ $5", :en, "$5.00"},
+            {"lunch → $20", :en, "$20.00"}
+          ] do
+        assert Reckon.calculate(source, locale: locale) == {:ok, expected}, source
+      end
+
+      assert Reckon.calculate("100 EUR → USD", locale: :en) ==
+               Reckon.calculate("100 EUR -> USD", locale: :en)
+
+      assert {:error, {:unknown_target, "foo", nil}} =
+               Reckon.calculate("100 EUR → foo", locale: :en)
+    end
+
+    test "is highlighted as it is written" do
+      assert {:keyword, "→"} in Reckon.Highlight.line("5 km → miles", locale: :en)
+    end
+  end
 end

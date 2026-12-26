@@ -22,9 +22,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **A variable with a unit inside its name is not found** — `room square feet = 120` and then `room square feet * 2` answers `2 square feet`. The parser gathers a variable's name from plain words, and a unit is not one.
 
-* [ ] **`→` converts nothing** — `100 EUR → foo` answers `€100.00` and `100 EUR → USD` is refused, where `->` is read. Found 2026-12-27.
-
-* [ ] **`2026年6月1日から3日後` is refused** — the date with `から` is not joined to what follows it, and neither is `の3営業日後`. Found 2026-12-27.
+* [ ] **Working days from today need a date** — `3 workdays ago` and `3営業日後` are refused, where `3 days ago` counts from today. Found 2026-12-27.
 
 * [ ] **`5キロ` is 5** — `キロ` is a kilogram or a kilometre, so nothing says which, and the amount is answered as a plain number. `1メートル50センチ` is refused, since `センチ` is no unit either. Found 2026-12-27.
 
@@ -67,6 +65,10 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **`→` converts nothing** — it and the other arrows to the right are read as `->` on every sheet. 2026-12-27.
+
+* [x] **`2026年6月1日から3日後` is refused** — `から` and `より` join a date to what moves it as `の` does, and `営業日` counts working days. 2026-12-27.
 
 * [x] **A Swiss thousand is cut short** — `1'000` is a thousand on every sheet, with either apostrophe, and `1'00` is refused. 2026-12-27.
 

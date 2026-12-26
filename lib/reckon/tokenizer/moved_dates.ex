@@ -1,35 +1,24 @@
 defmodule Reckon.Tokenizer.MovedDates do
   @moduledoc false
 
-  # `6月1日の3日後`, three days after June 1. Japanese puts the date first and
-  # joins the two with `の`, which is `of` anywhere else, so the line is put in
-  # the order that `3 days after June 1` is read in.
+  # `6月1日の3日後` and `6月1日から3日後`, three days after June 1. Japanese puts
+  # the date first and joins the two with `の`, which is `of` anywhere else, or
+  # with a word for `from`, so the line is put in the order that `3 days after
+  # June 1` is read in.
 
   alias Reckon.Token
 
   @directions [:after, :before]
+  @from ["から", "より"]
 
   @doc false
   @spec arrange([Token.t()]) :: [Token.t()]
-  def arrange([
-        %Token{kind: :temporal} = date,
-        %Token{kind: :keyword, value: :of_reversed},
-        %Token{kind: :number} = number,
-        %Token{kind: :unit} = unit,
-        %Token{kind: :keyword, value: direction} = side | rest
-      ])
-      when direction in @directions do
-    [number, unit, side, date | arrange(rest)]
-  end
-
-  def arrange([
-        %Token{kind: :temporal} = date,
-        %Token{kind: :keyword, value: :of_reversed},
-        %Token{kind: :duration} = duration,
-        %Token{kind: :keyword, value: direction} = side | rest
-      ])
-      when direction in @directions do
-    [duration, side, date | arrange(rest)]
+  def arrange([%Token{kind: :temporal} = date, %Token{} = joining | rest] = tokens) do
+    if joins?(joining) do
+      moved(date, rest) || [date | arrange(tl(tokens))]
+    else
+      [date | arrange(tl(tokens))]
+    end
   end
 
   def arrange([token | rest]) do
@@ -38,5 +27,30 @@ defmodule Reckon.Tokenizer.MovedDates do
 
   def arrange([]) do
     []
+  end
+
+  defp joins?(%Token{kind: kind, value: value, source: source}) do
+    (kind == :keyword and value == :of_reversed) or (kind == :word and source in @from)
+  end
+
+  defp moved(date, [
+         %Token{kind: :number} = number,
+         %Token{kind: :unit} = unit,
+         %Token{kind: :keyword, value: direction} = side | rest
+       ])
+       when direction in @directions do
+    [number, unit, side, date | arrange(rest)]
+  end
+
+  defp moved(date, [
+         %Token{kind: :duration} = duration,
+         %Token{kind: :keyword, value: direction} = side | rest
+       ])
+       when direction in @directions do
+    [duration, side, date | arrange(rest)]
+  end
+
+  defp moved(_date, _tokens) do
+    nil
   end
 end

@@ -65,12 +65,6 @@ defmodule Reckon.Tokenizer.CalendarTarget do
     :conversion
   end
 
-  # An arrow asks for a conversion in any language, though only Japanese has it
-  # as a conversion word.
-  defp opening_kind(%Token{source: "→"}) do
-    :conversion
-  end
-
   defp opening_kind(_token) do
     :preposition
   end

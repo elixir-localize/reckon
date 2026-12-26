@@ -246,6 +246,7 @@ defmodule Reckon.Tokenizer do
       |> Scales.join(locale, &classify(&1, locale))
       |> mark_ranges()
       |> join_line_references(locale)
+      |> join_working_days()
       |> join_units(locale)
       |> mark_unit_words(locale)
       |> mark_prepositions(locale)
@@ -751,6 +752,25 @@ defmodule Reckon.Tokenizer do
   #
   # It runs before anything can claim a part: `100` in `litres aux 100 km` is
   # a number, and `par` in `mètres par seconde` an operator.
+  # The segmenter splits `営業日`, a working day, and its `日` would be a day.
+  defp join_working_days([
+         %Token{kind: :word, source: "営業"} = working,
+         %Token{source: "日"} = day | rest
+       ]) do
+    [
+      Token.covering(Token.new(:word, "営業日", "営業日"), [working, day])
+      | join_working_days(rest)
+    ]
+  end
+
+  defp join_working_days([token | rest]) do
+    [token | join_working_days(rest)]
+  end
+
+  defp join_working_days([]) do
+    []
+  end
+
   defp join_units([], _locale) do
     []
   end

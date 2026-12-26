@@ -22,7 +22,10 @@ defmodule Reckon.Plain do
 
   * **A raised digit is a power** — `m²` is `m^2`.
 
-  * **Multiply, divide, equals and brackets** — listed here, as CLDR has no set
+  * **An arrow to the right is `->`**, which converts — `5 km → miles`. One that
+    begins a line is a bullet.
+
+  * **Multiply, divide, equals, brackets and arrows** — listed here, as CLDR has no set
     of them.
 
   ## What is left as it is
@@ -76,7 +79,10 @@ defmodule Reckon.Plain do
   @times ["∗", "⋅", "·", "∙", "✕", "✖", "⨯", "﹡"]
   @divide ["∕", "⁄", "➗"]
 
+  @arrows ["→", "⇒", "⟶", "⟹", "➔", "➙", "➜", "➝", "➞", "➡"]
+
   @lookalikes [
+                {@arrows, "->"},
                 {@plus ++ ["➕"], "+"},
                 {@minus ++ ["➖"], "-"},
                 {@percent, "%"},
@@ -131,7 +137,7 @@ defmodule Reckon.Plain do
     | (?<![Ａ-Ｚａ-ｚ])[Ａ-Ｚａ-ｚ]++(?![\p{Han}\p{Katakana}])
     | [#{@anywhere}∕⁄∗⋅⨯﹡﹦﹙﹚]
     | (?<=\p{N}|\p{N}\s)[·∙](?=\s*\p{N})
-    | (?<!^|^\s)[✕✖➕➖➗]\x{FE0F}?
+    | (?<!^|^\s)[✕✖➕➖➗#{Enum.join(@arrows)}]\x{FE0F}?
   /xmu
 
   # `㎡` is written out as `m2`, and its digit is a power.
