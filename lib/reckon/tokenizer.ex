@@ -836,50 +836,70 @@ defmodule Reckon.Tokenizer do
   # Money is only money when it is written as such — `$19`, `19 USD`,
   # `USD 19`. A bare number stays a number, which is the whole point of
   # `Reckon.Currency`.
+  #
+  # A symbol may be several tokens. French writes a CFA franc `F CFA`, and in
+  # Japanese the segmenter splits `HK$`.
   defp join_money([], _locale) do
     []
   end
 
-  defp join_money(
-         [
-           %Token{kind: :word, source: marker} = symbol,
-           %Token{kind: :number, value: amount} = number | rest
-         ],
-         locale
-       )
-       when is_number(amount) do
-    case Currency.resolve(marker, locale) do
-      {:ok, code} ->
-        money = money_token(code, amount, "#{marker}#{amount}")
-
-        [Token.covering(money, [symbol, number]) | join_money(rest, locale)]
+  defp join_money([token | rest] = tokens, locale) do
+    case written_money(tokens, locale) do
+      {:ok, money, consumed} ->
+        [
+          Token.covering(money, Enum.take(tokens, consumed))
+          | join_money(Enum.drop(tokens, consumed), locale)
+        ]
 
       :error ->
-        [symbol | join_money([number | rest], locale)]
+        [token | join_money(rest, locale)]
     end
   end
 
-  defp join_money(
-         [
-           %Token{kind: :number, value: amount} = number,
-           %Token{kind: :word, source: marker} = code_word | rest
-         ],
-         locale
-       )
+  defp written_money([%Token{kind: :number, value: amount} | rest], locale)
        when is_number(amount) do
-    case Currency.resolve(marker, locale) do
-      {:ok, code} ->
-        money = money_token(code, amount, "#{amount} #{marker}")
-
-        [Token.covering(money, [number, code_word]) | join_money(rest, locale)]
-
-      :error ->
-        [number | join_money([code_word | rest], locale)]
+    with {:ok, code, marker, count} <- leading_marker(rest, locale) do
+      {:ok, money_token(code, amount, "#{amount} #{marker}"), count + 1}
     end
   end
 
-  defp join_money([token | rest], locale) do
-    [token | join_money(rest, locale)]
+  defp written_money(tokens, locale) do
+    with {:ok, code, marker, count} <- leading_marker(tokens, locale),
+         {:ok, amount} <- amount_at(tokens, count) do
+      {:ok, money_token(code, amount, "#{marker}#{amount}"), count + 1}
+    end
+  end
+
+  defp amount_at(tokens, position) do
+    case Enum.at(tokens, position) do
+      %Token{kind: :number, value: amount} when is_number(amount) -> {:ok, amount}
+      _no_amount -> :error
+    end
+  end
+
+  # The longest run of tokens that writes a currency, from the first of them.
+  defp leading_marker([%Token{kind: kind} | _rest] = tokens, locale)
+       when kind in [:word, :unit] do
+    tokens
+    |> Enum.take_while(&(&1.kind in [:word, :unit]))
+    |> Token.runs(Currency.maximum_marker_length(locale))
+    |> Enum.find_value(:error, &marker_named(&1, kind, locale))
+  end
+
+  defp leading_marker(_tokens, _locale) do
+    :error
+  end
+
+  # One token that is already a unit stays one: `12 CUP` is a measure of volume.
+  defp marker_named({_source, 1}, :unit, _locale) do
+    nil
+  end
+
+  defp marker_named({source, count}, _kind, locale) do
+    case Currency.resolve(source, locale) do
+      {:ok, code} -> {:ok, code, source, count}
+      :error -> nil
+    end
   end
 
   defp money_token(code, amount, source) do
@@ -902,7 +922,7 @@ defmodule Reckon.Tokenizer do
   defp mark_currencies(tokens, locale) do
     Enum.map(tokens, fn
       %Token{kind: :word, source: word} = token ->
-        case Currency.resolve(word, locale) do
+        case Currency.resolve_alone(word, locale) do
           {:ok, code} -> Token.covering(Token.new(:currency, code, word), [token])
           :error -> token
         end
@@ -1011,8 +1031,10 @@ defmodule Reckon.Tokenizer do
   end
 
   defp longest_currency_name(tokens, locale) do
+    longest = max(Currency.maximum_name_length(locale), Currency.maximum_marker_length(locale))
+
     tokens
-    |> Token.runs(Currency.maximum_name_length(locale))
+    |> Token.runs(longest)
     |> Enum.find_value(:error, &currency_named(&1, tokens, locale))
   end
 
@@ -1023,9 +1045,15 @@ defmodule Reckon.Tokenizer do
   end
 
   defp currency_named({source, count}, _tokens, locale) do
-    case Currency.resolve_name(source, locale) do
+    case named_or_marked(source, locale) do
       {:ok, code} -> {:ok, code, source, count}
       :error -> nil
+    end
+  end
+
+  defp named_or_marked(source, locale) do
+    with :error <- Currency.resolve_name(source, locale) do
+      Currency.resolve(source, locale)
     end
   end
 

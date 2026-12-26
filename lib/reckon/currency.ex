@@ -18,6 +18,12 @@ defmodule Reckon.Currency do
   `Localize.Currency.currency_from_locale/1` supplies it from CLDR, so it
   costs nothing and works for every locale rather than a handful.
 
+  ## Every other symbol is the one CLDR writes
+
+  A French answer in US dollars is `22,00 $US` and a British one in yen is
+  `JP¥330`, so those are what a French and a British line read. See
+  `Reckon.Currency.Symbols`.
+
   ## `dollars` follows the reader too
 
   CLDR names no currency plain `dollar`, so a bare noun means what its symbol
@@ -37,33 +43,25 @@ defmodule Reckon.Currency do
   """
 
   alias Almanac.Name
+  alias Reckon.Currency.Symbols
   alias Reckon.{Lexicon, Locales}
 
-  # Symbols that name a currency outright. `$` is deliberately absent: it
-  # depends on the locale and is resolved separately.
+  # An ISO 4217 code is three letters.
+  @code_length 3
+
+  # What people write and CLDR does not have. `¥` is here because CLDR gives it
+  # to the yen and the yuan alike, so a locale has to claim it first. `$` is
+  # deliberately absent: it depends on the locale and is resolved separately.
   @symbols %{
-    "€" => :EUR,
-    "£" => :GBP,
     "¥" => :JPY,
-    "₹" => :INR,
     "₽" => :RUB,
-    "₩" => :KRW,
-    "₪" => :ILS,
     "₺" => :TRY,
-    "₫" => :VND,
     "₴" => :UAH,
     "₦" => :NGN,
     "฿" => :THB,
-    "US$" => :USD,
-    "A$" => :AUD,
     "AU$" => :AUD,
     "C$" => :CAD,
-    "CA$" => :CAD,
-    "NZ$" => :NZD,
-    "S$" => :SGD,
-    "HK$" => :HKD,
-    "NT$" => :TWD,
-    "R$" => :BRL
+    "S$" => :SGD
   }
 
   @doc """
@@ -71,10 +69,11 @@ defmodule Reckon.Currency do
 
   ### Arguments
 
-  * `marker` is a symbol such as `€`, a prefixed symbol such as `A$`, or an
-    ISO code in capitals such as `USD`.
+  * `marker` is a symbol such as `€`, one with letters such as `A$` or `$US`,
+    or an ISO code in capitals such as `USD`.
 
-  * `locale` is the locale that decides what a bare `$` means.
+  * `locale` is the locale whose symbols apply, and which decides what a bare
+    `$` means.
 
   ### Returns
 
@@ -93,16 +92,52 @@ defmodule Reckon.Currency do
       iex> Reckon.Currency.resolve("$", :"en-AU")
       {:ok, :AUD}
 
+      iex> Reckon.Currency.resolve("$US", :fr)
+      {:ok, :USD}
+
       iex> Reckon.Currency.resolve("cup", :en)
       :error
 
   """
-  @spec resolve(String.t(), atom()) :: {:ok, atom()} | :error
+  @spec resolve(String.t(), Locales.locale()) :: {:ok, atom()} | :error
   def resolve(marker, locale \\ :en) when is_binary(marker) do
-    cond do
-      marker == "$" -> dollar(locale)
-      Map.has_key?(@symbols, marker) -> Map.fetch(@symbols, marker)
-      true -> code(marker)
+    case Symbols.normalize(marker) do
+      "$" -> dollar(locale)
+      symbol -> symbol_or_code(symbol, marker, locale)
+    end
+  end
+
+  @doc """
+  Resolves a currency marker that has no amount beside it.
+
+  A symbol written in letters alone is a word until there is an amount to say
+  otherwise, so `元` and `FCFA` are not read here.
+
+  ### Arguments
+
+  * `marker` is a symbol or an ISO code, as `resolve/2` takes.
+
+  * `locale` is the locale whose symbols apply.
+
+  ### Returns
+
+  * `{:ok, code}` or `:error`.
+
+  ### Examples
+
+      iex> Reckon.Currency.resolve_alone("US$", :en)
+      {:ok, :USD}
+
+      iex> Reckon.Currency.resolve_alone("FCFA", :en)
+      :error
+
+  """
+  @spec resolve_alone(String.t(), Locales.locale()) :: {:ok, atom()} | :error
+  def resolve_alone(marker, locale \\ :en) when is_binary(marker) do
+    if Symbols.letters?(marker) do
+      code(marker)
+    else
+      resolve(marker, locale)
     end
   end
 
@@ -128,7 +163,7 @@ defmodule Reckon.Currency do
       false
 
   """
-  @spec currency?(String.t(), atom()) :: boolean()
+  @spec currency?(String.t(), Locales.locale()) :: boolean()
   def currency?(marker, locale \\ :en) do
     match?({:ok, _code}, resolve(marker, locale))
   end
@@ -193,6 +228,35 @@ defmodule Reckon.Currency do
     Almanac.Currencies.maximum_length(locale)
   end
 
+  @doc """
+  The length of the longest symbol or code a locale has, in characters.
+
+  ### Arguments
+
+  * `locale` is the locale whose symbols apply.
+
+  ### Returns
+
+  * An integer.
+
+  ### Example
+
+      iex> Reckon.Currency.maximum_marker_length(:en) >= String.length("F CFA")
+      true
+
+  """
+  @spec maximum_marker_length(Locales.locale()) :: pos_integer()
+  def maximum_marker_length(locale) do
+    max(@code_length, Symbols.maximum_length(locale))
+  end
+
+  defp symbol_or_code(symbol, marker, locale) do
+    with :error <- Symbols.resolve(symbol, locale),
+         :error <- Map.fetch(@symbols, symbol) do
+      code(marker)
+    end
+  end
+
   defp by_noun(noun, locale) do
     with {:ok, code} <- Lexicon.currency_noun(noun, locale) do
       {:ok, own_or(code, noun, locale)}
@@ -251,7 +315,7 @@ defmodule Reckon.Currency do
 
   # Capitals only — see the moduledoc on why `cup` must not become `CUP`.
   defp code(marker) do
-    if marker == String.upcase(marker) and String.length(marker) == 3 do
+    if marker == String.upcase(marker) and String.length(marker) == @code_length do
       validate(marker)
     else
       :error

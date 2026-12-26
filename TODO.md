@@ -4,9 +4,13 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Open
 
-* [ ] **A currency symbol with letters after it is not read** — `22,00 $US`, which is how a French sheet writes US dollars, answers `22`, and `JP¥330` on a British one answers `330`. So those answers are not read when they are pasted back in. Found 2026-12-26.
+* [ ] **A minus sign before a symbol is refused** — `-$2.00` has no answer, where `-2,00 €` and `-5 USD` have, so a negative answer is not read when it is pasted back in on an English or Japanese sheet. Found 2026-12-26.
+
+* [ ] **A locale without its own data writes one dollar and reads another** — an `en-CA` sheet has English data alone, so it answers `10 USD` with `$10.00` and reads that as Canadian. A sheet should read `$` as it writes it. Found 2026-12-26.
 
 * [ ] **`25°C` on a Japanese sheet is read as coulomb-degrees** — it answers `25 クーロン⋅度`, `25 ℃` answers `25`, and `25 celsius in fahrenheit` takes `in` for inches. `25 celsius` and `25 摂氏` are read. Found 2026-12-26.
+
+* [ ] **A code that is also a unit is not money** — the som's `KGS` is kilograms and, outside English, the peso's `CUP` a cup, so `KGS 12.00` is refused and `12,00 CUP` is a volume. Found 2026-12-26.
 
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
@@ -67,6 +71,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A currency symbol with letters in it is not read** — the symbols CLDR writes in the sheet's language are read, by `Reckon.Currency.Symbols`, so `22,00 $US`, `JP¥330`, `￥12` and `F CFA 100` are money. 2026-12-26.
 
 * [x] **A no-break space loses the unit** — a line is read from a copy in which every kind of space is a plain one, by `Reckon.Spaces`, so `99,00 €` answers the same whichever it holds. 2026-12-26.
 
