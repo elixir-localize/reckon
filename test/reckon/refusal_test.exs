@@ -137,4 +137,20 @@ defmodule Reckon.RefusalTest do
       assert is_nil(Refusal.message(nil, locale: :en))
     end
   end
+
+  test "a day that is in no month says so in each locale" do
+    assert Refusal.message({:no_such_day, 31}, locale: :en) =~ "31"
+
+    for locale <- [:de, :fr, :es, :ja] do
+      message = Refusal.message({:no_such_day, 31}, locale: locale)
+
+      assert message =~ "31"
+      refute message == Refusal.message({:no_such_day, 31}, locale: :en)
+    end
+  end
+
+  test "a month to itself is no span" do
+    assert {:error, {:interval, :not_values}} =
+             Reckon.calculate("June 2026 to June 2026", locale: :en)
+  end
 end

@@ -275,4 +275,16 @@ defmodule Reckon.TripTest do
       assert Trip.stop(Line.classify(0, "Tokyo: $300"), :en) == :error
     end
   end
+
+  test "a stay is not in a unit of time" do
+    for {source, locale, expected} <- [
+          {"3 days in hours", :en, "72 hours"},
+          {"2 Tage in Stunden", :de, "48 Stunden"},
+          {"2 días en horas", :es, "48 horas"}
+        ] do
+      assert answers(source, locale: locale) == [expected], source
+    end
+
+    assert errors("3 nights in Acre") == [:no_trip]
+  end
 end

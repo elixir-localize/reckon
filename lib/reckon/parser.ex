@@ -53,10 +53,11 @@ defmodule Reckon.Parser do
   """
 
   alias Reckon.{Finance, Inversion, Magnitude, Sky, Token}
-  alias Reckon.Temporal.{Recurrence, Relative, Uncertain, Workdays}
+  alias Reckon.Temporal.{Countdown, Recurrence, Relative, Uncertain, Workdays}
 
   alias Reckon.Tokenizer.{
     AtRate,
+    JapaneseKilos,
     LetterTimes,
     MixedUnits,
     MovedDates,
@@ -178,6 +179,7 @@ defmodule Reckon.Parser do
           | {:finance, atom(), map()}
           | {:recurrence, String.t(), Date.t()}
           | {:workdays, atom(), map()}
+          | {:countdown, :between, map()}
           | {:uncertain, String.t()}
           | {:inversion, atom(), map()}
 
@@ -236,6 +238,7 @@ defmodule Reckon.Parser do
     with :ok <- numbers_read(tokens),
          :ok <- SharedCurrencies.check(tokens, variables, locale),
          :ok <- UnknownTargets.check(tokens, variables, locale),
+         :ok <- JapaneseKilos.check(tokens, variables),
          :ok <- Magnitude.check_tokens(tokens) do
       tokens
       |> Scales.apart(variables)
@@ -293,6 +296,7 @@ defmodule Reckon.Parser do
   defp phrase(tokens, variables, options) do
     with :error <- Inversion.match(tokens, options),
          :error <- Workdays.match(tokens, options),
+         :error <- Countdown.match(tokens, options),
          :error <- Uncertain.match(tokens, Keyword.get(options, :locale, :en)),
          :error <- Recurrence.match(tokens, options),
          # Last, so that a line which is a recurrence *and* names an event —
@@ -390,6 +394,11 @@ defmodule Reckon.Parser do
   # A prefix position is where an operand is expected. `in` read here means the
   # unit `inch`, not the conversion keyword — position is what disambiguates.
   defp parse_prefix([], _variables, _binding_power) do
+    {:error, :no_expression}
+  end
+
+  # `2nd quarter` is one quarter and no two of them.
+  defp parse_prefix([%Token{kind: :ordinal}, %Token{kind: :unit} | _rest], _variables, _power) do
     {:error, :no_expression}
   end
 

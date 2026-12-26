@@ -181,15 +181,13 @@ defmodule Reckon.TokenizerTest do
       assert [{:temporal, %{month: 6, day: 21}}] = kinds("21st June")
     end
 
-    # The preposition is the whole difference. `last of June` is the 30th;
-    # `last June` is the June of last year, which nothing reads yet — and
-    # answering it as a day would be a confident wrong date rather than a
-    # dropped word.
+    # The preposition is the whole difference. `last of June` is the 30th, and
+    # `last June` is the June that is over.
     test "but the last day needs the preposition" do
-      assert [{:word, "last"}, {:temporal, fields}] = kinds("last June")
+      assert [temporal: %{month: 6, relative: :last} = fields] = kinds("last June")
       refute Map.has_key?(fields, :day)
 
-      assert [{:word, "letzten"}, {:temporal, _}] = kinds("letzten Juni", :de)
+      assert [temporal: %{month: 6, relative: :last}] = kinds("letzten Juni", :de)
     end
 
     # A weekday is not a month, so the ordinal in front of one is a position

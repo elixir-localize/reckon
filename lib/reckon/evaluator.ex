@@ -25,7 +25,18 @@ defmodule Reckon.Evaluator do
   alias Localize.Unit
   alias Localize.Unit.Math
   alias Reckon.{Finance, Inversion, Magnitude, Parser, Percentage, Rate, SalesTax, Sky, Temporal}
-  alias Reckon.Temporal.{Calendars, Moment, Recurrence, Uncertain, Window, Workdays, Zones}
+
+  alias Reckon.Temporal.{
+    Calendars,
+    Countdown,
+    Moment,
+    Recurrence,
+    Uncertain,
+    Week,
+    Window,
+    Workdays,
+    Zones
+  }
 
   # `Decimal` is in the lattice even though no literal is one: the
   # number scanner can be asked for decimals, `Localize.Unit` values may carry
@@ -193,6 +204,10 @@ defmodule Reckon.Evaluator do
     Workdays.evaluate(kind, slots, options)
   end
 
+  defp value_of({:countdown, kind, slots}, _environment, options) do
+    Countdown.evaluate(kind, slots, options)
+  end
+
   defp value_of({:sky, event, slots}, _environment, options) do
     Sky.evaluate(event, slots, options)
   end
@@ -248,6 +263,18 @@ defmodule Reckon.Evaluator do
     end
   end
 
+  # `Friday - Monday` is the days from one to the other, as with `to`.
+  defp value_of(
+         {:binary, :sub, left, {:temporal, %{day_of_week: _, relative: :this} = fields}},
+         environment,
+         options
+       ) do
+    with {:ok, left_value} <- eval(left, environment, options),
+         {:ok, right_value} <- eval_end(fields, left_value, options) do
+      combine(:sub, left_value, right_value, options)
+    end
+  end
+
   # `8 hours * $20/hour`. Read from the left it is hours of dollars, which are
   # nothing, and the division was meant for the money. `$20/hour * 8 hours` has
   # its rate first and needs none of this.
@@ -270,6 +297,18 @@ defmodule Reckon.Evaluator do
     with {:ok, left_value} <- eval(left, environment, options),
          {:ok, right_value} <- eval(right, environment, options) do
       combine(operator, left_value, right_value, options)
+    end
+  end
+
+  # `0-24 Uhr` is the whole day, and not the midnight that both its ends are.
+  defp value_of(
+         {:convert, {:temporal, %{hour: 0} = from}, {:temporal, %{end_of_day: true}}},
+         _environment,
+         options
+       )
+       when not is_map_key(from, :day) do
+    with {:ok, %Window{} = window} <- window(~T[00:00:00], ~T[00:00:00], "Etc/UTC", options) do
+      {:ok, %{window | to: DateTime.add(window.from, 1, :day)}}
     end
   end
 
@@ -387,7 +426,8 @@ defmodule Reckon.Evaluator do
   # A time with a zone of its own waits for `Moment.span/2`, which knows what
   # day it is there.
   defp eval_end(%{hour: _hour} = time, %Tempo{} = value, options)
-       when not is_map_key(time, :day) and not is_map_key(time, :time_zone) do
+       when not is_map_key(time, :day) and not is_map_key(time, :day_of_week) and
+              not is_map_key(time, :time_zone) do
     if is_nil(Tempo.hour(value)) or is_nil(Tempo.day(value)) do
       Temporal.resolve(time, options)
     else
@@ -420,7 +460,7 @@ defmodule Reckon.Evaluator do
     with {:ok, start} <- Tempo.to_naive_datetime(value),
          {:ok, finish} <- Temporal.resolve(on(time, start), options),
          {:ok, at} <- Tempo.to_naive_datetime(finish) do
-      if NaiveDateTime.before?(at, start) do
+      if NaiveDateTime.before?(at, start) or (at == start and is_map_key(time, :end_of_day)) do
         Temporal.resolve(on(time, NaiveDateTime.add(start, 1, :day)), options)
       else
         {:ok, finish}
@@ -934,6 +974,21 @@ defmodule Reckon.Evaluator do
     {:ok, Tempo.Duration.multiply(duration, times)}
   end
 
+  # `this week + 2 weeks`. Three days from a week is not one.
+  defp apply_operator(operator, %Week{} = week, %Unit{} = quantity)
+       when operator in [:add, :sub] do
+    direction =
+      if operator == :add do
+        1
+      else
+        -1
+      end
+
+    with :error <- Week.shift(week, quantity, direction) do
+      {:error, {:unsupported_operation, operator, describe(week), describe(quantity)}}
+    end
+  end
+
   defp apply_operator(operator, left, right) do
     {:error, {:unsupported_operation, operator, describe(left), describe(right)}}
   end
@@ -1026,8 +1081,17 @@ defmodule Reckon.Evaluator do
   defp clock_span(left, right, options) do
     case {Temporal.to_time(left), Temporal.to_time(right)} do
       {{:ok, from}, {:ok, to}} -> window(from, to, "Etc/UTC", options)
-      _not_a_time -> Tempo.duration(left, right)
+      _not_a_time -> gap(Tempo.duration(left, right))
     end
+  end
+
+  # `June 2026 to June 2026`, whose ends are no moments to measure between.
+  defp gap({:error, %Tempo.IntervalEndpointsError{}}) do
+    {:error, {:interval, :not_values}}
+  end
+
+  defp gap(result) do
+    result
   end
 
   defp window(from, to, zone, options) do
@@ -1192,6 +1256,10 @@ defmodule Reckon.Evaluator do
 
   defp describe(%DateTime{}) do
     :zoned_time
+  end
+
+  defp describe(%Week{}) do
+    :week
   end
 
   defp describe(%Moment{}) do

@@ -36,7 +36,7 @@ defmodule Reckon.Temporal.Scanner do
   alias Almanac.{CalendarNames, HourMarkers}
   alias Calendrical.Japanese
   alias Reckon.Lexicon
-  alias Reckon.Temporal.{PointedTime, TimeRange, Zones}
+  alias Reckon.Temporal.{LetteredTime, PointedTime, TimeRange, Zones}
 
   # `14:30Uhr`, which the parser reads with a space and not without one.
   @joined_marker ~r/^\d{1,2}:\d{2}(?=(\p{L}+))/u
@@ -139,6 +139,14 @@ defmodule Reckon.Temporal.Scanner do
   # part of a date, `June 15, 2026`.
   @breaks ~r/[()（）]|(?<=:\d\d),(?=\d{1,2}:\d)/u
 
+  # What joins two dates in full that have no space between them, whose own
+  # hyphens are why the words of the line do not part them.
+  @joined_dates ~r/(?<=\d{4}-\d\d-\d\d|T\d\d:\d\d)[-–—−~](?=\d{4}-\d\d-\d\d)|(?<=[.\/]\d{4})[-–—−~](?=\d{1,2}[.\/]\d{1,2}[.\/]\d)/u
+
+  # An operator written against a date or a time: `5pm*2`, `2026-12-26+3 days`,
+  # `5pm-1 hour`. The plus of `18:00+02:00` and `GMT+2` is of a time zone.
+  @operators ~r/[*×÷]|(?<!\d:\d\d|\d:\d\d\s|GMT|UTC|GMT\s|UTC\s)\+(?!\d{1,2}:\d\d|0\d|\d{4}\b)|(?<=\d:\d\d)(?<!T\d\d:\d\d|:\d\d:\d\d)[-+−](?=[1-9]\d{0,2}(?:[.,]\d+)?\s*\p{L})|(?<=[ap]m|[ap]\.m\.)[-−](?=\d)|(?<=\d{4}-\d\d-\d\d)[-−](?=\d+(?:[.,]\d+)?\s*\p{L})/iu
+
   # What a word may open or close with and still begin or end a date: a quote,
   # a square bracket, or the punctuation of the sentence it is in.
   @opening ~r/^["'“”‘’«„「『\[{¿¡]+/u
@@ -186,7 +194,10 @@ defmodule Reckon.Temporal.Scanner do
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
 
     # As long as what was written, so a place in one is the same in the other.
-    text = PointedTime.with_colons(written, locale)
+    text =
+      written
+      |> PointedTime.with_colons(locale)
+      |> LetteredTime.with_colons(locale)
 
     ranges = TimeRange.find(text, locale)
 
@@ -214,14 +225,30 @@ defmodule Reckon.Temporal.Scanner do
       end)
 
     breaks =
-      @breaks
-      |> Regex.scan(text, return: :index)
-      |> Enum.map(fn [span] -> span end)
+      Enum.flat_map([@breaks, @joined_dates, @operators], fn pattern ->
+        pattern
+        |> Regex.scan(text, return: :index)
+        |> Enum.map(fn [span] -> span end)
+      end)
 
     [ranges.between, hours, breaks]
     |> Enum.concat()
     |> Enum.sort()
+    |> apart(0)
     |> gaps(byte_size(text))
+  end
+
+  # The dash of a range may be an operator as well.
+  defp apart([{start, _length} | rest], position) when start < position do
+    apart(rest, position)
+  end
+
+  defp apart([{start, length} = span | rest], _position) do
+    [span | apart(rest, start + length)]
+  end
+
+  defp apart([], _position) do
+    []
   end
 
   # `2:30` is half past two in the afternoon in `2:30-5pm`.

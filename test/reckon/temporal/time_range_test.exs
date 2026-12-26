@@ -185,4 +185,25 @@ defmodule Reckon.Temporal.TimeRangeTest do
       assert TimeRange.find(source, :en) == %{between: [], hours: [], turned: %{}}, source
     end
   end
+
+  describe "a range" do
+    test "has から between its ends in Japanese" do
+      for source <- ["9時から17時", "9時から17時まで", "9:00から17:00", "明日9時から17時"] do
+        assert answer(source, :ja) == "8 時間", source
+      end
+
+      assert answer("6月1日から6月15日", :ja) == "14 日"
+    end
+
+    test "ends at midnight on the day after" do
+      assert answer("0-24 Uhr", :de) == "24 Stunden"
+      assert answer("0:00-24:00") == "24 hours"
+      assert answer("22:00-24:00") == "2 hours"
+    end
+
+    test "may have no colon at its far end" do
+      assert answer("9:00-1700") == "8 hours"
+      assert answer("6:00-0800 in Paris") == "3:00 PM"
+    end
+  end
 end

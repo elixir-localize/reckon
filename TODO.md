@@ -6,47 +6,23 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
-* [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then.
+* [ ] **A number after a weekday is taken as its day** — `last Friday 5 km` and `meeting last Monday, 2 hours` list month-end dates, and `Monday 3 hours` is refused. The number is the quantity's where a unit follows it. Found 2026-12-27.
 
-* [ ] **`every 15th` is 15** — it names no month, where `every 15th of the month` and `every month on the 15th` are read. Found 2026-12-27.
+* [ ] **A later date less an earlier one is refused** — `today - June 1, 2025` and `June 5 - June 1` have no answer, where `June 1 to June 5` has. Found 2026-12-27.
 
-* [ ] **An ordinal in digits is read in English only** — `jede 2. Woche am Montag` answers every Monday, `jeden Freitag den 13.` every Friday, and `1er jour d'octobre` is refused. CLDR's `digits_ordinal` rules write each locale's form.
-
-* [ ] **`2 días en horas` is read as a trip** — it refuses with `:no_trip`, because `días` is a stay and `en` puts it somewhere. A stay followed by a unit is a conversion.
-
-* [ ] **A variable named `a` is not found** — `a = 5` and then `a + 1` answers 1, and `a * 2` is refused, where `b` and `m` are read. `a` is the article before it is a name. Found 2026-12-26.
-
-* [ ] **A variable with a unit inside its name is not found** — `room square feet = 120` and then `room square feet * 2` answers `2 square feet`. The parser gathers a variable's name from plain words, and a unit is not one.
-
-* [ ] **`5キロ` is 5** — `キロ` is a kilogram or a kilometre, so nothing says which, and the amount is answered as a plain number. `1メートル50センチ` is refused, since `センチ` is no unit either. Found 2026-12-27.
-
-* [ ] **A fraction or a bracket before a currency is refused or ignored** — `1/2 EUR` and `1/2 dollar` divide by the money and are refused, `(2+3) EUR` is refused, and `(2+3) dollars` answers 5. Found 2026-12-27.
-
-* [ ] **An invalid date reaches the reader as a struct** — `31st of June` and `31st day of February` answer with `%Tempo.InvalidDateError{...}` inspected into the answer column, because `Reckon.Refusal.message/2` has no clause for it and nothing turns an exception struct into prose. Pre-existing and not specific to a day inside a period; `32nd of June` is refused quietly, which is the behaviour this should have.
-
-* [ ] **A month with no year explains itself in English** — `last June` and `letzter Juni` both answer "A value written to the month: Jun.", whatever the sheet's locale, because `@period_formats` renders a period from its first day and a month with no year has no first day to build. The month name alone would render it (`:MMMM` gives "Juni", "juin", "junio", 6月), and so would deciding that a bare month means the nearest one — which is what `last of June` already does with the day named. Found while reading a day inside a period; the renderer is from the change before it.
-
-* [ ] **A relative week is the reader's week, not the calendar's** — `this week`, `next week` and `last week` refuse, alone among the periods CLDR names. The week a reader means begins on the day their own locale begins it, Sunday in `en` and Monday in `de` (`Localize.Calendar.first_day_for_locale/1` says which), while a week-precision `Tempo` is the ISO week its calendar defines. Those are different seven days, so the locale's week is an interval rather than a `Tempo` — and `Reckon.Value.format/2` carries `Tempo` and `Tempo.Duration` and no interval. Answering it needs the value layer to carry one, which is the same work `Tempo.Interval` has been waiting for.
-
-* [ ] **Spanish's two-word ordinal reads as its second word** — `vigésimo primero de junio` answers **1 de junio**, because the date scanner claims `primero de junio` as a run and the `vigésimo` in front of it is dropped. CLDR spells 21 as two words in Spanish and `Lexicon.ordinal("vigésimo primero", :es)` answers `{:ok, 21}`, so the lexicon has it; what reads the line does not try two words. A confident wrong date rather than a refusal, and independent of how far the spelled range runs — it answered the same when the range stopped at five.
-
-* [ ] **A time before its day is refused** — `6 PM tomorrow` and `6 PM on June 15, 2026` give no answer, where `tomorrow at 6 PM` does.
-
-* [ ] **An operator with no space beside a date or a time hides it** — `5pm*2` answers 10, and `5pm+1 hour` and `2026-12-26+3 days` have no answer, where they have with spaces.
-
-* [ ] **A day before `from` is not joined to the range** — `tomorrow from 9:00 to 17:00` and `morgen von 9 bis 17 Uhr` have no answer, where `tomorrow 9:00-17:00` has.
-
-* [ ] **Some ways of writing a range are not read** — Japanese `9時から17時`, French `9h30-17h`, `9:00-1700`, and `tomorrow at 14.30-16.00` with a point in both and no `pm`. `0-24 Uhr` answers no time at all rather than a day.
-
-* [ ] **Two ISO dates joined by a dash are subtracted** — `2026-06-15–2026-06-17` answers -44, each date read as three numbers.
+* [ ] **Months to a day are read as a move** — `months until June 1` answers May 1, where `days until June 1` counts. A month has no fixed length, so it needs months and days. Found 2026-12-27.
 
 ## Blocked
+
+* [ ] **`Monday June 5` is answered though it is no Monday** — `Calendrical.parse/2` drops a weekday that is not the date's in the current year, and reads `Monday, Wednesday` as Wednesday, so nothing here can refuse it. Blocked on Calendrical keeping the weekday or refusing the date.
+
+* [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then. Blocked on unity ~> 1.4.
 
 * [ ] **`18 uhr` in lower case answers 18** — `Calendrical.parse/2` reads `18 Uhr` and refuses `uhr` and `UHR`, so the hour is read as a number. The match on a pattern's literal text belongs in Calendrical, which this is blocked on.
 
 * [ ] **Minutes after a spelled hour are not read** — Calendrical refuses `18 Uhr 30` and `18時30分`, and `18時半` answers 18. Blocked on Calendrical parsing them.
 
-* [ ] **French `18h00` is not a time to Calendrical** — `Calendrical.parse("18h00", locale: :fr)` fails, as do `18 h`, `18h` and `18 h 00`, so the gate that now reads `18 Uhr` and `18時` has nothing to offer for French. CLDR's French hour-only patterns carry no literal marker either, which is why `Almanac.HourMarkers` finds none. Blocked on Calendrical or Localize parsing the form France actually writes.
+* [ ] **French `18h00` is not a time to Calendrical** — `Calendrical.parse("18h00", locale: :fr)` fails, as do `18 h` and `18 h 00`. `Reckon.Temporal.LetteredTime` makes the `h` a colon before a line is read, and can go when Calendrical parses it. Blocked on Calendrical.
 
 ## Deferred
 
@@ -55,6 +31,48 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A weekday has its own date** — `6 PM on Friday` is the coming Friday, `last Friday` the one that has been, and `Monday of next week` the one inside that week. 2026-12-27.
+
+* [x] **`2h30` is a length of time** — `2h30 + 1h` is 3.5 hours, where `à 9h30`, `9h30-17h` and `lundi 9h30` are times, and `demain à 18h` is read. 2026-12-27.
+
+* [x] **A date in a year named from today** — `1 June last year`, `1. Juni nächsten Jahres`, `去年の6月1日`. 2026-12-27.
+
+* [x] **`days until June 1` answered May 31** — `days until`, `days since` and `days from June 1 to June 5` now count, and the last is no longer a day short. 2026-12-27.
+
+* [x] **`every Monday this month` runs on into the next** — a repeat in a week, month, quarter or year named from today stays in it, and `first Monday of next month` is one day. 2026-12-27.
+
+* [x] **`every 15th` is 15** — it is the 15th of each month, and so are `every 1st and 15th`, `le 15 de chaque mois` and `el 15 de cada mes`. 2026-12-27.
+
+* [x] **An ordinal in digits is read in English only** — `2.`, `1er`, `2e` and `2.º` are read on their own sheets, by `Tokenizer.WrittenOrdinals`. 2026-12-27.
+
+* [x] **Spanish's two-word ordinal reads as its second word** — `vigésimo primero de junio` is the 21st. 2026-12-27.
+
+* [x] **`2 días en horas` is read as a trip** — a stay in a unit of time is a conversion. 2026-12-27.
+
+* [x] **A variable named `a` is not found** — `a`, `an`, `in` and `may` are names where a value can be, and `$10 a day` still divides. 2026-12-27.
+
+* [x] **A variable with a unit inside its name is not found** — `room square feet`, `price per hour` and `day rate` are each one name. 2026-12-27.
+
+* [x] **`5キロ` is 5** — it is a length or a weight by the rest of the line, and asks which otherwise; `センチ`, `ミリ`, `メガ` and `ギガ` are units. 2026-12-27.
+
+* [x] **A fraction or a bracket before a currency is refused or ignored** — `1/2 EUR`, `(2+3) dollars` and `$ (2+3)` are money, and `1/2 kg` is half a kilogram. 2026-12-27.
+
+* [x] **An invalid date reaches the reader as a struct** — `31st of June` is refused and says that the month has no such day, as is `2026-02-30`, which answered 1,994. 2026-12-27.
+
+* [x] **A month with no year explains itself in English** — `last June`, `nächster Mai` and `juin prochain` have a year, and a bare month is the nearest. 2026-12-27.
+
+* [x] **A relative week is refused** — `this week` is the seven days of the reader's own week, as a `Reckon.Temporal.Week`. 2026-12-27.
+
+* [x] **A time before its day is refused** — `6 PM tomorrow`, `6 PM on June 15, 2026` and `18 Uhr morgen` are read. 2026-12-27.
+
+* [x] **An operator with no space beside a date or a time hides it** — `5pm+1 hour` and `2026-12-26+3 days` answer, and `5pm*2` is refused. 2026-12-27.
+
+* [x] **A day before `from` is not joined to the range** — `tomorrow from 9:00 to 17:00` and `morgen von 9 bis 17 Uhr` are 8 hours. 2026-12-27.
+
+* [x] **Some ways of writing a range are not read** — `9時から17時`, `9h30-17h`, `9:00-1700` and `tomorrow at 14.30-16.00` are, and `0-24 Uhr` is a day. 2026-12-27.
+
+* [x] **Two ISO dates joined by a dash are subtracted** — `2026-06-15–2026-06-17` is two days. 2026-12-27.
 
 * [x] **`last day of every month` is today's day of each** — a day of the month is read in a repeat, `the 1st and 15th of every month`, and so is a date, `every December 25`. 2026-12-27.
 

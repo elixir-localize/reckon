@@ -18,6 +18,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   alias Almanac.Months
   alias Reckon.{Lexicon, Locales, Temporal, Token}
   alias Reckon.Temporal.Recurrence.WeekdayList
+  alias Reckon.Temporal.Week
 
   @starts [:from, :after, :pair]
   @ends [:until, :before, :through, :to, :by]
@@ -41,10 +42,41 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
       tokens
       |> find(0, nil, Lexicon.bounds(locale), locale)
       |> chosen()
+      |> within(tokens)
 
     with {:ok, dates} <- dates(start, finish, reference) do
       {:ok, blank(tokens, Enum.reject([start, finish], &is_nil/1)), dates}
     end
+  end
+
+  # `every Monday this month` and `first Monday of next month` begin and end
+  # with the month.
+  defp within({nil, nil}, tokens) do
+    index = Enum.find_index(tokens, &relative?/1)
+
+    if is_nil(index) do
+      {nil, nil}
+    else
+      %Token{value: period} = Enum.at(tokens, index)
+
+      {{:from, period, index..index}, {:through, period, index..index}}
+    end
+  end
+
+  defp within(bounds, _tokens) do
+    bounds
+  end
+
+  defp relative?(%Token{kind: :temporal, value: {:week, _offset, _first_day}}) do
+    true
+  end
+
+  defp relative?(%Token{kind: :temporal, value: {:deictic, {_period, _offset}}}) do
+    true
+  end
+
+  defp relative?(_token) do
+    false
   end
 
   @doc false
@@ -241,6 +273,10 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     {{:deictic, moment}, 1}
   end
 
+  defp target([%Token{kind: :temporal, value: {:week, _, _} = week} | _rest], _locale) do
+    {week, 1}
+  end
+
   defp target([%Token{kind: :temporal, value: %{hour: _hour}} | _rest], _locale) do
     nil
   end
@@ -360,10 +396,20 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
       end
     else
       with {:ok, start} <- start_date(start, reference),
-           {:ok, finish} <- finish_date(finish, start) do
+           {:ok, finish} <- finish_date(finish, counted_from(finish, start, reference)) do
         in_order(start, finish)
       end
     end
+  end
+
+  # `next year` is counted from today, wherever the repeat begins.
+  defp counted_from({_kind, target, _range}, _start, reference)
+       when elem(target, 0) in [:deictic, :week] do
+    reference
+  end
+
+  defp counted_from(_finish, start, _reference) do
+    start
   end
 
   defp in_order(start, finish) do
@@ -375,7 +421,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   end
 
   defp yearless?(%{} = fields) do
-    not is_map_key(fields, :year)
+    not is_map_key(fields, :year) and not is_map_key(fields, :relative)
   end
 
   defp yearless?(_target) do
@@ -484,6 +530,12 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
          {:ok, last} <- day({:period_day, period, -1}, reference) do
       {:ok, {first, last}}
     end
+  end
+
+  defp days({:week, offset, first_day}, reference) do
+    week = Week.new(reference, offset, first_day)
+
+    {:ok, {week.first, Week.last(week)}}
   end
 
   defp days({:deictic, :now}, reference) do

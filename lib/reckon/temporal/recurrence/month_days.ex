@@ -16,8 +16,54 @@ defmodule Reckon.Temporal.Recurrence.MonthDays do
     if Locales.language(locale) == :ja do
       japanese(tokens, locale)
     else
-      tokens
+      if Enum.any?(tokens, &(&1.kind == :unit and &1.value == "month")) do
+        numbered(tokens, false, locale)
+      else
+        tokens
+      end
     end
+  end
+
+  # `le 15 de chaque mois`, `el 1 y el 15 de cada mes`: a number after the word
+  # for a day of the month, or in a list with one that is, counts no unit.
+  defp numbered([%Token{kind: :number, value: day} = number, next | rest], true, locale)
+       when day in 1..31 do
+    if next.kind in [:unit, :operator, :money, :currency] do
+      [number | numbered([next | rest], false, locale)]
+    else
+      [%{number | kind: :ordinal} | numbered([next | rest], true, locale)]
+    end
+  end
+
+  defp numbered([%Token{kind: :number, value: day} = number], true, _locale) when day in 1..31 do
+    [%{number | kind: :ordinal}]
+  end
+
+  defp numbered([token | rest], day?, locale) do
+    word = String.downcase(token.source)
+
+    day? =
+      word in Lexicon.on_day(locale) or word == "the" or token.kind == :ordinal or
+        (day? and Lexicon.link(word, locale) == {:ok, :join})
+
+    [token | numbered(rest, day?, locale)]
+  end
+
+  defp numbered([], _day?, _locale) do
+    []
+  end
+
+  @doc false
+  # Whether a line is `every 15th` and no more.
+  @spec alone?([Token.t()], Locales.locale()) :: boolean()
+  def alone?(tokens, locale) do
+    Enum.any?(tokens, &(&1.kind == :ordinal)) and
+      Enum.all?(tokens, fn %Token{kind: kind, source: source} ->
+        word = String.downcase(source)
+
+        kind == :ordinal or Lexicon.every?(word, locale) or word == "," or
+          Lexicon.link(word, locale) == {:ok, :join}
+      end)
   end
 
   defp japanese(

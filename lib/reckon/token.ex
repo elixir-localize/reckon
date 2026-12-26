@@ -332,6 +332,49 @@ defmodule Reckon.Token do
     token
   end
 
+  @doc false
+  # `dinner next week $50`, where the week is a remark beside the money. One with
+  # an operator or a conversion beside it is part of the sum.
+  @spec demote_weeks([t()]) :: [t()]
+  def demote_weeks(tokens) do
+    [nil | tokens]
+    |> Enum.zip(tokens)
+    |> Enum.zip(Enum.drop(tokens, 1) ++ [nil])
+    |> Enum.map(fn {{previous, token}, next} -> demote_week(token, previous, next) end)
+  end
+
+  defp demote_week(%__MODULE__{value: {:week, _, _}, source: source} = token, previous, next) do
+    if joins?(previous) or joins?(next) do
+      token
+    else
+      %{token | kind: :word, value: source, alternatives: []}
+    end
+  end
+
+  defp demote_week(token, _previous, _next) do
+    token
+  end
+
+  defp joins?(nil) do
+    false
+  end
+
+  defp joins?(%__MODULE__{kind: kind}) do
+    kind in [:operator, :keyword]
+  end
+
+  @doc false
+  # Whether one token is written against the next, with no space between them.
+  @spec flush?(t(), t()) :: boolean()
+  def flush?(%__MODULE__{start: start, length: length}, %__MODULE__{start: at})
+      when is_integer(start) and is_integer(length) and is_integer(at) do
+    start + length == at
+  end
+
+  def flush?(%__MODULE__{}, %__MODULE__{}) do
+    false
+  end
+
   @doc """
   Takes the longest declared name that the tokens begin with.
 

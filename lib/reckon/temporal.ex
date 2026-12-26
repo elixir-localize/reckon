@@ -25,7 +25,7 @@ defmodule Reckon.Temporal do
 
   """
 
-  alias Reckon.Temporal.{Moment, Window, Zones}
+  alias Reckon.Temporal.{Moment, Week, Window, Zones}
 
   @type fields :: map()
 
@@ -40,12 +40,11 @@ defmodule Reckon.Temporal do
   # `December 2026`, `Dezember 2026`, `2026年12月`; `Q4 2026`, `T4 2026`,
   # `2026/Q4` — so the skeleton goes to Localize and the words come from CLDR.
   #
-  # A week is absent on purpose: the week a reader means begins on the day
-  # their own locale begins it, Sunday in `en` and Monday in `de`, while a
-  # week-precision `Tempo` is the ISO week its calendar defines. Those are
-  # different seven days, so a week is an interval rather than a `Tempo`, and
-  # the value layer carries no interval yet.
+  # A week is absent on purpose, since it is no `Tempo`. See
+  # `Reckon.Temporal.Week`.
   @period_formats %{year: :y, quarter: :yQQQ, month: :yMMMM}
+
+  @middle_of_month 15
 
   @doc """
   Resolves a partial field map into a `Tempo` value.
@@ -101,10 +100,11 @@ defmodule Reckon.Temporal do
   @spec resolve(
           fields()
           | {:deictic, Reckon.Lexicon.deictic()}
-          | {:period_day, {Reckon.Lexicon.period(), integer()}, integer()}
+          | {:period_day, {Reckon.Lexicon.period() | {:week, 1..7}, integer()}, integer()}
+          | {:week, offset :: integer(), first_day :: 1..7}
           | {:at, day :: tuple(), time :: fields()},
           keyword()
-        ) :: {:ok, Tempo.t() | DateTime.t() | Moment.t()} | {:error, term()}
+        ) :: {:ok, Tempo.t() | DateTime.t() | Moment.t() | Week.t()} | {:error, term()}
   def resolve(fields, options \\ [])
 
   # `tomorrow at 6 PM`: the day has to be found before the time can be put on
@@ -146,6 +146,13 @@ defmodule Reckon.Temporal do
     period_from(period, offset, reference)
   end
 
+  # `this week`, with the day its locale begins one on.
+  def resolve({:week, offset, first_day}, options) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+
+    {:ok, Week.new(reference, offset, first_day)}
+  end
+
   # `today` and its neighbours are resolved against the reference date rather
   # than being parsed, since there is nothing in them to parse.
   def resolve({:deictic, moment}, options) do
@@ -183,6 +190,30 @@ defmodule Reckon.Temporal do
     end
   end
 
+  # `Friday`, `next Friday`. See `Reckon.Tokenizer.NamedDays`.
+  def resolve(%{day_of_week: weekday, relative: side} = fields, options)
+      when not is_map_key(fields, :day) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    date = weekday_from(side, weekday, reference)
+
+    fields
+    |> Map.drop([:day_of_week, :relative])
+    |> Map.merge(%{year: date.year, month: date.month, day: date.day})
+    |> resolve(options)
+  end
+
+  # `Friday, June 5, 2026`, which has to be a Friday. One with no year is the
+  # nearest that is.
+  def resolve(%{day_of_week: weekday, month: _month, day: _day} = fields, options) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    date = Map.delete(fields, :day_of_week)
+
+    [date | Enum.map(nearest_years(date, reference), &Map.put(date, :year, &1))]
+    |> Enum.map(&supply_year(&1, reference))
+    |> Enum.find(&on_weekday?(&1, weekday))
+    |> resolve_dated(options)
+  end
+
   def resolve(fields, options) when is_map(fields) do
     reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
 
@@ -211,6 +242,46 @@ defmodule Reckon.Temporal do
           apply_parsed_zone(tempo, Map.get(fields, :time_zone), options)
         end
     end
+  end
+
+  defp resolve_dated(nil, _options) do
+    {:error, {:unsupported_temporal, :day_of_week}}
+  end
+
+  defp resolve_dated(fields, options) do
+    resolve(fields, options)
+  end
+
+  defp nearest_years(%{year: _year}, _reference) do
+    []
+  end
+
+  defp nearest_years(%{month: month, day: day}, reference) do
+    Enum.sort_by(
+      (reference.year - 1)..(reference.year + 1),
+      &distance_from(&1, month, day, reference)
+    )
+  end
+
+  defp on_weekday?(%{year: year, month: month, day: day}, weekday) do
+    case Date.new(year, month, day) do
+      {:ok, date} -> Date.day_of_week(date) == weekday
+      {:error, _reason} -> false
+    end
+  end
+
+  # The coming one is today where today is that day. `next` and `last` are
+  # neither of them today.
+  defp weekday_from(:next, weekday, reference) do
+    Date.add(reference, Integer.mod(weekday - Date.day_of_week(reference) - 1, 7) + 1)
+  end
+
+  defp weekday_from(:last, weekday, reference) do
+    Date.add(reference, -Integer.mod(Date.day_of_week(reference) - weekday - 1, 7) - 1)
+  end
+
+  defp weekday_from(:this, weekday, reference) do
+    Date.add(reference, Integer.mod(weekday - Date.day_of_week(reference), 7))
   end
 
   # Counted from the first of the month, where a shift cannot be clamped. The
@@ -261,6 +332,12 @@ defmodule Reckon.Temporal do
     first_month = div(shifted.month - 1, 3) * 3 + 1
 
     bounds(Date.new(shifted.year, first_month, 1), 3)
+  end
+
+  defp period_range({:week, first_day}, offset, %Date{} = reference) do
+    week = Week.new(reference, offset, first_day)
+
+    {:ok, Date.range(week.first, Week.last(week))}
   end
 
   defp bounds({:ok, %Date{} = first}, months) do
@@ -348,7 +425,8 @@ defmodule Reckon.Temporal do
   # to April 12` is the April after that June, where the nearest April is the
   # one before it.
   def resolve_end(%{month: month, day: day} = fields, %Date{} = start, options)
-      when not is_map_key(fields, :year) do
+      when not is_map_key(fields, :year) and not is_map_key(fields, :relative) and
+             not is_map_key(fields, :day_of_week) do
     named = day_named(start.year, month, day)
 
     year =
@@ -361,6 +439,12 @@ defmodule Reckon.Temporal do
     fields
     |> Map.put(:year, year)
     |> resolve(options)
+  end
+
+  # `Friday to Monday` ends on the Monday after that Friday.
+  def resolve_end(%{day_of_week: _weekday, relative: :this} = fields, %Date{} = start, options)
+      when not is_map_key(fields, :day) do
+    resolve(fields, Keyword.put(options, :reference_date, start))
   end
 
   # An end that states its own year says what it means, and an end that is not
@@ -387,6 +471,28 @@ defmodule Reckon.Temporal do
     end
   end
 
+  # `June 1 last year`.
+  defp supply_year(%{relative: {:year, offset}} = fields, reference)
+       when not is_map_key(fields, :year) do
+    Map.put(fields, :year, reference.year + offset)
+  end
+
+  # `last June` is over and `next June` has not begun, by the calendar's months
+  # or by its days where the reader gave one.
+  defp supply_year(%{relative: side, month: month} = fields, reference)
+       when not is_map_key(fields, :year) do
+    named = {month, fields[:day] || 0}
+
+    asked =
+      if is_map_key(fields, :day) do
+        {reference.month, reference.day}
+      else
+        {reference.month, 0}
+      end
+
+    Map.put(fields, :year, reference.year + years_away(side, named, asked))
+  end
+
   # A date carrying a month but no year is completed with whichever adjacent
   # year puts it closest to the reference date.
   defp supply_year(%{month: month, day: day} = fields, reference)
@@ -399,8 +505,31 @@ defmodule Reckon.Temporal do
     Map.put(fields, :year, year)
   end
 
+  # A month with no day is the nearest one, by its middle.
+  defp supply_year(%{month: _month} = fields, reference)
+       when not is_map_key(fields, :year) do
+    %{year: year} =
+      fields
+      |> Map.put(:day, @middle_of_month)
+      |> supply_year(reference)
+
+    Map.put(fields, :year, year)
+  end
+
   defp supply_year(fields, _reference) do
     fields
+  end
+
+  defp years_away(:last, named, asked) when named >= asked do
+    -1
+  end
+
+  defp years_away(:next, named, asked) when named <= asked do
+    1
+  end
+
+  defp years_away(_side, _named, _asked) do
+    0
   end
 
   defp valid_date?(year, month, day) do
@@ -462,11 +591,22 @@ defmodule Reckon.Temporal do
   end
 
   defp build(components) do
-    Tempo.new(components)
+    components
+    |> Tempo.new()
+    |> on_a_day()
   rescue
     # Tempo validates against the calendar and is not supposed to raise here,
     # but this is the render path of a live document.
     exception -> {:error, exception}
+  end
+
+  # `31st of June`, which no reader wants explained as a struct.
+  defp on_a_day({:error, %Tempo.InvalidDateError{reason: {:no_such_date, day}}}) do
+    {:error, {:no_such_day, day}}
+  end
+
+  defp on_a_day(result) do
+    result
   end
 
   @doc """

@@ -183,6 +183,10 @@ defmodule Reckon.Value do
     Reckon.Temporal.Window.format(window, options)
   end
 
+  def format(%Reckon.Temporal.Week{} = week, options) do
+    Reckon.Temporal.Week.format(week, locale: locale_of(options))
+  end
+
   def format(%Reckon.Rate{} = rate, options) do
     Reckon.Rate.format(rate, options)
   end
@@ -313,6 +317,10 @@ defmodule Reckon.Value do
 
   def kind(%Localize.Duration{}) do
     :duration
+  end
+
+  def kind(%Reckon.Temporal.Week{}) do
+    :temporal
   end
 
   def kind(%DateTime{}) do

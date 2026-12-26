@@ -30,6 +30,9 @@
       {:quarter, -1} => ["letztes quartal"],
       {:quarter, 0} => ["dieses quartal"],
       {:quarter, 1} => ["nächstes quartal"],
+      {:week, -1} => ["letzte woche"],
+      {:week, 0} => ["diese woche"],
+      {:week, 1} => ["nächste woche"],
       {:year, -1} => ["letztes jahr"],
       {:year, 0} => ["dieses jahr"],
       {:year, 1} => ["nächstes jahr"]
@@ -338,6 +341,9 @@
       {:quarter, -1} => ["last quarter"],
       {:quarter, 0} => ["this quarter"],
       {:quarter, 1} => ["next quarter"],
+      {:week, -1} => ["last week"],
+      {:week, 0} => ["this week"],
+      {:week, 1} => ["next week"],
       {:year, -1} => ["last year"],
       {:year, 0} => ["this year"],
       {:year, 1} => ["next year"]
@@ -515,6 +521,9 @@
       {:quarter, -1} => ["el trimestre pasado"],
       {:quarter, 0} => ["este trimestre"],
       {:quarter, 1} => ["el próximo trimestre"],
+      {:week, -1} => ["la semana pasada"],
+      {:week, 0} => ["esta semana"],
+      {:week, 1} => ["la próxima semana"],
       {:year, -1} => ["el año pasado"],
       {:year, 0} => ["este año"],
       {:year, 1} => ["el próximo año"]
@@ -810,6 +819,9 @@
       {:quarter, -1} => ["le trimestre dernier"],
       {:quarter, 0} => ["ce trimestre"],
       {:quarter, 1} => ["le trimestre prochain"],
+      {:week, -1} => ["la semaine dernière"],
+      {:week, 0} => ["cette semaine"],
+      {:week, 1} => ["la semaine prochaine"],
       {:year, -1} => ["l’année dernière"],
       {:year, 0} => ["cette année"],
       {:year, 1} => ["l’année prochaine"]
@@ -1027,6 +1039,9 @@
       {:quarter, -1} => ["前四半期"],
       {:quarter, 0} => ["今四半期"],
       {:quarter, 1} => ["翌四半期"],
+      {:week, -1} => ["先週"],
+      {:week, 0} => ["今週"],
+      {:week, 1} => ["来週"],
       {:year, -1} => ["昨年"],
       {:year, 0} => ["今年"],
       {:year, 1} => ["来年"]

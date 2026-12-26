@@ -358,7 +358,11 @@ defmodule Reckon.Line do
   # what is wrong with it and not answer with the money.
   defp or_prose({:error, {:unexpected, _word}} = refusal, expression, tokens, context) do
     {:ok, prose} =
-      Tokenizer.tokenize(expression, locale: Map.fetch!(context, :locale), spelled: false)
+      Tokenizer.tokenize(expression,
+        locale: Map.fetch!(context, :locale),
+        variables: Map.keys(Map.fetch!(context, :variables)),
+        spelled: false
+      )
 
     if prose == tokens do
       refusal
@@ -394,7 +398,10 @@ defmodule Reckon.Line do
   end
 
   defp retry(tokens, context, reason) do
-    demoted = Enum.map(tokens, &Token.demote/1)
+    demoted =
+      tokens
+      |> Token.demote_weeks()
+      |> Enum.map(&Token.demote/1)
 
     if demoted == tokens do
       {:error, reason}

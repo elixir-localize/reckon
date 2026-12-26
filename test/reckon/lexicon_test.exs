@@ -92,7 +92,7 @@ defmodule Reckon.LexiconTest do
   end
 
   describe "the periods a locale names relative to today" do
-    # Nine entries per locale, all of them CLDR's own: `this`, `last` and
+    # Nine entries per locale, the first form of each CLDR's own: `this`, `last` and
     # `next` for a month, a year and a quarter. A locale missing one would
     # leave that phrase unread rather than failing, which is why the table is
     # asserted rather than a sample of it.
@@ -104,7 +104,7 @@ defmodule Reckon.LexiconTest do
         table = Lexicon.deictics(locale)
 
         for key <- expected do
-          assert [_form] = Map.fetch!(table, key)
+          assert [_form | _more] = Map.fetch!(table, key)
         end
       end
     end
@@ -120,11 +120,11 @@ defmodule Reckon.LexiconTest do
       assert Lexicon.deictic("今四半期", :ja) == {:ok, {:quarter, 0}}
     end
 
-    # The tokenizer rejoins runs of up to three words into a phrase, which is
-    # the longest CLDR writes — French `le trimestre prochain`. A locale
-    # spelling one in four would be silently unread, so the bound is held
-    # here rather than discovered on a sheet.
-    test "are never more than three words long" do
+    # The tokenizer rejoins runs of up to four words into a phrase, which is
+    # the longest there is: Spanish `la semana que viene`. A locale spelling
+    # one in five would be silently unread, so the bound is held here rather
+    # than discovered on a sheet.
+    test "are never more than four words long" do
       longest =
         for locale <- Lexicon.known_locales(),
             {_key, forms} <- Lexicon.deictics(locale),
@@ -132,7 +132,7 @@ defmodule Reckon.LexiconTest do
           length(String.split(form, " "))
         end
 
-      assert Enum.max(longest) == 3
+      assert Enum.max(longest) == 4
     end
 
     # As with the spelled ordinals: a key carrying a character no reader can

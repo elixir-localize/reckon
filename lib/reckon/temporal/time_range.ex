@@ -57,6 +57,10 @@ defmodule Reckon.Temporal.TimeRange do
   # What makes a number after a range an amount of something else.
   @measured ~r/^\s*[%°*\/×÷^\p{Sc}]/u
 
+  # `9:00-1700`, whose far end is on the clock of twenty-four hours. A nought
+  # before it could be an offset from UTC, `6:00-0800`.
+  @compact ~r/(?<![\p{N}:.])(\d{1,2}):[0-5]\d(\s*[-–—−~]\s*)((1\d|2[0-3])([0-5]\d))(?![\p{L}\p{N}:]|[.,]\d|\s*[%°*\/×÷^\p{Sc}]|\s+\p{L})/u
+
   @halves %{"am" => :am, "pm" => :pm, "午前" => :am, "午後" => :pm}
 
   # A dash that is not also a minus sign.
@@ -97,17 +101,36 @@ defmodule Reckon.Temporal.TimeRange do
       |> Enum.filter(&range?(&1, text, locale))
       |> Enum.map(&turn/1)
 
+    compact =
+      @compact
+      |> Regex.scan(text, return: :index)
+      |> Enum.flat_map(&compact(&1, text))
+
     ends = Enum.flat_map(ranges, fn range -> [range.from, range.to] end)
     {hours, times} = Enum.split_with(ends, &unread?/1)
 
     %{
-      between: Enum.map(ranges, & &1.between),
+      between: Enum.map(ranges, & &1.between) ++ Enum.map(compact, &elem(&1, 0)),
       hours:
         hours
         |> Enum.map(&claim(&1, text))
+        |> Enum.concat(Enum.map(compact, &elem(&1, 1)))
         |> Enum.uniq(),
       turned: for(time <- times, time.turned?, into: %{}, do: {time.start, time.hour})
     }
+  end
+
+  defp compact([{start, _length}, from, between, {far, length} = to, hour, minute], text) do
+    hour = String.to_integer(slice(text, hour))
+
+    if String.to_integer(slice(text, from)) < hour and
+         not Regex.match?(@iso_date, binary_part(text, 0, start)) do
+      fields = %{hour: hour, minute: String.to_integer(slice(text, minute))}
+
+      [{between, {:temporal, fields, slice(text, to), far, far + length}}]
+    else
+      []
+    end
   end
 
   @doc false
@@ -256,8 +279,16 @@ defmodule Reckon.Temporal.TimeRange do
     range.to.hour >= @afternoon and not spaced_minus?(between)
   end
 
-  defp joined?({from, to}, _range, between) when :hours in [from, to] do
-    not minus?(between)
+  # `9h-9h30` ends at a time that is written as one.
+  defp joined?({:hours, :time}, range, between) do
+    not minus?(between) or
+      {range.from.hour, range.from.minutes} < {range.to.hour, range.to.minutes}
+  end
+
+  # `9:30-17h` ends in the afternoon, where `18:00-2h` is an earlier time.
+  defp joined?({from, to}, range, between) when :hours in [from, to] do
+    not minus?(between) or
+      (range.to.hour >= @afternoon and range.from.hour < range.to.hour)
   end
 
   defp joined?(_kinds, _range, _between) do
@@ -355,6 +386,12 @@ defmodule Reckon.Temporal.TimeRange do
 
   defp minutes_between(from, to) do
     Integer.mod((to.hour - from.hour) * 60 + to.minutes - from.minutes, @minutes_in_a_day)
+  end
+
+  # Midnight as the end of the day is not the one that it begins with.
+  defp claim(%{hour: 24, start: start, finish: finish}, text) do
+    {:temporal, %{hour: 0, end_of_day: true}, binary_part(text, start, finish - start), start,
+     finish}
   end
 
   defp claim(%{hour: hour, start: start, finish: finish}, text) do

@@ -68,7 +68,7 @@ defmodule Reckon.Lexicon do
           | :day_before_yesterday
           | {period(), -1..1}
 
-  @type period :: :month | :year | :quarter
+  @type period :: :week | :month | :year | :quarter
 
   # The periods a locale names relatively, and the offsets it names them at.
   # CLDR carries -2 to 2 for each, and the forms at -2 and 2 are absent for
@@ -752,6 +752,111 @@ defmodule Reckon.Lexicon do
     ja: ["の"]
   }
 
+  # The words of a question about how far off a day is, and the articles that may
+  # stand before the day.
+  @counting %{
+    en: %{
+      until: ~w(until till to),
+      since: ~w(since),
+      between: ~w(between from),
+      joining: ~w(and to until),
+      article: []
+    },
+    de: %{
+      until: ~w(bis),
+      since: ~w(seit),
+      between: ~w(zwischen von vom),
+      joining: ~w(und bis),
+      article: ~w(zum dem)
+    },
+    fr: %{
+      until: ["jusqu'au", "jusqu’au", "jusqu'à", "jusqu’à"],
+      since: ~w(depuis),
+      between: ~w(entre du de),
+      joining: ~w(et au à),
+      article: ~w(le)
+    },
+    es: %{
+      until: ~w(hasta para),
+      since: ~w(desde),
+      between: ~w(entre del de desde),
+      joining: ~w(y al a hasta),
+      article: ~w(el)
+    },
+    ja: %{until: [], since: [], between: [], joining: [], article: []}
+  }
+
+  # What is at a time of day, before a time that could be a length: `rendez-vous
+  # 9h30`. A meeting, a flight or a lesson may be `2h30` long, so none is here.
+  @appointments %{
+    fr: ~w(rendez-vous rdv départ arrivée),
+    es: ~w(cita salida llegada)
+  }
+
+  # What stands between a time and the day it is on: `6 PM on June 15`, `18 Uhr
+  # am 15. Juni`.
+  @on_day %{en: ["on"], de: ["am"], fr: ["le"], es: ["el", "del"], ja: []}
+
+  # What a range of time begins with, after the day it is on: `tomorrow from
+  # 9:00 to 17:00`.
+  @range_openings %{en: ["from"], de: ["von"], fr: ["de"], es: ["de", "desde"], ja: []}
+
+  # Which June `last June` and `juin prochain` are, by whether the word stands
+  # before the month or after it.
+  @relative_months %{
+    en: %{before: %{"last" => :last, "this" => :this, "next" => :next}},
+    de: %{
+      before:
+        Map.merge(
+          Map.new(~w(letzter letzten letztem), &{&1, :last}),
+          Map.merge(
+            Map.new(~w(dieser diesen diesem), &{&1, :this}),
+            Map.new(~w(nächster nächsten nächstem), &{&1, :next})
+          )
+        )
+    },
+    fr: %{
+      before: %{"ce" => :this},
+      after: %{"dernier" => :last, "passé" => :last, "prochain" => :next}
+    },
+    es: %{
+      before: %{"pasado" => :last, "este" => :this, "próximo" => :next},
+      after: %{"pasado" => :last, "próximo" => :next}
+    },
+    ja: %{before: %{"前" => :last, "この" => :this, "今度" => :next, "次" => :next}}
+  }
+
+  # The periods CLDR names in one form, in the others they are written in: the
+  # genitive of `1. Juni nächsten Jahres` and the bare noun of `del año pasado`.
+  @more_deictics %{
+    de: %{
+      {:week, -1} => ["letzter woche", "der letzten woche", "voriger woche"],
+      {:week, 0} => ["dieser woche"],
+      {:week, 1} => ["nächster woche", "der nächsten woche"],
+      {:month, -1} => ["letzten monats"],
+      {:month, 0} => ["dieses monats"],
+      {:month, 1} => ["nächsten monats"],
+      {:year, -1} => ["letzten jahres", "vorigen jahres", "vergangenen jahres"],
+      {:year, 0} => ["dieses jahres"],
+      {:year, 1} => ["nächsten jahres"]
+    },
+    fr: %{
+      {:year, -1} => ["l’an dernier", "l’an passé", "l’année passée"],
+      {:year, 1} => ["l’an prochain"],
+      {:week, -1} => ["la semaine passée"]
+    },
+    es: %{
+      {:week, -1} => ["semana pasada"],
+      {:week, 1} => ["próxima semana", "la semana que viene"],
+      {:month, -1} => ["mes pasado"],
+      {:month, 1} => ["próximo mes"],
+      {:year, -1} => ["año pasado"],
+      {:year, 0} => ["este año"],
+      {:year, 1} => ["próximo año", "año que viene", "el año que viene"]
+    },
+    ja: %{{:year, -1} => ["去年"]}
+  }
+
   # The articles that count one: `a million`, `an hour and a half`. The
   # languages that say `one` with them have them among their numbers.
   @articles %{en: ["a", "an"], de: ~w(ein eine einen einem einer), fr: ~w(un une), es: ~w(un una)}
@@ -809,9 +914,27 @@ defmodule Reckon.Lexicon do
       "sek" => "second",
       "sek." => "second"
     },
-    fr: %{"min." => "minute"},
-    es: %{"min." => "minute"}
+    fr: %{"min." => "minute", "année" => "year", "années" => "year"},
+    es: %{"min." => "minute"},
+    ja: %{
+      "センチ" => "centimeter",
+      "ミリ" => "millimeter",
+      "メガ" => "megabyte",
+      "ギガ" => "gigabyte",
+      "時" => "hour"
+    }
   }
+
+  # What says whether a Japanese `キロ` is a length or a weight.
+  @kilos_of %{
+    ja: %{
+      "kilometer" => ~w(時速 距離 走 歩 徒歩 先 道 マラソン ジョギング ランニング ドライブ 移動),
+      "kilogram" => ~w(体重 重さ 重量 重 米 肉 野菜 荷物 痩せ 太 減量 ダンベル)
+    }
+  }
+
+  # A speed whose time comes first, as a wage's does: `時速80キロ`.
+  @speeds %{ja: %{"時速" => "hour", "分速" => "minute", "秒速" => "second"}}
 
   # What everyone calls a kilogram, in each language written in Latin letters.
   # Japanese `キロ` is a kilometre as often.
@@ -1955,6 +2078,20 @@ defmodule Reckon.Lexicon do
     |> MapSet.new()
   end
 
+  @doc false
+  # The words from CLDR with the forms it leaves out, and each apostrophe as it
+  # is typed.
+  @spec build_deictics(atom(), %{deictic() => [String.t()]}) :: %{deictic() => [String.t()]}
+  def build_deictics(language, words) do
+    words
+    |> Map.merge(Map.get(@more_deictics, language, %{}), fn _moment, forms, more ->
+      forms ++ more
+    end)
+    |> Map.new(fn {moment, forms} ->
+      {moment, Enum.uniq(forms ++ Enum.map(forms, &String.replace(&1, "’", "'")))}
+    end)
+  end
+
   @doc """
   Returns the deictic table for a locale.
 
@@ -2868,6 +3005,67 @@ defmodule Reckon.Lexicon do
   end
 
   @doc """
+  The unit of time that a word makes the distance after it a speed of.
+
+  ### Arguments
+
+  * `word` is the word as written.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `{:ok, unit}` where `unit` is a CLDR unit name, or
+
+  * `:error`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.speed("時速", :ja)
+      {:ok, "hour"}
+
+      iex> Reckon.Lexicon.speed("時速", :en)
+      :error
+
+  """
+  @spec speed(String.t(), Locales.locale()) :: {:ok, String.t()} | :error
+  def speed(word, locale \\ :en) when is_binary(word) do
+    @speeds
+    |> Map.get(language(locale), %{})
+    |> Map.fetch(word)
+  end
+
+  @doc """
+  The units that a word in the line says a Japanese `キロ` is one of.
+
+  ### Arguments
+
+  * `word` is the word as written.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * A list of CLDR unit names, which is empty for most words.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.kilo_of("体重", :ja)
+      ["kilogram"]
+
+      iex> Reckon.Lexicon.kilo_of("予算", :ja)
+      []
+
+  """
+  @spec kilo_of(String.t(), Locales.locale()) :: [String.t()]
+  def kilo_of(word, locale \\ :en) when is_binary(word) do
+    for {unit, words} <- Map.get(@kilos_of, language(locale), %{}),
+        Enum.any?(words, &String.contains?(word, &1)) do
+      unit
+    end
+  end
+
+  @doc """
   Whether a word joins a rate to a quantity that comes after it.
 
   ### Arguments
@@ -3100,6 +3298,127 @@ defmodule Reckon.Lexicon do
   @spec amount?(String.t(), Locales.locale()) :: boolean()
   def amount?(word, locale \\ :en) when is_binary(word) do
     String.downcase(word) in Map.get(@amounts, language(locale), [])
+  end
+
+  @doc false
+  # Only in a line that is nothing but the question: `to` and `de` have other
+  # work everywhere else.
+  @spec counting(:until | :since | :between | :joining | :article, Locales.locale()) ::
+          [String.t()]
+  def counting(kind, locale) do
+    @counting
+    |> Map.get(language(locale), @counting.en)
+    |> Map.fetch!(kind)
+  end
+
+  @doc """
+  Whether a word names something that is at a time of day.
+
+  ### Arguments
+
+  * `word` is the word to look up, in any case.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.appointment?("Départ", :fr)
+      true
+
+      iex> Reckon.Lexicon.appointment?("durée", :fr)
+      false
+
+  """
+  @spec appointment?(String.t(), Locales.locale()) :: boolean()
+  def appointment?(word, locale \\ :en) when is_binary(word) do
+    String.downcase(word) in Map.get(@appointments, language(locale), [])
+  end
+
+  @doc """
+  The words that stand between a time and the day it is on.
+
+  ### Arguments
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * A list of words.
+
+  ### Example
+
+      iex> Reckon.Lexicon.on_day(:de)
+      ["am"]
+
+  """
+  @spec on_day(Locales.locale()) :: [String.t()]
+  def on_day(locale \\ :en) do
+    Map.get(@on_day, language(locale), @on_day.en)
+  end
+
+  @doc """
+  The words that a range of time begins with, after the day it is on.
+
+  ### Arguments
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * A list of words.
+
+  ### Example
+
+      iex> Reckon.Lexicon.range_openings(:en)
+      ["from"]
+
+  """
+  @spec range_openings(Locales.locale()) :: [String.t()]
+  def range_openings(locale \\ :en) do
+    Map.get(@range_openings, language(locale), @range_openings.en)
+  end
+
+  @doc """
+  Resolves the word that says which June is meant.
+
+  ### Arguments
+
+  * `word` is the surface form to look up, already downcased.
+
+  * `position` is `:before` or `:after`, by where the word stands from the
+    month.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `{:ok, side}` where side is `:last`, `:this` or `:next`, or
+
+  * `:error`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.relative_month("last", :before, :en)
+      {:ok, :last}
+
+      iex> Reckon.Lexicon.relative_month("prochain", :after, :fr)
+      {:ok, :next}
+
+      iex> Reckon.Lexicon.relative_month("of", :before, :en)
+      :error
+
+  """
+  @spec relative_month(String.t(), :before | :after, Locales.locale()) ::
+          {:ok, :last | :this | :next} | :error
+  def relative_month(word, position, locale \\ :en) when is_binary(word) do
+    @relative_months
+    |> Map.get(language(locale), @relative_months.en)
+    |> Map.get(position, %{})
+    |> Map.fetch(word)
   end
 
   @doc """

@@ -99,4 +99,37 @@ defmodule Reckon.Tokenizer.TimeOfDayTest do
                ["Treffen", "morgen um 18 Uhr"]
     end
   end
+
+  describe "a time before its day" do
+    test "is on that day" do
+      for {source, locale, expected} <- [
+            {"6 PM tomorrow", :en, "Dec 27, 2026, 6:00 PM"},
+            {"6 PM on June 15, 2026", :en, "Jun 15, 2026, 6:00 PM"},
+            {"6 PM June 15, 2026", :en, "Jun 15, 2026, 6:00 PM"},
+            {"18 Uhr morgen", :de, "27.12.2026, 18:00"},
+            {"18 Uhr am 15. Juni 2026", :de, "15.06.2026, 18:00"},
+            {"18h30 demain", :fr, "27 déc. 2026, 18:30"}
+          ] do
+        assert answer(source, locale) == expected, source
+      end
+
+      assert answer("6 PM June 15, 2026 to 7 PM June 16, 2026", :en) == "1 day, 1 hour"
+    end
+  end
+
+  describe "a range of time after its day" do
+    test "may begin with a word" do
+      for {source, locale, expected} <- [
+            {"tomorrow from 9:00 to 17:00", :en, "8 hours"},
+            {"June 15 from 9am to 5pm", :en, "8 hours"},
+            {"9am to 5pm tomorrow", :en, "8 hours"},
+            {"10pm to 6am tomorrow", :en, "8 hours"},
+            {"tomorrow at 14.30-16.00", :en, "1 hour, 30 minutes"},
+            {"morgen von 9 bis 17 Uhr", :de, "8 Stunden"},
+            {"demain de 9h à 17h", :fr, "8 heures"}
+          ] do
+        assert answer(source, locale) == expected, source
+      end
+    end
+  end
 end

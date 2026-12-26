@@ -362,6 +362,7 @@ defmodule Reckon.Temporal.Recurrence do
           coarser_period?: coarser_period?(tokens),
           names_a_month?: Enum.any?(tokens, &(&1.kind == :unit and &1.value == "month")),
           month_day?: every? and MonthDays.named?(tokens, locale),
+          alone?: MonthDays.alone?(tokens, locale),
           date: every? && MonthDays.date(tokens),
           spacing: spacing
         },
@@ -606,6 +607,11 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   defp days_within(%{spacing: nil, names_a_month?: true}, days) do
+    {:ok, {"MONTHLY", days}}
+  end
+
+  # `every 15th`
+  defp days_within(%{spacing: nil, alone?: true}, days) do
     {:ok, {"MONTHLY", days}}
   end
 

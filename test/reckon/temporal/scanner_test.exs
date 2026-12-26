@@ -46,4 +46,36 @@ defmodule Reckon.Temporal.ScannerTest do
       assert Scanner.scan("14:30Uhren", locale: :de) == [{:text, "14:30Uhren"}]
     end
   end
+
+  describe "a mark written against a date or a time" do
+    test "is an operator" do
+      for {source, expected} <- [
+            {"5pm+1 hour", "6:00 PM"},
+            {"5pm-1 hour", "4:00 PM"},
+            {"18:00-5 hours", "1:00 PM"},
+            {"2026-12-26+3 days", "December 29, 2026"},
+            {"2026-12-26-3 days", "December 23, 2026"},
+            {"June 15, 2027+3 days", "June 18, 2027"}
+          ] do
+        assert Reckon.calculate(source, locale: :en) == {:ok, expected}, source
+      end
+
+      assert {:error, {:unsupported_operation, :mul, :temporal, :number}} =
+               Reckon.calculate("5pm*2", locale: :en)
+    end
+
+    test "joins two dates in full" do
+      for dash <- ["-", "–", "—", " – "] do
+        source = "2026-06-15" <> dash <> "2026-06-17"
+
+        assert Reckon.calculate(source, locale: :en) == {:ok, "2 days"}, source
+      end
+    end
+
+    test "is of the time zone where it is an offset" do
+      for source <- ["6pm +02:00 in Chicago", "6pm +0200 in Chicago"] do
+        assert Reckon.calculate(source, locale: :en) == {:ok, "10:00 AM"}, source
+      end
+    end
+  end
 end

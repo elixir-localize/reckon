@@ -21,7 +21,7 @@ msgstr "いいえ"
 msgid "yes"
 msgstr "はい"
 
-#: lib/reckon/value.ex:394
+#: lib/reckon/value.ex:402
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -42,22 +42,22 @@ msgstr "どこの場所ですか — {$example} のように書いてくださ�
 msgid "where is {$name}?"
 msgstr "{$name} はどこですか"
 
-#: lib/reckon/trip.ex:460
+#: lib/reckon/trip.ex:479
 #, elixir-autogen, icu-format
 msgid "{$nights} nights"
 msgstr ".input {$nights :number}\n{{{$nights} 泊}}\n"
 
-#: lib/reckon/trip.ex:481
+#: lib/reckon/trip.ex:500
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, exactly"
 msgstr ".input {$nights :number}\n{{{$nights} 泊、ちょうど}}\n"
 
-#: lib/reckon/trip.ex:475
+#: lib/reckon/trip.ex:494
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, {$over} over"
 msgstr ".input {$nights :number}\n.input {$over :number}\n{{{$nights} 泊、{$over} 泊超過}}\n"
 
-#: lib/reckon/trip.ex:467
+#: lib/reckon/trip.ex:486
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, {$spare} to spare"
 msgstr ".input {$nights :number}\n.input {$spare :number}\n{{{$nights} 泊、{$spare} 泊の余裕}}\n"
@@ -137,37 +137,37 @@ msgstr "十三夜月"
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · 輝面比 {$lit}"
 
-#: lib/reckon/refusal.ex:178
+#: lib/reckon/refusal.ex:191
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr "期間になりません — 日付を二つ、早い方を先に書いてください"
 
-#: lib/reckon/refusal.ex:159
+#: lib/reckon/refusal.ex:172
 #, elixir-autogen, icu-format
 msgid "two calendars in one span — write both ends in one"
 msgstr "一つの期間に二つの暦があります — 両端を同じ暦で書いてください"
 
-#: lib/reckon/refusal.ex:163
+#: lib/reckon/refusal.ex:176
 #, elixir-autogen, icu-format
 msgid "two zones in one span — write both ends in one"
 msgstr "一つの期間に二つのタイムゾーンがあります — 両端を同じゾーンで書いてください"
 
-#: lib/reckon/refusal.ex:155
+#: lib/reckon/refusal.ex:168
 #, elixir-autogen, icu-format
 msgid "ends before it starts — swap the ends"
 msgstr "終わりが始まりより前です — 前後を入れ替えてください"
 
-#: lib/reckon/refusal.ex:127
+#: lib/reckon/refusal.ex:140
 #, elixir-autogen, icu-format
 msgid "a number too large or too small to work with"
 msgstr "大きすぎるか小さすぎる数は計算できません"
 
-#: lib/reckon/refusal.ex:136
+#: lib/reckon/refusal.ex:149
 #, elixir-autogen, icu-format
 msgid "too long to read — write at most {$count} characters"
 msgstr "長すぎて読めません — {$count}文字以内で書いてください"
 
-#: lib/reckon/refusal.ex:131
+#: lib/reckon/refusal.ex:144
 #, elixir-autogen, icu-format
 msgid "too many days to count — try a shorter time"
 msgstr "日数が多すぎて数えられません — もっと短い期間にしてください"
@@ -182,22 +182,32 @@ msgstr "重なりなし"
 msgid "{$name} of which country? — write a code such as {$example}"
 msgstr "どの国の{$name}ですか — {$example} のようなコードで書いてください"
 
-#: lib/reckon/refusal.ex:122
+#: lib/reckon/refusal.ex:135
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — did you mean {$example}?"
 msgstr "{$name} とは何ですか — {$example} のことですか"
 
-#: lib/reckon/refusal.ex:117
+#: lib/reckon/refusal.ex:130
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — write a unit or a currency code"
 msgstr "{$name} とは何ですか — 単位か通貨コードを書いてください"
 
-#: lib/reckon/refusal.ex:171
+#: lib/reckon/refusal.ex:184
 #, elixir-autogen, icu-format
 msgid "ends before today — write a later date"
 msgstr "終わりが今日より前です — もっと後の日付を書いてください"
 
-#: lib/reckon/refusal.ex:167
+#: lib/reckon/refusal.ex:180
 #, elixir-autogen, icu-format
 msgid "no dates before that end — write a later date"
 msgstr "その終わりまでに日付がありません — もっと後の日付を書いてください"
+
+#: lib/reckon/refusal.ex:116
+#, elixir-autogen, icu-format
+msgid "that month has no day {$day}"
+msgstr "その月に{$day}日はありません"
+
+#: lib/reckon/refusal.ex:123
+#, elixir-autogen, icu-format
+msgid "which {$name}? — write {$first} or {$second}"
+msgstr "どちらの{$name}ですか — {$first} か {$second} で書いてください"

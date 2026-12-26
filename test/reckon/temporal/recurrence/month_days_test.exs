@@ -87,4 +87,19 @@ defmodule Reckon.Temporal.Recurrence.MonthDaysTest do
     assert rule("the last payment every month", :en) == :error
     assert rule("最終日", :ja) == :error
   end
+
+  test "a day with no month named is in every month" do
+    assert rule("every 15th", :en) == "FREQ=MONTHLY;BYMONTHDAY=15;COUNT=5"
+    assert rule("every 1st and 15th", :en) == "FREQ=MONTHLY;BYMONTHDAY=1,15;COUNT=5"
+
+    assert {:error, _reason} = Reckon.calculate("every 3rd customer $5", locale: :en)
+  end
+
+  test "a bare number after the word for a day" do
+    for {source, locale} <- [{"le 15 de chaque mois", :fr}, {"el 15 de cada mes", :es}] do
+      assert rule(source, locale) == "FREQ=MONTHLY;BYMONTHDAY=15;COUNT=5", source
+    end
+
+    assert rule("el 1 y el 15 de cada mes", :es) == "FREQ=MONTHLY;BYMONTHDAY=1,15;COUNT=5"
+  end
 end

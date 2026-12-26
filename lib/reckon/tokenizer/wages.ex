@@ -20,6 +20,21 @@ defmodule Reckon.Tokenizer.Wages do
     end
   end
 
+  # `時速80キロで2時間`.
+  def join(
+        [
+          %Token{kind: :word} = word,
+          %Token{kind: :number} = number,
+          %Token{kind: :unit} = distance | rest
+        ],
+        locale
+      ) do
+    case Lexicon.speed(word.source, locale) do
+      {:ok, unit} -> [word, number, distance | paid(unit, rest, locale)]
+      :error -> [word | join([number, distance | rest], locale)]
+    end
+  end
+
   def join(
         [
           %Token{kind: :money} = money,

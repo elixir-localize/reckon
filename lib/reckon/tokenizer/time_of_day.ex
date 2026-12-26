@@ -27,9 +27,77 @@ defmodule Reckon.Tokenizer.TimeOfDay do
     phrases = Lexicon.at(lexicon)
 
     tokens
+    |> whole_hours(phrases, Lexicon.on_day(lexicon))
     |> pointed_times(text, phrases)
     |> words(nil, List.flatten(phrases))
-    |> join_times(phrases)
+    |> join_times(%{
+      phrases: phrases,
+      openings: Lexicon.range_openings(lexicon),
+      on: Lexicon.on_day(lexicon)
+    })
+  end
+
+  # `demain à 18h` and `à 18h vendredi`, where `18h` alone is a length.
+  defp whole_hours([], _phrases, _on) do
+    []
+  end
+
+  defp whole_hours([token | rest] = tokens, phrases, on) do
+    phrase = Enum.find(phrases, &(opening(tokens, &1) == &1))
+
+    cond do
+      day?(token) -> [token | hour_after(rest, phrases, on)]
+      is_nil(phrase) -> [token | whole_hours(rest, phrases, on)]
+      true -> hour_before_day(tokens, length(phrase), phrases, on)
+    end
+  end
+
+  defp hour_after(tokens, phrases, on) do
+    phrase = Enum.find(phrases, [], &(opening(tokens, &1) == &1))
+    {opening, rest} = Enum.split(tokens, length(phrase))
+
+    case {phrase, whole_hour(rest)} do
+      {[_word | _], {:ok, hour, rest}} -> opening ++ [hour | whole_hours(rest, phrases, on)]
+      _no_hour -> whole_hours(tokens, phrases, on)
+    end
+  end
+
+  defp hour_before_day([token | rest] = tokens, length, phrases, on) do
+    {opening, after_phrase} = Enum.split(tokens, length)
+
+    case whole_hour(after_phrase) do
+      {:ok, hour, more} -> on_day(tokens, opening ++ [hour], more, phrases, on)
+      :error -> [token | whole_hours(rest, phrases, on)]
+    end
+  end
+
+  defp on_day([token | rest], read, more, phrases, on) do
+    day = Enum.find(more, &(String.downcase(&1.source) not in on))
+
+    if not is_nil(day) and day?(day) do
+      read ++ whole_hours(more, phrases, on)
+    else
+      [token | whole_hours(rest, phrases, on)]
+    end
+  end
+
+  defp whole_hour([
+         %Token{kind: :number, value: hour} = number,
+         %Token{kind: :unit, source: "h"} = letter | rest
+       ])
+       when hour in 0..23 do
+    if Token.flush?(number, letter) do
+      source = number.source <> letter.source
+      time = Token.new(:temporal, %{hour: hour, minute: 0}, source)
+
+      {:ok, Token.covering(time, [number, letter]), rest}
+    else
+      :error
+    end
+  end
+
+  defp whole_hour(_tokens) do
+    :error
   end
 
   defp words([], _previous, _at) do
@@ -94,13 +162,43 @@ defmodule Reckon.Tokenizer.TimeOfDay do
     source = binary_part(text, start, number.length)
 
     case PointedTime.fields(source) do
-      {:ok, fields} -> [as_time(number, fields, source, rest) | rest]
+      {:ok, fields} -> pointed_range(number, fields, source, rest, text)
       :error -> [number | rest]
     end
   end
 
   defp pointed_time(tokens, _phrase, _text) do
     tokens
+  end
+
+  # `tomorrow at 14.30-16.00`
+  defp pointed_range(
+         number,
+         fields,
+         source,
+         [%Token{value: joiner} = join, %Token{kind: :number, start: start} = far | rest] =
+           after_time,
+         text
+       )
+       when joiner in [:minus, :to] and is_integer(start) do
+    far_source = binary_part(text, start, far.length)
+    far_fields = PointedTime.fields(far_source)
+
+    if match?({:ok, _fields}, far_fields) and ends?(rest) do
+      {:ok, far_fields} = far_fields
+
+      [
+        %{number | kind: :temporal, value: fields, source: source},
+        %{join | kind: :keyword, value: :to},
+        %{far | kind: :temporal, value: far_fields, source: far_source} | rest
+      ]
+    else
+      [as_time(number, fields, source, after_time) | after_time]
+    end
+  end
+
+  defp pointed_range(number, fields, source, rest, _text) do
+    [as_time(number, fields, source, rest) | rest]
   end
 
   # `tomorrow at 2.50 km` is no time.
@@ -130,26 +228,108 @@ defmodule Reckon.Tokenizer.TimeOfDay do
     |> Enum.map(&String.downcase(&1.source))
   end
 
-  defp join_times([], _phrases) do
+  defp join_times([], _words) do
     []
   end
 
-  defp join_times([token | rest], phrases) do
-    case time_after(token, rest, phrases) do
+  defp join_times([token | rest] = tokens, words) do
+    case time_after(token, rest, words) do
       {:ok, count} ->
         {covered, rest} = Enum.split(rest, count)
 
-        [joined(token, covered) | join_times(rest, phrases)]
+        [joined(token, covered) | join_times(rest, words)]
 
       :error ->
-        [token | join_times(rest, phrases)]
+        join_day(tokens, words)
+    end
+  end
+
+  # `9am to 5pm tomorrow` is on the day from its start, and its end is left a
+  # time, which `22:00 to 6:00 tomorrow` has on the day after.
+  defp join_day([from, %Token{value: :to} = to, far | rest], words) do
+    count = day_after(rest, words)
+
+    if time?(from) and time?(far) and count > 0 do
+      {covered, rest} = Enum.split(rest, count)
+      day = List.last(covered)
+      source = Enum.map_join([far | covered], " ", & &1.source)
+
+      [
+        %{from | value: at(day.value, from.value)},
+        to,
+        Token.covering(Token.new(:temporal, far.value, source), [far | covered])
+        | join_times(rest, words)
+      ]
+    else
+      join_day_to(from, [to, far | rest], words)
+    end
+  end
+
+  defp join_day([token | rest], words) do
+    join_day_to(token, rest, words)
+  end
+
+  # `6 PM tomorrow`, `6 PM on June 15, 2026`.
+  defp join_day_to(token, rest, words) do
+    count = day_after(rest, words)
+
+    if time?(token) and count > 0 do
+      {covered, rest} = Enum.split(rest, count)
+      day = List.last(covered)
+      all = [token | covered]
+      source = Enum.map_join(all, " ", & &1.source)
+
+      [
+        Token.covering(Token.new(:temporal, at(day.value, token.value), source), all)
+        | join_times(rest, words)
+      ]
+    else
+      [token | join_times(rest, words)]
+    end
+  end
+
+  # How many tokens it takes to reach the end of the day a time is on. One with
+  # a time of its own after it is that time's: `6 PM, June 16 7 PM`.
+  defp day_after([%Token{} = word | rest], words) do
+    cond do
+      day?(word) -> day_alone(rest, 1, words)
+      String.downcase(word.source) in ["," | words.on] -> day_after_word(rest, words)
+      true -> 0
+    end
+  end
+
+  defp day_after([], _words) do
+    0
+  end
+
+  defp day_after_word([%Token{} = day | rest], words) do
+    if day?(day) do
+      day_alone(rest, 2, words)
+    else
+      0
+    end
+  end
+
+  defp day_after_word([], _words) do
+    0
+  end
+
+  defp day_alone(rest, count, words) do
+    if time_after_phrase(rest, []) || Enum.any?(words.phrases, &time_after_phrase(rest, &1)) do
+      0
+    else
+      count
     end
   end
 
   # How many tokens it takes to reach the end of the time a day is given.
-  defp time_after(token, rest, phrases) do
+  defp time_after(token, rest, words) do
     if day?(token) do
-      Enum.find_value([[], [","] | phrases], :error, &time_after_phrase(rest, &1))
+      Enum.find_value(
+        [[], [","] | words.phrases],
+        range_after(rest, words),
+        &time_after_phrase(rest, &1)
+      )
     else
       :error
     end
@@ -161,6 +341,19 @@ defmodule Reckon.Tokenizer.TimeOfDay do
     if opening(tokens, phrase) == phrase and match?([_ | _], rest) and time?(hd(rest)) do
       {:ok, length(phrase) + 1}
     end
+  end
+
+  # `tomorrow from 9:00 to 17:00`. The word opens a range here and nothing else.
+  defp range_after([opening, from, %Token{value: :to}, to | _rest], words) do
+    if String.downcase(opening.source) in words.openings and time?(from) and time?(to) do
+      {:ok, 2}
+    else
+      :error
+    end
+  end
+
+  defp range_after(_tokens, _words) do
+    :error
   end
 
   # A date in full is a map of fields as a time is, so the two make one map,
@@ -192,6 +385,11 @@ defmodule Reckon.Tokenizer.TimeOfDay do
   end
 
   defp day?(%Token{kind: :temporal, value: %{day: _day} = fields}) do
+    not is_map_key(fields, :hour)
+  end
+
+  # A weekday that `Reckon.Tokenizer.NamedDays` has read as one day.
+  defp day?(%Token{kind: :temporal, value: %{day_of_week: _weekday, relative: _side} = fields}) do
     not is_map_key(fields, :hour)
   end
 

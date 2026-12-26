@@ -1,11 +1,12 @@
 defmodule Reckon.Temporal.Recurrence.BoundsTest do
   use ExUnit.Case, async: true
 
-  alias Reckon.{Refusal, Tokenizer}
+  alias Reckon.{Refusal, Sheet, Tokenizer}
   alias Reckon.Temporal.Recurrence
 
   # A Sunday.
   @today ~D[2026-12-27]
+  @noon ~U[2026-12-27 12:00:00Z]
 
   defp match(source, locale) do
     {:ok, tokens} = Tokenizer.tokenize(source, locale: locale)
@@ -179,6 +180,33 @@ defmodule Reckon.Temporal.Recurrence.BoundsTest do
     test "is a series where the line says `every`" do
       assert {:ok, {:recurrence, _rule, ~D[2027-06-02]}} =
                match("every first Monday after June 1, 2027", :en)
+    end
+  end
+
+  describe "a period named from today" do
+    test "has the whole of the repeat in it" do
+      for {source, locale, count} <- [
+            {"every Monday this month", :en, 4},
+            {"every Monday next month", :en, 4},
+            {"every Monday last month", :en, 5},
+            {"every day next week", :en, 7},
+            {"first Monday of every month next year", :en, 12},
+            {"first Monday of next month", :en, 1},
+            {"jeden Tag nächste Woche", :de, 7},
+            {"chaque lundi le mois prochain", :fr, 4},
+            {"来月の毎週月曜日", :ja, 4}
+          ] do
+        [line] = Sheet.new(source, locale: locale, reference_datetime: @noon).lines
+
+        assert length(Tempo.IntervalSet.members(line.value)) == count, source
+      end
+    end
+
+    test "ends a repeat that begins somewhere else" do
+      assert {:ok, {:recurrence, rule, ~D[2027-01-01]}} =
+               match("every Monday from next month through next year", :en)
+
+      assert rule =~ "FREQ=WEEKLY"
     end
   end
 

@@ -63,6 +63,8 @@ defmodule Reckon.Trip do
 
   alias Reckon.{Lexicon, Line, Locales, Temporal, Tokenizer}
 
+  @times ~w(second minute hour day week month quarter year)
+
   @doc """
   Classifies a line as part of a trip, by shape alone.
 
@@ -107,7 +109,7 @@ defmodule Reckon.Trip do
     vocabulary = Lexicon.trip(locale)
 
     cond do
-      not opens?(words, vocabulary) -> stop_shaped(body, vocabulary)
+      not opens?(words, vocabulary) -> stop_shaped(body, vocabulary, locale)
       Enum.any?(words, &(&1 in vocabulary.ends)) -> {:ok, :trip_end}
       true -> {:ok, :trip}
     end
@@ -127,8 +129,8 @@ defmodule Reckon.Trip do
   # classification time. `Tokyo: 3 nights` and `東京に3泊` are stops too, but
   # only in the company of a trip — claiming them everywhere would change what
   # an ordinary labelled line means on a sheet that has no itinerary on it.
-  defp stop_shaped(body, vocabulary) do
-    case forward(body, vocabulary) do
+  defp stop_shaped(body, vocabulary, locale) do
+    case forward(body, vocabulary, locale) do
       {:ok, _nights, _place} -> {:ok, :trip_stop}
       :error -> :error
     end
@@ -166,7 +168,7 @@ defmodule Reckon.Trip do
   def stop(line, locale \\ :en)
 
   def stop(%Line{kind: :trip_stop, expression: body}, locale) do
-    forward(body, Lexicon.trip(locale))
+    forward(body, Lexicon.trip(locale), locale)
   end
 
   # The label spelling, and the one that puts the place first. Both are read
@@ -203,7 +205,7 @@ defmodule Reckon.Trip do
   #
   # The place keeps the case it was written in — it is a proper noun on its way
   # to the zone table, not a word to be matched.
-  defp forward(body, vocabulary) do
+  defp forward(body, vocabulary, locale) do
     written =
       body
       |> String.trim()
@@ -211,7 +213,24 @@ defmodule Reckon.Trip do
 
     lowered = Enum.map(written, &String.downcase/1)
 
-    stop(lowered, written, vocabulary)
+    if conversion?(lowered, locale) do
+      :error
+    else
+      stop(lowered, written, vocabulary)
+    end
+  end
+
+  # `3 days in hours`, `2 días en horas`. Units of time alone, since a stay can
+  # be in Acre.
+  defp conversion?([_count, _stay, _at, place], locale) do
+    case Almanac.Units.resolve(place, locale) do
+      {:ok, unit} -> unit in @times
+      :error -> false
+    end
+  end
+
+  defp conversion?(_words, _locale) do
+    false
   end
 
   defp stop([count, stay, at | place], written, vocabulary) when place != [] do

@@ -23,12 +23,9 @@ defmodule Reckon.Lexicon.Words do
   alias Almanac.Name
   alias Localize.Locale.Provider
 
-  # A week is absent for the reason given in `Reckon.Temporal`: the week
-  # a reader means begins on the day their own locale begins it, which is not
-  # the ISO week a `Tempo` holds. An hour and a minute are absent because
-  # CLDR names only their offset 0 and names it as a span rather than a
+  # An hour and a minute are absent because CLDR names only their offset 0 and names it as a span rather than a
   # moment — Japanese writes `1 時間以内`, "within 1 hour".
-  @relative_periods [:month, :year, :quarter]
+  @relative_periods [:week, :month, :year, :quarter]
 
   @relative_offsets [-1, 0, 1]
 

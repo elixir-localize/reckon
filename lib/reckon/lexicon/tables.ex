@@ -22,7 +22,9 @@ defmodule Reckon.Lexicon.Tables do
   # difference and not the compiler.
   words = Map.take(words, Lexicon.known_locales())
 
-  @deictics Map.new(words, fn {language, words} -> {language, words.deictics} end)
+  @deictics Map.new(words, fn {language, words} ->
+              {language, Lexicon.build_deictics(language, words.deictics)}
+            end)
 
   @recurrence Map.new(words, fn {language, words} ->
                 {language, Lexicon.build_recurrence(language, words)}

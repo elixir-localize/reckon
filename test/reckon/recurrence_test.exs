@@ -140,7 +140,7 @@ defmodule Reckon.RecurrenceTest do
     test "a position within the month is read" do
       assert rule("1st Monday") =~ "BYDAY=1MO"
       assert rule("5th Friday") =~ "BYDAY=5FR"
-      assert rule("last Monday") =~ "BYDAY=-1MO"
+      assert rule("last Monday of the month") =~ "BYDAY=-1MO"
     end
 
     # RFC 5545 takes the number without complaint and answers with no dates at

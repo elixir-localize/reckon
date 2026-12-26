@@ -210,12 +210,12 @@ defmodule Reckon.TemporalTest do
     # both are asked.
     test "a span reads in the sheet, whichever shape it takes" do
       assert answer("workdays from April 12 to June 15") =~ ~r/^\d+$/
-      assert answer("days from April 12 to June 15") =~ "months"
+      assert answer("days from April 12 to June 15") == "64 days"
       assert answer("April 12 to June 15") =~ "months"
     end
 
     test "including one that crosses the turn of the year" do
-      assert answer("days from December 20 to January 5") == "15 days"
+      assert answer("days from December 20 to January 5") == "16 days"
       assert answer("workdays from November 1 to January 15") =~ ~r/^\d+$/
     end
 
@@ -243,11 +243,6 @@ defmodule Reckon.TemporalTest do
       assert is_nil(shown("21st Monday"))
       assert is_nil(shown("6th Monday"))
       assert is_nil(shown("13th Friday"))
-    end
-
-    # A weekday on its own always refused, by carrying no component at all.
-    test "as a weekday on its own always was" do
-      assert is_nil(shown("Monday"))
     end
 
     # The forms that do read a weekday are recurrences, matched before a date

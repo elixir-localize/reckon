@@ -51,18 +51,26 @@ defmodule Reckon.Tokenizer do
   alias Reckon.Temporal.{Scanner, TimeRange, Zones}
 
   alias Reckon.Tokenizer.{
+    BracketedMoney,
     CalendarTarget,
     CurrencyNames,
+    DeclaredNames,
     Everyday,
+    ImpossibleDates,
+    JapaneseKilos,
     LengthMarks,
+    NamedDays,
     PeriodDays,
     Points,
     Punctuation,
+    RelativeMonths,
     Scales,
     Shares,
     Spelled,
     TimeOfDay,
-    Wages
+    Wages,
+    WrittenFractions,
+    WrittenOrdinals
   }
 
   # Multi-character operators must be tried before their single-character
@@ -132,9 +140,6 @@ defmodule Reckon.Tokenizer do
     ";" => :semicolon,
     "%" => :percent
   }
-  # The suffixes English writes an ordinal with. Which number takes which is
-  # CLDR's business, not this list's — see `written_ordinal?/2`.
-  @ordinal_suffixes ~w(st nd rd th)
 
   # A tax may be more than one token, and for two different reasons. `sales
   # tax` is two words in English, and `消費税` is one word that the segmenter's
@@ -158,7 +163,7 @@ defmodule Reckon.Tokenizer do
   #
   # Only runs of two and longer are tried: a one-word deictic needs no
   # rejoining, and joining a run of one would let `to day` become `today`.
-  @maximum_deictic_words 3
+  @maximum_deictic_words 4
 
   # The articles and prepositions a locale puts between a position and the
   # period it sits inside: `of the` in English, and one word in every other
@@ -232,7 +237,8 @@ defmodule Reckon.Tokenizer do
       |> Plain.plain()
       |> LengthMarks.words()
 
-    {input, spelled} = spelled(marked, locale, options)
+    {counted, ordinals} = WrittenOrdinals.digits(marked, locale)
+    {input, spelled} = spelled(counted, locale, options)
 
     # Dates and times are claimed from the raw text before the number scanner
     # runs, because a date's digits must not be broken up into arithmetic. See
@@ -242,17 +248,26 @@ defmodule Reckon.Tokenizer do
       input
       |> Scanner.scan(locale: locale)
       |> place_chunks(locale)
+      |> DeclaredNames.join(Keyword.get(options, :variables, []), input)
+      |> ImpossibleDates.join()
+      |> mark_weeks(locale)
       |> join_fractions()
       |> join_signs()
+      |> WrittenFractions.join(locale)
       |> Scales.join(locale, &classify(&1, locale))
       |> mark_ranges()
       |> join_line_references(locale)
       |> join_working_days()
+      |> join_minutes(locale)
       |> join_units(locale)
       |> mark_unit_words(locale)
+      |> JapaneseKilos.mark(locale)
       |> mark_prepositions(locale)
-      |> join_ordinals()
+      |> WrittenOrdinals.join(locale)
       |> join_day_of_month(locale)
+      |> RelativeMonths.join(locale)
+      |> NamedDays.join(locale)
+      |> mark_spans(locale)
       |> PeriodDays.join(locale)
       # After days, since `a third of the month` is the 3rd.
       |> Shares.join(locale)
@@ -262,6 +277,7 @@ defmodule Reckon.Tokenizer do
       |> CurrencyNames.join(locale)
       |> Wages.join(locale)
       |> mark_currencies(locale)
+      |> BracketedMoney.join(locale)
       # Taxes first: British English also reads `GST` as Gulf Standard Time.
       |> join_taxes(locale)
       |> join_zones(locale)
@@ -271,6 +287,7 @@ defmodule Reckon.Tokenizer do
       |> mark_preferences(locale)
       |> Everyday.mark()
       |> place_in_original(spelled)
+      |> place_in_original(ordinals)
       |> place_in_original(marks)
       |> place_in_original(Plain.replaced(written))
 
@@ -304,6 +321,92 @@ defmodule Reckon.Tokenizer do
 
   defp original_place(token, _replaced) do
     token
+  end
+
+  # `2h30` is two hours and thirty minutes, whose unit was never written and so
+  # has no place in the text.
+  defp join_minutes(
+         [
+           %Token{kind: :number, value: hours} = number,
+           %Token{kind: :unit, source: "h"} = hour,
+           %Token{kind: :number, value: minutes, length: 2} = more | rest
+         ],
+         locale
+       )
+       when is_integer(hours) and minutes in 0..59 do
+    if together?(number, hour, more, locale) and not unit_next?(more, rest) do
+      [number, hour, more, Token.new(:unit, "minute", "") | join_minutes(rest, locale)]
+    else
+      [number, hour | join_minutes([more | rest], locale)]
+    end
+  end
+
+  defp join_minutes([token | rest], locale) do
+    [token | join_minutes(rest, locale)]
+  end
+
+  defp join_minutes([], _locale) do
+    []
+  end
+
+  # French sets the letter apart as well: `1 h 30`.
+  defp together?(number, hour, minutes, locale) do
+    flush = {Token.flush?(number, hour), Token.flush?(hour, minutes)}
+
+    flush == {true, true} or (flush == {false, false} and Locales.language(locale) == :fr)
+  end
+
+  # `2h30m`
+  defp unit_next?(minutes, [%Token{} = next | _rest]) do
+    next.kind in [:unit, :currency] or (Token.flush?(minutes, next) and next.kind == :word)
+  end
+
+  defp unit_next?(_minutes, []) do
+    false
+  end
+
+  # `du 5 juin au 10 juin` and `del viernes al lunes`, whose word is a span's only
+  # between two dates.
+  defp mark_spans(
+         [
+           %Token{kind: :temporal} = from,
+           %Token{kind: :word} = word,
+           %Token{kind: :temporal} = to | rest
+         ],
+         locale
+       ) do
+    if String.downcase(word.source) in Lexicon.counting(:joining, locale) do
+      [from, %{word | kind: :keyword, value: :to} | mark_spans([to | rest], locale)]
+    else
+      [from, word | mark_spans([to | rest], locale)]
+    end
+  end
+
+  defp mark_spans([token | rest], locale) do
+    [token | mark_spans(rest, locale)]
+  end
+
+  defp mark_spans([], _locale) do
+    []
+  end
+
+  # A week begins on the day the reader's locale begins it, so that day goes
+  # with the word.
+  defp mark_weeks(tokens, locale) do
+    Enum.map(tokens, fn
+      %Token{kind: :temporal, value: {:deictic, {:week, offset}}} = token ->
+        %{token | value: {:week, offset, first_day(locale)}}
+
+      token ->
+        token
+    end)
+  end
+
+  defp first_day(locale) do
+    case Localize.Calendar.first_day_for_locale(locale) do
+      {:ok, day} -> day
+      {:error, _reason} -> 1
+    end
   end
 
   # `2½` is one number. A space may be between the two, as in `2 ½ cups`.
@@ -340,7 +443,7 @@ defmodule Reckon.Tokenizer do
          after_operand?
        )
        when sign in [:plus, :minus] do
-    if flush?(operator, number) and not after_operand? do
+    if Token.flush?(operator, number) and not after_operand? do
       signed = signed(number, sign)
 
       [Token.covering(signed, [operator, number]) | join_signs(rest, true)]
@@ -406,12 +509,21 @@ defmodule Reckon.Tokenizer do
     []
   end
 
+  # `9時から17時` and `6月1日から6月15日`.
+  defp range_dash?(from, %Token{source: "から"}, to) do
+    same_kind?(from.value, to.value, :hour) or same_kind?(from.value, to.value, :day)
+  end
+
   defp range_dash?(from, %Token{source: "-"} = dash, to) do
     from.start + from.length == dash.start or dash.start + dash.length == to.start
   end
 
   defp range_dash?(_from, %Token{source: source}, _to) do
     TimeRange.typographic?(source)
+  end
+
+  defp same_kind?(from, to, field) do
+    is_map(from) and is_map(to) and is_map_key(from, field) and is_map_key(to, field)
   end
 
   # The chunks concatenate to the input, so a running cursor is enough to know
@@ -897,76 +1009,6 @@ defmodule Reckon.Tokenizer do
     kind in [:word, :unit, :temporal] and source not in ["x", "X"]
   end
 
-  # `4th` reaches here as the number 4 and a stray `th`, because the number
-  # scanner takes the digits and leaves the suffix behind. Ordinals matter for
-  # recurrence phrases — `4th Thursday of November` — so put them back
-  # together.
-  defp join_ordinals([]) do
-    []
-  end
-
-  # The suffix may already have been classified. `st` is Unity's abbreviation
-  # for the stone, so `1st` arrived here as the number 1 and a unit and left
-  # the same way, which made `1st`, `21st` and `31st` weights in every locale
-  # — `1st Monday` survived only in `en`, where the date scanner claims the
-  # pair before this runs, and refused in `en-GB`, the sheet's own default.
-  defp join_ordinals([
-         %Token{kind: :number, value: value} = number,
-         %Token{kind: kind} = suffix | rest
-       ])
-       when is_integer(value) and kind in [:word, :unit] do
-    if ordinal?(number, suffix) do
-      written = Token.new(:ordinal, value, "#{value}#{suffix.source}")
-
-      [Token.covering(written, [number, suffix]) | join_ordinals(rest)]
-    else
-      [number | join_ordinals([suffix | rest])]
-    end
-  end
-
-  defp join_ordinals([token | rest]) do
-    [token | join_ordinals(rest)]
-  end
-
-  # Whether a number and the word behind it are one written ordinal.
-  #
-  # Reading the suffix alone was enough while only a word could carry one.
-  # Now that a unit can, the two readings have to be told apart, and both of
-  # the tests below are what does it: `1 st` and `10 st` are weights a
-  # British sheet writes every day, and so is `10st`.
-  defp ordinal?(%Token{value: value} = number, %Token{source: source} = suffix) do
-    String.downcase(source) in @ordinal_suffixes and flush?(number, suffix) and
-      written_ordinal?(value, source)
-  end
-
-  # A suffix belongs to the digits only when it is written against them.
-  # `1st` is the first of something; `1 st` is a stone.
-  defp flush?(%Token{start: start, length: length}, %Token{start: at})
-       when is_integer(start) and is_integer(length) and is_integer(at) do
-    start + length == at
-  end
-
-  defp flush?(_number, _suffix) do
-    false
-  end
-
-  # Whether the number takes that suffix at all. English writes `1st` and
-  # `21st` but `11th` and `10th`, so without this `10st` would have become an
-  # ordinal the moment a unit was allowed to carry one.
-  #
-  # CLDR writes the form, so there is no table of suffixes and their
-  # exceptions here. It is asked in English because `@ordinal_suffixes` is
-  # English and always has been: a French sheet writes `1er` and a German one
-  # `erste`, and neither reaches this scanner. Comparing the end of the form
-  # rather than the whole of it keeps a grouping separator out of it, since
-  # CLDR writes the thousandth as `1,000th`.
-  defp written_ordinal?(value, suffix) do
-    case Localize.Number.to_string(value, locale: :en, format: :ordinal) do
-      {:ok, written} -> String.ends_with?(written, String.downcase(suffix))
-      {:error, _reason} -> false
-    end
-  end
-
   # `1st of June` is the first day of June, and `last day of the month` is the
   # last day of this one. The date scanner can claim neither: `1st June` is one
   # run of text it reads whole, and every word a reader puts between the
@@ -1034,8 +1076,19 @@ defmodule Reckon.Tokenizer do
 
     case rest do
       [%Token{} = period | remaining] -> {:ok, day ++ noise, period, remaining}
-      _no_period -> :error
+      [] -> last_word(day, noise)
     end
+  end
+
+  # `l'année` is one word, and so is taken for one that says nothing.
+  defp last_word(day, [_ | _] = noise) do
+    {noise, [period]} = Enum.split(noise, -1)
+
+    {:ok, day ++ noise, period, []}
+  end
+
+  defp last_word(_day, []) do
+    :error
   end
 
   defp take_day([%Token{kind: :unit, value: "day"} = day | rest]) do
@@ -1088,6 +1141,10 @@ defmodule Reckon.Tokenizer do
     {:ok, {:period_day, {period, offset}, day}}
   end
 
+  defp period_day(%Token{kind: :temporal, value: {:week, offset, first}}, day, [_ | _]) do
+    {:ok, {:period_day, {{:week, first}, offset}, day}}
+  end
+
   # The period named on its own, which is the one the reader is in: the last
   # day of the month is this month's. A position is what tells this apart from
   # a bare noun, which is why `first month` is still prose — nothing stands
@@ -1096,6 +1153,15 @@ defmodule Reckon.Tokenizer do
     case Map.fetch(@periods, name) do
       {:ok, period} -> {:ok, {:period_day, {period, 0}, day}}
       :error -> :error
+    end
+  end
+
+  # `premier jour de l'année`
+  defp period_day(%Token{kind: :word, source: <<"l", mark::utf8, name::binary>>}, day, [_ | _])
+       when mark in [?', ?’] do
+    with {:ok, unit} <- Lexicon.unit_word(name, :fr),
+         {:ok, period} <- Map.fetch(@periods, unit) do
+      {:ok, {:period_day, {period, 0}, day}}
     end
   end
 

@@ -61,19 +61,11 @@ defmodule Reckon.LanguagesTest do
       assert answer("項目", "ja") == :no_expression
     end
 
-    # A leading word changes nothing, being prose the parser steps over, so
-    # these answered one of the unit behind them.
-    #
-    # A week is all that is left to show it with. `this year`, `next month`
-    # and `last month` stood here too and are dates now: CLDR names a month, a
-    # year and a quarter relative to today, and the phrase is read whole
-    # rather than its first word stepped over. A week it names as well, and
-    # this library does not read it — a reader's week begins on the day
-    # their own locale begins it, where a `Tempo` week is the ISO one.
+    # A leading word changes nothing, being prose the parser steps over.
     test "even where a word in front of it looks like it should help" do
-      assert answer("next week", "en") == :no_expression
-      assert answer("nächste Woche", "de") == :no_expression
-      assert answer("la semaine prochaine", "fr") == :no_expression
+      assert answer("other week", "en") == :no_expression
+      assert answer("andere Woche", "de") == :no_expression
+      assert answer("autre semaine", "fr") == :no_expression
     end
 
     # None of which touches a conversion, where one of the unit is the

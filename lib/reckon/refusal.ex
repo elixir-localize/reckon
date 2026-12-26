@@ -111,6 +111,19 @@ defmodule Reckon.Refusal do
     end)
   end
 
+  # `June 31`, `2026-02-30`.
+  def message({:no_such_day, day}, options) when is_integer(day) do
+    with_locale(options, fn -> ~t"that month has no day #{day = day}" end)
+  end
+
+  # `5キロ`, which is as often a length as a weight.
+  def message({:several_units, name, first, second}, options)
+      when is_binary(name) and is_binary(first) and is_binary(second) do
+    with_locale(options, fn ->
+      ~t"which #{name = name}? — write #{first = first} or #{second = second}"
+    end)
+  end
+
   # `100 EUR in bananas`, `5 miles in kilometrs`.
   def message({:unknown_target, word, nil}, options) when is_binary(word) do
     with_locale(options, fn ->
