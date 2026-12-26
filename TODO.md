@@ -24,11 +24,11 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **A bare `francs`, `pesos` or `kroner` is ignored** — `100 EUR in francs` answers `€100.00`, as though nothing had been asked, and `2 francs` answers 2, because several countries have one and nothing says which. A reader whose own currency it is should get that one, as `rupees` does, and anybody else should be asked which they mean.
 
-* [ ] **A percentage in words loses its `of`** — `10 Prozent von 50` and `10 pour cent de 50` are refused and `10 por ciento de 50` answers 0,2, where `10 % von 50` works. Found 2026-12-27.
+* [ ] **`5キロ` is 5** — `キロ` is a kilogram or a kilometre, so nothing says which, and the amount is answered as a plain number. `1メートル50センチ` is refused, since `センチ` is no unit either. Found 2026-12-27.
 
-* [ ] **`5 kilo` is 5** — `kilo` is no unit in any language, so `half a kilo` is refused. Found 2026-12-27.
+* [ ] **Months and days together do not move a date** — `1 month 3 days after June 1` is refused, where `1 year 2 months` and `2 weeks 3 days` are read. A month is no fixed number of days, so it takes two moves. Found 2026-12-27.
 
-* [ ] **Two units side by side are refused** — `2 hours 30 minutes` and `3時間30分`, which are one length of time. Found 2026-12-27.
+* [ ] **`5'3"` is 5** — the marks for feet and inches are no units. Found 2026-12-27.
 
 * [ ] **A fraction or a bracket before a currency is refused or ignored** — `1/2 EUR` and `1/2 dollar` divide by the money and are refused, `(2+3) EUR` is refused, and `(2+3) dollars` answers 5. Found 2026-12-27.
 
@@ -69,6 +69,12 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A percentage in words loses its `of`** — `10 Prozent von 50`, `10 pour cent de 50` and `10 por ciento de 50` are all 5. 2026-12-27.
+
+* [x] **Two units side by side are refused** — `2 hours 30 minutes`, `5 ft 3 in` and `2時間30分` are one quantity, and `2 weeks 3 days after June 1` moves the date 17 days. 2026-12-27.
+
+* [x] **`5 kilo` is 5** — it is 5 kilograms, `Std.` and `Min.` are read after an amount, and `Min. order $20` is still $20. 2026-12-27.
 
 * [x] **A price for each thing is not multiplied** — `3 apples at $2` and `3 nights at $100/night` are, and `dinner at 8 at $50` is still refused. 2026-12-27.
 

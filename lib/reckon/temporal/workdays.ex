@@ -94,6 +94,10 @@ defmodule Reckon.Temporal.Workdays do
       Enum.any?(words, &Lexicon.every?(&1, locale)) ->
         :error
 
+      # `30 minutes working from June 1` counts no days.
+      other_unit?(tokens) ->
+        :error
+
       true ->
         build(words, tokens, dates, territory(locale), locale)
     end
@@ -151,6 +155,18 @@ defmodule Reckon.Temporal.Workdays do
 
   defp mentions_workdays?(words, locale) do
     Enum.any?(words, &Lexicon.weekday?(&1, locale))
+  end
+
+  defp other_unit?([%Token{kind: :number}, %Token{kind: :unit, value: unit} | rest]) do
+    unit != "day" or other_unit?(rest)
+  end
+
+  defp other_unit?([_token | rest]) do
+    other_unit?(rest)
+  end
+
+  defp other_unit?([]) do
+    false
   end
 
   defp find_count(tokens) do

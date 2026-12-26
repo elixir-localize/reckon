@@ -130,7 +130,8 @@ defmodule Reckon.Units do
   def named?(name, locale) when is_binary(name) do
     Lexicon.role(name, locale) == :error and not everyday?(name) and
       not Lexicon.never_unit?(name, locale) and not Lexicon.unit_preposition?(name, locale) and
-      (match?({:ok, _unit}, Unity.Aliases.resolve(name)) or
+      (match?({:ok, _unit}, Lexicon.unit_word(name, locale)) or
+         match?({:ok, _unit}, Unity.Aliases.resolve(name)) or
          match?({:ok, _unit}, UnitNames.resolve(name, locale)))
   end
 end

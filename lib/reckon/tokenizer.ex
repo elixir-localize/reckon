@@ -244,13 +244,14 @@ defmodule Reckon.Tokenizer do
       |> mark_ranges()
       |> join_line_references(locale)
       |> join_units(locale)
+      |> mark_unit_words(locale)
       |> mark_prepositions(locale)
       |> join_ordinals()
       |> join_day_of_month(locale)
       # After days, since `a third of the month` is the 3rd.
       |> Shares.join(locale)
       |> TimeOfDay.join(input, locale)
-      |> join_percentages()
+      |> join_percentages(locale)
       |> join_money(locale)
       |> CurrencyNames.join(locale)
       |> Wages.join(locale)
@@ -799,6 +800,45 @@ defmodule Reckon.Tokenizer do
     end
   end
 
+  # `kilo` and `min.` are units after an amount or in a rate, and words anywhere
+  # else: `Min. order $20`, `Kilo Mehl 3 €`. `5 kilo meters` is no kilograms.
+  defp mark_unit_words(tokens, locale) do
+    [nil | tokens]
+    |> Enum.zip(tokens)
+    |> Enum.zip(Enum.drop(tokens, 1) ++ [nil])
+    |> Enum.map(fn {{previous, token}, next} -> unit_word(token, previous, next, locale) end)
+  end
+
+  defp unit_word(%Token{kind: :unit, source: source} = token, previous, next, locale) do
+    named? = match?({:ok, _unit}, Lexicon.unit_word(source, locale))
+
+    if named? and (not counts?(previous, locale) or match?(%Token{kind: :unit}, next)) do
+      %{token | kind: :word, value: source, alternatives: []}
+    else
+      token
+    end
+  end
+
+  defp unit_word(token, _previous, _next, _locale) do
+    token
+  end
+
+  defp counts?(nil, _locale) do
+    false
+  end
+
+  defp counts?(%Token{kind: :operator, value: operator}, _locale) do
+    operator != :comma
+  end
+
+  defp counts?(%Token{kind: :word, source: source}, locale) do
+    Lexicon.article?(String.downcase(source), locale)
+  end
+
+  defp counts?(%Token{kind: kind}, _locale) do
+    kind in [:number, :keyword]
+  end
+
   # `3 um den Tisch` and `12 € au total`: a preposition has a word after it, and
   # the unit it could be is followed by an operator, a conversion or nothing.
   # Before a number it stays a unit, so that `du 3 au 5` is refused and not 3.
@@ -1080,41 +1120,62 @@ defmodule Reckon.Tokenizer do
   end
 
   # `20%` and `20 percent` are one value, not a number beside a symbol.
-  defp join_percentages([]) do
+  defp join_percentages([], _locale) do
     []
   end
 
-  defp join_percentages([
-         %Token{kind: :number, value: value} = number,
-         %Token{kind: :operator, value: :percent} = sign | rest
-       ])
+  defp join_percentages(
+         [
+           %Token{kind: :number, value: value} = number,
+           %Token{kind: :operator, value: :percent} = sign | rest
+         ],
+         locale
+       )
        when is_number(value) do
     percentage = Token.covering(Token.new(:percentage, value, "#{value}%"), [number, sign])
 
-    [percentage | join_percentages(rest)]
+    [percentage | join_percentages(rest, locale)]
   end
 
-  # `percent` is itself a CLDR unit, so it reaches here classified as `:unit`
-  # rather than `:word`. Both spellings mean the same thing to a reader.
-  defp join_percentages([
-         %Token{kind: :number, value: value} = number,
-         %Token{kind: kind, source: word} = follower | rest
-       ])
-       when is_number(value) and kind in [:word, :unit] do
-    if String.downcase(word) in ~w(percent percentage) do
-      spelled = Token.new(:percentage, value, "#{value} #{word}")
+  # `percent` is itself a CLDR unit, so `Prozent` and `pour cent` reach here as
+  # one, and every spelling means the same thing to a reader.
+  defp join_percentages([%Token{kind: :number, value: value} = number | rest], locale)
+       when is_number(value) do
+    case spelled_percent(rest, locale) do
+      0 ->
+        [number | join_percentages(rest, locale)]
 
-      [Token.covering(spelled, [number, follower]) | join_percentages(rest)]
-    else
-      # Put both tokens back exactly as they were. Rebuilding the follower from
-      # its source would lose a unit token's resolved value — `kg` would go
-      # back in place of `kilogram`, and the unit would then be unknown.
-      [number | join_percentages([follower | rest])]
+      count ->
+        words = Enum.take(rest, count)
+        source = Enum.map_join([number | words], " ", & &1.source)
+
+        percentage =
+          :percentage
+          |> Token.new(value, source)
+          |> Token.covering([number | words])
+
+        [percentage | join_percentages(Enum.drop(rest, count), locale)]
     end
   end
 
-  defp join_percentages([token | rest]) do
-    [token | join_percentages(rest)]
+  defp join_percentages([token | rest], locale) do
+    [token | join_percentages(rest, locale)]
+  end
+
+  # How many tokens say percent.
+  defp spelled_percent([%Token{kind: :unit, value: "percent"} | _rest], _locale) do
+    1
+  end
+
+  defp spelled_percent(tokens, locale) do
+    Enum.find(2..1//-1, 0, fn count ->
+      words = Enum.take(tokens, count)
+
+      length(words) == count and Enum.all?(words, &(&1.kind in [:word, :keyword, :unit])) and
+        words
+        |> Enum.map_join(" ", & &1.source)
+        |> Lexicon.percent?(locale)
+    end)
   end
 
   # Money is only money when it is written as such — `$19`, `19 USD`,
@@ -1720,6 +1781,12 @@ defmodule Reckon.Tokenizer do
     if Lexicon.never_unit?(word, locale) do
       :error
     else
+      named_unit(word, locale)
+    end
+  end
+
+  defp named_unit(word, locale) do
+    with :error <- Lexicon.unit_word(word, locale) do
       known_unit(word, locale)
     end
   end

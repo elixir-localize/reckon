@@ -945,6 +945,14 @@ defmodule Reckon.TemporalTest do
   end
 
   describe "workdays follow the reader's working week" do
+    test "a number of another unit counts no working days" do
+      assert Reckon.calculate("30 minutes working from June 1", locale: :en) ==
+               Reckon.calculate("30 minutes from June 1", locale: :en)
+
+      assert Reckon.calculate("20 workdays after June 1, 2026", locale: :en) ==
+               {:ok, "June 29, 2026"}
+    end
+
     # The clearest single case of the two halves of the product being the same
     # thing. Soulver hardcodes Monday to Friday; CLDR knows better, Tempo reads
     # it, and the territory comes from the sheet's own locale.

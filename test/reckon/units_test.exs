@@ -62,4 +62,39 @@ defmodule Reckon.UnitsTest do
       assert answer("du 3 au 5", :fr) == {:unexpected, "5"}
     end
   end
+
+  describe "a name everyone uses that CLDR does not have" do
+    test "is a unit after an amount and in a rate" do
+      for {source, locale, expected} <- [
+            {"5 kilo", :en, "5 kilograms"},
+            {"half a kilo", :en, "0.5 kilograms"},
+            {"5 kilos + 200 g", :en, "5.2 kilograms"},
+            {"2 lb in kilos", :en, "0.907185 kilograms"},
+            {"2 kilos at $3/kilo", :en, "$6.00"},
+            {"$3 a kilo", :en, "$3.00/kilogram"},
+            {"5 min. walk", :en, "5 minutes"},
+            {"ein halbes Kilo", :de, "0,5 Kilogramm"},
+            {"zwei Kilo Mehl", :de, "2 Kilogramm"},
+            {"2 Std. à 20 €/Stunde", :de, "40,00\u00A0€"},
+            {"5 kilos", :fr, "5\u00A0kilogrammes"},
+            {"medio kilo", :es, "0,5 kilogramos"},
+            {"20 € por kilo", :es, "20,00\u00A0€/kilogramo"}
+          ] do
+        assert Reckon.calculate(source, locale: locale) == {:ok, expected}, source
+      end
+    end
+
+    test "is a word anywhere else" do
+      for {source, locale, expected} <- [
+            {"Min. order $20", :en, "$20.00"},
+            {"Kilo $5", :en, "$5.00"},
+            {"Min. Bestellwert 20 €", :de, "20,00\u00A0€"},
+            {"Kilo Mehl 3 €", :de, "3,00\u00A0€"}
+          ] do
+        assert Reckon.calculate(source, locale: locale) == {:ok, expected}, source
+      end
+
+      assert {:error, {:unexpected, "meters"}} = Reckon.calculate("5 kilo meters", locale: :en)
+    end
+  end
 end

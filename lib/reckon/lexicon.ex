@@ -719,6 +719,35 @@ defmodule Reckon.Lexicon do
   # A scale that is a number with nothing before it: `mille euros`.
   @alone %{de: ~w(hundert tausend), fr: ~w(cent mille), es: ~w(mil)}
 
+  # Percent as it is written beside CLDR's name for it. `per cent` begins with
+  # a word that divides, so it cannot be found as a unit is.
+  @percents %{
+    en: ["per cent", "pct", "percentage"],
+    de: ["v.h."],
+    fr: ["pourcent", "pourcents"],
+    es: ["por ciento", "por cien"]
+  }
+
+  # Names of units that neither CLDR nor Unity has. A German or a French reader
+  # writes the point of an abbreviation.
+  @unit_words %{
+    en: %{"min." => "minute", "mins." => "minute", "hr." => "hour", "hrs." => "hour"},
+    de: %{
+      "std" => "hour",
+      "std." => "hour",
+      "stdn." => "hour",
+      "min." => "minute",
+      "sek" => "second",
+      "sek." => "second"
+    },
+    fr: %{"min." => "minute"},
+    es: %{"min." => "minute"}
+  }
+
+  # What everyone calls a kilogram, in each language written in Latin letters.
+  # Japanese `キロ` is a kilometre as often.
+  @kilograms ~w(kilo kilos)
+
   # What stands between a quantity and its rate: `8 hours at $20/hour`, `8
   # Stunden zu 20 €/Stunde`. Most of them also convert.
   @at_rate %{
@@ -2443,6 +2472,78 @@ defmodule Reckon.Lexicon do
   @spec scale_alone?(String.t(), Locales.locale()) :: boolean()
   def scale_alone?(word, locale \\ :en) when is_binary(word) do
     word in Map.get(@alone, language(locale), [])
+  end
+
+  @doc """
+  Whether a word or two say that the number before them is a percentage.
+
+  ### Arguments
+
+  * `phrase` is the word, or the two words with a space between them, in any
+    case.
+
+  * `locale` is the locale whose vocabulary to read. The English words are read
+    in every one.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.percent?("por ciento", :es)
+      true
+
+      iex> Reckon.Lexicon.percent?("por hora", :es)
+      false
+
+  """
+  @spec percent?(String.t(), Locales.locale()) :: boolean()
+  def percent?(phrase, locale \\ :en) when is_binary(phrase) do
+    phrase = String.downcase(phrase)
+
+    phrase in Map.get(@percents, language(locale), []) or phrase in @percents.en
+  end
+
+  @doc """
+  The unit that an everyday name or an abbreviation stands for, where CLDR has
+  neither: `kilo`, `Std.`.
+
+  ### Arguments
+
+  * `word` is the word as written.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `{:ok, unit}` where `unit` is a CLDR unit name, or
+
+  * `:error`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.unit_word("Kilo", :de)
+      {:ok, "kilogram"}
+
+      iex> Reckon.Lexicon.unit_word("Std.", :de)
+      {:ok, "hour"}
+
+      iex> Reckon.Lexicon.unit_word("Std.", :en)
+      :error
+
+  """
+  @spec unit_word(String.t(), Locales.locale()) :: {:ok, String.t()} | :error
+  def unit_word(word, locale \\ :en) when is_binary(word) do
+    word = String.downcase(word)
+
+    if word in @kilograms do
+      {:ok, "kilogram"}
+    else
+      @unit_words
+      |> Map.get(language(locale), %{})
+      |> Map.fetch(word)
+    end
   end
 
   @doc """
