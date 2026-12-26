@@ -157,6 +157,10 @@ defmodule Reckon.Evaluator do
     {:ok, part / parts}
   end
 
+  defp value_of({:duration, parts}, _environment, _options) do
+    Tempo.Duration.new(parts)
+  end
+
   defp value_of({:money, money}, _environment, _options) do
     {:ok, money}
   end
@@ -881,36 +885,65 @@ defmodule Reckon.Evaluator do
   # ── Temporal arithmetic ─────────────────────────────────────────────────
 
   # `June 12 + 3 weeks`. The duration arrives as an ordinary unit quantity,
-  # because the unit engine already knows what a week is; `Temporal.duration/1`
-  # is the only adapter needed.
-  defp apply_operator(operator, %Tempo{} = left, %Unit{} = right)
-       when operator in [:add, :sub] do
+  # because the unit engine already knows what a week is, or as months and days
+  # together, which no one unit holds. `Temporal.duration/1` takes either.
+  defp apply_operator(operator, %Tempo{} = left, %module{} = right)
+       when operator in [:add, :sub] and module in [Unit, Tempo.Duration] do
     with {:ok, duration} <- Temporal.duration(right) do
       shift(left, duration, operator)
     end
   end
 
   # `3 weeks after June 12` reads the other way round, and addition commutes.
-  defp apply_operator(:add, %Unit{} = left, %Tempo{} = right) do
+  defp apply_operator(:add, %module{} = left, %Tempo{} = right)
+       when module in [Unit, Tempo.Duration] do
     with {:ok, duration} <- Temporal.duration(left) do
       shift(right, duration, :add)
     end
   end
 
   # `6pm Sydney + 2 hours`, on the clock in Sydney.
-  defp apply_operator(operator, left, %Unit{} = right)
-       when operator in [:add, :sub] and is_zoned(left) do
+  defp apply_operator(operator, left, %module{} = right)
+       when operator in [:add, :sub] and is_zoned(left) and module in [Unit, Tempo.Duration] do
     with {:ok, duration} <- Temporal.duration(right) do
       Moment.shift(left, duration, operator)
     end
   end
 
-  defp apply_operator(:add, %Unit{} = left, right) when is_zoned(right) do
+  defp apply_operator(:add, %module{} = left, right)
+       when is_zoned(right) and module in [Unit, Tempo.Duration] do
     apply_operator(:add, right, left)
+  end
+
+  # `1 month 3 days + 2 days`.
+  defp apply_operator(operator, %left_module{} = left, %right_module{} = right)
+       when operator in [:add, :sub] and
+              (left_module == Tempo.Duration or right_module == Tempo.Duration) and
+              left_module in [Unit, Tempo.Duration] and right_module in [Unit, Tempo.Duration] do
+    with {:ok, left} <- Temporal.duration(left),
+         {:ok, right} <- Temporal.duration(right) do
+      {:ok, together(operator, left, right)}
+    end
+  end
+
+  defp apply_operator(:mul, %Tempo.Duration{} = duration, times) when is_integer(times) do
+    {:ok, Tempo.Duration.multiply(duration, times)}
+  end
+
+  defp apply_operator(:mul, times, %Tempo.Duration{} = duration) when is_integer(times) do
+    {:ok, Tempo.Duration.multiply(duration, times)}
   end
 
   defp apply_operator(operator, left, right) do
     {:error, {:unsupported_operation, operator, describe(left), describe(right)}}
+  end
+
+  defp together(:add, left, right) do
+    Tempo.Duration.add(left, right)
+  end
+
+  defp together(:sub, left, right) do
+    Tempo.Duration.subtract(left, right)
   end
 
   # `Localize.Duration.new/2` refuses with an `ArgumentError` whose message is

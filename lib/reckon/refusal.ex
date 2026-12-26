@@ -103,6 +103,14 @@ defmodule Reckon.Refusal do
     with_locale(options, fn -> ~t"when? — add #{example = "trip from March 3"}" end)
   end
 
+  # `francs`, `pesos`. Only a code says whose, unless they are the reader's own.
+  def message({:several_currencies, name, code}, options)
+      when is_binary(name) and is_atom(code) do
+    with_locale(options, fn ->
+      ~t"#{name = name} of which country? — write a code such as #{example = Atom.to_string(code)}"
+    end)
+  end
+
   # A number no line is answered with. See `Reckon.Magnitude`.
   def message(:out_of_range, options) do
     with_locale(options, fn -> ~t"a number too large or too small to work with" end)

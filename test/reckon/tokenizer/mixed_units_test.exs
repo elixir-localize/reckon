@@ -81,6 +81,48 @@ defmodule Reckon.Tokenizer.MixedUnitsTest do
     end
   end
 
+  test "months and days move a date by the one and then the other" do
+    check([
+      {"1 month 3 days after June 1, 2026", :en, "July 4, 2026"},
+      {"1 month 3 days before June 1, 2026", :en, "April 28, 2026"},
+      {"June 1, 2026 - 1 month 3 days", :en, "April 28, 2026"},
+      {"1 month and 3 days after June 1, 2026", :en, "July 4, 2026"},
+      {"1 year 2 months 3 days after June 1, 2026", :en, "August 4, 2027"},
+      {"1 month 1 week after June 1, 2026", :en, "July 8, 2026"},
+      {"1 month 3 days after January 31, 2026", :en, "March 3, 2026"},
+      {"1 quarter 3 days after June 1, 2026", :en, "September 4, 2026"},
+      {"1 Monat 3 Tage nach dem 1. Juni 2026", :de, "4. Juli 2026"},
+      {"1 mois 3 jours après le 1 juin 2026", :fr, "4 juillet 2026"},
+      {"1 mes 3 días después del 1 de junio de 2026", :es, "4 de julio de 2026"},
+      {"gap = 1 month 3 days\nJune 1, 2026 + gap", :en, "July 4, 2026"}
+    ])
+
+    for {source, locale} <- [
+          {"in 1 month 3 days", :en},
+          {"1 month 3 days ago", :en},
+          {"in 1 Monat 3 Tagen", :de},
+          {"dans 1 mois 3 jours", :fr},
+          {"hace 1 mes 3 días", :es},
+          {"1ヶ月3日後", :ja}
+        ] do
+      assert is_binary(answer(source, locale)), source
+    end
+  end
+
+  test "months and days are a length of time on their own" do
+    check([
+      {"1 month 3 days", :en, "1 month, 3 days"},
+      {"-1 month 3 days", :en, "-1 month, 3 days"},
+      {"1 month 3 days + 2 days", :en, "1 month, 5 days"},
+      {"(1 month 3 days) * 2", :en, "2 months, 6 days"},
+      {"1 Monat und 3 Tage", :de, "1 Monat, 3 Tage"}
+    ])
+
+    assert {:unexpected, _word} = answer("1 month 40 days")
+    assert {:cannot_convert, :duration, "day"} = answer("1 month 3 days in days")
+    refute answer("1 month 3 days working from June 1") == "yes"
+  end
+
   test "two quantities that are not one are still refused" do
     for source <- [
           "2 kg 3 hours",

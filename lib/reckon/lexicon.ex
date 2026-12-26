@@ -1008,10 +1008,12 @@ defmodule Reckon.Lexicon do
       CNY: ["yuan", "renminbi"],
       HUF: ["forint", "forints"],
       MYR: ["ringgit", "ringgits"],
-      PLN: ["zloty", "zlotys"]
+      PLN: ["zloty", "zlotys"],
+      SEK: ["kronor"]
     },
     de: %{
       EUR: ["euro", "euros"],
+      CHF: ["franken"],
       USD: ["dollar", "dollars", "us dollar", "us dollars", "us-dollars"],
       GBP: ["pfund", "pfund sterling"],
       JPY: ["yen"],
@@ -1090,6 +1092,65 @@ defmodule Reckon.Lexicon do
 
                      {language, Name.folded_index(Map.new(codes))}
                    end)
+
+  # The nouns that several countries have one of, each under the currency to
+  # offer as an example. They are money where the reader's own currency is
+  # called that, and otherwise there is no telling which is meant.
+  @shared_currency_nouns %{
+    en: %{
+      CHF: ["franc", "francs"],
+      MXN: ["peso", "pesos"],
+      NOK: ["krone", "kroner"],
+      SEK: ["krona"],
+      KWD: ["dinar", "dinars"],
+      AED: ["dirham", "dirhams"],
+      SAR: ["riyal", "riyals", "rial", "rials"],
+      KES: ["shilling", "shillings"]
+    },
+    de: %{
+      CHF: ["franc", "francs"],
+      MXN: ["peso", "pesos"],
+      NOK: ["krone", "kronen"],
+      KWD: ["dinar", "dinare"],
+      AED: ["dirham", "dirhams"],
+      SAR: ["riyal", "riyals", "rial", "rials"],
+      KES: ["schilling"]
+    },
+    fr: %{
+      CHF: ["franc", "francs"],
+      MXN: ["peso", "pesos"],
+      NOK: ["couronne", "couronnes"],
+      KWD: ["dinar", "dinars"],
+      AED: ["dirham", "dirhams"],
+      SAR: ["riyal", "riyals", "rial", "rials"],
+      KES: ["shilling", "shillings"]
+    },
+    es: %{
+      CHF: ["franco", "francos"],
+      MXN: ["peso", "pesos"],
+      NOK: ["corona", "coronas"],
+      KWD: ["dinar", "dinares"],
+      AED: ["dírham", "dírhams", "dirham", "dirhams"],
+      SAR: ["rial", "riales", "riyal", "riyales"],
+      KES: ["chelín", "chelines"]
+    },
+    ja: %{
+      CHF: ["フラン"],
+      MXN: ["ペソ"],
+      NOK: ["クローネ"],
+      SEK: ["クローナ"],
+      KWD: ["ディナール"],
+      AED: ["ディルハム"],
+      SAR: ["リヤル", "リアル"],
+      KES: ["シリング"]
+    }
+  }
+
+  @shared_currency_codes (for {language, nouns} <- @shared_currency_nouns, into: %{} do
+                            codes = for {code, forms} <- nouns, form <- forms, do: {form, code}
+
+                            {language, Name.folded_index(Map.new(codes))}
+                          end)
 
   # Nouns that are as likely to be another word after a number: `3 won games`,
   # `5 sterling silver rings`. They are read as what to convert to.
@@ -1304,6 +1365,38 @@ defmodule Reckon.Lexicon do
     @currency_codes
     |> Map.get(language(locale), @currency_codes.en)
     |> Map.fetch(Name.fold(noun))
+  end
+
+  @doc """
+  An example of the currencies a noun such as `francs` could be, where several
+  countries have one.
+
+  ### Arguments
+
+  * `noun` is the noun as written, in any case, with or without its accents.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * An ISO 4217 code as an atom, or
+
+  * `nil` when the noun names no currency, or one alone.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.shared_currency_noun("francs", :en)
+      :CHF
+
+      iex> Reckon.Lexicon.shared_currency_noun("yen", :en)
+      nil
+
+  """
+  @spec shared_currency_noun(String.t(), Locales.locale()) :: atom() | nil
+  def shared_currency_noun(noun, locale \\ :en) when is_binary(noun) do
+    @shared_currency_codes
+    |> Map.get(language(locale), @shared_currency_codes.en)
+    |> Map.get(Name.fold(noun))
   end
 
   @doc """

@@ -478,7 +478,8 @@ defmodule Reckon.Temporal do
 
   ### Arguments
 
-  * `unit` is a `t:Localize.Unit.t/0`.
+  * `unit` is a `t:Localize.Unit.t/0`, or a `t:Tempo.Duration.t/0`, which is
+    returned as it is.
 
   ### Returns
 
@@ -496,12 +497,17 @@ defmodule Reckon.Temporal do
       "P3W"
 
   """
-  @spec duration(Localize.Unit.t()) :: {:ok, Tempo.Duration.t()} | {:error, term()}
+  @spec duration(Localize.Unit.t() | Tempo.Duration.t()) ::
+          {:ok, Tempo.Duration.t()} | {:error, term()}
   def duration(%Localize.Unit{name: name, value: value}) do
     with {:ok, component} <- calendar_component(name),
          {:ok, whole} <- whole_number(value) do
       Tempo.Duration.new([{component, whole}])
     end
+  end
+
+  def duration(%Tempo.Duration{} = duration) do
+    {:ok, duration}
   end
 
   def duration(other) do
@@ -736,8 +742,17 @@ defmodule Reckon.Temporal do
           {:ok, String.t()} | {:error, term()}
   def format(value, options \\ [])
 
-  def format(%Tempo.Duration{} = duration, _options) do
-    {:ok, to_string(duration)}
+  # Localize has no weeks in a duration, so they are days. It has none below
+  # nought either, so one of those is written with a minus before it.
+  def format(%Tempo.Duration{units: units} = duration, options) do
+    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+
+    cond do
+      not Enum.all?(units, &countable?/1) -> {:ok, to_string(duration)}
+      Enum.all?(units, fn {_unit, amount} -> amount >= 0 end) -> in_words(units, locale)
+      Enum.all?(units, fn {_unit, amount} -> amount <= 0 end) -> below_nought(units, locale)
+      true -> {:ok, to_string(duration)}
+    end
   end
 
   def format(%Tempo{} = tempo, options) do
@@ -774,6 +789,34 @@ defmodule Reckon.Temporal do
 
   def format(other, _options) do
     {:error, {:unformattable, other}}
+  end
+
+  defp in_words(units, locale) do
+    with {:ok, duration} <- Localize.Duration.new(in_days(units)) do
+      Localize.Duration.to_string(duration, locale: locale)
+    end
+  end
+
+  defp below_nought(units, locale) do
+    units = Enum.map(units, fn {unit, amount} -> {unit, -amount} end)
+
+    with {:ok, written} <- in_words(units, locale) do
+      {:ok, "-" <> written}
+    end
+  end
+
+  defp countable?({_unit, amount}) do
+    is_integer(amount)
+  end
+
+  defp in_days(units) do
+    {weeks, units} = Keyword.pop(units, :week, 0)
+
+    if weeks == 0 do
+      units
+    else
+      Keyword.update(units, :day, weeks * 7, &(&1 + weeks * 7))
+    end
   end
 
   # `now` is `2026Y8M17DT1H15M`, and Tempo converts it to none of `Date`,

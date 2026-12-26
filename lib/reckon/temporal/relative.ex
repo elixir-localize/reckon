@@ -145,6 +145,10 @@ defmodule Reckon.Temporal.Relative do
     end
   end
 
+  defp duration([%Token{kind: :duration, value: parts}]) do
+    {:duration, parts}
+  end
+
   defp duration(_tokens) do
     nil
   end

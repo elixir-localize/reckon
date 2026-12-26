@@ -161,6 +161,10 @@ defmodule Reckon.Temporal.Workdays do
     unit != "day" or other_unit?(rest)
   end
 
+  defp other_unit?([%Token{kind: :duration} | _rest]) do
+    true
+  end
+
   defp other_unit?([_token | rest]) do
     other_unit?(rest)
   end

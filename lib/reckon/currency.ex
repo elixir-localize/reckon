@@ -419,8 +419,27 @@ defmodule Reckon.Currency do
   end
 
   defp by_noun(noun, locale) do
+    with :error <- customary(noun, locale) do
+      shared(Lexicon.shared_currency_noun(noun, locale), noun, locale)
+    end
+  end
+
+  defp customary(noun, locale) do
     with {:ok, code} <- Lexicon.currency_noun(noun, locale) do
       {:ok, own_or(code, noun, locale)}
+    end
+  end
+
+  # `francs` are Swiss to a reader in Switzerland, and to one in France there
+  # is no telling.
+  defp shared(nil, _noun, _locale) do
+    :error
+  end
+
+  defp shared(_example, noun, locale) do
+    case own_or(nil, noun, locale) do
+      nil -> :error
+      own -> {:ok, own}
     end
   end
 

@@ -31,6 +31,7 @@ defmodule Reckon.Token do
           | :zone
           | :percentage
           | :share
+          | :duration
           | :money
           | :currency
           | :tax

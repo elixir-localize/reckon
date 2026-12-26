@@ -54,6 +54,7 @@ defmodule Reckon.Tokenizer do
     CalendarTarget,
     CurrencyNames,
     Everyday,
+    LengthMarks,
     Points,
     Punctuation,
     Scales,
@@ -225,10 +226,12 @@ defmodule Reckon.Tokenizer do
     written = Text.scrub(input)
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
 
-    {input, spelled} =
+    {marked, marks} =
       written
       |> Plain.plain()
-      |> spelled(locale, options)
+      |> LengthMarks.words()
+
+    {input, spelled} = spelled(marked, locale, options)
 
     # Dates and times are claimed from the raw text before the number scanner
     # runs, because a date's digits must not be broken up into arithmetic. See
@@ -265,6 +268,7 @@ defmodule Reckon.Tokenizer do
       |> mark_preferences(locale)
       |> Everyday.mark()
       |> place_in_original(spelled)
+      |> place_in_original(marks)
       |> place_in_original(Plain.replaced(written))
 
     {:ok, tokens}

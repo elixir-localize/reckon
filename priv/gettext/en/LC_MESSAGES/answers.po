@@ -42,22 +42,22 @@ msgstr ""
 msgid "where is {$name}?"
 msgstr ""
 
-#: lib/reckon/trip.ex:455
+#: lib/reckon/trip.ex:460
 #, elixir-autogen, icu-format
 msgid "{$nights} nights"
 msgstr ".input {$nights :number}\n.match $nights\none {{{$nights} night}}\n*   {{{$nights} nights}}\n"
 
-#: lib/reckon/trip.ex:476
+#: lib/reckon/trip.ex:481
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, exactly"
 msgstr ".input {$nights :number}\n.match $nights\none {{{$nights} night, exactly}}\n*   {{{$nights} nights, exactly}}\n"
 
-#: lib/reckon/trip.ex:470
+#: lib/reckon/trip.ex:475
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, {$over} over"
 msgstr ".input {$nights :number}\n.input {$over :number}\n.match $nights\none {{{$nights} night, {$over} over}}\n*   {{{$nights} nights, {$over} over}}\n"
 
-#: lib/reckon/trip.ex:462
+#: lib/reckon/trip.ex:467
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, {$spare} to spare"
 msgstr ".input {$nights :number}\n.input {$spare :number}\n.match $nights\none {{{$nights} night, {$spare} to spare}}\n*   {{{$nights} nights, {$spare} to spare}}\n"
@@ -137,37 +137,37 @@ msgstr ""
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr ""
 
-#: lib/reckon/refusal.ex:151
+#: lib/reckon/refusal.ex:159
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr ""
 
-#: lib/reckon/refusal.ex:140
+#: lib/reckon/refusal.ex:148
 #, elixir-autogen, icu-format
 msgid "two calendars in one span — write both ends in one"
 msgstr ""
 
-#: lib/reckon/refusal.ex:144
+#: lib/reckon/refusal.ex:152
 #, elixir-autogen, icu-format
 msgid "two zones in one span — write both ends in one"
 msgstr ""
 
-#: lib/reckon/refusal.ex:136
+#: lib/reckon/refusal.ex:144
 #, elixir-autogen, icu-format
 msgid "ends before it starts — swap the ends"
 msgstr ""
 
-#: lib/reckon/refusal.ex:108
+#: lib/reckon/refusal.ex:116
 #, elixir-autogen, icu-format
 msgid "a number too large or too small to work with"
 msgstr ""
 
-#: lib/reckon/refusal.ex:117
+#: lib/reckon/refusal.ex:125
 #, elixir-autogen, icu-format
 msgid "too long to read — write at most {$count} characters"
 msgstr ""
 
-#: lib/reckon/refusal.ex:112
+#: lib/reckon/refusal.ex:120
 #, elixir-autogen, icu-format
 msgid "too many days to count — try a shorter time"
 msgstr ""
@@ -175,4 +175,9 @@ msgstr ""
 #: lib/reckon/temporal/window.ex:353
 #, elixir-autogen, icu-format
 msgid "no overlap"
+msgstr ""
+
+#: lib/reckon/refusal.ex:110
+#, elixir-autogen, icu-format
+msgid "{$name} of which country? — write a code such as {$example}"
 msgstr ""

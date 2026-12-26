@@ -84,8 +84,7 @@ defmodule Reckon.Tokenizer.CurrencyNamesTest do
             {"3 won games", :en, 3},
             {"5 sterling silver rings", :en, 5},
             {"5 or 6", :fr, 5},
-            {"3 plata", :es, 3},
-            {"2 francs", :en, 2}
+            {"3 plata", :es, 3}
           ] do
         assert value(source, locale) == number, source
       end

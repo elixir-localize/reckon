@@ -22,13 +22,13 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **A variable with a unit inside its name is not found** — `room square feet = 120` and then `room square feet * 2` answers `2 square feet`. The parser gathers a variable's name from plain words, and a unit is not one.
 
-* [ ] **A bare `francs`, `pesos` or `kroner` is ignored** — `100 EUR in francs` answers `€100.00`, as though nothing had been asked, and `2 francs` answers 2, because several countries have one and nothing says which. A reader whose own currency it is should get that one, as `rupees` does, and anybody else should be asked which they mean.
+* [ ] **A Swiss thousand is cut short** — on a `de-CH` sheet `1'000` answers 1 and `CHF 1'000.50` answers 1,00 CHF, because the apostrophe a reader types is not the one CLDR groups by. Found 2026-12-27.
+
+* [ ] **What is converted to is ignored where it is no unit** — `100 EUR in bananas` answers `€100.00`, as though nothing had been asked. Prose such as `$20 in tips` has to stay as it is. Found 2026-12-27.
+
+* [ ] **`2026年6月1日の1ヶ月後` is refused** — `の` between a date and how far it is moved is read as `of`. `1ヶ月後` alone is read. Found 2026-12-27.
 
 * [ ] **`5キロ` is 5** — `キロ` is a kilogram or a kilometre, so nothing says which, and the amount is answered as a plain number. `1メートル50センチ` is refused, since `センチ` is no unit either. Found 2026-12-27.
-
-* [ ] **Months and days together do not move a date** — `1 month 3 days after June 1` is refused, where `1 year 2 months` and `2 weeks 3 days` are read. A month is no fixed number of days, so it takes two moves. Found 2026-12-27.
-
-* [ ] **`5'3"` is 5** — the marks for feet and inches are no units. Found 2026-12-27.
 
 * [ ] **A fraction or a bracket before a currency is refused or ignored** — `1/2 EUR` and `1/2 dollar` divide by the money and are refused, `(2+3) EUR` is refused, and `(2+3) dollars` answers 5. Found 2026-12-27.
 
@@ -69,6 +69,12 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **Months and days together do not move a date** — `1 month 3 days after June 1` is July 4, and `1 month 3 days` alone is a length of time. 2026-12-27.
+
+* [x] **`5'3"` is 5** — the marks for feet and inches are read straight after a number, as in `6'2 in cm` and `8' x 10'`. 2026-12-27.
+
+* [x] **A bare `francs`, `pesos` or `kroner` is ignored** — it is the reader's own currency, or the line is refused and says to write a code such as `CHF`. 2026-12-27.
 
 * [x] **A percentage in words loses its `of`** — `10 Prozent von 50`, `10 pour cent de 50` and `10 por ciento de 50` are all 5. 2026-12-27.
 

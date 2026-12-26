@@ -54,7 +54,7 @@ defmodule Reckon.Parser do
 
   alias Reckon.{Finance, Inversion, Magnitude, Sky, Token}
   alias Reckon.Temporal.{Recurrence, Relative, Uncertain, Workdays}
-  alias Reckon.Tokenizer.{AtRate, LetterTimes, MixedUnits, Scales}
+  alias Reckon.Tokenizer.{AtRate, LetterTimes, MixedUnits, Scales, SharedCurrencies}
 
   # {left, right} binding powers. Right < left makes an operator
   # right-associative, which is why `:pow` is {11, 10}.
@@ -156,6 +156,7 @@ defmodule Reckon.Parser do
           | {:zone, Reckon.Temporal.Zones.t()}
           | {:percentage, number()}
           | {:share, pos_integer(), pos_integer()}
+          | {:duration, keyword(integer())}
           | {:money, Money.t()}
           | {:currency, atom()}
           | {:tax, Reckon.SalesTax.t()}
@@ -224,6 +225,7 @@ defmodule Reckon.Parser do
     locale = Keyword.get(options, :locale, :en)
 
     with :ok <- numbers_read(tokens),
+         :ok <- SharedCurrencies.check(tokens, variables, locale),
          :ok <- Magnitude.check_tokens(tokens) do
       tokens
       |> Scales.apart(variables)
@@ -421,6 +423,10 @@ defmodule Reckon.Parser do
 
   defp parse_prefix([%Token{kind: :share, value: {part, parts}} | rest], _variables, _power) do
     {:ok, {:share, part, parts}, rest}
+  end
+
+  defp parse_prefix([%Token{kind: :duration, value: parts} | rest], _variables, _power) do
+    {:ok, {:duration, parts}, rest}
   end
 
   defp parse_prefix([%Token{kind: :money, value: money} | rest], _variables, _binding_power) do

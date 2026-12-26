@@ -13,6 +13,9 @@ defmodule Reckon.Tokenizer.MixedUnits do
   # line with a date it is in its last, because a date moves by whole units:
   # `2 weeks 3 days after June 1` is 17 days after it.
   #
+  # A month is no fixed number of days, so `1 month 3 days` is in neither unit.
+  # It is a duration, which moves a date by its months and then by its days.
+  #
   # The highlighter shows the parts as they are written, so only the parser asks
   # for this.
 
@@ -21,6 +24,17 @@ defmodule Reckon.Tokenizer.MixedUnits do
 
   # `2 hours and 30 minutes`, `2 hours, 30 minutes`.
   @joining [:intersect, :comma]
+
+  # Units of no fixed length, with the most days each has, and those of one that
+  # may come after them.
+  @calendar_units %{"year" => 366, "quarter" => 92, "month" => 31}
+  @clock_units %{
+    "week" => :week,
+    "day" => :day,
+    "hour" => :hour,
+    "minute" => :minute,
+    "second" => :second
+  }
 
   # How far from a whole number a converted one may be and still be it.
   @rounding 1.0e-6
@@ -140,14 +154,79 @@ defmodule Reckon.Tokenizer.MixedUnits do
     {:ok, part, rest}
   end
 
-  defp fitting({amount, name} = part, {_larger_amount, larger}, rest) do
+  defp fitting({_amount, name} = part, {_larger_amount, larger}, rest) do
+    if calendar?(larger) and clock?(name) do
+      short_of(part, larger, rest)
+    else
+      smaller_unit(part, larger, rest)
+    end
+  end
+
+  # `1 month 40 days` is not how anyone writes a length of time.
+  defp short_of({amount, name} = part, larger, rest) do
+    {:ok, days} = convert(amount, name, "day")
+
+    if is_integer(amount) and days < Map.fetch!(@calendar_units, larger) do
+      {:ok, part, rest}
+    else
+      :error
+    end
+  end
+
+  defp smaller_unit({amount, name} = part, larger, rest) do
     case convert(1, name, larger) do
       {:ok, ratio} when ratio < 1 and amount * ratio < 1 -> {:ok, part, rest}
       _another_kind_or_too_large -> :error
     end
   end
 
-  defp joined([{_amount, first} | _smaller] = parts, sign, written, dated?) do
+  defp calendar?(unit) do
+    is_map_key(@calendar_units, unit)
+  end
+
+  defp clock?(unit) do
+    is_map_key(@clock_units, unit)
+  end
+
+  defp joined(parts, sign, written, dated?) do
+    if Enum.any?(parts, fn {_amount, unit} -> calendar?(unit) end) and
+         Enum.any?(parts, fn {_amount, unit} -> clock?(unit) end) do
+      [duration(parts, sign, written)]
+    else
+      quantity(parts, sign, written, dated?)
+    end
+  end
+
+  defp duration(parts, sign, written) do
+    lengths =
+      parts
+      |> Enum.map(fn {amount, unit} -> length_of(sign * amount, unit) end)
+      |> Enum.reduce([], fn {unit, amount}, lengths ->
+        Keyword.update(lengths, unit, amount, &(&1 + amount))
+      end)
+
+    :duration
+    |> Token.new(lengths, Enum.map_join(written, " ", & &1.source))
+    |> Token.covering(written)
+  end
+
+  defp length_of(amount, "year") do
+    {:year, amount}
+  end
+
+  defp length_of(amount, "quarter") do
+    {:month, 3 * amount}
+  end
+
+  defp length_of(amount, "month") do
+    {:month, amount}
+  end
+
+  defp length_of(amount, unit) do
+    {Map.fetch!(@clock_units, unit), amount}
+  end
+
+  defp quantity([{_amount, first} | _smaller] = parts, sign, written, dated?) do
     {_amount, last} = List.last(parts)
 
     {amount, unit} =
