@@ -42,6 +42,7 @@ defmodule Reckon.Highlight do
 
   alias Almanac.Text
   alias Reckon.{Lexicon, Line, Options, Plain, Token, Tokenizer}
+  alias Reckon.Tokenizer.LetterTimes
 
   @type segment :: {atom() | [atom()] | nil, String.t()}
 
@@ -350,6 +351,7 @@ defmodule Reckon.Highlight do
 
     {segments, cursor} =
       tokens
+      |> LetterTimes.mark(variables)
       |> Enum.filter(&placed?/1)
       |> classify(variables)
       |> Enum.reduce({[], 0}, fn {token, class}, {segments, cursor} ->

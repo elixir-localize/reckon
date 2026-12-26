@@ -161,6 +161,51 @@ defmodule Reckon.PlainTest do
     end
   end
 
+  describe "the characters CLDR reads as a sign" do
+    # Each locale's own set is what its number scanner takes for a sign, so one
+    # that is missing here would be read as part of a number and lost.
+    test "are read as one here, in every locale of the lexicon" do
+      for locale <- [:en, :de, :fr, :es, :ja, :und] do
+        {:ok, sets} = Localize.Locale.get(locale, [:lenient_parse])
+
+        for {set, sign} <- [
+              {sets.number["+"], "+"},
+              {sets.number["_"], "-"},
+              {sets.general["%"], "%"}
+            ],
+            [character] <- Regex.scan(~r/[^\s\\\[\]]/u, set),
+            character != "–" do
+          assert Plain.plain("2 #{character} 3") == "2 #{sign} 3", "#{character} in #{locale}"
+        end
+      end
+    end
+  end
+
+  describe "a unit in one character" do
+    test "is the unit" do
+      for {source, answer} <- [
+            {"100 ㎞", "100 kilometers"},
+            {"5 ㎡", "5 square meters"},
+            {"5 m²", "5 square meters"},
+            {"9.8 m/s²", "9.8 meters per second squared"},
+            {"25℃", "25 degrees Celsius"},
+            {"3 ℓ", "3 liters"}
+          ] do
+        assert [{^answer, nil, _name, _label, _tags}] = answers(source, :en), source
+      end
+
+      assert answers("5 ﾒｰﾄﾙ", :ja) == answers("5 メートル", :ja)
+      assert [{"摂氏 25 度", nil, _name, _label, _tags}] = answers("25°C", :ja)
+      assert [{"華氏 212 度", nil, _name, _label, _tags}] = answers("100℃を℉で", :ja)
+    end
+
+    test "and a raised digit is a power" do
+      assert [{"9", nil, _name, _label, _tags}] = answers("3²", :en)
+      assert [{"0.001", nil, _name, _label, _tags}] = answers("10⁻³", :en)
+      assert [_declared, {"9", nil, _name, _label, _tags}] = answers("x = 3\nx²", :en)
+    end
+  end
+
   describe "punctuation and prose" do
     test "keep the characters they were written with" do
       for text <- ["昼食，12", "昼食：12", "合計！500円", "何？", "９～１７", "Ｔシャツ", "Ｂ定食"] do
@@ -195,11 +240,22 @@ defmodule Reckon.PlainTest do
 
   describe "replaced/1" do
     test "accounts for every byte that plain/1 takes away" do
-      for text <- ["＄２＋＄３", "５ｋｍ", "2 ✖️ 3", "99,00\u00A0€", "19 + 22", "９：３０　ＧＭＴ"] do
+      for text <- [
+            "＄２＋＄３",
+            "５ｋｍ",
+            "2 ✖️ 3",
+            "99,00\u00A0€",
+            "19 + 22",
+            "９：３０　ＧＭＴ",
+            "5 ㎡",
+            "10⁻³",
+            "㍑",
+            "ﾋﾞｰﾙ"
+          ] do
         lost =
           text
           |> Plain.replaced()
-          |> Enum.map(fn {_start, length} -> length - 1 end)
+          |> Enum.map(fn {_start, written, plain} -> written - plain end)
           |> Enum.sum()
 
         assert byte_size(Plain.plain(text)) + lost == byte_size(text), text

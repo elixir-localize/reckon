@@ -4,17 +4,17 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Open
 
-* [ ] **`25°C` on a Japanese sheet is read as coulomb-degrees** — it answers `25 クーロン⋅度`, `25 ℃` answers `25`, and `25 celsius in fahrenheit` takes `in` for inches. `25 celsius` and `25 摂氏` are read. Found 2026-12-26.
-
-* [ ] **A decimal with nothing before its point loses it** — `.5` answers 5 and `2 + .5` answers 7. The number scanner returns the point as text and the digits as a number. Found 2026-12-26.
-
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
-* [ ] **An `x` between numbers does not multiply** — `2 x 3` and `2x3` answer 2, where `2 × 3` answers 6. A sheet may have a variable named `x`. Found 2026-12-26.
+* [ ] **A point is dropped where a comma is the decimal mark** — `1.5` answers 1 and `.5` answers 5 on a German, French or Spanish sheet, where `1,5` and `,5` are read. It is not a group either, so it wants a refusal, or the reading it has in English. Found 2026-12-26.
 
-* [ ] **Signs and units in one character are not read** — `100 ㎞` answers 100, as `5 ㎡`, `25 ℃`, `5 m²`, `½ + 1` and the half-width `5 ﾒｰﾄﾙ` lose what is not a plain digit. NFKC writes them out, one character as several, which `Reckon.Plain` cannot place yet. Found 2026-12-26.
+* [ ] **`in` is inches on a sheet in another language** — `25 celsius in fahrenheit` on a Japanese sheet and `5 km in miles` on a French one multiply by an inch. Found 2026-12-26.
 
-* [ ] **Three small numbers taken apart are a date** — `10-2-3` answers October 2 of the year 3, and `10/2/3` with it, where `10 - 2 - 3` answers 5. A year of one digit is not one anybody writes. Found 2026-12-26.
+* [ ] **A number with two points loses its end** — `1.2.3` answers 1.2 on an English sheet, and `10.2.3` answers 10.2. Neither is a number, so it wants a refusal. Found 2026-12-26.
+
+* [ ] **`2 cups` answers 2 on an English sheet** — the unit is lost, where `2 Tassen`, `2 tasses` and `2カップ` keep it. Found 2026-12-26.
+
+* [ ] **`cc` is not a unit** — `100 cc` answers 100, and `100 ㏄` with it. Found 2026-12-26.
 
 * [ ] **A quantity of something is refused** — `$25/hour * 14 hours of work` has no answer, where `14 hours at work` and `14 hours` have. The word after `of` is prose, and `of` still wants a value there.
 
@@ -74,7 +74,9 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
-* [x] **Full-width operators are read, and sums with no spaces** — `＄２＋＄３` answers `$5.00`, as `10 ∕ 2` and `2 · 3` answer, by `Reckon.Plain`. `2+3` was refused and `50+20%` answered 10, the number scanner having taken the sign. 2026-12-26.
+* [x] **Four faults in what is typed** — `.5` is a half and `½` one too, `2 x 3` is 6, `10-2-3` is 5 and no day of the year 3, and `㎞`, `m²`, `℃` and `ﾒｰﾄﾙ` are the units they are, `25°C` on a Japanese sheet among them. 2026-12-26.
+
+* [x] **Full-width operators are read, and sums with no spaces** — `＄２＋＄３` answers `$5.00`, as `10 ∕ 2` and `2 · 3` answer, by `Reckon.Plain`, whose signs are CLDR's lenient parsing sets. `2+3` was refused and `50+20%` answered 10, the number scanner having taken the sign. 2026-12-26.
 
 * [x] **A minus sign before a symbol is refused** — money, percentages, rates and quantities in brackets or variables all have a negative, and `−` is a minus as `-` is. A spaced hyphen after a label is punctuation: `Lunch - $12` is `$12.00`. 2026-12-26.
 

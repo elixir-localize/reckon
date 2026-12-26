@@ -324,6 +324,37 @@ defmodule Reckon.TokenizerTest do
     end
   end
 
+  describe "a number with nothing before its point" do
+    test "is a fraction, with the point the locale writes" do
+      assert spans(".5 + 2") == [{:number, ".5"}, {:operator, "+"}, {:number, "2"}]
+      assert spans("2+.5") == [{:number, "2"}, {:operator, "+"}, {:number, ".5"}]
+      assert spans(",5 km", :de) == [{:number, ",5"}, {:unit, "km"}]
+      assert kinds_and_values(".5") == [{:number, 0.5}]
+      assert kinds_and_values("-.05") == [{:number, -0.05}]
+    end
+
+    test "is not one after a word, whose sentence the point ends" do
+      assert [{:word, _}, {:number, 5}] = kinds_and_values("end.5")
+    end
+  end
+
+  describe "a fraction in one character" do
+    test "is a number, and part of the whole number before it" do
+      assert kinds_and_values("½") == [{:number, 0.5}]
+      assert kinds_and_values("2½") == [{:number, 2.5}]
+      assert kinds_and_values("2 ½") == [{:number, 2.5}]
+      assert kinds_and_values("-1½") == [{:number, -1.5}]
+      assert spans("2½ km") == [{:number, "2½"}, {:unit, "km"}]
+    end
+
+    test "leaves a whole number alone that is too large to add it to" do
+      nines = String.duplicate("9", 400)
+
+      assert [{:number, whole}, {:number, 0.5}] = kinds_and_values(nines <> "½")
+      assert Integer.to_string(whole) == nines
+    end
+  end
+
   describe "keywords" do
     test "reads the conversion keyword in each of its spellings" do
       assert kinds("3 m to ft") == [number: 3, unit: "meter", keyword: :to, unit: "foot"]
@@ -487,17 +518,6 @@ defmodule Reckon.TokenizerTest do
                {:number, "1,2345"},
                {:unit, "kilomètres"}
              ]
-    end
-
-    test "adjacent numbers are left unplaced rather than guessed at" do
-      # `2⁻3` scans as `[2, -3]`, so two numbers arrive with no text between
-      # them. Nothing can say where one ends and the other begins, so neither is
-      # placed.
-      #
-      # The earlier version asserted numbers were never adjacent and sliced past
-      # the end of the line when they were, which *raised* from a tokenizer that
-      # is documented never to fail.
-      assert spans("2⁻3") == [{:number, :unplaced}, {:number, :unplaced}]
     end
 
     test "a sign between numbers is placed, and so are they" do

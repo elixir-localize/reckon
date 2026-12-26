@@ -102,6 +102,36 @@ defmodule Reckon.ParserTest do
     end
   end
 
+  describe "an x for a times sign" do
+    defp answer(source) do
+      [_ | _] = lines = Reckon.Sheet.new(source, locale: :en).lines
+
+      List.last(lines).formatted
+    end
+
+    test "multiplies the value before it by the one after" do
+      assert answer("2 x 3") == "6"
+      assert answer("2x3") == "6"
+      assert answer("1 + 2 X 3") == "7"
+      assert answer("2 x (3 + 4)") == "14"
+      assert answer("2 x -3") == "-6"
+      assert answer("5 m x 3 m") == "15 square meters"
+      assert answer("3 nights x $120") == "$360.00"
+      assert answer("2x$4") == "$8.00"
+    end
+
+    test "is prose with no value on either side" do
+      assert answer("Lunch x 3") == "3"
+      assert answer("iPhone X $999") == "$999.00"
+      assert answer("2 x") == "2"
+    end
+
+    test "is a name on a sheet that declares it" do
+      assert answer("x = 5\n2 * x") == "10"
+      assert answer("size x = 5\nsize x * 2") == "10"
+    end
+  end
+
   describe "prose tolerance" do
     test "words carrying no arithmetic meaning are discarded" do
       # The `$` is not noise — it makes each amount money. Everything between

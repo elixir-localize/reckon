@@ -76,6 +76,8 @@ defmodule Reckon.Temporal.Scanner do
   # writing `3 April` costs the user nothing.
   @date_separated ~r/\d+\s*[\/.\-]\s*\d+\s*[\/.\-]\s*\d+/u
 
+  @four_digits ~r/\d{4}/u
+
   # CJK dates *mark* their fields rather than separating them: 年 is "year",
   # 月 "month", 日 "day". Unlike `.` and `/` those characters are not also
   # arithmetic, so one is already unambiguous and the two-separator rule above
@@ -357,8 +359,25 @@ defmodule Reckon.Temporal.Scanner do
       source
       |> parse(locale)
       |> abbreviated_zone(source, locale)
+      |> with_year_written(source)
       |> window_fields(source, window)
     end
+  end
+
+  # `10-2-3` is a sum, though it can be read as a day of the year 3. Nobody
+  # writes a year with one digit or three, and one with two is in this century
+  # or the last by the time it is here. `0800-12-25` has the four of ISO 8601.
+  defp with_year_written({:ok, %{year: year}} = parsed, source)
+       when is_integer(year) and year in 0..999 do
+    if Regex.match?(@date_separated, source) and not Regex.match?(@four_digits, source) do
+      :error
+    else
+      parsed
+    end
+  end
+
+  defp with_year_written(parsed, _source) do
+    parsed
   end
 
   defp window_fields({:ok, fields}, source, window) when is_map(fields) do

@@ -55,31 +55,56 @@ defmodule Reckon.Tokenizer do
   # prefixes, hence "->" and "**" first. The `u` modifier is required: without
   # it the character class matches bytes, and `×` (two UTF-8 bytes) is torn in
   # half rather than recognised.
-  # `−` is the minus sign of typeset text, and is no part of any word.
-  #
   # `-` is the one operator that is also a word-forming character. `well-being`
   # is not a subtraction, and splitting it produced arithmetic from the wreckage
   # — `well-being + 5` answered `-5`. So a hyphen is an operator unless it has
   # a letter on both sides, which is the shape of a compound word rather than a
   # calculation.
   #
+  # The `x` of `2x$4` stands on its own, for `Reckon.Tokenizer.LetterTimes`.
+  #
   # Numbers never reach this test: `Localize.Number.Parser.scan/2` has already
   # read `19-22` as two numbers and `après-demain` as one string, so the only
   # hyphens left to judge are the ones inside text.
-  @operator_pattern ~r/(->|\*\*|[+−*\/^()=,;×÷%]|(?<!\p{L})-|-(?!\p{L}))/u
+  @operator_pattern ~r/(->|\*\*|[+*\/^()=,;×÷%]|[¼-¾⅐-⅞↉]|(?<!\p{L})[xX](?=\p{Sc})|(?<!\p{L})-|-(?!\p{L}))/u
 
-  # `GMT+2`, `UTC −4`, `UTC+5:30`, and `+02:00` on its own. A space may stand
+  # `GMT+2`, `UTC -4`, `UTC+5:30`, and `+02:00` on its own. A space may stand
   # before the sign and not after it: `6pm UTC + 2 hours` is a sum.
-  @offset_zone ~r/(?<![\p{L}\p{N}])(?:(?:GMT|UTC)\s?[-+−]\d{1,2}(?::?\d\d)?|(?<=\s)[-+−]\d\d:\d\d)(?![\p{L}\p{N}:]|[.,]\d)/iu
+  @offset_zone ~r/(?<![\p{L}\p{N}])(?:(?:GMT|UTC)\s?[-+]\d{1,2}(?::?\d\d)?|(?<=\s)[-+]\d\d:\d\d)(?![\p{L}\p{N}:]|[.,]\d)/iu
 
   # A sign written against the digits after it. The one in `1e-3` is no sign of
   # a sum, and belongs to the number. An en dash is one between digits alone.
-  @sign ~r/(?<!\d[eE])[-+−](?=\d)|(?<=\d)–(?=\d)/u
+  @sign ~r/(?<!\d[eE])[-+](?=[.,]?\d)|(?<=\d)–(?=\d)/u
+
+  # The point of `.5`, and of a German `,5`. One after a letter or a digit ends
+  # a sentence or belongs to a number already.
+  @bare_point ~r/(?<![\p{L}\p{N}.,])[.,](?=\d)/u
+
+  # `½` and its like, with what each is worth.
+  @fractions Map.new(
+               Enum.concat([0xBC..0xBE, 0x2150..0x215E, [0x2189]]),
+               fn codepoint ->
+                 fraction = <<codepoint::utf8>>
+
+                 [numerator, denominator] =
+                   fraction
+                   |> String.normalize(:nfkc)
+                   |> String.split("⁄")
+                   |> Enum.map(&String.to_integer/1)
+
+                 {fraction, numerator / denominator}
+               end
+             )
+
+  # A fraction is a float, which is exact beside a whole number no larger.
+  @largest_before_fraction 1_000_000_000_000
+
+  # The scale of a temperature, `°C`, which a word breaker takes apart.
+  @degrees ~r/°\p{Latin}+/u
 
   @operators %{
     "+" => :plus,
     "-" => :minus,
-    "−" => :minus,
     "*" => :times,
     "×" => :times,
     "**" => :power,
@@ -191,6 +216,7 @@ defmodule Reckon.Tokenizer do
       input
       |> Scanner.scan(locale: locale)
       |> place_chunks(locale)
+      |> join_fractions()
       |> join_signs()
       |> mark_ranges()
       |> join_line_references()
@@ -232,6 +258,25 @@ defmodule Reckon.Tokenizer do
 
   defp original_place(token, _replaced) do
     token
+  end
+
+  # `2½` is one number. A space may be between the two, as in `2 ½ cups`.
+  defp join_fractions([
+         %Token{kind: :number, value: whole} = number,
+         %Token{kind: :number, source: fraction, value: part} = token | rest
+       ])
+       when whole in 0..@largest_before_fraction and is_map_key(@fractions, fraction) do
+    joined = Token.new(:number, whole + part, number.source <> fraction)
+
+    [Token.covering(joined, [number, token]) | join_fractions(rest)]
+  end
+
+  defp join_fractions([token | rest]) do
+    [token | join_fractions(rest)]
+  end
+
+  defp join_fractions([]) do
+    []
   end
 
   # `2+3` is a sum and `2*-3` has a negative number in it. A sign written against
@@ -315,7 +360,7 @@ defmodule Reckon.Tokenizer do
     []
   end
 
-  defp range_dash?(from, %Token{source: source} = dash, to) when source in ["-", "−"] do
+  defp range_dash?(from, %Token{source: "-"} = dash, to) do
     from.start + from.length == dash.start or dash.start + dash.length == to.start
   end
 
@@ -421,11 +466,58 @@ defmodule Reckon.Tokenizer do
     ]
   end
 
-  defp tokenize_run("", _locale, _offset) do
+  # The number scanner starts a number at a digit, since a point before one ends
+  # a sentence more often than not. Where nothing is before the point either, it
+  # opens a number, and the scanner is given the zero that was left out.
+  defp tokenize_run(text, locale, offset) do
+    case Regex.run(@bare_point, text, return: :index) do
+      [{start, length}] ->
+        point = binary_part(text, start, length)
+        before = binary_part(text, 0, start)
+        rest = binary_part(text, start + length, byte_size(text) - start - length)
+
+        tokenize_scanned(before, locale, offset) ++
+          tokenize_fraction(point, rest, locale, offset + start)
+
+      nil ->
+        tokenize_scanned(text, locale, offset)
+    end
+  end
+
+  defp tokenize_fraction(point, rest, locale, offset) do
+    {digits, after_digits} = split_digits(rest)
+
+    if decimal_point?(point, locale) do
+      [number | tokens] = tokenize_run("0" <> point <> digits, locale, offset - 1)
+      written = Token.at(number, offset, byte_size(point <> digits))
+
+      [written | tokens] ++
+        tokenize_run(after_digits, locale, offset + byte_size(point <> digits))
+    else
+      tokenize_scanned(point <> digits, locale, offset) ++
+        tokenize_run(after_digits, locale, offset + byte_size(point <> digits))
+    end
+  end
+
+  # The digits after the point, with any exponent they have.
+  defp split_digits(text) do
+    [digits] = Regex.run(~r/^\d+(?:[eE]\d+)?/u, text)
+
+    {digits, binary_part(text, byte_size(digits), byte_size(text) - byte_size(digits))}
+  end
+
+  defp decimal_point?(point, locale) do
+    match?(
+      [_half],
+      Localize.Number.Parser.scan("0" <> point <> "5", locale: locale, lenient: false)
+    )
+  end
+
+  defp tokenize_scanned("", _locale, _offset) do
     []
   end
 
-  defp tokenize_run(text, locale, offset) do
+  defp tokenize_scanned(text, locale, offset) do
     # `lenient: false`, and the default is `true`. Lenient follows TR35, which
     # says to ignore every [:Zs:] character — correct when the caller has
     # asserted the whole string is a number, and wrong here, where a line is
@@ -455,11 +547,10 @@ defmodule Reckon.Tokenizer do
   # come back verbatim, so each one can be located exactly, and a number is
   # whatever sits in the gap before the next of them.
   #
-  # Numbers can arrive adjacent. `2⁻3` scans as `[2, -3]`, its superscript minus
-  # being a sign to the scanner and none that is cut out before it. Two numbers
-  # sharing one gap cannot be told apart, so they are left unplaced rather than
-  # guessed at, on the same principle as everything else here: an editor can
-  # skip what it cannot locate, but it cannot un-highlight a wrong guess.
+  # Two numbers sharing one gap cannot be told apart, so they are left unplaced
+  # rather than guessed at, on the same principle as everything else here: an
+  # editor can skip what it cannot locate, but it cannot un-highlight a wrong
+  # guess. The signs that put two together are cut out before the scan.
   defp element_spans(elements, text, cursor \\ 0)
 
   defp element_spans([], _text, _cursor) do
@@ -1451,12 +1542,13 @@ defmodule Reckon.Tokenizer do
   # whitespace into candidate words.
   defp split_words(piece, locale) do
     cond do
-      Map.has_key?(@operators, piece) or piece == "->" ->
+      Map.has_key?(@operators, piece) or Map.has_key?(@fractions, piece) or piece == "->" ->
         [piece]
 
       Locales.language(locale) in @unspaced ->
         piece
         |> String.split(~r/\s+/, trim: true)
+        |> Enum.flat_map(&String.split(&1, @degrees, include_captures: true, trim: true))
         |> Enum.flat_map(&segment(&1, locale))
 
       true ->
@@ -1478,6 +1570,10 @@ defmodule Reckon.Tokenizer do
   # noise token instead of a handful of accidental units, and mixed-script text
   # keeps each run's own boundaries without anything here knowing which script
   # is which.
+  defp segment("°" <> _scale = text, _locale) do
+    [text]
+  end
+
   defp segment(text, locale) do
     language = to_string(Locales.language(locale))
 
@@ -1559,6 +1655,10 @@ defmodule Reckon.Tokenizer do
   # straight to the `:to` role rather than round-tripping through the lexicon.
   defp classify("->", _locale) do
     Token.new(:keyword, :to, "->")
+  end
+
+  defp classify(fraction, _locale) when is_map_key(@fractions, fraction) do
+    Token.new(:number, Map.fetch!(@fractions, fraction), fraction)
   end
 
   defp classify(word, locale) do

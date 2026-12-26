@@ -54,6 +54,7 @@ defmodule Reckon.Parser do
 
   alias Reckon.{Finance, Inversion, Magnitude, Sky, Token}
   alias Reckon.Temporal.{Recurrence, Relative, Uncertain, Workdays}
+  alias Reckon.Tokenizer.LetterTimes
 
   # {left, right} binding powers. Right < left makes an operator
   # right-associative, which is why `:pow` is {11, 10}.
@@ -202,7 +203,9 @@ defmodule Reckon.Parser do
       |> MapSet.new()
 
     with :ok <- Magnitude.check_tokens(tokens) do
-      recognise(tokens, variables, options)
+      tokens
+      |> LetterTimes.mark(variables)
+      |> recognise(variables, options)
     end
   end
 
