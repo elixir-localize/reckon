@@ -40,7 +40,8 @@ defmodule Reckon.Line do
   `Cost of the iPhone: $999` evaluates to 999; the label is stripped before
   parsing so its digits cannot leak into the arithmetic. A colon must be
   followed by whitespace to count as a label, which is what keeps a clock time
-  like `14:45` from being read as a label named "14".
+  like `14:45` from being read as a label named "14". The full-width colon of
+  `昼食：500円` needs none.
 
   """
 
@@ -51,7 +52,7 @@ defmodule Reckon.Line do
     Lexicon,
     Locales,
     Parser,
-    Spaces,
+    Plain,
     Telemetry,
     Token,
     Tokenizer,
@@ -123,8 +124,10 @@ defmodule Reckon.Line do
 
   # The label runs to the first colon, and the colon must be followed by
   # whitespace. At least one letter is required so that `14:45 ` is a time
-  # rather than a label.
-  @label ~r/^\s*([^:\n]*\p{L}[^:\n]*):\s+(.*)$/u
+  # rather than a label. A full-width colon has its space inside it, and
+  # `Reckon.Plain` has made a plain one of any that is between digits.
+  @label ~r/^\s*([^:：\n]*\p{L}[^:：\n]*)(?::\s+|：\s*)(\S.*)$/u
+
   # Errors that say the units disagreed, rather than that the line was
   # malformed. Only these are worth a second reading — a missing operand will
   # still be missing however the words are read.
@@ -177,9 +180,10 @@ defmodule Reckon.Line do
     source = Text.scrub(source)
     line = %__MODULE__{index: index, source: source}
 
+    plain = Plain.plain(source)
+
     stripped =
-      source
-      |> Spaces.plain()
+      plain
       |> String.replace(@trailing_comment, "")
       |> String.trim()
 
@@ -189,8 +193,8 @@ defmodule Reckon.Line do
     # it says — and two of them carry no tags, because a `#` that opens a line
     # is a heading and a `#` inside a comment is part of the comment.
     cond do
-      Regex.match?(@comment, source) -> %{line | kind: :comment}
-      Regex.match?(@heading, source) -> %{line | kind: :heading}
+      Regex.match?(@comment, plain) -> %{line | kind: :comment}
+      Regex.match?(@heading, plain) -> %{line | kind: :heading}
       body == "" -> %{line | kind: :blank, tags: tags}
       too_long?(body) -> %{line | kind: :expression, tags: tags, error: {:too_long, @longest}}
       true -> classify_body(%{line | tags: tags}, body, locale)

@@ -132,8 +132,8 @@ defmodule Reckon.Temporal.Scanner do
 
   # What a word may open or close with and still begin or end a date: a quote,
   # a square bracket, or the punctuation of the sentence it is in.
-  @opening ~r/^["'“”‘’«„\[{¿¡]+/u
-  @closing ~r/["'“”‘’»\]},;:!?…]+$/u
+  @opening ~r/^["'“”‘’«„「『\[{¿¡]+/u
+  @closing ~r/["'“”‘’»」』\]},;:!?…，、。；：！？]+$/u
 
   # An abbreviation at the end of a time, `18 Uhr EST`.
   @closing_abbreviation ~r/[A-Z]{2,5}$/

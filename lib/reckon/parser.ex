@@ -582,10 +582,10 @@ defmodule Reckon.Parser do
     end
   end
 
-  # `19-22`. The number scanner reads a hyphen between digits as a sign, so this
-  # arrives as two numbers, the second negative — and adding a negative is the
-  # subtraction the reader wrote. Without this the line had no reading at all,
-  # because two bare numbers side by side are not a product.
+  # `5 –3`. The tokenizer makes an operator of a sign that has something before
+  # it, but the number scanner knows more dashes than it does, and what they
+  # leave is two numbers, the second negative. Adding a negative is the
+  # subtraction the reader wrote.
   #
   # Only when the number is *negative*: `19 22` stays two numbers, which is
   # what lets a space-grouped `1 234,5` be one and `19 22` be two.

@@ -41,7 +41,7 @@ defmodule Reckon.Highlight do
   """
 
   alias Almanac.Text
-  alias Reckon.{Lexicon, Line, Options, Spaces, Token, Tokenizer}
+  alias Reckon.{Lexicon, Line, Options, Plain, Token, Tokenizer}
 
   @type segment :: {atom() | [atom()] | nil, String.t()}
 
@@ -105,7 +105,7 @@ defmodule Reckon.Highlight do
 
   def line(source, options) when is_binary(source) do
     written = Text.scrub(source)
-    source = Spaces.plain(written)
+    source = Plain.plain(written)
     options = Options.take(options, @options)
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
 
@@ -118,7 +118,7 @@ defmodule Reckon.Highlight do
     |> Line.classify(source, locale)
     |> segments(source, locale, variables)
     |> colour_tags()
-    |> as_written(written, Spaces.replaced(written))
+    |> as_written(written, Plain.replaced(written))
     |> Enum.reject(fn {_class, text} -> text == "" end)
     |> mark_authored(locale, Keyword.get(options, :mark_authored) == true)
   end
@@ -137,8 +137,8 @@ defmodule Reckon.Highlight do
     {segments, _cursor} =
       Enum.map_reduce(segments, 0, fn {class, text}, cursor ->
         finish = cursor + byte_size(text)
-        from = Spaces.original_position(cursor, replaced)
-        to = Spaces.original_position(finish, replaced)
+        from = Plain.original_position(cursor, replaced)
+        to = Plain.original_position(finish, replaced)
 
         {{class, binary_part(written, from, to - from)}, finish}
       end)

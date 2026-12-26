@@ -40,6 +40,37 @@ defmodule Reckon.EvaluatorTest do
     end
   end
 
+  describe "a sum written with no spaces" do
+    test "answers what it does with them" do
+      for {tight, spaced} <- [
+            {"2+3", "2 + 3"},
+            {"1.5+2.5", "1.5 + 2.5"},
+            {"5 +3", "5 + 3"},
+            {"(2+3)*4", "(2 + 3) * 4"},
+            {"2+3*4", "2 + 3 * 4"},
+            {"10-2^2", "10 - 2 ^ 2"},
+            {"50+20%", "50 + 20%"},
+            {"50-20%", "50 - 20%"},
+            {"50–20%", "50 - 20%"},
+            {"$50+20%", "$50 + 20%"},
+            {"20%-5%", "20% - 5%"},
+            {"5km+300m", "5km + 300m"},
+            {"5 in+3 in", "5 in + 3 in"},
+            {"100 USD+20 USD", "100 USD + 20 USD"},
+            {"3 days+2 days", "3 days + 2 days"}
+          ] do
+        assert {:ok, answer} = Reckon.calculate(tight, locale: :en), tight
+        assert Reckon.calculate(spaced, locale: :en) == {:ok, answer}, tight
+      end
+    end
+
+    test "has the answer expected" do
+      assert Reckon.calculate("2+3", locale: :en) == {:ok, "5"}
+      assert Reckon.calculate("50+20%", locale: :en) == {:ok, "60"}
+      assert Reckon.calculate("$50-20%", locale: :en) == {:ok, "$40.00"}
+    end
+  end
+
   describe "quantities" do
     test "a number times a unit is a quantity" do
       quantity = value("3 meters")

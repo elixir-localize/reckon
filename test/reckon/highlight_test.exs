@@ -71,6 +71,24 @@ defmodule Reckon.HighlightTest do
     end
   end
 
+  describe "a line in full-width characters" do
+    test "is reproduced, with the colours of the plain one" do
+      for {source, plain} <- [
+            {"＄２＋＄３", "$2+$3"},
+            {"５ｋｍ－３００ｍ", "5km-300m"},
+            {"＃　食費", "# 食費"},
+            {"価格＝５００", "価格=500"},
+            {"2 ✖️ 3", "2 * 3"}
+          ] do
+        segments = Highlight.line(source, locale: :ja)
+        classes = Enum.map(segments, &elem(&1, 0))
+
+        assert Enum.map_join(segments, &elem(&1, 1)) == source
+        assert classes == plain |> Highlight.line(locale: :ja) |> Enum.map(&elem(&1, 0)), source
+      end
+    end
+  end
+
   describe "what cannot be coloured" do
     test "a line too long to read is one plain segment" do
       line = String.duplicate("2 + ", 200) <> "2"

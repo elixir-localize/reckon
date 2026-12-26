@@ -299,6 +299,31 @@ defmodule Reckon.TokenizerTest do
     end
   end
 
+  describe "a sign written against its number" do
+    defp kinds_and_values(source) do
+      {:ok, tokens} = Tokenizer.tokenize(source, locale: :en)
+
+      Enum.map(tokens, &{&1.kind, &1.value})
+    end
+
+    test "is an operator after something to add to" do
+      assert kinds_and_values("2+3") == [{:number, 2}, {:operator, :plus}, {:number, 3}]
+      assert kinds_and_values("2 -3") == [{:number, 2}, {:operator, :minus}, {:number, 3}]
+
+      assert [{:percentage, 5}, {:operator, :plus}, {:number, 3}] = kinds_and_values("5%+3")
+
+      assert [_one, _two, {:operator, :rparen}, {:operator, :minus}, _] =
+               kinds_and_values("(2)-3")
+    end
+
+    test "is the number's own with nothing before it" do
+      assert kinds_and_values("-3") == [{:number, -3}]
+      assert kinds_and_values("+3") == [{:number, 3}]
+      assert kinds_and_values("2*-3") == [{:number, 2}, {:operator, :times}, {:number, -3}]
+      assert kinds_and_values("1.5e-3") == [{:number, 0.0015}]
+    end
+  end
+
   describe "keywords" do
     test "reads the conversion keyword in each of its spellings" do
       assert kinds("3 m to ft") == [number: 3, unit: "meter", keyword: :to, unit: "foot"]
@@ -465,14 +490,24 @@ defmodule Reckon.TokenizerTest do
     end
 
     test "adjacent numbers are left unplaced rather than guessed at" do
-      # `2026-07-03` scans as `[2026, -7, -3]` — the hyphens read as signs, not
-      # separators — so three numbers arrive with no text between them. Nothing
-      # can say where `-07` ends and `-03` begins, so none of them is placed.
+      # `2⁻3` scans as `[2, -3]`, so two numbers arrive with no text between
+      # them. Nothing can say where one ends and the other begins, so neither is
+      # placed.
       #
       # The earlier version asserted numbers were never adjacent and sliced past
       # the end of the line when they were, which *raised* from a tokenizer that
       # is documented never to fail.
-      assert spans("-1-2-3") == [{:number, :unplaced}, {:number, :unplaced}, {:number, :unplaced}]
+      assert spans("2⁻3") == [{:number, :unplaced}, {:number, :unplaced}]
+    end
+
+    test "a sign between numbers is placed, and so are they" do
+      assert spans("-1-2+3") == [
+               {:number, "-1"},
+               {:operator, "-"},
+               {:number, "2"},
+               {:operator, "+"},
+               {:number, "3"}
+             ]
     end
 
     test "no line can produce a span outside itself" do

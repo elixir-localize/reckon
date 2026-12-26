@@ -6,9 +6,15 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **`25°C` on a Japanese sheet is read as coulomb-degrees** — it answers `25 クーロン⋅度`, `25 ℃` answers `25`, and `25 celsius in fahrenheit` takes `in` for inches. `25 celsius` and `25 摂氏` are read. Found 2026-12-26.
 
-* [ ] **Full-width operators are not read** — Japanese keyboards type them, and `＄2＋＄3` answers `$2.00`, dropping the rest, where `$2+$3` answers `$5.00`. `10 ∕ 2` and `2 · 3` lose their operator the same way. Found 2026-12-26.
+* [ ] **A decimal with nothing before its point loses it** — `.5` answers 5 and `2 + .5` answers 7. The number scanner returns the point as text and the digits as a number. Found 2026-12-26.
 
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
+
+* [ ] **An `x` between numbers does not multiply** — `2 x 3` and `2x3` answer 2, where `2 × 3` answers 6. A sheet may have a variable named `x`. Found 2026-12-26.
+
+* [ ] **Signs and units in one character are not read** — `100 ㎞` answers 100, as `5 ㎡`, `25 ℃`, `5 m²`, `½ + 1` and the half-width `5 ﾒｰﾄﾙ` lose what is not a plain digit. NFKC writes them out, one character as several, which `Reckon.Plain` cannot place yet. Found 2026-12-26.
+
+* [ ] **Three small numbers taken apart are a date** — `10-2-3` answers October 2 of the year 3, and `10/2/3` with it, where `10 - 2 - 3` answers 5. A year of one digit is not one anybody writes. Found 2026-12-26.
 
 * [ ] **A quantity of something is refused** — `$25/hour * 14 hours of work` has no answer, where `14 hours at work` and `14 hours` have. The word after `of` is prose, and `of` still wants a value there.
 
@@ -42,7 +48,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **A time before its day is refused** — `6 PM tomorrow` and `6 PM on June 15, 2026` give no answer, where `tomorrow at 6 PM` does.
 
-* [ ] **An operator with no space beside a time hides it** — `5pm*2` answers 10 and `5pm+1 hour` has no answer, where `5pm + 1 hour` has.
+* [ ] **An operator with no space beside a date or a time hides it** — `5pm*2` answers 10, and `5pm+1 hour` and `2026-12-26+3 days` have no answer, where they have with spaces.
 
 * [ ] **Hours cannot be multiplied by a rate of pay** — `8 hours * $20/hour` has no answer, and nor has `(9am-5pm) * $20/hour`.
 
@@ -68,6 +74,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **Full-width operators are read, and sums with no spaces** — `＄２＋＄３` answers `$5.00`, as `10 ∕ 2` and `2 · 3` answer, by `Reckon.Plain`. `2+3` was refused and `50+20%` answered 10, the number scanner having taken the sign. 2026-12-26.
+
 * [x] **A minus sign before a symbol is refused** — money, percentages, rates and quantities in brackets or variables all have a negative, and `−` is a minus as `-` is. A spaced hyphen after a label is punctuation: `Lunch - $12` is `$12.00`. 2026-12-26.
 
 * [x] **A locale without its own data writes one dollar and reads another** — `Reckon.Currency.write/2` writes `US$10.00` on an `en-CA` sheet, where `$` is Canadian. 2026-12-26.
@@ -76,7 +84,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [x] **A currency symbol with letters in it is not read** — the symbols CLDR writes in the sheet's language are read, by `Reckon.Currency.Symbols`, so `22,00 $US`, `JP¥330`, `￥12` and `F CFA 100` are money. 2026-12-26.
 
-* [x] **A no-break space loses the unit** — a line is read from a copy in which every kind of space is a plain one, by `Reckon.Spaces`, so `99,00 €` answers the same whichever it holds. 2026-12-26.
+* [x] **A no-break space loses the unit** — a line is read from a copy in which every kind of space is a plain one, by `Reckon.Plain`, so `99,00 €` answers the same whichever it holds. 2026-12-26.
 
 * [x] **`1 m/s^4` raises** — a unit to the fourth power or higher in a denominator is answered, `1 meter per pow4 second`, with Localize 1.16.2. 2026-12-26.
 

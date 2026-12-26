@@ -47,7 +47,7 @@ defmodule Reckon.Tokenizer do
   """
 
   alias Almanac.Text
-  alias Reckon.{Currency, Lexicon, Locales, SalesTax, Spaces, Token, Units}
+  alias Reckon.{Currency, Lexicon, Locales, Plain, SalesTax, Token, Units}
   alias Reckon.Temporal.{Scanner, TimeRange, Zones}
   alias Reckon.Tokenizer.{CalendarTarget, Punctuation, TimeOfDay}
 
@@ -71,6 +71,10 @@ defmodule Reckon.Tokenizer do
   # `GMT+2`, `UTC −4`, `UTC+5:30`, and `+02:00` on its own. A space may stand
   # before the sign and not after it: `6pm UTC + 2 hours` is a sum.
   @offset_zone ~r/(?<![\p{L}\p{N}])(?:(?:GMT|UTC)\s?[-+−]\d{1,2}(?::?\d\d)?|(?<=\s)[-+−]\d\d:\d\d)(?![\p{L}\p{N}:]|[.,]\d)/iu
+
+  # A sign written against the digits after it. The one in `1e-3` is no sign of
+  # a sum, and belongs to the number. An en dash is one between digits alone.
+  @sign ~r/(?<!\d[eE])[-+−](?=\d)|(?<=\d)–(?=\d)/u
 
   @operators %{
     "+" => :plus,
@@ -176,7 +180,7 @@ defmodule Reckon.Tokenizer do
   @spec tokenize(String.t(), keyword()) :: {:ok, [Token.t()]}
   def tokenize(input, options \\ []) when is_binary(input) do
     written = Text.scrub(input)
-    input = Spaces.plain(written)
+    input = Plain.plain(written)
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
 
     # Dates and times are claimed from the raw text before the number scanner
@@ -187,6 +191,7 @@ defmodule Reckon.Tokenizer do
       input
       |> Scanner.scan(locale: locale)
       |> place_chunks(locale)
+      |> join_signs()
       |> mark_ranges()
       |> join_line_references()
       |> join_units(locale)
@@ -204,7 +209,7 @@ defmodule Reckon.Tokenizer do
       |> mark_currency_names(locale)
       |> mark_preferences(locale)
       |> promote_everyday()
-      |> place_in_original(Spaces.replaced(written))
+      |> place_in_original(Plain.replaced(written))
 
     {:ok, tokens}
   end
@@ -220,13 +225,76 @@ defmodule Reckon.Tokenizer do
 
   defp original_place(%Token{start: start, length: length} = token, replaced)
        when is_integer(start) and is_integer(length) do
-    from = Spaces.original_position(start, replaced)
+    from = Plain.original_position(start, replaced)
 
-    Token.at(token, from, Spaces.original_position(start + length, replaced) - from)
+    Token.at(token, from, Plain.original_position(start + length, replaced) - from)
   end
 
   defp original_place(token, _replaced) do
     token
+  end
+
+  # `2+3` is a sum and `2*-3` has a negative number in it. A sign written against
+  # its number is the number's own when there is nothing before it to add to or
+  # take from.
+  defp join_signs(tokens) do
+    join_signs(tokens, false)
+  end
+
+  defp join_signs(
+         [
+           %Token{kind: :operator, value: sign} = operator,
+           %Token{kind: :number} = number | rest
+         ],
+         after_operand?
+       )
+       when sign in [:plus, :minus] do
+    if flush?(operator, number) and not after_operand? do
+      signed = signed(number, sign)
+
+      [Token.covering(signed, [operator, number]) | join_signs(rest, true)]
+    else
+      [operator, number | join_signs(rest, true)]
+    end
+  end
+
+  defp join_signs([token | rest], after_operand?) do
+    [token | join_signs(rest, operand?(token, after_operand?))]
+  end
+
+  defp join_signs([], _after_operand?) do
+    []
+  end
+
+  defp signed(number, :plus) do
+    number
+  end
+
+  defp signed(%Token{value: value} = number, :minus) do
+    %{number | value: negative(value), source: "-" <> number.source}
+  end
+
+  defp negative(%Decimal{} = value) do
+    Decimal.negate(value)
+  end
+
+  defp negative(value) do
+    -value
+  end
+
+  # Whether a token can end what comes before a plus or a minus. A word can,
+  # since it may be the name of a variable. `in` can when it is inches, as in
+  # `5 in+3 in`, and that takes a number before it.
+  defp operand?(%Token{kind: :operator, value: value}, _after_operand?) do
+    value in [:rparen, :percent]
+  end
+
+  defp operand?(%Token{kind: :keyword} = token, after_operand?) do
+    after_operand? and Token.is?(token, :unit)
+  end
+
+  defp operand?(_token, _after_operand?) do
+    true
   end
 
   # `9:00-17:00` and `June 15 – June 17` are what `to` says between them. A
@@ -323,7 +391,41 @@ defmodule Reckon.Tokenizer do
     tokenize_text(source, locale, cursor)
   end
 
+  # The number scanner takes a sign for part of the number after it, and the plus
+  # of `2+3` is then nowhere in what it returns. So it is given what is around
+  # each sign, and the sign is an operator until `join_signs/1` says otherwise.
   defp tokenize_text(text, locale, offset) do
+    {tokens, _cursor} =
+      @sign
+      |> Regex.split(text, include_captures: true)
+      |> Enum.chunk_every(2)
+      |> Enum.flat_map_reduce(offset, fn [run | sign], cursor ->
+        next = cursor + byte_size(run)
+        tokens = tokenize_run(run, locale, cursor)
+
+        {tokens ++ tokenize_sign(sign, next), next + length_of(sign)}
+      end)
+
+    tokens
+  end
+
+  defp tokenize_sign([], _cursor) do
+    []
+  end
+
+  defp tokenize_sign([sign], cursor) do
+    [
+      :operator
+      |> Token.new(Map.get(@operators, sign, :minus), sign)
+      |> Token.at(cursor, byte_size(sign))
+    ]
+  end
+
+  defp tokenize_run("", _locale, _offset) do
+    []
+  end
+
+  defp tokenize_run(text, locale, offset) do
     # `lenient: false`, and the default is `true`. Lenient follows TR35, which
     # says to ignore every [:Zs:] character — correct when the caller has
     # asserted the whole string is a number, and wrong here, where a line is
@@ -353,13 +455,11 @@ defmodule Reckon.Tokenizer do
   # come back verbatim, so each one can be located exactly, and a number is
   # whatever sits in the gap before the next of them.
   #
-  # Numbers *can* arrive adjacent, which an earlier version of this asserted
-  # they could not: `2026-07-03` scans as `[2026, -7, -3]`, the hyphens read as
-  # signs rather than separators. Two numbers sharing one gap cannot be told
-  # apart — nothing here knows where `-07` ends and `-03` begins — so they are
-  # left unplaced rather than guessed at, on the same principle as everything
-  # else here: an editor can skip what it cannot locate, but it cannot
-  # un-highlight a wrong guess.
+  # Numbers can arrive adjacent. `2⁻3` scans as `[2, -3]`, its superscript minus
+  # being a sign to the scanner and none that is cut out before it. Two numbers
+  # sharing one gap cannot be told apart, so they are left unplaced rather than
+  # guessed at, on the same principle as everything else here: an editor can
+  # skip what it cannot locate, but it cannot un-highlight a wrong guess.
   defp element_spans(elements, text, cursor \\ 0)
 
   defp element_spans([], _text, _cursor) do
