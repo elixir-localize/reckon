@@ -47,7 +47,7 @@ defmodule Reckon.Tokenizer do
   """
 
   alias Almanac.Text
-  alias Reckon.{Currency, Lexicon, Locales, SalesTax, Token, Units}
+  alias Reckon.{Currency, Lexicon, Locales, SalesTax, Spaces, Token, Units}
   alias Reckon.Temporal.{Scanner, TimeRange, Zones}
   alias Reckon.Tokenizer.{CalendarTarget, Punctuation, TimeOfDay}
 
@@ -172,7 +172,8 @@ defmodule Reckon.Tokenizer do
   """
   @spec tokenize(String.t(), keyword()) :: {:ok, [Token.t()]}
   def tokenize(input, options \\ []) when is_binary(input) do
-    input = Text.scrub(input)
+    written = Text.scrub(input)
+    input = Spaces.plain(written)
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
 
     # Dates and times are claimed from the raw text before the number scanner
@@ -200,8 +201,29 @@ defmodule Reckon.Tokenizer do
       |> mark_currency_names(locale)
       |> mark_preferences(locale)
       |> promote_everyday()
+      |> place_in_original(Spaces.replaced(written))
 
     {:ok, tokens}
+  end
+
+  # The line was read from a copy whose every space is one byte long.
+  defp place_in_original(tokens, []) do
+    tokens
+  end
+
+  defp place_in_original(tokens, replaced) do
+    Enum.map(tokens, &original_place(&1, replaced))
+  end
+
+  defp original_place(%Token{start: start, length: length} = token, replaced)
+       when is_integer(start) and is_integer(length) do
+    from = Spaces.original_position(start, replaced)
+
+    Token.at(token, from, Spaces.original_position(start + length, replaced) - from)
+  end
+
+  defp original_place(token, _replaced) do
+    token
   end
 
   # `9:00-17:00` and `June 15 – June 17` are what `to` says between them. A

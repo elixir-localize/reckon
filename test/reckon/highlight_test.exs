@@ -29,6 +29,9 @@ defmodule Reckon.HighlightTest do
       "100キロメートルをマイルで",
       "",
       "     ",
+      "99,00\u00A0€ + 1\u202F234,50\u00A0€ // im\u00A0Mai",
+      "Miete\u00A0Mai\u2009=\u20095\u3000km #reise",
+      "3\tkm",
       "!!! ??? ///"
     ]
 
@@ -54,6 +57,17 @@ defmodule Reckon.HighlightTest do
         end)
 
       assert rebuilt == source
+    end
+  end
+
+  describe "a space that is not the one on the keyboard" do
+    test "leaves the words around it the colours they have" do
+      for space <- ["\u00A0", "\u202F", "\u3000", "\t"] do
+        source = "3 km in miles + 2"
+        written = String.replace(source, " ", space)
+
+        assert classes(written) == classes(source)
+      end
     end
   end
 

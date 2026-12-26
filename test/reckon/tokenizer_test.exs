@@ -387,6 +387,19 @@ defmodule Reckon.TokenizerTest do
              ]
     end
 
+    test "a token is placed in the text as written, whatever spaces are in it" do
+      assert spans("19\u00A0+\u202F22\u3000kg\tto\u2009lb") == [
+               {:number, "19"},
+               {:operator, "+"},
+               {:number, "22"},
+               {:unit, "kg"},
+               {:keyword, "to"},
+               {:unit, "lb"}
+             ]
+
+      assert spans("10\u202Fjuin\u00A02026", :fr) == [{:temporal, "10\u202Fjuin\u00A02026"}]
+    end
+
     test "a number keeps the width of what was typed, not of what it parsed to" do
       # `02` and `2` are the same value and different text. The value cannot
       # tell them apart, so the span is measured rather than reconstructed —

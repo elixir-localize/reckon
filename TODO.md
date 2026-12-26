@@ -4,7 +4,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Open
 
-* [ ] **A no-break space loses the unit** — `99,00 €` with U+00A0 before the sign answers `99`, `3 km/hour` answers `3 per hour`, and `50 € + 1 €` is refused. Reckon writes that character in its own German and French answers, so an answer pasted back in loses its currency. Found 2026-12-26.
+* [ ] **A currency symbol with letters after it is not read** — `22,00 $US`, which is how a French sheet writes US dollars, answers `22`, and `JP¥330` on a British one answers `330`. So those answers are not read when they are pasted back in. Found 2026-12-26.
 
 * [ ] **`25°C` on a Japanese sheet is read as coulomb-degrees** — it answers `25 クーロン⋅度`, `25 ℃` answers `25`, and `25 celsius in fahrenheit` takes `in` for inches. `25 celsius` and `25 摂氏` are read. Found 2026-12-26.
 
@@ -67,6 +67,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A no-break space loses the unit** — a line is read from a copy in which every kind of space is a plain one, by `Reckon.Spaces`, so `99,00 €` answers the same whichever it holds. 2026-12-26.
 
 * [x] **`1 m/s^4` raises** — a unit to the fourth power or higher in a denominator is answered, `1 meter per pow4 second`, with Localize 1.16.2. 2026-12-26.
 

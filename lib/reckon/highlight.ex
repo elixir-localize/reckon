@@ -41,7 +41,7 @@ defmodule Reckon.Highlight do
   """
 
   alias Almanac.Text
-  alias Reckon.{Lexicon, Line, Options, Token, Tokenizer}
+  alias Reckon.{Lexicon, Line, Options, Spaces, Token, Tokenizer}
 
   @type segment :: {atom() | [atom()] | nil, String.t()}
 
@@ -104,7 +104,8 @@ defmodule Reckon.Highlight do
   def line(source, options \\ [])
 
   def line(source, options) when is_binary(source) do
-    source = Text.scrub(source)
+    written = Text.scrub(source)
+    source = Spaces.plain(written)
     options = Options.take(options, @options)
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
 
@@ -117,12 +118,32 @@ defmodule Reckon.Highlight do
     |> Line.classify(source, locale)
     |> segments(source, locale, variables)
     |> colour_tags()
+    |> as_written(written, Spaces.replaced(written))
     |> Enum.reject(fn {_class, text} -> text == "" end)
     |> mark_authored(locale, Keyword.get(options, :mark_authored) == true)
   end
 
   def line(_not_text, _options) do
     []
+  end
+
+  # The segments were cut from a copy with plain spaces in it, and the editor
+  # needs the ones the reader has.
+  defp as_written(segments, _written, []) do
+    segments
+  end
+
+  defp as_written(segments, written, replaced) do
+    {segments, _cursor} =
+      Enum.map_reduce(segments, 0, fn {class, text}, cursor ->
+        finish = cursor + byte_size(text)
+        from = Spaces.original_position(cursor, replaced)
+        to = Spaces.original_position(finish, replaced)
+
+        {{class, binary_part(written, from, to - from)}, finish}
+      end)
+
+    segments
   end
 
   defp names(%MapSet{} = names) do

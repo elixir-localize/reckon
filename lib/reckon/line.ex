@@ -51,6 +51,7 @@ defmodule Reckon.Line do
     Lexicon,
     Locales,
     Parser,
+    Spaces,
     Telemetry,
     Token,
     Tokenizer,
@@ -178,6 +179,7 @@ defmodule Reckon.Line do
 
     stripped =
       source
+      |> Spaces.plain()
       |> String.replace(@trailing_comment, "")
       |> String.trim()
 
