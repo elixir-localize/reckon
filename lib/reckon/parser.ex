@@ -516,6 +516,7 @@ defmodule Reckon.Parser do
       tokens
       |> infix_operator(variables)
       |> unit_of_number(left)
+      |> of_something(left, tokens != original, variables)
 
     case operator do
       {:ok, :juxtapose, _binding_powers, _rest} when tokens != original ->
@@ -687,6 +688,58 @@ defmodule Reckon.Parser do
 
   defp counts?(_ast) do
     false
+  end
+
+  # `14 hours of work` is fourteen hours and a remark, as `14 hours at work` is.
+  # Only a share is *of* a value, so after a quantity `of` is a word where words
+  # alone follow it. `$5 of $20` has a value there and is still refused.
+  #
+  # A number has to count a thing, `3 bottles of wine`, because `1/2 of the
+  # price` asks for something this cannot see.
+  defp of_something({:ok, role, _binding_powers, rest} = operator, left, noun?, variables)
+       when role in [:of, :of_reversed] do
+    if (quantity?(left) or (noun? and match?({:number, _value}, left))) and
+         remark?(rest, variables) do
+      {:word, after_article(rest)}
+    else
+      operator
+    end
+  end
+
+  defp of_something(operator, _left, _noun?, _variables) do
+    operator
+  end
+
+  defp quantity?({:binary, _operator, left, right}) do
+    quantity?(left) or quantity?(right)
+  end
+
+  defp quantity?({:neg, operand}) do
+    quantity?(operand)
+  end
+
+  defp quantity?(ast) do
+    elem(ast, 0) in [:unit, :unit_or_currency, :money]
+  end
+
+  # Words, and then nothing or what goes on with the sum.
+  defp remark?(tokens, variables) do
+    words = after_article(tokens)
+
+    case skip_noise(words, variables) do
+      ^words -> false
+      [%Token{kind: kind} | _rest] -> kind in [:operator, :keyword]
+      [] -> true
+    end
+  end
+
+  # `a` is read as `per`, as in `$24 a day`.
+  defp after_article([%Token{kind: :keyword, value: :per} | rest]) do
+    rest
+  end
+
+  defp after_article(tokens) do
+    tokens
   end
 
   defp combine(left, :to, right) do

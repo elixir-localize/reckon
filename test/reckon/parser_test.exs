@@ -473,4 +473,58 @@ defmodule Reckon.ParserTest do
       assert reads("19 22") == {:unexpected, "22"}
     end
   end
+
+  describe "a quantity of something" do
+    defp calculated(source, locale) do
+      case Reckon.calculate(source, locale: locale) do
+        {:ok, answer} -> answer
+        {:error, reason} -> reason
+      end
+    end
+
+    test "is the quantity, in each language" do
+      for {source, locale, expected} <- [
+            {"14 hours of work", :en, "14 hours"},
+            {"$25/hour * 14 hours of work", :en, "$350.00"},
+            {"$100 of food + $20 of wine", :en, "$120.00"},
+            {"100 euros of food", :en, "€100.00"},
+            {"3 bottles of wine * $12", :en, "$36.00"},
+            {"(2 kg of flour) * 3", :en, "6 kilograms"},
+            {"30 minutes of a film in seconds", :en, "1,800 seconds"},
+            {"2 pounds of flour in kg", :en, "0.907185 kilograms"},
+            {"10 m of cable per day", :en, "10 meters per day"},
+            {"14 Stunden von Arbeit", :de, "14 Stunden"},
+            {"25 €/heure * 14 heures de travail", :fr, "350,00\u00A0€"},
+            {"100 € de comida + 20 € de vino", :es, "120,00\u00A0€"},
+            {"1000円の食事 + 200円のコーヒー", :ja, "￥1,200"},
+            {"2 kgの小麦粉をグラムで", :ja, "2,000 グラム"}
+          ] do
+        assert calculated(source, locale) == expected, source
+      end
+    end
+
+    test "is what a percentage is of" do
+      assert calculated("50% of 14 hours of work", :en) == "7 hours"
+      assert calculated("20% of $100 of food", :en) == "$20.00"
+      assert calculated("1000円の10%", :ja) == "￥100"
+    end
+
+    test "is refused where of has a value after it" do
+      for source <- ["3 of 5", "20 of the 50", "$5 of $20", "5 kg of 3", "30 minutes of 2 hours"] do
+        assert {:unsupported_phrase, :of, _left, _right} = calculated(source, :en), source
+      end
+    end
+
+    test "is refused where a share is of something unknown" do
+      for source <- ["10% of the price", "10% of flour", "1/2 of the price"] do
+        assert calculated(source, :en) == :no_expression, source
+      end
+    end
+
+    test "is refused where the something has a value of its own" do
+      [_flour, line] = Reckon.Sheet.new("flour = 5\n2 kg of flour", locale: :en).lines
+
+      assert line.error == {:unsupported_phrase, :of, "kilogram", :number}
+    end
+  end
 end

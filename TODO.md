@@ -8,7 +8,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then.
 
-* [ ] **A quantity of something is refused** — `$25/hour * 14 hours of work` has no answer, where `14 hours at work` and `14 hours` have. The word after `of` is prose, and `of` still wants a value there.
+* [ ] **A share in words is ignored** — `half of 50` answers 50, `a third of 90` 90 and `la moitié de 50` 50, and `2 thirds of the cake` answers 2. Confident wrong answers. Found 2026-12-27.
 
 * [ ] **`every Monday until June` has no end** — it answers from today and does not stop at June, and `every Monday until June 2027` runs from January to December 2027. The rule wants `UNTIL` with the date the month begins.
 
@@ -69,6 +69,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A quantity of something is refused** — `$25/hour * 14 hours of work` is $350.00, and `2 kg de farine en g`, `3 bottles of wine * $12` and `14時間の仕事` are read. 2026-12-27.
 
 * [x] **`aus` and `ins` are units on a German sheet** — nor are `ums`, French `mis` and `ses`, Spanish `mis` and English `has`; German `um` and French `au` are units only where no word follows. 2026-12-27.
 
