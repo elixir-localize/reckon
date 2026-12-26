@@ -8,7 +8,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Blocked
 
-* [ ] **`Monday June 5` is answered though it is no Monday** — `Localize.Date.parse/2` drops the weekday of a date with no year, and reads `Monday, Wednesday` as Wednesday, so nothing here can refuse it. Reported to the Localize session 2026-12-27. Blocked on Localize keeping the weekday.
+* [ ] **`Monday June 5` is answered though it is no Monday** — `Localize.Date.parse/2` drops the weekday of a date with no year, and reads `Monday, Wednesday` as Wednesday, so nothing here can refuse it. Fixed in the Localize checkout 2026-12-27 and not released. Then require that release, and test `Monday June 5` refused and `Monday, Wednesday`. Blocked on Localize releasing it.
 
 * [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then. Blocked on unity ~> 1.4.
 

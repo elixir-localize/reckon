@@ -13,11 +13,11 @@ defmodule Reckon.Tokenizer.MovedDates do
 
   @doc false
   @spec arrange([Token.t()]) :: [Token.t()]
-  def arrange([%Token{kind: :temporal} = date, %Token{} = joining | rest] = tokens) do
+  def arrange([%Token{kind: :temporal} = date, %Token{} = joining | rest]) do
     if joins?(joining) do
-      moved(date, rest) || [date | arrange(tl(tokens))]
+      moved(date, joining, rest)
     else
-      [date | arrange(tl(tokens))]
+      [date | arrange([joining | rest])]
     end
   end
 
@@ -33,7 +33,7 @@ defmodule Reckon.Tokenizer.MovedDates do
     (kind == :keyword and value == :of_reversed) or (kind == :word and source in @from)
   end
 
-  defp moved(date, [
+  defp moved(date, _joining, [
          %Token{kind: :number} = number,
          %Token{kind: :unit} = unit,
          %Token{kind: :keyword, value: direction} = side | rest
@@ -42,7 +42,7 @@ defmodule Reckon.Tokenizer.MovedDates do
     [number, unit, side, date | arrange(rest)]
   end
 
-  defp moved(date, [
+  defp moved(date, _joining, [
          %Token{kind: :duration} = duration,
          %Token{kind: :keyword, value: direction} = side | rest
        ])
@@ -50,7 +50,7 @@ defmodule Reckon.Tokenizer.MovedDates do
     [duration, side, date | arrange(rest)]
   end
 
-  defp moved(_date, _tokens) do
-    nil
+  defp moved(date, joining, tokens) do
+    [date | arrange([joining | tokens])]
   end
 end

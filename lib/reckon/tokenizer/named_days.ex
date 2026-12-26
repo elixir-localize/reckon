@@ -238,8 +238,7 @@ defmodule Reckon.Tokenizer.NamedDays do
   defp full?(source, weekday, locale) do
     case Localize.Calendar.localize(Date.add(@monday, weekday - 1), :day_of_week, locale: locale) do
       {:ok, name} -> full_name?(name, source)
-      name when is_binary(name) -> full_name?(name, source)
-      _error -> false
+      {:error, _reason} -> false
     end
   end
 

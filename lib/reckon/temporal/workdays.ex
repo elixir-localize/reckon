@@ -212,30 +212,23 @@ defmodule Reckon.Temporal.Workdays do
     end
   end
 
-  defp build(words, tokens, dates, territory, locale) do
+  # `workdays from April 12 to June 15` — how many there are between.
+  defp build(_words, _tokens, [from, to | _more], territory, locale) do
+    {:ok,
+     {:workdays, :between,
+      %{from: from.value, to: to.value, territory: territory, locale: locale}}}
+  end
+
+  defp build(words, tokens, [date], territory, locale) do
     count = find_count(tokens) || counted_position(words, locale)
 
     cond do
-      # `workdays from April 12 to June 15` — how many there are between.
-      length(dates) >= 2 ->
-        {:ok,
-         {:workdays, :between,
-          %{
-            from: hd(dates).value,
-            to:
-              dates
-              |> Enum.at(1)
-              |> Map.fetch!(:value),
-            territory: territory,
-            locale: locale
-          }}}
-
       # `December 24 + 2 workdays` — the date that many working days on.
-      match?([_ | _], dates) and count ->
+      is_integer(count) ->
         {:ok,
          {:workdays, :shift,
           %{
-            date: hd(dates).value,
+            date: date.value,
             count: signed(count, words, locale),
             territory: territory,
             locale: locale
@@ -247,18 +240,14 @@ defmodule Reckon.Temporal.Workdays do
          {:workdays, :between,
           %{
             from: {:deictic, :today},
-            to: hd(dates).value,
+            to: date.value,
             territory: territory,
             locale: locale
           }}}
 
       # `is Friday a workday` — yes or no.
-      match?([_ | _], dates) ->
-        {:ok,
-         {:workdays, :workday?, %{date: hd(dates).value, territory: territory, locale: locale}}}
-
       true ->
-        :error
+        {:ok, {:workdays, :workday?, %{date: date.value, territory: territory, locale: locale}}}
     end
   end
 
