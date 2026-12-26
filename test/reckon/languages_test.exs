@@ -116,13 +116,12 @@ defmodule Reckon.LanguagesTest do
       assert answer("1 m/s^3", "de") == "1 Meter pro Kubiksekunde"
     end
 
-    # CLDR names no power above the third, so the unit keeps its identifier.
-    # These raised before Localize 1.16.2.
+    # CLDR names no power above the third, so Localize writes it as an exponent.
     test "is answered above the third power, which CLDR has no word for" do
-      assert answer("1 m/s^4", "en") == "1 meter per pow4 second"
-      assert answer("1 m/s^4", "de") == "1 Meter pro pow4 second"
-      assert answer("1 kg/m^4", "en") == "1 kilogram per pow4 meter"
-      assert answer("2 W/(m^2 K^4)", "en") == "2 watts per square meter-pow4 kelvin"
+      assert answer("1 m/s^4", "en") == "1 meter per second⁴"
+      assert answer("1 m/s^4", "de") == "1 Meter pro Sekunde⁴"
+      assert answer("1 kg/m^4", "en") == "1 kilogram per meter⁴"
+      assert answer("2 W/(m^2 K^4)", "en") == "2 watts per square meter-kelvin⁴"
     end
   end
 

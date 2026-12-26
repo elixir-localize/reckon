@@ -97,4 +97,10 @@ defmodule Reckon.UnitsTest do
       assert {:error, {:unexpected, "meters"}} = Reckon.calculate("5 kilo meters", locale: :en)
     end
   end
+
+  test "cc is a cubic centimetre" do
+    assert answer("100 cc", :en) == "100 cubic centimeters"
+    assert answer("100 cc in ml", :en) == "100 milliliters"
+    assert answer("5 cc + 10 ml", :en) == "15 cubic centimeters"
+  end
 end

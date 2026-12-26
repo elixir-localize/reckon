@@ -10,8 +10,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **`Monday June 5` is answered though it is no Monday** — `Localize.Date.parse/2` drops the weekday of a date with no year, and reads `Monday, Wednesday` as Wednesday, so nothing here can refuse it. Fixed in the Localize checkout 2026-12-27 and not released. Then require that release, and test `Monday June 5` refused and `Monday, Wednesday`. Blocked on Localize releasing it.
 
-* [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then. Blocked on unity ~> 1.4.
-
 * [ ] **`18 uhr` in lower case answers 18** — `Calendrical.parse/2` reads `18 Uhr` and refuses `uhr` and `UHR`, so the hour is read as a number. The match on a pattern's literal text belongs in Calendrical, which this is blocked on.
 
 * [ ] **Minutes after a spelled hour are not read** — Calendrical refuses `18 Uhr 30` and `18時30分`, and `18時半` answers 18. Blocked on Calendrical parsing them.
@@ -25,6 +23,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **`100 cc` is a volume** — read by Unity 1.4.0, which is now the least required. 2026-12-27.
 
 * [x] **A day beside an amount is a remark** — `Monday 3 hours` is 3 hours and `last Friday 5 km` is 5 km, where the number was taken as a day of the month. 2026-12-27.
 
