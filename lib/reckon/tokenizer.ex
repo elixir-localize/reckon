@@ -221,6 +221,7 @@ defmodule Reckon.Tokenizer do
       |> mark_ranges()
       |> join_line_references()
       |> join_units(locale)
+      |> mark_prepositions(locale)
       |> join_ordinals()
       |> join_day_of_month(locale)
       |> TimeOfDay.join(input, locale)
@@ -739,6 +740,36 @@ defmodule Reckon.Tokenizer do
       {:ok, unit} -> {:ok, unit, source, count}
       :error -> nil
     end
+  end
+
+  # `3 um den Tisch` and `12 € au total`: a preposition has a word after it, and
+  # the unit it could be is followed by an operator, a conversion or nothing.
+  # Before a number it stays a unit, so that `du 3 au 5` is refused and not 3.
+  defp mark_prepositions([], _locale) do
+    []
+  end
+
+  defp mark_prepositions(
+         [%Token{kind: :unit, source: source} = token, %Token{} = next | rest],
+         locale
+       ) do
+    if Lexicon.unit_preposition?(source, locale) and governed?(next) do
+      [
+        %{token | kind: :word, value: source, alternatives: []}
+        | mark_prepositions([next | rest], locale)
+      ]
+    else
+      [token | mark_prepositions([next | rest], locale)]
+    end
+  end
+
+  defp mark_prepositions([token | rest], locale) do
+    [token | mark_prepositions(rest, locale)]
+  end
+
+  # The `x` of `5 um x 3` multiplies.
+  defp governed?(%Token{kind: kind, source: source}) do
+    kind in [:word, :unit, :temporal] and source not in ["x", "X"]
   end
 
   # `4th` reaches here as the number 4 and a stray `th`, because the number
@@ -1629,6 +1660,14 @@ defmodule Reckon.Tokenizer do
   # the rest resolve on their own. The table of hand-listed calendar plurals
   # that used to sit here is gone with them.
   defp resolve_unit(word, locale) do
+    if Lexicon.never_unit?(word, locale) do
+      :error
+    else
+      known_unit(word, locale)
+    end
+  end
+
+  defp known_unit(word, locale) do
     case aliased_unit(word) do
       {:ok, unit} -> {:ok, local_unit(unit, locale)}
       {:error, _reason} -> localized_unit(word, locale)

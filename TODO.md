@@ -8,8 +8,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then.
 
-* [ ] **`aus` and `ins` are units on a German sheet** — `3 aus dem Haus` answers 3 Astronomische Einheiten and `5 ins Kino` 5 Zoll, from the English plurals of `au` and `in`, and `um 14.30 ins Kino` is 14,3 Zoll. Found 2026-12-26.
-
 * [ ] **A quantity of something is refused** — `$25/hour * 14 hours of work` has no answer, where `14 hours at work` and `14 hours` have. The word after `of` is prose, and `of` still wants a value there.
 
 * [ ] **`every Monday until June` has no end** — it answers from today and does not stop at June, and `every Monday until June 2027` runs from January to December 2027. The rule wants `UNTIL` with the date the month begins.
@@ -71,6 +69,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **`aus` and `ins` are units on a German sheet** — nor are `ums`, French `mis` and `ses`, Spanish `mis` and English `has`; German `um` and French `au` are units only where no word follows. 2026-12-27.
 
 * [x] **A currency's name after an amount is ignored** — `2 euros`, `2 US-Dollar`, `100円` and `100 dollars in euros` are money, and `pounds` is where the line is a sum of money or converts to one. 2026-12-27.
 

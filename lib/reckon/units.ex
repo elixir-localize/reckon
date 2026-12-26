@@ -98,7 +98,7 @@ defmodule Reckon.Units do
   Whether a word after a number is the name of a unit there.
 
   A word that has another meaning in a sum, as `in` has, and one that is also
-  an ordinary English word are not.
+  an ordinary word of the language are not.
 
   ### Arguments
 
@@ -119,6 +119,9 @@ defmodule Reckon.Units do
       iex> Reckon.Units.named?("in", :en)
       false
 
+      iex> Reckon.Units.named?("ins", :de)
+      false
+
       iex> Reckon.Units.named?("nights", :en)
       false
 
@@ -126,6 +129,7 @@ defmodule Reckon.Units do
   @spec named?(String.t(), Locales.locale()) :: boolean()
   def named?(name, locale) when is_binary(name) do
     Lexicon.role(name, locale) == :error and not everyday?(name) and
+      not Lexicon.never_unit?(name, locale) and not Lexicon.unit_preposition?(name, locale) and
       (match?({:ok, _unit}, Unity.Aliases.resolve(name)) or
          match?({:ok, _unit}, UnitNames.resolve(name, locale)))
   end

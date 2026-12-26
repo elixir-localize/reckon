@@ -683,6 +683,20 @@ defmodule Reckon.Lexicon do
     ja: ["の"]
   }
 
+  # Words that an abbreviation with an `s` after it spells: `3 aus dem Haus` is
+  # not three astronomical units, nor `Team 5 has` five hectares. Spanish `has`
+  # is not here, since hectares are written so.
+  @never_units %{
+    de: ~w(aus ins ums),
+    en: ~w(has),
+    es: ~w(mis),
+    fr: ~w(mis ses)
+  }
+
+  # Prepositions that are an abbreviation too, `um` as µm is typed and `au` the
+  # astronomical unit. What follows says which: `3 um den Tisch`, `5 um in mm`.
+  @unit_prepositions %{de: ~w(um), fr: ~w(au)}
+
   # What makes the number before it an amount and is no unit: how one thing
   # differs from another, `um 2.50 teurer`, and money that several countries
   # have. Only German asks, whose `um` says when and by how much.
@@ -1991,6 +2005,60 @@ defmodule Reckon.Lexicon do
     @at
     |> Map.get(language(locale), @at.en)
     |> Enum.map(&String.split/1)
+  end
+
+  @doc """
+  Whether a word only looks like a unit: `aus` is not the plural of `au`.
+
+  ### Arguments
+
+  * `word` is the word to test.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.never_unit?("aus", :de)
+      true
+
+      iex> Reckon.Lexicon.never_unit?("km", :de)
+      false
+
+  """
+  @spec never_unit?(String.t(), Locales.locale()) :: boolean()
+  def never_unit?(word, locale \\ :en) when is_binary(word) do
+    String.downcase(word) in Map.get(@never_units, language(locale), [])
+  end
+
+  @doc """
+  Whether a word is a preposition and the abbreviation of a unit as well.
+
+  ### Arguments
+
+  * `word` is the word to test.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.unit_preposition?("um", :de)
+      true
+
+      iex> Reckon.Lexicon.unit_preposition?("um", :en)
+      false
+
+  """
+  @spec unit_preposition?(String.t(), Locales.locale()) :: boolean()
+  def unit_preposition?(word, locale \\ :en) when is_binary(word) do
+    String.downcase(word) in Map.get(@unit_prepositions, language(locale), [])
   end
 
   @doc """
