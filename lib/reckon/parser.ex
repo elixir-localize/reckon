@@ -54,7 +54,16 @@ defmodule Reckon.Parser do
 
   alias Reckon.{Finance, Inversion, Magnitude, Sky, Token}
   alias Reckon.Temporal.{Recurrence, Relative, Uncertain, Workdays}
-  alias Reckon.Tokenizer.{AtRate, LetterTimes, MixedUnits, Scales, SharedCurrencies}
+
+  alias Reckon.Tokenizer.{
+    AtRate,
+    LetterTimes,
+    MixedUnits,
+    MovedDates,
+    Scales,
+    SharedCurrencies,
+    UnknownTargets
+  }
 
   # {left, right} binding powers. Right < left makes an operator
   # right-associative, which is why `:pow` is {11, 10}.
@@ -226,10 +235,12 @@ defmodule Reckon.Parser do
 
     with :ok <- numbers_read(tokens),
          :ok <- SharedCurrencies.check(tokens, variables, locale),
+         :ok <- UnknownTargets.check(tokens, variables, locale),
          :ok <- Magnitude.check_tokens(tokens) do
       tokens
       |> Scales.apart(variables)
       |> MixedUnits.join(variables, locale)
+      |> MovedDates.arrange()
       |> LetterTimes.mark(variables)
       |> AtRate.mark(variables, locale)
       |> recognise(variables, options)
@@ -240,9 +251,28 @@ defmodule Reckon.Parser do
   # than with the part of it that would be one.
   defp numbers_read(tokens) do
     case Enum.find(tokens, &(&1.kind == :malformed)) do
-      nil -> :ok
+      nil -> marks_read(tokens)
       %Token{source: source} -> {:error, {:unexpected, source}}
     end
+  end
+
+  # `1'00` is no number and no length, and is not 1 either.
+  defp marks_read([
+         %Token{kind: :number, start: start, length: length},
+         %Token{kind: :word, source: mark, start: mark_start} = word,
+         %Token{kind: :number, source: digits, start: next} | _rest
+       ])
+       when mark in ["'", "’"] and start + length == mark_start and
+              mark_start + word.length == next do
+    {:error, {:unexpected, mark <> digits}}
+  end
+
+  defp marks_read([_token | rest]) do
+    marks_read(rest)
+  end
+
+  defp marks_read([]) do
+    :ok
   end
 
   # Financial phrases have three or four slots and no fixed word order, so they

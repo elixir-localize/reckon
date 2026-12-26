@@ -141,7 +141,7 @@ defmodule Reckon.Plain do
   Where something was replaced, how long it was, and how long it is now, all in
   bytes.
   """
-  @type replacement :: {non_neg_integer(), pos_integer(), pos_integer()}
+  @type replacement :: {non_neg_integer(), pos_integer(), non_neg_integer()}
 
   @doc """
   Replaces each character that is another way of typing a plain one.

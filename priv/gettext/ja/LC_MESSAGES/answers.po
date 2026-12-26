@@ -137,37 +137,37 @@ msgstr "十三夜月"
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · 輝面比 {$lit}"
 
-#: lib/reckon/refusal.ex:159
+#: lib/reckon/refusal.ex:170
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr "期間になりません — 日付を二つ、早い方を先に書いてください"
 
-#: lib/reckon/refusal.ex:148
+#: lib/reckon/refusal.ex:159
 #, elixir-autogen, icu-format
 msgid "two calendars in one span — write both ends in one"
 msgstr "一つの期間に二つの暦があります — 両端を同じ暦で書いてください"
 
-#: lib/reckon/refusal.ex:152
+#: lib/reckon/refusal.ex:163
 #, elixir-autogen, icu-format
 msgid "two zones in one span — write both ends in one"
 msgstr "一つの期間に二つのタイムゾーンがあります — 両端を同じゾーンで書いてください"
 
-#: lib/reckon/refusal.ex:144
+#: lib/reckon/refusal.ex:155
 #, elixir-autogen, icu-format
 msgid "ends before it starts — swap the ends"
 msgstr "終わりが始まりより前です — 前後を入れ替えてください"
 
-#: lib/reckon/refusal.ex:116
+#: lib/reckon/refusal.ex:127
 #, elixir-autogen, icu-format
 msgid "a number too large or too small to work with"
 msgstr "大きすぎるか小さすぎる数は計算できません"
 
-#: lib/reckon/refusal.ex:125
+#: lib/reckon/refusal.ex:136
 #, elixir-autogen, icu-format
 msgid "too long to read — write at most {$count} characters"
 msgstr "長すぎて読めません — {$count}文字以内で書いてください"
 
-#: lib/reckon/refusal.ex:120
+#: lib/reckon/refusal.ex:131
 #, elixir-autogen, icu-format
 msgid "too many days to count — try a shorter time"
 msgstr "日数が多すぎて数えられません — もっと短い期間にしてください"
@@ -181,3 +181,13 @@ msgstr "重なりなし"
 #, elixir-autogen, icu-format
 msgid "{$name} of which country? — write a code such as {$example}"
 msgstr "どの国の{$name}ですか — {$example} のようなコードで書いてください"
+
+#: lib/reckon/refusal.ex:122
+#, elixir-autogen, icu-format
+msgid "what is {$name}? — did you mean {$example}?"
+msgstr "{$name} とは何ですか — {$example} のことですか"
+
+#: lib/reckon/refusal.ex:117
+#, elixir-autogen, icu-format
+msgid "what is {$name}? — write a unit or a currency code"
+msgstr "{$name} とは何ですか — 単位か通貨コードを書いてください"

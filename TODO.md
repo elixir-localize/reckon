@@ -22,11 +22,9 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **A variable with a unit inside its name is not found** — `room square feet = 120` and then `room square feet * 2` answers `2 square feet`. The parser gathers a variable's name from plain words, and a unit is not one.
 
-* [ ] **A Swiss thousand is cut short** — on a `de-CH` sheet `1'000` answers 1 and `CHF 1'000.50` answers 1,00 CHF, because the apostrophe a reader types is not the one CLDR groups by. Found 2026-12-27.
+* [ ] **`→` converts nothing** — `100 EUR → foo` answers `€100.00` and `100 EUR → USD` is refused, where `->` is read. Found 2026-12-27.
 
-* [ ] **What is converted to is ignored where it is no unit** — `100 EUR in bananas` answers `€100.00`, as though nothing had been asked. Prose such as `$20 in tips` has to stay as it is. Found 2026-12-27.
-
-* [ ] **`2026年6月1日の1ヶ月後` is refused** — `の` between a date and how far it is moved is read as `of`. `1ヶ月後` alone is read. Found 2026-12-27.
+* [ ] **`2026年6月1日から3日後` is refused** — the date with `から` is not joined to what follows it, and neither is `の3営業日後`. Found 2026-12-27.
 
 * [ ] **`5キロ` is 5** — `キロ` is a kilogram or a kilometre, so nothing says which, and the amount is answered as a plain number. `1メートル50センチ` is refused, since `センチ` is no unit either. Found 2026-12-27.
 
@@ -69,6 +67,12 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A Swiss thousand is cut short** — `1'000` is a thousand on every sheet, with either apostrophe, and `1'00` is refused. 2026-12-27.
+
+* [x] **What is converted to is ignored where it is no unit** — `100 EUR in bananas` and `5 miles in kilometrs` are refused and say why, and `$20 in tips` is still $20. 2026-12-27.
+
+* [x] **`2026年6月1日の1ヶ月後` is refused** — it is July 1, and `の3日前` and `の2時間後` are read too. 2026-12-27.
 
 * [x] **Months and days together do not move a date** — `1 month 3 days after June 1` is July 4, and `1 month 3 days` alone is a length of time. 2026-12-27.
 

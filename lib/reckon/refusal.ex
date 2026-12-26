@@ -111,6 +111,17 @@ defmodule Reckon.Refusal do
     end)
   end
 
+  # `100 EUR in bananas`, `5 miles in kilometrs`.
+  def message({:unknown_target, word, nil}, options) when is_binary(word) do
+    with_locale(options, fn ->
+      ~t"what is #{name = word}? — write a unit or a currency code"
+    end)
+  end
+
+  def message({:unknown_target, word, near}, options) when is_binary(word) and is_binary(near) do
+    with_locale(options, fn -> ~t"what is #{name = word}? — did you mean #{example = near}?" end)
+  end
+
   # A number no line is answered with. See `Reckon.Magnitude`.
   def message(:out_of_range, options) do
     with_locale(options, fn -> ~t"a number too large or too small to work with" end)

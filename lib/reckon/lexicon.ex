@@ -1152,6 +1152,23 @@ defmodule Reckon.Lexicon do
                             {language, Name.folded_index(Map.new(codes))}
                           end)
 
+  # What money is in without being converted, `100 EUR in cash`, or is spent on,
+  # `200 EUR in breakfast`.
+  @money_forms %{
+    en: ~w(cash total tips fees change coins notes bills cheques checks stamps vouchers savings
+           stock stocks shares bonds advance full person credit debt taxes tax interest rent
+           breakfast brunch lunch dinner supper food meals drinks coffee groceries petrol gas fuel
+           clothes books gifts donations travel transport parking tolls postage shipping materials
+           supplies repairs tuition insurance utilities bookings sales revenue income expenses costs
+           damages losses profit profits wages salary salaries bonuses commission deposits),
+    de: ~w(bar bargeld summe münzen scheinen raten schecks gutscheinen aktien steuern gebühren
+           trinkgeld kleingeld frühstück mittagessen abendessen essen lebensmitteln kleidung
+           büchern geschenken spenden miete benzin material reparaturen),
+    fr: ~w(espèces liquide total tout pièces billets chèques actions avance frais),
+    es: ~w(efectivo total monedas billetes cheques acciones propinas gastos),
+    ja: ~w(現金 合計)
+  }
+
   # Nouns that are as likely to be another word after a number: `3 won games`,
   # `5 sterling silver rings`. They are read as what to convert to.
   @ambiguous_currency_nouns %{en: ["won", "sterling"]}
@@ -1397,6 +1414,34 @@ defmodule Reckon.Lexicon do
     @shared_currency_codes
     |> Map.get(language(locale), @shared_currency_codes.en)
     |> Map.get(Name.fold(noun))
+  end
+
+  @doc """
+  Whether a word says what form money is in or what it is spent on, and not
+  what to convert it to: the `cash` of `100 EUR in cash`.
+
+  ### Arguments
+
+  * `word` is the word as written, in any case.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.money_form?("cash", :en)
+      true
+
+      iex> Reckon.Lexicon.money_form?("bananas", :en)
+      false
+
+  """
+  @spec money_form?(String.t(), Locales.locale()) :: boolean()
+  def money_form?(word, locale \\ :en) when is_binary(word) do
+    String.downcase(word) in Map.get(@money_forms, language(locale), [])
   end
 
   @doc """

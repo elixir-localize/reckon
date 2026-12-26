@@ -4,10 +4,14 @@ defmodule Reckon.Tokenizer.LengthMarks do
   # The marks for feet and inches, put into words before a line is scanned:
   # `5'3"`, `6'2`, `8' x 10'`, and the same with the typographic marks.
   #
+  # The apostrophe of a Swiss thousand, `1'234'567`, is taken out here as well.
+  # Nobody means anything else by one before three digits, so it is read on
+  # every sheet.
+  #
   # They are quotation marks and apostrophes far more often. One is a unit only
   # straight after a number, where no quotation is open, and where no letter
-  # comes next: not in `"5" + 3`, `the '90s` or `the 5's`. `1'000` is a Swiss
-  # thousand, and the marks after a degree sign are parts of a degree.
+  # comes next: not in `"5" + 3`, `the '90s` or `the 5's`. The
+  # marks after a degree sign are parts of a degree.
 
   alias Reckon.Plain
 
@@ -22,6 +26,9 @@ defmodule Reckon.Tokenizer.LengthMarks do
   @after_degrees ~r/°[\d\s.,'’′]*$/u
 
   @before_more ~r/^(?:$|[\s)+*\/×÷,;.:=^–−-]|x\s*\d)/u
+
+  @thousands_before ~r/(?:^|[^\d.,'’\p{L}])\d{1,3}(?:['’]\d{3})*$/u
+  @thousands_after ~r/^\d{3}(?:['’]\d{3})*(?!\d|['’]\d)/u
 
   # `5'-3"` is how a builder writes five foot three.
   @hyphenated ~r/^-(?=\d+(?:[.\/]\d+|\s+\d+\/\d+)?["”″])/u
@@ -48,11 +55,18 @@ defmodule Reckon.Tokenizer.LengthMarks do
 
   # What the mark is replaced by, and which quotations are open after it.
   defp mark(mark, start, text, open) do
-    kind = kind(mark)
     before = binary_part(text, 0, start)
     finish = start + byte_size(mark)
     rest = binary_part(text, finish, byte_size(text) - finish)
 
+    if mark in ["'", "’"] and thousands?(before, rest) do
+      {[{start, byte_size(mark), ""}], open}
+    else
+      quotation_or_unit(kind(mark), before, byte_size(mark), rest, open)
+    end
+  end
+
+  defp quotation_or_unit(kind, before, length, rest, open) do
     cond do
       Regex.match?(@opens, before) and Regex.match?(~r/^\S/u, rest) ->
         {[], MapSet.put(open, kind)}
@@ -61,11 +75,15 @@ defmodule Reckon.Tokenizer.LengthMarks do
         {[], MapSet.delete(open, kind)}
 
       Regex.match?(@after_number, before) and not Regex.match?(@after_degrees, before) ->
-        {unit(kind, before, byte_size(mark), rest), open}
+        {unit(kind, before, length, rest), open}
 
       true ->
         {[], open}
     end
+  end
+
+  defp thousands?(before, rest) do
+    Regex.match?(@thousands_after, rest) and Regex.match?(@thousands_before, before)
   end
 
   defp kind(mark) when mark in @feet do

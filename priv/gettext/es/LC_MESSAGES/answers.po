@@ -137,37 +137,37 @@ msgstr "Gibosa creciente"
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · {$lit} iluminada"
 
-#: lib/reckon/refusal.ex:159
+#: lib/reckon/refusal.ex:170
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr "no es un intervalo — prueba dos fechas, la más temprana primero"
 
-#: lib/reckon/refusal.ex:148
+#: lib/reckon/refusal.ex:159
 #, elixir-autogen, icu-format
 msgid "two calendars in one span — write both ends in one"
 msgstr "dos calendarios en un intervalo — escribe ambos extremos en uno"
 
-#: lib/reckon/refusal.ex:152
+#: lib/reckon/refusal.ex:163
 #, elixir-autogen, icu-format
 msgid "two zones in one span — write both ends in one"
 msgstr "dos zonas horarias en un intervalo — escribe ambos extremos en una"
 
-#: lib/reckon/refusal.ex:144
+#: lib/reckon/refusal.ex:155
 #, elixir-autogen, icu-format
 msgid "ends before it starts — swap the ends"
 msgstr "termina antes de empezar — intercambia los extremos"
 
-#: lib/reckon/refusal.ex:116
+#: lib/reckon/refusal.ex:127
 #, elixir-autogen, icu-format
 msgid "a number too large or too small to work with"
 msgstr "un número es demasiado grande o demasiado pequeño para calcular con él"
 
-#: lib/reckon/refusal.ex:125
+#: lib/reckon/refusal.ex:136
 #, elixir-autogen, icu-format
 msgid "too long to read — write at most {$count} characters"
 msgstr "demasiado largo para leerlo — escribe como máximo {$count} caracteres"
 
-#: lib/reckon/refusal.ex:120
+#: lib/reckon/refusal.ex:131
 #, elixir-autogen, icu-format
 msgid "too many days to count — try a shorter time"
 msgstr "demasiados días para contarlos — prueba con un período más corto"
@@ -181,3 +181,13 @@ msgstr "sin coincidencia"
 #, elixir-autogen, icu-format
 msgid "{$name} of which country? — write a code such as {$example}"
 msgstr "¿{$name} de qué país? — escribe un código como {$example}"
+
+#: lib/reckon/refusal.ex:122
+#, elixir-autogen, icu-format
+msgid "what is {$name}? — did you mean {$example}?"
+msgstr "¿qué es {$name}? — ¿querías decir {$example}?"
+
+#: lib/reckon/refusal.ex:117
+#, elixir-autogen, icu-format
+msgid "what is {$name}? — write a unit or a currency code"
+msgstr "¿qué es {$name}? — escribe una unidad o un código de moneda"

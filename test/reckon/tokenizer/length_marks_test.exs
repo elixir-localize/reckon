@@ -53,4 +53,30 @@ defmodule Reckon.Tokenizer.LengthMarksTest do
     assert [{:number, "5"}, {:unit, "'"}, {:number, "3"}, {:unit, "\""} | _rest] = segments
     assert Enum.map_join(segments, fn {_class, text} -> text end) == "5'3\" x 6'2 + 5’11”"
   end
+
+  test "an apostrophe before three digits groups thousands, on every sheet" do
+    for {source, locale, expected} <- [
+          {"1'000", :"de-CH", "1.000"},
+          {"1’000", :"de-CH", "1.000"},
+          {"1'234'567", :"de-CH", "1.234.567"},
+          {"CHF 1'000.50", :"de-CH", "1.000,50\u00A0CHF"},
+          {"10'000 Franken", :"de-CH", "10.000,00\u00A0CHF"},
+          {"-1'000", :"de-CH", "-1.000"},
+          {"1'000/2", :"de-CH", "500"},
+          {"1'000 km", :"fr-CH", "1\u202F000\u00A0kilomètres"},
+          {"CHF 1'000.50", :"en-CH", "CHF\u00A01,000.50"},
+          {"$1'000", :en, "$1,000.00"},
+          {"1'000' x 5'", :en, "5,000 square feet"},
+          {"kids' 1'000 + 1", :en, "1,001"}
+        ] do
+      assert Reckon.calculate(source, locale: locale) == {:ok, expected}, source
+    end
+
+    for source <- ["1'00", "12'34", "1'0000", "1'000'00"] do
+      assert {:error, {:unexpected, _digits}} = Reckon.calculate(source, locale: :"de-CH"), source
+    end
+
+    assert [{:money, "CHF 1'000.50"}, _, {:operator, "+"}, _, {:number, "1’234"}] =
+             Highlight.line("CHF 1'000.50 + 1’234", locale: :"de-CH")
+  end
 end
