@@ -330,4 +330,60 @@ defmodule Reckon.Token do
   def demote(%__MODULE__{} = token) do
     token
   end
+
+  @doc """
+  Takes the longest declared name that the tokens begin with.
+
+  Where both `rent` and `rent increase` are declared, `rent increase` is the
+  one that is taken.
+
+  ### Arguments
+
+  * `tokens` is a list of `t:Reckon.Token.t/0`.
+
+  * `names` is a `MapSet` of the names a sheet has declared.
+
+  ### Returns
+
+  * `{:ok, name, rest}` where `rest` is the tokens after the name, or
+
+  * `:error` if the tokens begin with none.
+
+  ### Examples
+
+      iex> tokens = [Reckon.Token.new(:word, "rent", "rent")]
+      iex> Reckon.Token.take_name(tokens, MapSet.new(["rent"]))
+      {:ok, "rent", []}
+
+      iex> tokens = [Reckon.Token.new(:word, "rent", "rent")]
+      iex> Reckon.Token.take_name(tokens, MapSet.new())
+      :error
+
+  """
+  @spec take_name([t()], MapSet.t(String.t())) :: {:ok, String.t(), [t()]} | :error
+  def take_name(tokens, names) when is_list(tokens) do
+    words = Enum.take_while(tokens, &(&1.kind == :word))
+
+    words
+    |> Enum.count()
+    |> countdown()
+    |> Enum.find_value(:error, fn length ->
+      name =
+        words
+        |> Enum.take(length)
+        |> Enum.map_join(" ", & &1.source)
+
+      if MapSet.member?(names, name) do
+        {:ok, name, Enum.drop(tokens, length)}
+      end
+    end)
+  end
+
+  defp countdown(0) do
+    []
+  end
+
+  defp countdown(count) do
+    Enum.to_list(count..1//-1)
+  end
 end

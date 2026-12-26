@@ -282,6 +282,17 @@ defmodule Reckon.Sheet do
     end
   end
 
+  # `3 days at wage` has the words of a stop. With no trip above it and a `wage`
+  # on the sheet, it is a sum.
+  defp evaluate_line(%Line{kind: :trip_stop} = line, state)
+       when not is_map_key(state.trip, line.index) do
+    if at_a_name?(Trip.stop(line, state.locale), state.variables) do
+      evaluate_expression(%{line | kind: :expression}, state)
+    else
+      planned(line, state, {:error, :no_trip})
+    end
+  end
+
   defp evaluate_line(%Line{kind: kind} = line, state)
        when kind in [:trip_stop, :trip_end] do
     planned(line, state, {:error, :no_trip})
@@ -295,6 +306,16 @@ defmodule Reckon.Sheet do
       {:ok, _dates} -> planned(line, state, nil)
       :error -> evaluate_expression(line, state)
     end
+  end
+
+  defp at_a_name?({:ok, _nights, place}, variables) do
+    Enum.any?(variables, fn {name, _value} ->
+      place == name or String.starts_with?(place, name <> " ")
+    end)
+  end
+
+  defp at_a_name?(:error, _variables) do
+    false
   end
 
   defp evaluate_expression(%Line{} = line, state) do

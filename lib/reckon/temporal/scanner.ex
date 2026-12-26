@@ -366,13 +366,24 @@ defmodule Reckon.Temporal.Scanner do
 
   defp source_match(source, locale, window) do
     if not spans_an_operator?(source) and temporal_shape?(source, locale) and
-         not repeats?(source) do
+         not repeats?(source) and not unfinished?(source, locale) do
       source
       |> parse(locale)
       |> abbreviated_zone(source, locale)
       |> of_a_day(source)
       |> window_fields(source, window)
     end
+  end
+
+  # `5pm at` is waiting for what comes next, and is not Atlantic Time, which is
+  # written `5pm AT`.
+  defp unfinished?(source, locale) do
+    last =
+      source
+      |> String.split()
+      |> List.last()
+
+    [last] in Lexicon.at(locale)
   end
 
   # `June 15 at` is a day and not three in the afternoon, Atlantic Time, and

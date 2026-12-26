@@ -82,7 +82,7 @@ defmodule Reckon.Lexicon do
       to: ["to", "in", "as", "->"],
 
       # Division in prose. "$99 per week", "3 hours a day".
-      per: ["per", "a", "each"],
+      per: ["per", "a", "an", "each"],
 
       # Relative dates. "3 weeks after March 14" puts the duration first and
       # the date second, which is the reverse of "March 14 + 3 weeks" — the
@@ -681,6 +681,16 @@ defmodule Reckon.Lexicon do
     fr: ["à"],
     es: ["a las", "a la"],
     ja: ["の"]
+  }
+
+  # What stands between a quantity and its rate: `8 hours at $20/hour`, `8
+  # Stunden zu 20 €/Stunde`. Most of them also convert.
+  @at_rate %{
+    en: ["at", "@"],
+    de: ["zu", "à", "bei", "@"],
+    fr: ["à", "@"],
+    es: ["a", "@"],
+    ja: ["@"]
   }
 
   # Words that make a number larger, and by how much. German, French and
@@ -1621,6 +1631,7 @@ defmodule Reckon.Lexicon do
       |> Map.values()
       |> List.flatten(),
       Map.get(@taxes, language, @taxes.en),
+      Map.get(@at_rate, language, @at_rate.en),
       for table <- [@scales, @shares] do
         table
         |> Map.get(language, table.en)
@@ -2176,6 +2187,29 @@ defmodule Reckon.Lexicon do
     @at
     |> Map.get(language(locale), @at.en)
     |> Enum.map(&String.split/1)
+  end
+
+  @doc """
+  The words that stand between a quantity and its rate, as in `8 hours at
+  $20/hour`.
+
+  ### Arguments
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * A list of lowercased words.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.at_rate(:fr)
+      ["à", "@"]
+
+  """
+  @spec at_rate(Locales.locale()) :: [String.t()]
+  def at_rate(locale \\ :en) do
+    Map.get(@at_rate, language(locale), @at_rate.en)
   end
 
   @doc """

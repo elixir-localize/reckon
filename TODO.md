@@ -26,7 +26,9 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **A number written only in words is not read** — `one million`, `half a million`, `half an hour`, `eine halbe Stunde` and `mil euros` are refused, and `2 and a half hours` with them. Found 2026-12-27.
 
-* [ ] **`8 hours at $20/hour` is refused** — `at` a rate multiplies by it, where `at work` is a remark. Found 2026-12-27.
+* [ ] **A price for each thing is not multiplied** — `3 apples at $2`, `3 nights at $100/night` and `3 Äpfel à 2 €` are refused. `dinner for 2 at 8 at $50` has to stay one price. Found 2026-12-27.
+
+* [ ] **Japanese has no `at` a rate** — `8時間 @ 2500円/時間` takes the `@2500` for a line, and `時給2500円で8時間` is refused, where `8時間 * 2500円/時間` works. Found 2026-12-27.
 
 * [ ] **A fraction or a bracket before a currency is refused or ignored** — `1/2 EUR` and `1/2 dollar` divide by the money and are refused, `(2+3) EUR` is refused, and `(2+3) dollars` answers 5. Found 2026-12-27.
 
@@ -67,6 +69,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **`8 hours at $20/hour` is refused** — `at` a rate multiplies, for `zu`, `à` and `a` as well, and for a speed, a shift or a name: `8 hours at wage`. 2026-12-27.
 
 * [x] **A number with its scale in words loses it** — `$2 million`, `2 Mio. €`, `2 millions d'euros`, `2k` and `2万5千円` are read whole. 2026-12-27.
 

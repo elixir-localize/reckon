@@ -54,7 +54,7 @@ defmodule Reckon.Parser do
 
   alias Reckon.{Finance, Inversion, Magnitude, Sky, Token}
   alias Reckon.Temporal.{Recurrence, Relative, Uncertain, Workdays}
-  alias Reckon.Tokenizer.{LetterTimes, Scales}
+  alias Reckon.Tokenizer.{AtRate, LetterTimes, Scales}
 
   # {left, right} binding powers. Right < left makes an operator
   # right-associative, which is why `:pow` is {11, 10}.
@@ -70,6 +70,8 @@ defmodule Reckon.Parser do
     times: {7, 8},
     divide: {7, 8},
     per: {7, 8},
+    # `8 hours at $20/hour`.
+    at: {7, 8},
     power: {13, 12},
     # Relative-date phrases bind as loosely as `to`, so the whole expression
     # on either side is the operand: `3 weeks + 2 days after March 14`.
@@ -224,6 +226,7 @@ defmodule Reckon.Parser do
       tokens
       |> Scales.apart(variables)
       |> LetterTimes.mark(variables)
+      |> AtRate.mark(variables, Keyword.get(options, :locale, :en))
       |> recognise(variables, options)
     end
   end
@@ -481,7 +484,7 @@ defmodule Reckon.Parser do
   end
 
   defp parse_prefix([%Token{kind: :word} | _rest] = tokens, variables, _binding_power) do
-    case take_variable(tokens, variables) do
+    case Token.take_name(tokens, variables) do
       {:ok, name, rest} -> {:ok, {:variable, name}, rest}
       :error -> {:error, :no_expression}
     end
@@ -555,6 +558,15 @@ defmodule Reckon.Parser do
           |> parse_infix(rest, minimum_binding_power, variables)
         end
 
+      {:ok, :at, {left_binding_power, _right}, rest}
+      when left_binding_power >= minimum_binding_power ->
+        with {:ok, rate, operation, rest} <- parse_rate(rest, variables) do
+          left
+          |> combine(:at, rate)
+          |> operate(operation)
+          |> parse_infix(rest, minimum_binding_power, variables)
+        end
+
       {:ok, operator, {left_binding_power, right_binding_power}, rest}
       when left_binding_power >= minimum_binding_power ->
         with {:ok, right, rest} <- parse_expression(rest, right_binding_power, variables),
@@ -592,6 +604,15 @@ defmodule Reckon.Parser do
         |> parse_infix(rest, binding_power, variables)
         |> whole_target()
       end
+    end
+  end
+
+  # The `$20/hour` that comes after `at`, and what is done with the answer.
+  defp parse_rate(tokens, variables) do
+    {tight_binding_power, _right} = @juxtaposition
+
+    with {:ok, rate, rest} <- parse_expression(tokens, tight_binding_power, variables) do
+      compound_target(rate, rest, variables)
     end
   end
 
@@ -762,6 +783,16 @@ defmodule Reckon.Parser do
     tokens
   end
 
+  # `9am to 5pm at $20/hour` is the whole shift at that rate, not its end.
+  defp combine(left, role, {:binary, :at, {:temporal, _fields} = far, rate})
+       when role in [:to, :minus] do
+    {:binary, :at, combine(left, role, far), rate}
+  end
+
+  defp combine(left, :at, right) do
+    {:binary, :at, left, right}
+  end
+
   defp combine(left, :to, right) do
     {:convert, left, right}
   end
@@ -886,7 +917,7 @@ defmodule Reckon.Parser do
   end
 
   defp infix_operator([%Token{kind: :word} | _rest] = tokens, variables) do
-    case take_variable(tokens, variables) do
+    case Token.take_name(tokens, variables) do
       {:ok, _name, _rest} -> {:ok, :juxtapose, @juxtaposition, tokens}
       :error -> :none
     end
@@ -977,7 +1008,7 @@ defmodule Reckon.Parser do
   #
   # Used in infix position, where a keyword is an operator and must survive.
   defp skip_noise([%Token{kind: :word} | rest] = tokens, variables) do
-    case take_variable(tokens, variables) do
+    case Token.take_name(tokens, variables) do
       {:ok, _name, _remaining} -> tokens
       :error -> skip_noise(rest, variables)
     end
@@ -1050,7 +1081,7 @@ defmodule Reckon.Parser do
   end
 
   defp skip_to_operand([%Token{kind: :word} | rest] = tokens, variables) do
-    case take_variable(tokens, variables) do
+    case Token.take_name(tokens, variables) do
       {:ok, _name, _remaining} -> tokens
       :error -> skip_to_operand(rest, variables)
     end
@@ -1058,35 +1089,6 @@ defmodule Reckon.Parser do
 
   defp skip_to_operand(tokens, _variables) do
     tokens
-  end
-
-  # Variable names may be phrases ("monthly rent"), so match the longest run of
-  # words that names something bound. Longest-first matters: with both `rent`
-  # and `monthly rent` bound, `monthly rent` must win.
-  defp take_variable(tokens, variables) do
-    words = Enum.take_while(tokens, &(&1.kind == :word))
-
-    words
-    |> Enum.count()
-    |> countdown()
-    |> Enum.find_value(:error, fn length ->
-      name =
-        words
-        |> Enum.take(length)
-        |> Enum.map_join(" ", & &1.source)
-
-      if MapSet.member?(variables, name) do
-        {:ok, name, Enum.drop(tokens, length)}
-      end
-    end)
-  end
-
-  defp countdown(0) do
-    []
-  end
-
-  defp countdown(count) do
-    Enum.to_list(count..1//-1)
   end
 
   defp unit(%Token{value: unit} = token) do

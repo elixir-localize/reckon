@@ -255,6 +255,13 @@ defmodule Reckon.Evaluator do
     end
   end
 
+  defp value_of({:binary, :at, left, right}, environment, options) do
+    with {:ok, quantity} <- eval(left, environment, options),
+         {:ok, rate} <- eval(right, environment, options) do
+      at_rate(quantity, rate, options)
+    end
+  end
+
   defp value_of({:binary, operator, left, right}, environment, options) do
     with {:ok, left_value} <- eval(left, environment, options),
          {:ok, right_value} <- eval(right, environment, options) do
@@ -284,6 +291,19 @@ defmodule Reckon.Evaluator do
     end
   end
 
+  # `8 heures à salaire`, where the word that converts is `at` as well and only
+  # the value of the name says which.
+  defp value_of({:convert, expression, {:variable, _name} = target}, environment, options) do
+    with {:ok, value} <- eval(expression, environment, options),
+         {:ok, target} <- eval(target, environment, options) do
+      if is_struct(target, Rate) and not is_struct(value, Rate) do
+        at_rate(value, target, options)
+      else
+        convert(value, target, options)
+      end
+    end
+  end
+
   defp value_of({:convert, expression, target}, environment, options) do
     with {:ok, value} <- eval(expression, environment, options),
          {:ok, target_unit} <- eval(target, environment, options) do
@@ -293,6 +313,32 @@ defmodule Reckon.Evaluator do
 
   defp value_of(other, _environment, _options) do
     {:error, {:cannot_evaluate, other}}
+  end
+
+  # Hours at so much an hour, or at so many kilometres an hour. A distance at a
+  # speed is a time, which multiplying does not give, so it is refused.
+  defp at_rate(%struct{} = quantity, %Rate{} = rate, options) when struct in [Unit, Window] do
+    combine(:mul, quantity, rate, options)
+  end
+
+  defp at_rate(%Unit{} = quantity, %Unit{name: name} = rate, options) do
+    if per?(quantity, String.split(name, "-per-", parts: 2)) do
+      combine(:mul, quantity, rate, options)
+    else
+      {:error, {:unsupported_operation, :at, describe(quantity), describe(rate)}}
+    end
+  end
+
+  defp at_rate(quantity, rate, _options) do
+    {:error, {:unsupported_operation, :at, describe(quantity), describe(rate)}}
+  end
+
+  defp per?(quantity, [_of, per]) do
+    match?({:ok, _converted}, Unit.convert(quantity, per))
+  end
+
+  defp per?(_quantity, _no_rate) do
+    false
   end
 
   defp quantity_at_rate(%struct{} = quantity, %Money{} = money, %Unit{} = per, options)

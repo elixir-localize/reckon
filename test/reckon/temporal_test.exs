@@ -1164,4 +1164,13 @@ defmodule Reckon.TemporalTest do
       assert elided_line.formatted == plain_line.formatted
     end
   end
+
+  describe "a time with at after it" do
+    test "is not in Atlantic Time, which is written in capitals" do
+      assert Reckon.calculate("meeting 5pm at home", locale: :en) == {:ok, "5:00\u202FPM"}
+
+      {:ok, atlantic} = Reckon.Tokenizer.tokenize("5pm AT", locale: :en)
+      assert [%{value: %{hour: 17, time_zone: "America/Halifax"}}] = atlantic
+    end
+  end
 end

@@ -1,0 +1,105 @@
+defmodule Reckon.Tokenizer.AtRateTest do
+  use ExUnit.Case, async: true
+
+  alias Reckon.{Highlight, Sheet}
+
+  defp answer(source, locale \\ :en) do
+    line =
+      source
+      |> Sheet.new(locale: locale)
+      |> Map.fetch!(:lines)
+      |> List.last()
+
+    line.formatted || line.error
+  end
+
+  describe "a quantity at a rate" do
+    test "is multiplied by it, in each language that has a word for at" do
+      for {source, locale, expected} <- [
+            {"8 hours at $20/hour", :en, "$160.00"},
+            {"8 hours at $20 per hour", :en, "$160.00"},
+            {"8 hours at $20 an hour", :en, "$160.00"},
+            {"8 hours @ $20/hour", :en, "$160.00"},
+            {"8 hours at 20 dollars an hour", :en, "$160.00"},
+            {"500 g at $3/kg", :en, "$1.50"},
+            {"14 hours of work at $25/hour", :en, "$350.00"},
+            {"8 Stunden zu 20 €/Stunde", :de, "160,00\u00A0€"},
+            {"8 Stunden à 20 €/Stunde", :de, "160,00\u00A0€"},
+            {"8 heures à 20 €/heure", :fr, "160,00\u00A0€"},
+            {"8 heures à 20 € par heure", :fr, "160,00\u00A0€"},
+            {"8 horas a 20 €/hora", :es, "160,00\u00A0€"}
+          ] do
+        assert answer(source, locale) == expected, source
+      end
+    end
+
+    test "may be at a speed" do
+      assert answer("2 hours at 60 km/h") == "120 kilometers"
+      assert answer("2 hours at 60 mph") == "120 miles"
+      assert answer("2 Stunden bei 60 km/h", :de) == "120 Kilometer"
+    end
+
+    test "is one term of a sum" do
+      assert answer("8 hours at $20/hour + $50") == "$210.00"
+      assert answer("$50 + 8 hours at $20/hour") == "$210.00"
+      assert answer("8 hours at $20/hour + 2 hours at $30/hour") == "$220.00"
+      assert answer("half of 8 hours at $20/hour") == "$80.00"
+      assert answer("8 hours at $20/hour * 5") == "$800.00"
+    end
+
+    test "may be a shift" do
+      for source <- [
+            "9am to 5pm at $20/hour",
+            "9am-5pm at $20/hour",
+            "(9am-5pm) at $20/hour",
+            "9:00 to 17:00 at $20/hour"
+          ] do
+        assert answer(source) == "$160.00", source
+      end
+
+      assert answer("de 9h à 17h à 20 €/heure", :fr) == "160,00\u00A0€"
+    end
+
+    test "may have either in a name" do
+      assert answer("wage = $20/hour\n8 hours at wage") == "$160.00"
+      assert answer("shift = 8 hours\nshift at $20/hour") == "$160.00"
+      assert answer("Lohn = 20 €/Stunde\n8 Stunden zu Lohn", :de) == "160,00\u00A0€"
+    end
+
+    test "may be of days, which a trip counts as well" do
+      assert answer("3 days at $100/day") == "$300.00"
+      assert answer("3 jours à 200 €/jour", :fr) == "600,00\u00A0€"
+      assert answer("wage = $200/day\n3 days at wage") == "$600.00"
+      assert answer("wage = $200/day\n3 days at wage + $50") == "$650.00"
+      assert answer("3 days at Paris") == :no_trip
+    end
+  end
+
+  describe "at" do
+    test "is refused where the rate is of something else" do
+      assert {:unsupported_operation, :at, _distance, _speed} = answer("5 km at 10 km/h")
+      assert %Localize.UnitConversionError{} = answer("8 hours at $20/kg")
+    end
+
+    test "does not ignore a name that is no rate" do
+      assert {:unsupported_operation, :at, :number, :USD} = answer("price = $3\n4 at price")
+    end
+
+    test "is a word where there is no rate, or nothing to multiply" do
+      assert answer("2 hours at work") == "2 hours"
+      assert answer("lunch at $20") == "$20.00"
+      assert answer("Parking at $5/hour") == "$5.00/hour"
+    end
+
+    test "still converts in the languages where it is that word" do
+      assert answer("10 km a millas", :es) == "6,213712 millas"
+      assert answer("10 km zu Meilen", :de) == "6,213712 Meilen"
+    end
+  end
+
+  test "at is an operator to the highlighter where it multiplies" do
+    assert {:keyword, "at"} in Highlight.line("8 hours at $20/hour", locale: :en)
+    assert {:keyword, "at"} in Highlight.line("8 hours at wage", locale: :en, variables: ["wage"])
+    refute {:keyword, "at"} in Highlight.line("8 hours at work", locale: :en)
+  end
+end

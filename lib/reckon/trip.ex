@@ -215,7 +215,7 @@ defmodule Reckon.Trip do
   end
 
   defp stop([count, stay, at | place], written, vocabulary) when place != [] do
-    if stay in vocabulary.stays and at in vocabulary.at do
+    if stay in vocabulary.stays and at in vocabulary.at and not amount?(place) do
       nights(Integer.parse(count), written)
     else
       :error
@@ -224,6 +224,11 @@ defmodule Reckon.Trip do
 
   defp stop(_lowered, _written, _vocabulary) do
     :error
+  end
+
+  # `3 days at $100/day`. No place begins with a digit or a currency sign.
+  defp amount?([word | _rest]) do
+    Regex.match?(~r/^[\d\p{Sc}]/u, word)
   end
 
   defp nights({nights, ""}, written) do
