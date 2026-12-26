@@ -347,7 +347,7 @@ defmodule Reckon.Highlight do
   # to reproduce the line byte for byte, or the text drifts out from under the
   # cursor.
   defp tokenized(expression, locale, variables) do
-    {:ok, tokens} = Tokenizer.tokenize(expression, locale: locale)
+    {:ok, tokens} = Tokenizer.tokenize(expression, locale: locale, variables: variables)
 
     {segments, cursor} =
       tokens

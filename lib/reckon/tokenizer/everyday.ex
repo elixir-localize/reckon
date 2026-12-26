@@ -31,6 +31,7 @@ defmodule Reckon.Tokenizer.Everyday do
     cond do
       not Enum.any?(tokens, &everyday?/1) -> tokens
       converts?(tokens) -> Enum.map(tokens, &promote/1)
+      priced = priced_unit(tokens) -> Enum.map(tokens, &promote_priced(&1, priced))
       quantities?(tokens) -> Enum.map(tokens, &promote_measure/1)
       true -> tokens
     end
@@ -45,6 +46,33 @@ defmodule Reckon.Tokenizer.Everyday do
       {:ok, unit_name} = Token.as(token, :unit)
 
       %{token | kind: :unit, value: unit_name, alternatives: []}
+    else
+      token
+    end
+  end
+
+  # `$100/night` is a rate, and the `3 nights` it is multiplied by are nights.
+  defp priced_unit([%Token{kind: :money}, %Token{value: role}, %Token{} = next | rest])
+       when role in [:divide, :per] do
+    if everyday?(next) do
+      {:ok, unit_name} = Token.as(next, :unit)
+      unit_name
+    else
+      priced_unit([next | rest])
+    end
+  end
+
+  defp priced_unit([_token | rest]) do
+    priced_unit(rest)
+  end
+
+  defp priced_unit([]) do
+    nil
+  end
+
+  defp promote_priced(token, unit_name) do
+    if everyday?(token) and Token.as(token, :unit) == {:ok, unit_name} do
+      promote(token)
     else
       token
     end

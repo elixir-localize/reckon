@@ -24,11 +24,11 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **A bare `francs`, `pesos` or `kroner` is ignored** — `100 EUR in francs` answers `€100.00`, as though nothing had been asked, and `2 francs` answers 2, because several countries have one and nothing says which. A reader whose own currency it is should get that one, as `rupees` does, and anybody else should be asked which they mean.
 
-* [ ] **A number written only in words is not read** — `one million`, `half a million`, `half an hour`, `eine halbe Stunde` and `mil euros` are refused, and `2 and a half hours` with them. Found 2026-12-27.
+* [ ] **A percentage in words loses its `of`** — `10 Prozent von 50` and `10 pour cent de 50` are refused and `10 por ciento de 50` answers 0,2, where `10 % von 50` works. Found 2026-12-27.
 
-* [ ] **A price for each thing is not multiplied** — `3 apples at $2`, `3 nights at $100/night` and `3 Äpfel à 2 €` are refused. `dinner for 2 at 8 at $50` has to stay one price. Found 2026-12-27.
+* [ ] **`5 kilo` is 5** — `kilo` is no unit in any language, so `half a kilo` is refused. Found 2026-12-27.
 
-* [ ] **Japanese has no `at` a rate** — `8時間 @ 2500円/時間` takes the `@2500` for a line, and `時給2500円で8時間` is refused, where `8時間 * 2500円/時間` works. Found 2026-12-27.
+* [ ] **Two units side by side are refused** — `2 hours 30 minutes` and `3時間30分`, which are one length of time. Found 2026-12-27.
 
 * [ ] **A fraction or a bracket before a currency is refused or ignored** — `1/2 EUR` and `1/2 dollar` divide by the money and are refused, `(2+3) EUR` is refused, and `(2+3) dollars` answers 5. Found 2026-12-27.
 
@@ -69,6 +69,12 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A price for each thing is not multiplied** — `3 apples at $2` and `3 nights at $100/night` are, and `dinner at 8 at $50` is still refused. 2026-12-27.
+
+* [x] **A number written only in words is not read** — `one million`, `half an hour`, `zweieinhalb Stunden` and `二万五千円` are, and `two weeks from today` no longer drops its `two`. 2026-12-27.
+
+* [x] **Japanese has no `at` a rate** — `8時間 @ 2500円/時間` and `時給2500円で8時間` are both ￥20,000. 2026-12-27.
 
 * [x] **`8 hours at $20/hour` is refused** — `at` a rate multiplies, for `zu`, `à` and `a` as well, and for a speed, a shift or a name: `8 hours at wage`. 2026-12-27.
 

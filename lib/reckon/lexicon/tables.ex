@@ -8,6 +8,7 @@ defmodule Reckon.Lexicon.Tables do
   # from CLDR: see `Reckon.Lexicon.Words`. So nothing has to be started,
   # downloaded or configured for the tables to be right.
 
+  alias Almanac.Name
   alias Reckon.Lexicon
 
   @path Path.join([:code.priv_dir(:reckon), "words.exs"])
@@ -26,6 +27,17 @@ defmodule Reckon.Lexicon.Tables do
   @recurrence Map.new(words, fn {language, words} ->
                 {language, Lexicon.build_recurrence(language, words)}
               end)
+
+  # The spelled numbers, under the folded name of each: `funf` for `fünf`.
+  @numbers Map.new(words, fn {language, words} ->
+             {language, Name.folded_index(words.numbers)}
+           end)
+
+  @doc false
+  @spec numbers(atom()) :: %{String.t() => non_neg_integer()}
+  def numbers(language) do
+    Map.get(@numbers, language, %{})
+  end
 
   @doc false
   @spec deictics(atom()) :: map()

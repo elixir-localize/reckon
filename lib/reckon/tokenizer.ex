@@ -58,7 +58,9 @@ defmodule Reckon.Tokenizer do
     Punctuation,
     Scales,
     Shares,
-    TimeOfDay
+    Spelled,
+    TimeOfDay,
+    Wages
   }
 
   # Multi-character operators must be tried before their single-character
@@ -195,6 +197,12 @@ defmodule Reckon.Tokenizer do
   * `:locale` is the locale whose number format and operator lexicon apply.
     Defaults to `Localize.get_locale/0`.
 
+  * `:variables` is a list of the names the sheet has declared. A word in one
+    of them is never read as a number. The default is `[]`.
+
+  * `:spelled` is whether numbers written in words are read as numbers. The
+    default is `true`.
+
   ### Returns
 
   * `{:ok, tokens}`. Tokenizing never fails: input that cannot be interpreted
@@ -215,8 +223,12 @@ defmodule Reckon.Tokenizer do
   @spec tokenize(String.t(), keyword()) :: {:ok, [Token.t()]}
   def tokenize(input, options \\ []) when is_binary(input) do
     written = Text.scrub(input)
-    input = Plain.plain(written)
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+
+    {input, spelled} =
+      written
+      |> Plain.plain()
+      |> spelled(locale, options)
 
     # Dates and times are claimed from the raw text before the number scanner
     # runs, because a date's digits must not be broken up into arithmetic. See
@@ -230,7 +242,7 @@ defmodule Reckon.Tokenizer do
       |> join_signs()
       |> Scales.join(locale, &classify(&1, locale))
       |> mark_ranges()
-      |> join_line_references()
+      |> join_line_references(locale)
       |> join_units(locale)
       |> mark_prepositions(locale)
       |> join_ordinals()
@@ -241,6 +253,7 @@ defmodule Reckon.Tokenizer do
       |> join_percentages()
       |> join_money(locale)
       |> CurrencyNames.join(locale)
+      |> Wages.join(locale)
       |> mark_currencies(locale)
       # Taxes first: British English also reads `GST` as Gulf Standard Time.
       |> join_taxes(locale)
@@ -250,12 +263,22 @@ defmodule Reckon.Tokenizer do
       |> mark_currency_names(locale)
       |> mark_preferences(locale)
       |> Everyday.mark()
+      |> place_in_original(spelled)
       |> place_in_original(Plain.replaced(written))
 
     {:ok, tokens}
   end
 
   # The line was read from a copy whose every space is one byte long.
+  # `two hours` as `2 hours`, with where each number was written.
+  defp spelled(plain, locale, options) do
+    if Keyword.get(options, :spelled, true) do
+      Spelled.digits(plain, locale, MapSet.new(Keyword.get(options, :variables, [])))
+    else
+      {plain, []}
+    end
+  end
+
   defp place_in_original(tokens, []) do
     tokens
   end
@@ -667,30 +690,51 @@ defmodule Reckon.Tokenizer do
   # A line reference is written `@3` — "the answer on line 3". The number
   # scanner splits it into a stray `@` and the number, so put it back together
   # here rather than teaching the scanner about it.
-  defp join_line_references([
-         %Token{kind: :word, source: "@"} = at,
-         %Token{kind: :number, value: line} = number | rest
-       ])
+  defp join_line_references(tokens, locale) do
+    join_line_references(tokens, false, locale)
+  end
+
+  # The second argument is whether a number has come before.
+  defp join_line_references(
+         [
+           %Token{kind: :word, source: "@"} = at,
+           %Token{kind: :number, value: line} = number | rest
+         ],
+         after_number?,
+         locale
+       )
        when is_integer(line) do
-    # `@ 7%` is "at seven percent", not a reference to line 7. A percent sign
-    # immediately after the number settles it.
-    case rest do
-      [%Token{kind: :operator, value: :percent} | _more] ->
-        [at, number | join_line_references(rest)]
+    if at_amount?(rest, after_number?, locale) do
+      [at, number | join_line_references(rest, true, locale)]
+    else
+      reference = Token.covering(Token.new(:line_ref, line, "@#{line}"), [at, number])
 
-      _otherwise ->
-        reference = Token.covering(Token.new(:line_ref, line, "@#{line}"), [at, number])
-
-        [reference | join_line_references(rest)]
+      [reference | join_line_references(rest, true, locale)]
     end
   end
 
-  defp join_line_references([token | rest]) do
-    [token | join_line_references(rest)]
+  defp join_line_references([token | rest], after_number?, locale) do
+    [token | join_line_references(rest, after_number? or token.kind == :number, locale)]
   end
 
-  defp join_line_references([]) do
+  defp join_line_references([], _after_number?, _locale) do
     []
+  end
+
+  # `@ 7%` is "at seven percent", not a reference to line 7. A percent sign
+  # immediately after the number settles it, and so does a currency where there
+  # is something to have a price: `3個 @200円`.
+  defp at_amount?([%Token{kind: :operator, value: :percent} | _rest], _after_number?, _locale) do
+    true
+  end
+
+  defp at_amount?([%Token{source: source} | _rest], true, locale) do
+    Currency.currency?(source, locale) or
+      match?({:ok, _code}, Currency.resolve_amount_name(source, locale))
+  end
+
+  defp at_amount?(_rest, _after_number?, _locale) do
+    false
   end
 
   # `3 mètres carrés` is square metres, and `mètres` alone is a unit too, so a

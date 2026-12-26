@@ -683,6 +683,42 @@ defmodule Reckon.Lexicon do
     ja: ["の"]
   }
 
+  # The articles that count one: `a million`, `an hour and a half`. The
+  # languages that say `one` with them have them among their numbers.
+  @articles %{en: ["a", "an"], de: ~w(ein eine einen einem einer), fr: ~w(un une), es: ~w(un una)}
+
+  # Half of what comes next: `half an hour`, `eine halbe Stunde`.
+  @halves %{
+    en: ["half"],
+    de: ~w(halb halbe halben halbem halber halbes),
+    fr: ~w(demi demie),
+    es: ~w(medio media)
+  }
+
+  # The part that comes after a whole number, or after its unit: `2 and a half
+  # hours`, `deux heures et demie`.
+  @parts %{
+    en: %{
+      "and a half" => 0.5,
+      "and one half" => 0.5,
+      "and a quarter" => 0.25,
+      "and three quarters" => 0.75
+    },
+    de: %{"einhalb" => 0.5, "und eine halbe" => 0.5, "und ein halb" => 0.5},
+    fr: %{"et demi" => 0.5, "et demie" => 0.5},
+    es: %{"y medio" => 0.5, "y media" => 0.5}
+  }
+
+  @part_words (for {language, parts} <- @parts, into: %{} do
+                 {language, for({phrase, part} <- parts, do: {String.split(phrase), part})}
+               end)
+
+  # Numbers that CLDR does not spell, or spells only inside another.
+  @more_numbers %{de: %{"eins" => 1}, es: %{"uno" => 1, "veintiuno" => 21, "ciento" => 100}}
+
+  # A scale that is a number with nothing before it: `mille euros`.
+  @alone %{de: ~w(hundert tausend), fr: ~w(cent mille), es: ~w(mil)}
+
   # What stands between a quantity and its rate: `8 hours at $20/hour`, `8
   # Stunden zu 20 €/Stunde`. Most of them also convert.
   @at_rate %{
@@ -692,6 +728,16 @@ defmodule Reckon.Lexicon do
     es: ["a", "@"],
     ja: ["@"]
   }
+
+  # Words that say how often an amount is paid, and so make a rate of it:
+  # `時給2500円` is 2,500 yen an hour.
+  @wages %{
+    ja: %{"時給" => "hour", "日給" => "day", "週給" => "week", "月給" => "month"}
+  }
+
+  # The particle between such a rate and how long it is paid for: `時給2500円で
+  # 8時間`.
+  @rate_first %{ja: ["で"]}
 
   # Words that make a number larger, and by how much. German, French and
   # Spanish count a billion as a million million. French `cent` is left out,
@@ -1632,6 +1678,11 @@ defmodule Reckon.Lexicon do
       |> List.flatten(),
       Map.get(@taxes, language, @taxes.en),
       Map.get(@at_rate, language, @at_rate.en),
+      Map.get(@rate_first, language, []),
+      Map.get(@halves, language, []),
+      @wages
+      |> Map.get(language, %{})
+      |> Map.keys(),
       for table <- [@scales, @shares] do
         table
         |> Map.get(language, table.en)
@@ -2210,6 +2261,246 @@ defmodule Reckon.Lexicon do
   @spec at_rate(Locales.locale()) :: [String.t()]
   def at_rate(locale \\ :en) do
     Map.get(@at_rate, language(locale), @at_rate.en)
+  end
+
+  @doc """
+  The number that a word or a few of them spell, up to a thousand.
+
+  A German number is one word however long it is, so it is read from its parts:
+  `zweitausendfünfhundert`.
+
+  ### Arguments
+
+  * `name` is the number, downcased, with a space where it has a hyphen.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `{:ok, number}` where `number` has a fraction in `eineinhalb`, or
+
+  * `:error`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.number("twenty five", :en)
+      {:ok, 25}
+
+      iex> Reckon.Lexicon.number("zweitausendfünfhundert", :de)
+      {:ok, 2500}
+
+      iex> Reckon.Lexicon.number("apple", :en)
+      :error
+
+  """
+  @spec number(String.t(), Locales.locale()) :: {:ok, number()} | :error
+  def number(name, locale \\ :en) when is_binary(name) do
+    language = language(locale)
+    name = Name.fold(name)
+
+    with :error <- Map.fetch(Tables.numbers(language), name),
+         :error <- Map.fetch(Map.get(@more_numbers, language, %{}), name) do
+      compound(name, language)
+    end
+  end
+
+  defp compound("anderthalb", :de) do
+    {:ok, 1.5}
+  end
+
+  defp compound(name, :de) do
+    case Regex.run(~r/^(.*?)(tausend|hundert|einhalb)(.*)$/, name) do
+      [_whole, before, "einhalb", ""] when before != "" -> compound_sum(before, 0.5)
+      [_whole, before, "tausend", rest] -> compound_scale(before, 1000, rest)
+      [_whole, before, "hundert", rest] -> compound_scale(before, 100, rest)
+      _not_a_number -> :error
+    end
+  end
+
+  defp compound(_name, _language) do
+    :error
+  end
+
+  defp compound_sum(name, part) do
+    with {:ok, number} <- number(name, :de) do
+      {:ok, number + part}
+    end
+  end
+
+  defp compound_scale(before, scale, rest) do
+    with {:ok, times} <- compound_part(before, 1),
+         {:ok, more} <- compound_part(String.replace_prefix(rest, "und", ""), 0) do
+      {:ok, times * scale + more}
+    end
+  end
+
+  defp compound_part("", absent) do
+    {:ok, absent}
+  end
+
+  defp compound_part(name, _absent) do
+    number(name, :de)
+  end
+
+  @doc """
+  Whether a word is an article that may count one.
+
+  ### Arguments
+
+  * `word` is the word to test, already downcased.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.article?("an", :en)
+      true
+
+      iex> Reckon.Lexicon.article?("the", :en)
+      false
+
+  """
+  @spec article?(String.t(), Locales.locale()) :: boolean()
+  def article?(word, locale \\ :en) when is_binary(word) do
+    word in Map.get(@articles, language(locale), [])
+  end
+
+  @doc """
+  Whether a word halves what comes after it.
+
+  ### Arguments
+
+  * `word` is the word to test, already downcased.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.half?("halbe", :de)
+      true
+
+      iex> Reckon.Lexicon.half?("whole", :en)
+      false
+
+  """
+  @spec half?(String.t(), Locales.locale()) :: boolean()
+  def half?(word, locale \\ :en) when is_binary(word) do
+    word in Map.get(@halves, language(locale), [])
+  end
+
+  @doc """
+  The phrases that add a part to a whole number, such as `and a half`.
+
+  ### Arguments
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * A list of `{words, part}` tuples.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.parts(:fr)
+      [{["et", "demi"], 0.5}, {["et", "demie"], 0.5}]
+
+  """
+  @spec parts(Locales.locale()) :: [{[String.t()], float()}]
+  def parts(locale \\ :en) do
+    Map.get(@part_words, language(locale), [])
+  end
+
+  @doc """
+  Whether a scale is a number with nothing before it, as `mille` is.
+
+  ### Arguments
+
+  * `word` is the word to test, already downcased.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.scale_alone?("mil", :es)
+      true
+
+      iex> Reckon.Lexicon.scale_alone?("thousand", :en)
+      false
+
+  """
+  @spec scale_alone?(String.t(), Locales.locale()) :: boolean()
+  def scale_alone?(word, locale \\ :en) when is_binary(word) do
+    word in Map.get(@alone, language(locale), [])
+  end
+
+  @doc """
+  The unit of time a word says an amount is paid for.
+
+  ### Arguments
+
+  * `word` is the word as written.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `{:ok, unit}` where `unit` is a CLDR unit name, or
+
+  * `:error`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.wage("時給", :ja)
+      {:ok, "hour"}
+
+      iex> Reckon.Lexicon.wage("wage", :en)
+      :error
+
+  """
+  @spec wage(String.t(), Locales.locale()) :: {:ok, String.t()} | :error
+  def wage(word, locale \\ :en) when is_binary(word) do
+    @wages
+    |> Map.get(language(locale), %{})
+    |> Map.fetch(word)
+  end
+
+  @doc """
+  Whether a word joins a rate to a quantity that comes after it.
+
+  ### Arguments
+
+  * `word` is the word as written.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.after_rate?("で", :ja)
+      true
+
+      iex> Reckon.Lexicon.after_rate?("for", :en)
+      false
+
+  """
+  @spec after_rate?(String.t(), Locales.locale()) :: boolean()
+  def after_rate?(word, locale \\ :en) when is_binary(word) do
+    word in Map.get(@rate_first, language(locale), [])
   end
 
   @doc """

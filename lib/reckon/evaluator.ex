@@ -329,6 +329,22 @@ defmodule Reckon.Evaluator do
     end
   end
 
+  # `3 apples at $2`, and `3 nuits à 100 €`, where a night is a unit.
+  defp at_rate(count, %Money{} = price, options) when is_number(count) do
+    combine(:mul, count, price, options)
+  end
+
+  defp at_rate(%Unit{name: name, value: count}, %Money{} = price, _options)
+       when name in ["night", "item"] do
+    Money.mult(price, count)
+  end
+
+  # `3 nights at rate`, where the rate is $100 a night.
+  defp at_rate(count, %Rate{amount: amount, per: %Unit{name: name}}, _options)
+       when is_number(count) and name in ["night", "item"] do
+    Money.mult(amount, count)
+  end
+
   defp at_rate(quantity, rate, _options) do
     {:error, {:unsupported_operation, :at, describe(quantity), describe(rate)}}
   end

@@ -41,6 +41,10 @@ defmodule Reckon.Lexicon.Words do
   # and the lexicon keeps 2 to 12 as intervals.
   @spelled_ordinals 1..31
 
+  # The numbers a sum is written with. Larger ones are put together from these
+  # and the words for a thousand and a million.
+  @spelled_numbers Enum.concat(0..99, 100..900//100)
+
   @heading """
   # The words of the calculation language that CLDR supplies. Written by
   # `mix reckon.generate_words` and compiled into `Reckon.Lexicon`.
@@ -51,6 +55,7 @@ defmodule Reckon.Lexicon.Words do
   @type t :: %{
           deictics: %{Reckon.Lexicon.deictic() => [String.t()]},
           cardinals: %{String.t() => pos_integer()},
+          numbers: %{String.t() => non_neg_integer()},
           ordinals: %{String.t() => pos_integer()},
           day_of_week: [[String.t()]]
         }
@@ -84,6 +89,7 @@ defmodule Reckon.Lexicon.Words do
          %{
            deictics: deictics(language),
            cardinals: cardinals(language),
+           numbers: numbers(language),
            ordinals: ordinals(language),
            day_of_week: day_of_week(language)
          }}
@@ -183,6 +189,22 @@ defmodule Reckon.Lexicon.Words do
     end
   end
 
+  # `zero` to `ninety nine`, and the hundreds, in every gender and case. A space
+  # stands for the hyphens in them, since `twenty five` is written both ways.
+  # Japanese writes its numbers in characters that are read one at a time.
+  defp numbers(:ja) do
+    %{}
+  end
+
+  defp numbers(language) do
+    for number <- @spelled_numbers,
+        format <- formats(language, "spellout_cardinal"),
+        {:ok, spelled} <- [Localize.Number.to_string(number, locale: language, format: format)],
+        into: %{} do
+      {String.replace(Name.normalize(spelled), "-", " "), number}
+    end
+  end
+
   # How the language says a position. The inflections come with it: German has
   # `spellout_ordinal` and four more rule sets for its cases, French has
   # masculine, feminine and their plurals, and Spanish has no plain set at all.
@@ -193,20 +215,20 @@ defmodule Reckon.Lexicon.Words do
   # reader can type.
   defp ordinals(language) do
     for position <- @spelled_ordinals,
-        format <- ordinal_formats(language),
+        format <- formats(language, "spellout_ordinal"),
         {:ok, spelled} <- [Localize.Number.to_string(position, locale: language, format: format)],
         into: %{} do
       {Name.normalize(spelled), position}
     end
   end
 
-  defp ordinal_formats(language) do
+  defp formats(language, prefix) do
     case Localize.Locale.get(language, [:rbnf]) do
       {:ok, rbnf} ->
         rbnf
         |> Map.values()
         |> Enum.flat_map(&Map.keys/1)
-        |> Enum.filter(&String.starts_with?(to_string(&1), "spellout_ordinal"))
+        |> Enum.filter(&String.starts_with?(to_string(&1), prefix))
 
       _absent ->
         []

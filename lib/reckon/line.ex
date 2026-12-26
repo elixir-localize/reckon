@@ -336,17 +336,47 @@ defmodule Reckon.Line do
   defp attempt(expression, context) do
     locale = Map.fetch!(context, :locale)
 
-    with {:ok, tokens} <- Tokenizer.tokenize(expression, locale: locale) do
-      case compute(tokens, context) do
-        {:error, reason} when elem(reason, 0) in @disagreements ->
-          tokens
-          |> retry(context, reason)
-          |> report(tokens, locale)
+    names = Map.keys(Map.fetch!(context, :variables))
 
-        result ->
-          report(result, tokens, locale)
-      end
+    with {:ok, tokens} <- Tokenizer.tokenize(expression, locale: locale, variables: names) do
+      tokens
+      |> compute_or_retry(context)
+      |> or_prose(expression, tokens, context)
+      |> report(tokens, locale)
     end
+  end
+
+  defp compute_or_retry(tokens, context) do
+    case compute(tokens, context) do
+      {:error, reason} when elem(reason, 0) in @disagreements -> retry(tokens, context, reason)
+      result -> result
+    end
+  end
+
+  # `two hours parking $5` has more in it than a sum takes, and is read again
+  # with its number a word. No other refusal is: `two hours * $5/kg` has to say
+  # what is wrong with it and not answer with the money.
+  defp or_prose({:error, {:unexpected, _word}} = refusal, expression, tokens, context) do
+    {:ok, prose} =
+      Tokenizer.tokenize(expression, locale: Map.fetch!(context, :locale), spelled: false)
+
+    if prose == tokens do
+      refusal
+    else
+      or_refusal(compute(prose, context), refusal)
+    end
+  end
+
+  defp or_prose(result, _expression, _tokens, _context) do
+    result
+  end
+
+  defp or_refusal({:ok, _value, _ast} = answer, _refusal) do
+    answer
+  end
+
+  defp or_refusal(_no_answer, refusal) do
+    refusal
   end
 
   # A refused line is the only signal there is about which phrasings people
