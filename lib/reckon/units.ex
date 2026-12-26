@@ -8,6 +8,9 @@ defmodule Reckon.Units do
 
   """
 
+  alias Almanac.Units, as: UnitNames
+  alias Reckon.{Lexicon, Locales}
+
   # Real units whose names are also ordinary English words. `cup` is a cooking
   # measure and a thing you drink from; `stone` weighs fourteen pounds and sits
   # in a garden; `point` is 1/72 inch and is also what somebody scores.
@@ -89,5 +92,41 @@ defmodule Reckon.Units do
   @spec measure?(String.t()) :: boolean()
   def measure?(name) when is_binary(name) do
     String.downcase(name) in @measures
+  end
+
+  @doc """
+  Whether a word after a number is the name of a unit there.
+
+  A word that has another meaning in a sum, as `in` has, and one that is also
+  an ordinary English word are not.
+
+  ### Arguments
+
+  * `name` is the word to test.
+
+  * `locale` is the locale whose unit names apply, with the abbreviations that
+    are read in every language.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Units.named?("Kilometer", :de)
+      true
+
+      iex> Reckon.Units.named?("in", :en)
+      false
+
+      iex> Reckon.Units.named?("nights", :en)
+      false
+
+  """
+  @spec named?(String.t(), Locales.locale()) :: boolean()
+  def named?(name, locale) when is_binary(name) do
+    Lexicon.role(name, locale) == :error and not everyday?(name) and
+      (match?({:ok, _unit}, Unity.Aliases.resolve(name)) or
+         match?({:ok, _unit}, UnitNames.resolve(name, locale)))
   end
 end

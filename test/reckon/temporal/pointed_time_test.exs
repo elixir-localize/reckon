@@ -66,6 +66,71 @@ defmodule Reckon.Temporal.PointedTimeTest do
       end
     end
 
+    test "is read after the German um" do
+      for {source, locale, expected} <- [
+            {"um 14.30", :de, "14:30"},
+            {"Um 9.05", :de, "09:05"},
+            {"um 14.30", "de-AT", "14:30"},
+            {"um 14.30", "de-CH", "14:30"},
+            {"(um 14.30)", :de, "14:30"},
+            {"Treffen um 14.30, danach Kino", :de, "14:30"},
+            {"Tisch für 5 um 14.30", :de, "14:30"},
+            {"um 14.30 mit 5 Personen", :de, "14:30"},
+            {"um 14.30 am Bahnhof", :de, "14:30"},
+            {"um 2.30 nachmittags", :de, "14:30"},
+            {"um 14.30 MEZ", :de, "14:30"},
+            {"um 14.30 + 2 Stunden", :de, "16:30"},
+            {"um 14.30 - 30 Minuten", :de, "14:00"},
+            {"um 14.30 bis 16.00", :de, "1 Stunde, 30 Minuten"},
+            {"um 14.30-16.00", :de, "1 Stunde, 30 Minuten"},
+            {"um 14.30 bis 16", :de, "1 Stunde, 30 Minuten"},
+            {"um 9-10.30", :de, "1 Stunde, 30 Minuten"}
+          ] do
+        assert answer(source, locale) == expected, source
+      end
+    end
+
+    test "is a decimal point after um, where what follows makes it an amount" do
+      for source <- [
+            "um 2.50 €",
+            "um € 2.50",
+            "um 2.50 EUR",
+            "um 2.50 US-Dollar teurer",
+            "um 2.50 australische Dollar",
+            "um 2.50 Franken",
+            "um 2.50%",
+            "um 2.50 Prozent",
+            "um 2.50 km",
+            "um 2.50 kg/m",
+            "um 2.50 Stunden länger",
+            "um 2.50 erhöht",
+            "um 2.50 mehr",
+            "um 2.50 pro Tag",
+            "um 2.50 * 3",
+            "um 2.50 bis 3.00 €",
+            "um 2.50-3.00 km",
+            "um 2.50 bis 3 kg",
+            "um 14.30: 5 + 3",
+            "um 14.75",
+            "um 25.30",
+            "um 24.00",
+            "Datum 14.30"
+          ] do
+        assert PointedTime.with_colons(source, :de) == source, source
+      end
+    end
+
+    test "is a decimal point after what says when in another language" do
+      for {source, locale} <- [
+            {"at 2.30", :en},
+            {"um 2.30", :en},
+            {"à 14.30", :fr},
+            {"a las 14.30", :es}
+          ] do
+        assert PointedTime.with_colons(source, locale) == source, source
+      end
+    end
+
     test "is a decimal point without one" do
       assert answer("14.30", :de) == "14,3"
       assert answer("2.30", :en) == "2.3"

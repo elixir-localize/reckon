@@ -8,7 +8,9 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then.
 
-* [ ] **`um 14.30` is a number** — it answers 14,3, where `um 14.30 Uhr` and `morgen um 14.30` are read. `at 2.30` in English is as likely a price, so it would be for German alone. Found 2026-12-26.
+* [ ] **A currency's name after an amount is ignored** — `2 euros` answers 2, `2 Euro + 3 €` is refused and so is `100 dollars in euros`, where `€2` and `2 EUR` are money. The names are read only as what to convert to. Found 2026-12-26.
+
+* [ ] **`aus` and `ins` are units on a German sheet** — `3 aus dem Haus` answers 3 Astronomische Einheiten and `5 ins Kino` 5 Zoll, from the English plurals of `au` and `in`, and `um 14.30 ins Kino` is 14,3 Zoll. Found 2026-12-26.
 
 * [ ] **A quantity of something is refused** — `$25/hour * 14 hours of work` has no answer, where `14 hours at work` and `14 hours` have. The word after `of` is prose, and `of` still wants a value there.
 
@@ -67,6 +69,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **`um 14.30` on a German sheet** — it is a time, and so are `um 14.30 bis 16.00` and `Treffen um 14.30`. It stays an amount where what follows makes it one: `um 2.50 €`, `um 2.50 km`, `um 2.50 teurer`. 2026-12-26.
 
 * [x] **What follows a conversion, and times with a point** — `10 inches in cm + 3 cm` is 28.4 centimeters and `* 2` doubles what was converted, where `60 mph in km/h` is one unit still. `14.30 Uhr`, `2.30 pm` and `9.00-17.00 Uhr` are times. 2026-12-26.
 

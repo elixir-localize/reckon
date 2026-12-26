@@ -683,6 +683,20 @@ defmodule Reckon.Lexicon do
     ja: ["の"]
   }
 
+  # What makes the number before it an amount and is no unit: how one thing
+  # differs from another, `um 2.50 teurer`, and money that several countries
+  # have. Only German asks, whose `um` says when and by how much.
+  @amounts %{
+    de: ~w(
+      mehr weniger höher niedriger länger kürzer größer kleiner breiter schwerer leichter teurer
+      billiger günstiger schneller langsamer mal pro je
+      erhöht erhöhen erhöhte gestiegen steigen steigt stieg angehoben anheben gewachsen
+      gesenkt senken senkt sinken sinkt gesunken gefallen fallen fällt fiel reduziert reduzieren
+      gekürzt kürzen verringert verringern verlängert verlängern verkürzt verkürzen
+      franken kronen rappen cent punkte
+    )
+  }
+
   # What stands between the two ends of a range of time: `9 to 5pm`, `9 bis 17
   # Uhr`. Each is one of the conversion words, and the others ask for a zone.
   @until %{
@@ -1944,6 +1958,34 @@ defmodule Reckon.Lexicon do
     @at
     |> Map.get(language(locale), @at.en)
     |> Enum.map(&String.split/1)
+  end
+
+  @doc """
+  Whether a word makes the number before it an amount, and is not a unit.
+
+  ### Arguments
+
+  * `word` is the word to test.
+
+  * `locale` is the locale whose vocabulary to read. German alone has such
+    words.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.amount?("teurer", :de)
+      true
+
+      iex> Reckon.Lexicon.amount?("Zahnarzt", :de)
+      false
+
+  """
+  @spec amount?(String.t(), Locales.locale()) :: boolean()
+  def amount?(word, locale \\ :en) when is_binary(word) do
+    String.downcase(word) in Map.get(@amounts, language(locale), [])
   end
 
   @doc """

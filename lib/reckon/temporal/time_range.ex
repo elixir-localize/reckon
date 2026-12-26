@@ -23,7 +23,6 @@ defmodule Reckon.Temporal.TimeRange do
   # range needs more of it: see `joined?/3`.
 
   alias Almanac.{HourMarkers, Months}
-  alias Almanac.Units, as: UnitNames
   alias Reckon.{Lexicon, Locales, Units}
 
   # An hour, its minutes, and the word after it. `時間` is a length of time and
@@ -305,9 +304,8 @@ defmodule Reckon.Temporal.TimeRange do
   end
 
   defp measure?(word, locale) do
-    Lexicon.role(word, locale) == :error and not Units.everyday?(word) and
-      (match?({:ok, _unit}, Unity.Aliases.resolve(word)) or
-         match?({:ok, _unit}, UnitNames.resolve(word, locale)) or word =~ ~r/^(?:時|st|nd|rd|th)/u)
+    Units.named?(word, locale) or
+      (Lexicon.role(word, locale) == :error and word =~ ~r/^(?:時|st|nd|rd|th)/u)
   end
 
   # An offset has two digits where it has no minutes, except after `GMT`.
