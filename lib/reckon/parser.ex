@@ -92,6 +92,22 @@ defmodule Reckon.Parser do
   # Unary minus binds tighter than any infix operator except exponentiation.
   @prefix_binding_power 11
 
+  # What joins the parts of a unit such as `kg*m/s^2`, all of which bind alike.
+  @compounding [:times, :divide, :per]
+
+  # What a conversion can be to. Anything else after `to` is the far end of a
+  # span, as in `9am to 5pm + 30 minutes`.
+  @targets [
+    :unit,
+    :unit_or_currency,
+    :currency,
+    :zone,
+    :calendar,
+    :preference,
+    :variable,
+    :line_ref
+  ]
+
   @operator_nodes %{
     list: :add,
     plus: :add,
@@ -506,11 +522,22 @@ defmodule Reckon.Parser do
         {:ok, left, original}
 
       {:word, remark} ->
-        {:ok, left, remark}
+        parse_infix(left, remark, minimum_binding_power, variables)
+
+      {:ok, :to, {left_binding_power, right_binding_power}, rest}
+      when left_binding_power >= minimum_binding_power ->
+        with {:ok, target, operation, rest} <-
+               parse_target(rest, right_binding_power, variables) do
+          left
+          |> combine(:to, target)
+          |> operate(operation)
+          |> parse_infix(rest, minimum_binding_power, variables)
+        end
 
       {:ok, operator, {left_binding_power, right_binding_power}, rest}
       when left_binding_power >= minimum_binding_power ->
-        with {:ok, right, rest} <- parse_expression(rest, right_binding_power, variables) do
+        with {:ok, right, rest} <- parse_expression(rest, right_binding_power, variables),
+             :ok <- one_target(left, operator, right, hd(tokens)) do
           left
           |> combine(operator, right)
           |> parse_infix(rest, minimum_binding_power, variables)
@@ -523,6 +550,111 @@ defmodule Reckon.Parser do
       _stop ->
         {:ok, left, original}
     end
+  end
+
+  # What is converted to is a unit, a currency or a place, and ends where that
+  # does. The sum in `10 inches in cm + 3 cm` is of what was converted, as the
+  # `* 2` of `10 inches in cm * 2` is, where the `/` of `60 mph in m/s` is part
+  # of the unit.
+  #
+  # Which of the two an operator is shows only when what follows it has been
+  # read. So that is returned with the target rather than read again, which in
+  # one bracket inside another would be twice as often for each.
+  defp parse_target(tokens, binding_power, variables) do
+    {tight_binding_power, _right} = @juxtaposition
+
+    with {:ok, target, rest} <- parse_expression(tokens, tight_binding_power, variables) do
+      if target?(target) do
+        compound_target(target, rest, variables)
+      else
+        target
+        |> parse_infix(rest, binding_power, variables)
+        |> whole_target()
+      end
+    end
+  end
+
+  defp whole_target({:ok, target, rest}) do
+    {:ok, target, nil, rest}
+  end
+
+  defp whole_target(error) do
+    error
+  end
+
+  defp compound_target(target, tokens, variables) do
+    operator =
+      tokens
+      |> skip_noise(variables)
+      |> infix_operator(variables)
+
+    case operator do
+      {:ok, role, {_left, right_binding_power}, rest} when role in @compounding ->
+        with {:ok, part, rest} <- parse_expression(rest, right_binding_power, variables) do
+          compound(target, role, part, rest, variables)
+        end
+
+      _no_more ->
+        {:ok, target, nil, tokens}
+    end
+  end
+
+  defp compound(target, role, part, rest, variables) do
+    if measure?(part) do
+      target
+      |> combine(role, part)
+      |> compound_target(rest, variables)
+    else
+      {:ok, target, {role, part}, rest}
+    end
+  end
+
+  defp operate(converted, nil) do
+    converted
+  end
+
+  defp operate(converted, {role, part}) do
+    combine(converted, role, part)
+  end
+
+  # `178 cm in ft + in` asks for two units at once, which nothing here answers
+  # in, and is not a sum with one inch.
+  defp one_target({:convert, _converted, target}, operator, right, token)
+       when operator in [:plus, :minus] do
+    if measure?(target) and measure?(right) do
+      {:error, {:unexpected, token.source}}
+    else
+      :ok
+    end
+  end
+
+  defp one_target(_left, _operator, _right, _token) do
+    :ok
+  end
+
+  defp target?({:binary, _operator, left, _right}) do
+    target?(left)
+  end
+
+  defp target?(target) do
+    elem(target, 0) in @targets
+  end
+
+  # A unit with no number to it, which may be a power of one.
+  defp measure?({:binary, :pow, unit, _power}) do
+    measure?(unit)
+  end
+
+  defp measure?({:binary, _operator, left, right}) do
+    measure?(left) and measure?(right)
+  end
+
+  defp measure?({kind, _name}) do
+    kind == :unit
+  end
+
+  defp measure?(ast) do
+    elem(ast, 0) == :unit_or_currency
   end
 
   defp unit_of_number(

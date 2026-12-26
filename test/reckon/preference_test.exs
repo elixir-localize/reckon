@@ -191,6 +191,11 @@ defmodule Reckon.PreferenceTest do
       assert shown("3 meters to feet", locale: "en-AU", prefer_local: true) == "9.84252 feet"
     end
 
+    test "and so does what is done to it" do
+      assert shown("3 meters to feet + 1 foot", locale: "en-AU", prefer_local: true) ==
+               "10.84252 feet"
+    end
+
     test "it is display only, so the value is untouched" do
       # The running total and every `@n` reference still work on what the sheet
       # computed, not on what the margin shows.

@@ -36,7 +36,10 @@ defmodule Reckon.Temporal.Scanner do
   alias Almanac.{CalendarNames, HourMarkers}
   alias Calendrical.Japanese
   alias Reckon.Lexicon
-  alias Reckon.Temporal.{TimeRange, Zones}
+  alias Reckon.Temporal.{PointedTime, TimeRange, Zones}
+
+  # `14:30Uhr`, which the parser reads with a space and not without one.
+  @joined_marker ~r/^\d{1,2}:\d{2}(?=(\p{L}+))/u
 
   # Longest candidate window, in words. The binding case is Spanish:
   # `3 de julio de 2026` is five, where English `Saturday, May 16, 2026` is
@@ -175,8 +178,11 @@ defmodule Reckon.Temporal.Scanner do
 
   """
   @spec scan(String.t(), keyword()) :: [segment()]
-  def scan(text, options \\ []) when is_binary(text) do
+  def scan(written, options \\ []) when is_binary(written) do
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+
+    # As long as what was written, so a place in one is the same in the other.
+    text = PointedTime.with_colons(written, locale)
 
     ranges = TimeRange.find(text, locale)
 
@@ -186,7 +192,12 @@ defmodule Reckon.Temporal.Scanner do
     |> Enum.map(&turn(&1, ranges.turned))
     |> Enum.concat(ranges.hours)
     |> Enum.sort_by(fn {:temporal, _fields, _source, start, _finish} -> start end)
-    |> merge_text(text)
+    |> Enum.map(&as_written(&1, written))
+    |> merge_text(written)
+  end
+
+  defp as_written({:temporal, fields, _source, start, finish}, written) do
+    {:temporal, fields, binary_part(written, start, finish - start), start, finish}
   end
 
   # No date or time reaches across what joins a range, an hour the range has
@@ -359,15 +370,24 @@ defmodule Reckon.Temporal.Scanner do
       source
       |> parse(locale)
       |> abbreviated_zone(source, locale)
-      |> with_year_written(source)
+      |> of_a_day(source)
       |> window_fields(source, window)
     end
+  end
+
+  # `June 15 at` is a day and not three in the afternoon, Atlantic Time, and
+  # `9.00, 11:30` is two times and not one of them in September 2000. An hour is
+  # of a day, so a month or a year with an hour and no day is neither.
+  defp of_a_day({:ok, %{hour: _hour} = fields}, _source)
+       when not is_map_key(fields, :day) and
+              (is_map_key(fields, :month) or is_map_key(fields, :year)) do
+    :error
   end
 
   # `10-2-3` is a sum, though it can be read as a day of the year 3. Nobody
   # writes a year with one digit or three, and one with two is in this century
   # or the last by the time it is here. `0800-12-25` has the four of ISO 8601.
-  defp with_year_written({:ok, %{year: year}} = parsed, source)
+  defp of_a_day({:ok, %{year: year}} = parsed, source)
        when is_integer(year) and year in 0..999 do
     if Regex.match?(@date_separated, source) and not Regex.match?(@four_digits, source) do
       :error
@@ -376,7 +396,7 @@ defmodule Reckon.Temporal.Scanner do
     end
   end
 
-  defp with_year_written(parsed, _source) do
+  defp of_a_day(parsed, _source) do
     parsed
   end
 
@@ -544,9 +564,25 @@ defmodule Reckon.Temporal.Scanner do
     dates
     |> gaps(byte_size(text))
     |> Enum.flat_map(&whitespace_spans(text, &1))
+    |> Enum.flat_map(&before_marker(text, &1, locale))
     |> Enum.map(&after_elision(text, &1, locale))
     |> Enum.concat(dates)
     |> Enum.sort_by(fn {start, _length} -> start end)
+  end
+
+  defp before_marker(text, {start, length} = span, locale) do
+    case Regex.run(@joined_marker, binary_part(text, start, length)) do
+      [time, word] ->
+        if word in HourMarkers.words(locale) do
+          size = byte_size(time)
+          [{start, size}, {start + size, length - size}]
+        else
+          [span]
+        end
+
+      nil ->
+        [span]
+    end
   end
 
   defp after_elision(text, {start, length}, locale) do

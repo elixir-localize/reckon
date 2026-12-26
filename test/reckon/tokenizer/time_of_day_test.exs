@@ -46,6 +46,21 @@ defmodule Reckon.Tokenizer.TimeOfDayTest do
   end
 
   describe "a day and the time on it" do
+    test "are one where the minutes follow a point" do
+      assert answer("tomorrow at 14.30", :en) == "Dec 27, 2026, 2:30\u202FPM"
+      assert answer("June 15, 2026 at 14.30", :en) == "Jun 15, 2026, 2:30\u202FPM"
+      assert answer("morgen um 14.30 + 2 Stunden", :de) == "27.12.2026, 16:30"
+      assert answer("demain à 14.30", :fr) == "27 déc. 2026, 14:30"
+      assert answer("mañana a las 14.30", :es) == "27 dic 2026, 14:30"
+    end
+
+    test "are not one before a quantity, or with no day" do
+      assert :number in kinds("tomorrow at 2.50 km", :en)
+      assert :money in kinds("tomorrow at 2.50 €", :en)
+      assert :percentage in kinds("tomorrow at 2.50%", :en)
+      assert kinds("lunch at 2.50", :en) == [:word, :word, :number]
+    end
+
     test "are one, in each language's own words" do
       for {source, locale, expected} <- [
             {"tomorrow at 6 PM", :en, "Dec 27, 2026, 6:00\u202FPM"},

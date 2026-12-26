@@ -25,4 +25,25 @@ defmodule Reckon.Temporal.ScannerTest do
       assert Reckon.calculate("10-2-3", locale: :en) == {:ok, "5"}
     end
   end
+
+  describe "an hour" do
+    test "is not found where there is a month or a year and no day" do
+      assert [{:temporal, fields, "June 15"}, {:text, " at"}] =
+               Scanner.scan("June 15 at", locale: :en)
+
+      assert {fields[:month], fields[:day]} == {6, 15}
+
+      assert [{:text, "9.00, "}, {:temporal, %{hour: 17} = time, "17:00"}, {:text, " Uhr"}] =
+               Scanner.scan("9.00, 17:00 Uhr", locale: :de)
+
+      refute is_map_key(time, :year)
+    end
+
+    test "is found with the word for one joined to it" do
+      assert [{:temporal, %{hour: 14, minute: 30}, "14:30"}, {:text, "Uhr"}] =
+               Scanner.scan("14:30Uhr", locale: :de)
+
+      assert Scanner.scan("14:30Uhren", locale: :de) == [{:text, "14:30Uhren"}]
+    end
+  end
 end

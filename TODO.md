@@ -8,9 +8,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then.
 
-* [ ] **What follows a conversion is dropped** — `10 inches in cm + 3 cm` answers 25.4 centimeters and `5 km to m + 3 m` answers 5,000 meters. The sum is read as part of what is converted to. Found 2026-12-26.
-
-* [ ] **An hour and minutes with a point are a number** — `14.30 Uhr` answers 14,3 on a German sheet and `2.30 pm` answers 2.3 on a British one, where `14:30 Uhr` is read. Found 2026-12-26.
+* [ ] **`um 14.30` is a number** — it answers 14,3, where `um 14.30 Uhr` and `morgen um 14.30` are read. `at 2.30` in English is as likely a price, so it would be for German alone. Found 2026-12-26.
 
 * [ ] **A quantity of something is refused** — `$25/hour * 14 hours of work` has no answer, where `14 hours at work` and `14 hours` have. The word after `of` is prose, and `of` still wants a value there.
 
@@ -50,7 +48,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **A day before `from` is not joined to the range** — `tomorrow from 9:00 to 17:00` and `morgen von 9 bis 17 Uhr` have no answer, where `tomorrow 9:00-17:00` has.
 
-* [ ] **Some ways of writing a range are not read** — Japanese `9時から17時`, French `9h30-17h`, German `9.00-17.00 Uhr`, and `9:00-1700`. `0-24 Uhr` answers no time at all rather than a day.
+* [ ] **Some ways of writing a range are not read** — Japanese `9時から17時`, French `9h30-17h`, `9:00-1700`, and `tomorrow at 14.30-16.00` with a point in both and no `pm`. `0-24 Uhr` answers no time at all rather than a day.
 
 * [ ] **Two ISO dates joined by a dash are subtracted** — `2026-06-15–2026-06-17` answers -44, each date read as three numbers.
 
@@ -69,6 +67,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **What follows a conversion, and times with a point** — `10 inches in cm + 3 cm` is 28.4 centimeters and `* 2` doubles what was converted, where `60 mph in km/h` is one unit still. `14.30 Uhr`, `2.30 pm` and `9.00-17.00 Uhr` are times. 2026-12-26.
 
 * [x] **Points, cups and inches** — `1.5` is one and a half on a German sheet, `1.2.3` is refused, `2 cups` keeps its unit, and `in` converts on every sheet and is an inch only of a number. 2026-12-26.
 

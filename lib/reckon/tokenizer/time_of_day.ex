@@ -11,18 +11,23 @@ defmodule Reckon.Tokenizer.TimeOfDay do
   # German's word is also what people type for `µm`, so `um` is a unit only
   # after a number or where one is asked for: `5 um`, `10 mm in um`.
 
+  # `tomorrow at 14.30` has a time where `at 2.30` alone may have a price, so a
+  # number with a point is one only here.
+
   alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.Temporal.PointedTime
 
   @days [:today, :tomorrow, :yesterday, :day_after_tomorrow, :day_before_yesterday]
 
   @date_fields [:year, :quarter, :month, :week, :day, :day_of_week]
 
   @doc false
-  @spec join([Token.t()], Locales.locale()) :: [Token.t()]
-  def join(tokens, lexicon) do
+  @spec join([Token.t()], String.t(), Locales.locale()) :: [Token.t()]
+  def join(tokens, text, lexicon) do
     phrases = Lexicon.at(lexicon)
 
     tokens
+    |> pointed_times(text, phrases)
     |> words(nil, List.flatten(phrases))
     |> join_times(phrases)
   end
@@ -60,6 +65,71 @@ defmodule Reckon.Tokenizer.TimeOfDay do
     false
   end
 
+  defp pointed_times([], _text, _phrases) do
+    []
+  end
+
+  defp pointed_times([token | rest], text, phrases) do
+    if day?(token) do
+      [token | time_on_day(rest, text, phrases)]
+    else
+      [token | pointed_times(rest, text, phrases)]
+    end
+  end
+
+  defp time_on_day(tokens, text, phrases) do
+    phrase = Enum.find(phrases, [], &(opening(tokens, &1) == &1))
+    {opening, rest} = Enum.split(tokens, length(phrase))
+
+    rest =
+      rest
+      |> pointed_time(phrase, text)
+      |> pointed_times(text, phrases)
+
+    opening ++ rest
+  end
+
+  defp pointed_time([%Token{kind: :number, start: start} = number | rest], [_ | _], text)
+       when is_integer(start) do
+    source = binary_part(text, start, number.length)
+
+    case PointedTime.fields(source) do
+      {:ok, fields} -> [as_time(number, fields, source, rest) | rest]
+      :error -> [number | rest]
+    end
+  end
+
+  defp pointed_time(tokens, _phrase, _text) do
+    tokens
+  end
+
+  # `tomorrow at 2.50 km` is no time.
+  defp as_time(number, fields, source, rest) do
+    if ends?(rest) do
+      %{number | kind: :temporal, value: fields, source: source}
+    else
+      number
+    end
+  end
+
+  defp ends?([%Token{kind: :operator, value: operator} | _rest]) do
+    operator in [:plus, :minus, :rparen]
+  end
+
+  defp ends?([%Token{kind: kind, source: source} | _rest]) do
+    kind in [:word, :keyword, :temporal] and source =~ ~r/^[\p{L},;!?]/u
+  end
+
+  defp ends?([]) do
+    true
+  end
+
+  defp opening(tokens, phrase) do
+    tokens
+    |> Enum.take(length(phrase))
+    |> Enum.map(&String.downcase(&1.source))
+  end
+
   defp join_times([], _phrases) do
     []
   end
@@ -86,10 +156,9 @@ defmodule Reckon.Tokenizer.TimeOfDay do
   end
 
   defp time_after_phrase(tokens, phrase) do
-    {opening, rest} = Enum.split(tokens, length(phrase))
-    written = Enum.map(opening, &String.downcase(&1.source))
+    rest = Enum.drop(tokens, length(phrase))
 
-    if written == phrase and match?([_ | _], rest) and time?(hd(rest)) do
+    if opening(tokens, phrase) == phrase and match?([_ | _], rest) and time?(hd(rest)) do
       {:ok, length(phrase) + 1}
     end
   end

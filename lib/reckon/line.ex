@@ -405,11 +405,23 @@ defmodule Reckon.Line do
   # reader is Australian would override the question with a preference — which
   # is the opposite of what the setting is for.
   #
-  # Only the outermost conversion counts. A unit named deeper in an expression
-  # is an operand rather than the answer's unit, and `(3 m to ft) + 1 ft` is a
-  # sum whose unit the reader never stated.
+  # What is done to something converted leaves it in that unit, so
+  # `10 inches in cm + 3 cm` asked for centimetres too. A conversion on the
+  # right of an operator says nothing about the answer.
   defp prefer_local(context, ast) do
-    Map.get(context, :prefer_local, false) and not match?({:convert, _left, _right}, ast)
+    Map.get(context, :prefer_local, false) and not unit_named?(ast)
+  end
+
+  defp unit_named?({:convert, _expression, _target}) do
+    true
+  end
+
+  defp unit_named?({:binary, _operator, left, _right}) do
+    unit_named?(left)
+  end
+
+  defp unit_named?(_ast) do
+    false
   end
 
   # A line reference is resolved against answers already computed. References

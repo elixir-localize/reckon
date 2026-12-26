@@ -140,6 +140,84 @@ defmodule Reckon.ParserTest do
     end
   end
 
+  describe "what follows a conversion" do
+    defp converted(source, locale \\ :en) do
+      line =
+        source
+        |> Reckon.Sheet.new(locale: locale)
+        |> Map.fetch!(:lines)
+        |> List.last()
+
+      if is_binary(line.formatted) do
+        String.replace(line.formatted, ["\u202F", "\u00A0"], " ")
+      else
+        line.error
+      end
+    end
+
+    test "is done to what was converted" do
+      for {source, expected} <- [
+            {"10 inches in cm + 3 cm", "28.4 centimeters"},
+            {"10 inches in cm - 3 cm", "22.4 centimeters"},
+            {"10 inches in cm + 1 inch", "27.94 centimeters"},
+            {"10 inches in cm * 2", "50.8 centimeters"},
+            {"10 inches in cm / 2", "12.7 centimeters"},
+            {"10 inches in cm x 2 + 1 cm", "51.8 centimeters"},
+            {"10 inches in cm - 50%", "12.7 centimeters"},
+            {"10 inches in cm + (3 cm + 2 cm)", "30.4 centimeters"},
+            {"10 inches in cm for the desk + 3 cm", "28.4 centimeters"},
+            {"5 ft in in + 3 in", "63 inches"},
+            {"5 km to m + 3 m", "5,003 meters"},
+            {"5 km in m + 3 m in km", "5.003 kilometers"},
+            {"100 km in m / 4 hours", "25,000 meters per hour"},
+            {"$10 in USD + $3", "$13.00"},
+            {"$25/hour in USD/day + $3/day", "$603.00/day"}
+          ] do
+        assert converted(source) == expected, source
+      end
+    end
+
+    test "in each language" do
+      assert converted("10 Zoll in cm + 3 cm", :de) == "28,4 Zentimeter"
+      assert converted("10 pouces en cm + 3 cm", :fr) == "28,4 centimètres"
+      assert converted("10インチをcmで + 3cm", :ja) == "28.4 センチメートル"
+    end
+
+    test "is done where the unit is that of a variable or a line" do
+      assert converted("x = 1 cm\n10 inches in x + 3 cm") == "28.4 centimeters"
+      assert converted("1 cm\n10 inches in @1 * 2") == "50.8 centimeters"
+    end
+
+    test "is part of the unit where it is one" do
+      assert converted("60 mph in km/h") == "96.56064 kilometers per hour"
+      assert converted("60 mph in km per hour + 1 km/h") == "97.56064 kilometers per hour"
+      assert converted("60 mph in km/h * 3 hours") == "289.68192 kilometers"
+      assert converted("10 N in kg*m/s^2") == "10 kilogram-meters per square second"
+      assert converted("$25/hour in USD/day") == "$600.00/day"
+    end
+
+    test "is part of the far end of a span" do
+      assert converted("9am to 5pm + 30 minutes") == "8 hours, 30 minutes"
+      assert converted("1 May 2026 to 5 May 2026 + 2 days") == "6 days"
+    end
+
+    test "is not a second unit to convert to" do
+      assert converted("178 cm in ft + in") == {:unexpected, "+"}
+      assert converted("178 cm in ft - in") == {:unexpected, "-"}
+    end
+
+    test "is read once, however deep the brackets are" do
+      line = String.duplicate("9 m to cm + (", 30) <> "1 cm" <> String.duplicate(")", 30)
+
+      assert converted(line) == "27,001 centimeters"
+    end
+
+    test "follows an `in` that converts nothing too" do
+      assert converted("$5 in cash + $3") == "$8.00"
+      assert converted("3 hours in total + 2 hours") == "5 hours"
+    end
+  end
+
   describe "an x for a times sign" do
     defp answer(source) do
       [_ | _] = lines = Reckon.Sheet.new(source, locale: :en).lines

@@ -223,7 +223,7 @@ defmodule Reckon.Tokenizer do
       |> join_units(locale)
       |> join_ordinals()
       |> join_day_of_month(locale)
-      |> TimeOfDay.join(locale)
+      |> TimeOfDay.join(input, locale)
       |> join_percentages()
       |> join_money(locale)
       |> mark_currencies(locale)
