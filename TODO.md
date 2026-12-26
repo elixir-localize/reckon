@@ -8,8 +8,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then.
 
-* [ ] **A share in words is ignored** — `half of 50` answers 50, `a third of 90` 90 and `la moitié de 50` 50, and `2 thirds of the cake` answers 2. Confident wrong answers. Found 2026-12-27.
-
 * [ ] **`every Monday until June` has no end** — it answers from today and does not stop at June, and `every Monday until June 2027` runs from January to December 2027. The rule wants `UNTIL` with the date the month begins.
 
 * [ ] **`last working day of June` is refused** — `Temporal.Workdays` claims the line for its `working day` and answers `:not_a_day`, where `last weekday of June` is read. French, German and Spanish read theirs.
@@ -26,7 +24,9 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **A bare `francs`, `pesos` or `kroner` is ignored** — `100 EUR in francs` answers `€100.00`, as though nothing had been asked, and `2 francs` answers 2, because several countries have one and nothing says which. A reader whose own currency it is should get that one, as `rupees` does, and anybody else should be asked which they mean.
 
-* [ ] **A number with its scale in words loses it** — `2 million` and `2 million dollars` answer 2, and `2 million EUR` and `2k EUR` are refused. Found 2026-12-27.
+* [ ] **A number written only in words is not read** — `one million`, `half a million`, `half an hour`, `eine halbe Stunde` and `mil euros` are refused, and `2 and a half hours` with them. Found 2026-12-27.
+
+* [ ] **`8 hours at $20/hour` is refused** — `at` a rate multiplies by it, where `at work` is a remark. Found 2026-12-27.
 
 * [ ] **A fraction or a bracket before a currency is refused or ignored** — `1/2 EUR` and `1/2 dollar` divide by the money and are refused, `(2+3) EUR` is refused, and `(2+3) dollars` answers 5. Found 2026-12-27.
 
@@ -40,13 +40,9 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **Spanish's two-word ordinal reads as its second word** — `vigésimo primero de junio` answers **1 de junio**, because the date scanner claims `primero de junio` as a run and the `vigésimo` in front of it is dropped. CLDR spells 21 as two words in Spanish and `Lexicon.ordinal("vigésimo primero", :es)` answers `{:ok, 21}`, so the lexicon has it; what reads the line does not try two words. A confident wrong date rather than a refusal, and independent of how far the spelled range runs — it answered the same when the range stopped at five.
 
-* [ ] **An older zone name is no place to a sunrise** — Chrome still reports India as `Asia/Calcutta`, which is not in Almanac's `zone.tab`, so `sunrise` there asks for a place rather than answering for Kolkata. IANA's `backward` file lists what each old name is called now.
-
 * [ ] **A time before its day is refused** — `6 PM tomorrow` and `6 PM on June 15, 2026` give no answer, where `tomorrow at 6 PM` does.
 
 * [ ] **An operator with no space beside a date or a time hides it** — `5pm*2` answers 10, and `5pm+1 hour` and `2026-12-26+3 days` have no answer, where they have with spaces.
-
-* [ ] **Hours cannot be multiplied by a rate of pay** — `8 hours * $20/hour` has no answer, and nor has `(9am-5pm) * $20/hour`.
 
 * [ ] **A day before `from` is not joined to the range** — `tomorrow from 9:00 to 17:00` and `morgen von 9 bis 17 Uhr` have no answer, where `tomorrow 9:00-17:00` has.
 
@@ -55,6 +51,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **Two ISO dates joined by a dash are subtracted** — `2026-06-15–2026-06-17` answers -44, each date read as three numbers.
 
 ## Blocked
+
+* [ ] **An older zone name is no place to a sunrise** — Chrome still reports India as `Asia/Calcutta`, so `sunrise` there asks for a place. Blocked on almanac >= 0.1.1, which has its coordinates; then update the lock, set `"~> 0.1 and >= 0.1.1"`, and correct the test in `sheet_test.exs` and the comment above `home/1` in `sky.ex`, with `Etc/UTC` as the zone that names no place.
 
 * [ ] **`18 uhr` in lower case answers 18** — `Calendrical.parse/2` reads `18 Uhr` and refuses `uhr` and `UHR`, so the hour is read as a number. The match on a pattern's literal text belongs in Calendrical, which this is blocked on.
 
@@ -69,6 +67,12 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A number with its scale in words loses it** — `$2 million`, `2 Mio. €`, `2 millions d'euros`, `2k` and `2万5千円` are read whole. 2026-12-27.
+
+* [x] **Hours cannot be multiplied by a rate of pay** — `8 hours * $20/hour` is $160.00, as are `(9am-5pm) * $20/hour` and any quantity before its price. 2026-12-27.
+
+* [x] **A share in words is ignored** — `half of 50` is 25, and `zwei Drittel von 90`, `la moitié du prix` and `90の3分の1` are read. 2026-12-27.
 
 * [x] **A quantity of something is refused** — `$25/hour * 14 hours of work` is $350.00, and `2 kg de farine en g`, `3 bottles of wine * $12` and `14時間の仕事` are read. 2026-12-27.
 

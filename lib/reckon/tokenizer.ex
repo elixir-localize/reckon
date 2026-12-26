@@ -49,7 +49,17 @@ defmodule Reckon.Tokenizer do
   alias Almanac.Text
   alias Reckon.{Currency, Lexicon, Locales, Plain, SalesTax, Token, Units}
   alias Reckon.Temporal.{Scanner, TimeRange, Zones}
-  alias Reckon.Tokenizer.{CalendarTarget, CurrencyNames, Everyday, Points, Punctuation, TimeOfDay}
+
+  alias Reckon.Tokenizer.{
+    CalendarTarget,
+    CurrencyNames,
+    Everyday,
+    Points,
+    Punctuation,
+    Scales,
+    Shares,
+    TimeOfDay
+  }
 
   # Multi-character operators must be tried before their single-character
   # prefixes, hence "->" and "**" first. The `u` modifier is required: without
@@ -218,12 +228,15 @@ defmodule Reckon.Tokenizer do
       |> place_chunks(locale)
       |> join_fractions()
       |> join_signs()
+      |> Scales.join(locale, &classify(&1, locale))
       |> mark_ranges()
       |> join_line_references()
       |> join_units(locale)
       |> mark_prepositions(locale)
       |> join_ordinals()
       |> join_day_of_month(locale)
+      # After days, since `a third of the month` is the 3rd.
+      |> Shares.join(locale)
       |> TimeOfDay.join(input, locale)
       |> join_percentages()
       |> join_money(locale)

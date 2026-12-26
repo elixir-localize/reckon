@@ -683,6 +683,169 @@ defmodule Reckon.Lexicon do
     ja: ["の"]
   }
 
+  # Words that make a number larger, and by how much. German, French and
+  # Spanish count a billion as a million million. French `cent` is left out,
+  # since `5 cents` are coins, and Spanish `miles`, which are a distance.
+  @scales %{
+    en: %{
+      12 => ~w(dozen),
+      100 => ~w(hundred),
+      1_000 => ~w(thousand thousands),
+      100_000 => ~w(lakh lakhs),
+      1_000_000 => ~w(million millions mn),
+      10_000_000 => ~w(crore crores),
+      1_000_000_000 => ~w(billion billions bn),
+      1_000_000_000_000 => ~w(trillion trillions)
+    },
+    de: %{
+      12 => ~w(dutzend),
+      100 => ~w(hundert),
+      1_000 => ~w(tausend tsd),
+      1_000_000 => ~w(million millionen mio),
+      1_000_000_000 => ~w(milliarde milliarden mrd),
+      1_000_000_000_000 => ~w(billion billionen)
+    },
+    fr: %{
+      12 => ~w(douzaine douzaines),
+      1_000 => ~w(mille millier milliers),
+      1_000_000 => ~w(million millions),
+      1_000_000_000 => ~w(milliard milliards md mds),
+      1_000_000_000_000 => ~w(billion billions)
+    },
+    es: %{
+      12 => ~w(docena docenas),
+      1_000 => ~w(mil),
+      1_000_000 => ~w(millón millones),
+      1_000_000_000_000 => ~w(billón billones)
+    },
+    ja: %{
+      100 => ~w(百),
+      1_000 => ~w(千),
+      10_000 => ~w(万),
+      100_000_000 => ~w(億),
+      1_000_000_000_000 => ~w(兆)
+    }
+  }
+
+  @scale_words (for {language, scales} <- @scales, into: %{} do
+                  words = for {scale, forms} <- scales, form <- forms, do: {form, scale}
+
+                  {language, Name.folded_index(Map.new(words))}
+                end)
+
+  # The nouns for one of so many equal parts. Japanese writes any other than a
+  # half with its numbers, `3分の1`.
+  @shares %{
+    en: %{
+      2 => ~w(half halves),
+      3 => ~w(third thirds),
+      4 => ~w(quarter quarters fourth fourths),
+      5 => ~w(fifth fifths),
+      6 => ~w(sixth sixths),
+      7 => ~w(seventh sevenths),
+      8 => ~w(eighth eighths),
+      9 => ~w(ninth ninths),
+      10 => ~w(tenth tenths),
+      100 => ~w(hundredth hundredths),
+      1_000 => ~w(thousandth thousandths)
+    },
+    de: %{
+      2 => ~w(hälfte),
+      3 => ~w(drittel),
+      4 => ~w(viertel),
+      5 => ~w(fünftel),
+      6 => ~w(sechstel),
+      7 => ~w(siebtel),
+      8 => ~w(achtel),
+      9 => ~w(neuntel),
+      10 => ~w(zehntel),
+      100 => ~w(hundertstel),
+      1_000 => ~w(tausendstel)
+    },
+    fr: %{
+      2 => ~w(moitié moitiés),
+      3 => ~w(tiers),
+      4 => ~w(quart quarts),
+      5 => ~w(cinquième cinquièmes),
+      6 => ~w(sixième sixièmes),
+      7 => ~w(septième septièmes),
+      8 => ~w(huitième huitièmes),
+      9 => ~w(neuvième neuvièmes),
+      10 => ~w(dixième dixièmes),
+      100 => ~w(centième centièmes),
+      1_000 => ~w(millième millièmes)
+    },
+    es: %{
+      2 => ~w(mitad mitades),
+      3 => ~w(tercio tercios),
+      4 => ~w(cuarto cuartos),
+      5 => ~w(quinto quintos),
+      6 => ~w(sexto sextos),
+      7 => ~w(séptimo séptimos),
+      8 => ~w(octavo octavos),
+      9 => ~w(noveno novenos),
+      10 => ~w(décimo décimos),
+      100 => ~w(centésimo centésimos),
+      1_000 => ~w(milésimo milésimos)
+    },
+    ja: %{2 => ~w(半分)}
+  }
+
+  @share_words (for {language, shares} <- @shares, into: %{} do
+                  words = for {share, forms} <- shares, form <- forms, do: {form, share}
+
+                  {language, Name.folded_index(Map.new(words))}
+                end)
+
+  # How many of them there are: `two thirds`.
+  @counts %{
+    en: %{
+      "one" => 1,
+      "two" => 2,
+      "three" => 3,
+      "four" => 4,
+      "five" => 5,
+      "six" => 6,
+      "seven" => 7,
+      "eight" => 8,
+      "nine" => 9
+    },
+    de: %{
+      "zwei" => 2,
+      "drei" => 3,
+      "vier" => 4,
+      "fünf" => 5,
+      "sechs" => 6,
+      "sieben" => 7,
+      "acht" => 8,
+      "neun" => 9
+    },
+    fr: %{
+      "deux" => 2,
+      "trois" => 3,
+      "quatre" => 4,
+      "cinq" => 5,
+      "six" => 6,
+      "sept" => 7,
+      "huit" => 8,
+      "neuf" => 9
+    },
+    es: %{
+      "dos" => 2,
+      "tres" => 3,
+      "cuatro" => 4,
+      "cinco" => 5,
+      "seis" => 6,
+      "siete" => 7,
+      "ocho" => 8,
+      "nueve" => 9
+    }
+  }
+
+  # The articles that have `of` in them, `die Hälfte der Kosten` and `la moitié
+  # du prix`. They mean it after a share and are ordinary words elsewhere.
+  @genitives %{de: ~w(der des), fr: ~w(du des), es: ~w(del)}
+
   # Words that an abbreviation with an `s` after it spells: `3 aus dem Haus` is
   # not three astronomical units, nor `Team 5 has` five hectares. Spanish `has`
   # is not here, since hectares are written so.
@@ -1458,6 +1621,14 @@ defmodule Reckon.Lexicon do
       |> Map.values()
       |> List.flatten(),
       Map.get(@taxes, language, @taxes.en),
+      for table <- [@scales, @shares] do
+        table
+        |> Map.get(language, table.en)
+        |> Map.values()
+      end,
+      @counts
+      |> Map.get(language, %{})
+      |> Map.keys(),
       @currency_nouns
       |> Map.get(language, @currency_nouns.en)
       |> Map.values()
@@ -2005,6 +2176,132 @@ defmodule Reckon.Lexicon do
     @at
     |> Map.get(language(locale), @at.en)
     |> Enum.map(&String.split/1)
+  end
+
+  @doc """
+  How much larger a word makes the number before it.
+
+  ### Arguments
+
+  * `word` is the word as written, in any case, with or without its accents or
+    the point of an abbreviation.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `{:ok, scale}` where `scale` is an integer, or
+
+  * `:error`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.scale("million", :en)
+      {:ok, 1_000_000}
+
+      iex> Reckon.Lexicon.scale("Mio.", :de)
+      {:ok, 1_000_000}
+
+      iex> Reckon.Lexicon.scale("people", :en)
+      :error
+
+  """
+  @spec scale(String.t(), Locales.locale()) :: {:ok, pos_integer()} | :error
+  def scale(word, locale \\ :en) when is_binary(word) do
+    @scale_words
+    |> Map.get(language(locale), %{})
+    |> Map.fetch(Name.fold(String.trim_trailing(word, ".")))
+  end
+
+  @doc """
+  How many equal parts a share is one of: `third` is one of three.
+
+  ### Arguments
+
+  * `noun` is the noun as written, in any case, with or without its accents.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `{:ok, parts}` where `parts` is an integer, or
+
+  * `:error`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.share("thirds", :en)
+      {:ok, 3}
+
+      iex> Reckon.Lexicon.share("Hälfte", :de)
+      {:ok, 2}
+
+      iex> Reckon.Lexicon.share("price", :en)
+      :error
+
+  """
+  @spec share(String.t(), Locales.locale()) :: {:ok, pos_integer()} | :error
+  def share(noun, locale \\ :en) when is_binary(noun) do
+    @share_words
+    |> Map.get(language(locale), %{})
+    |> Map.fetch(Name.fold(noun))
+  end
+
+  @doc """
+  The number a word before a share counts: the `two` of `two thirds`.
+
+  ### Arguments
+
+  * `word` is the word to look up, already downcased.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `{:ok, count}` or `:error`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.count("zwei", :de)
+      {:ok, 2}
+
+      iex> Reckon.Lexicon.count("the", :en)
+      :error
+
+  """
+  @spec count(String.t(), Locales.locale()) :: {:ok, pos_integer()} | :error
+  def count(word, locale \\ :en) when is_binary(word) do
+    @counts
+    |> Map.get(language(locale), %{})
+    |> Map.fetch(word)
+  end
+
+  @doc """
+  Whether a word says what a share is of: `of`, or an article that holds it.
+
+  ### Arguments
+
+  * `word` is the word to test.
+
+  * `locale` is the locale whose vocabulary to read.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.genitive?("of", :en)
+      true
+
+      iex> Reckon.Lexicon.genitive?("du", :fr)
+      true
+
+  """
+  @spec genitive?(String.t(), Locales.locale()) :: boolean()
+  def genitive?(word, locale \\ :en) when is_binary(word) do
+    role(word, locale) == {:ok, :of} or
+      String.downcase(word) in Map.get(@genitives, language(locale), [])
   end
 
   @doc """

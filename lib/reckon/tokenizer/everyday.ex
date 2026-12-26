@@ -125,7 +125,7 @@ defmodule Reckon.Tokenizer.Everyday do
   # to it is a variable this cannot see: `hotel` in `hotel * 2 cups` leaves its
   # part of the line without a number.
   defp factor(tokens) do
-    if Enum.all?(tokens, &(&1.kind in [:number, :unit, :word, :percentage, :keyword])) do
+    if Enum.all?(tokens, &(&1.kind in [:number, :unit, :word, :percentage, :share, :keyword])) do
       tokens
       |> values()
       |> Enum.uniq()
@@ -145,6 +145,10 @@ defmodule Reckon.Tokenizer.Everyday do
 
   defp values([%Token{kind: kind} | rest]) when kind in [:number, :percentage] do
     [kind | values(rest)]
+  end
+
+  defp values([%Token{kind: :share} | rest]) do
+    [:percentage | values(rest)]
   end
 
   defp values([_noise | rest]) do

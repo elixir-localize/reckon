@@ -54,7 +54,7 @@ defmodule Reckon.Parser do
 
   alias Reckon.{Finance, Inversion, Magnitude, Sky, Token}
   alias Reckon.Temporal.{Recurrence, Relative, Uncertain, Workdays}
-  alias Reckon.Tokenizer.LetterTimes
+  alias Reckon.Tokenizer.{LetterTimes, Scales}
 
   # {left, right} binding powers. Right < left makes an operator
   # right-associative, which is why `:pow` is {11, 10}.
@@ -153,6 +153,7 @@ defmodule Reckon.Parser do
           | {:temporal, map()}
           | {:zone, Reckon.Temporal.Zones.t()}
           | {:percentage, number()}
+          | {:share, pos_integer(), pos_integer()}
           | {:money, Money.t()}
           | {:currency, atom()}
           | {:tax, Reckon.SalesTax.t()}
@@ -221,6 +222,7 @@ defmodule Reckon.Parser do
     with :ok <- numbers_read(tokens),
          :ok <- Magnitude.check_tokens(tokens) do
       tokens
+      |> Scales.apart(variables)
       |> LetterTimes.mark(variables)
       |> recognise(variables, options)
     end
@@ -395,6 +397,24 @@ defmodule Reckon.Parser do
 
   defp parse_prefix([%Token{kind: :percentage, value: value} | rest], _variables, _binding_power) do
     {:ok, {:percentage, value}, rest}
+  end
+
+  # `half of 50`. A share takes all that a percentage would, `half of 50 + 10`
+  # as `50% of 50 + 10` does, and nothing before it: `10 + half of 50`.
+  defp parse_prefix(
+         [%Token{kind: :share, value: {part, parts}}, %Token{kind: :keyword, value: :of} | rest],
+         variables,
+         _binding_power
+       ) do
+    {_left, right_binding_power} = Map.fetch!(@binding_powers, :of)
+
+    with {:ok, whole, rest} <- parse_expression(rest, right_binding_power, variables) do
+      {:ok, share_of(whole, part, parts), rest}
+    end
+  end
+
+  defp parse_prefix([%Token{kind: :share, value: {part, parts}} | rest], _variables, _power) do
+    {:ok, {:share, part, parts}, rest}
   end
 
   defp parse_prefix([%Token{kind: :money, value: money} | rest], _variables, _binding_power) do
@@ -791,6 +811,10 @@ defmodule Reckon.Parser do
   # is "20% of 700" and `1日あたり100` is "100 per day". Swapping here keeps one
   # evaluator for both word orders — the alternative was a second set of
   # arithmetic clauses that differ only in which side they read first.
+  defp combine(left, :of_reversed, {:share, part, parts}) do
+    share_of(left, part, parts)
+  end
+
   defp combine(left, :of_reversed, right) do
     {:phrase, :of, right, left}
   end
@@ -805,6 +829,11 @@ defmodule Reckon.Parser do
 
   defp combine(left, operator, right) do
     {:binary, @operator_nodes[operator], left, right}
+  end
+
+  # Multiplied before it is divided, so that a third of 90 is 30 exactly.
+  defp share_of(whole, part, parts) do
+    {:binary, :div, {:binary, :mul, whole, {:number, part}}, {:number, parts}}
   end
 
   defp infix_operator([%Token{kind: :operator, value: :rparen} | _rest], _variables) do
@@ -917,6 +946,7 @@ defmodule Reckon.Parser do
              :temporal,
              :zone,
              :percentage,
+             :share,
              :money,
              :currency,
              :tax,

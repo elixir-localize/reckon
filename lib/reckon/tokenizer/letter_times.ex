@@ -14,7 +14,7 @@ defmodule Reckon.Tokenizer.LetterTimes do
   @letters ["x", "X"]
 
   # What a line holds that can be multiplied.
-  @values [:number, :money, :percentage, :line_ref]
+  @values [:number, :money, :percentage, :share, :line_ref]
 
   @doc false
   @spec mark([Token.t()], MapSet.t(String.t())) :: [Token.t()]

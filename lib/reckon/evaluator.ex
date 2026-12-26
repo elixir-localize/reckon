@@ -153,6 +153,10 @@ defmodule Reckon.Evaluator do
     {:ok, Percentage.new(value)}
   end
 
+  defp value_of({:share, part, parts}, _environment, _options) do
+    {:ok, part / parts}
+  end
+
   defp value_of({:money, money}, _environment, _options) do
     {:ok, money}
   end
@@ -240,6 +244,17 @@ defmodule Reckon.Evaluator do
     end
   end
 
+  # `8 hours * $20/hour`. Read from the left it is hours of dollars, which are
+  # nothing, and the division was meant for the money. `$20/hour * 8 hours` has
+  # its rate first and needs none of this.
+  defp value_of({:binary, :div, {:binary, :mul, left, money}, per}, environment, options) do
+    with {:ok, left_value} <- eval(left, environment, options),
+         {:ok, money_value} <- eval(money, environment, options),
+         {:ok, per_value} <- eval(per, environment, options) do
+      quantity_at_rate(left_value, money_value, per_value, options)
+    end
+  end
+
   defp value_of({:binary, operator, left, right}, environment, options) do
     with {:ok, left_value} <- eval(left, environment, options),
          {:ok, right_value} <- eval(right, environment, options) do
@@ -278,6 +293,20 @@ defmodule Reckon.Evaluator do
 
   defp value_of(other, _environment, _options) do
     {:error, {:cannot_evaluate, other}}
+  end
+
+  defp quantity_at_rate(%struct{} = quantity, %Money{} = money, %Unit{} = per, options)
+       when struct in [Unit, Window] do
+    with {:ok, rate} <- combine(:div, money, per, options) do
+      combine(:mul, quantity, rate, options)
+    end
+  end
+
+  defp quantity_at_rate(left, right, divisor, options) do
+    with {:ok, product} <- combine(:mul, left, right, options),
+         {:ok, product} <- Magnitude.check(product) do
+      combine(:div, product, divisor, options)
+    end
   end
 
   # The near end of a span is whatever the expression evaluated to, which is a

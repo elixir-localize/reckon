@@ -261,4 +261,31 @@ defmodule Reckon.EvaluatorTest do
       assert value("19 for breakfast + 22 for the uber") == 41
     end
   end
+
+  describe "a quantity at a rate" do
+    test "is money, with the quantity first" do
+      for {source, locale, expected} <- [
+            {"8 hours * $20/hour", :en, "$160.00"},
+            {"8 hours * $20 per hour", :en, "$160.00"},
+            {"30 minutes * $20/hour", :en, "$10.00"},
+            {"14 hours of work * $25/hour", :en, "$350.00"},
+            {"2 * 8 hours * $20/hour", :en, "$320.00"},
+            {"(9am-5pm) * $20/hour", :en, "$160.00"},
+            {"500 g * $3/kg", :en, "$1.50"},
+            {"8 Stunden * 20 €/Stunde", :de, "160,00\u00A0€"},
+            {"8時間 * 2500円/時間", :ja, "￥20,000"}
+          ] do
+        assert Reckon.calculate(source, locale: locale) == {:ok, expected}, source
+      end
+    end
+
+    test "is refused where the rate is of something else" do
+      assert {:error, _reason} = Reckon.calculate("2 kg * $3/hour", locale: :en)
+      assert {:error, _reason} = Reckon.calculate("8 hours * $20", locale: :en)
+    end
+
+    test "is still a rate where a number multiplies it" do
+      assert Reckon.calculate("5 * $20/hour", locale: :en) == {:ok, "$100.00/hour"}
+    end
+  end
 end

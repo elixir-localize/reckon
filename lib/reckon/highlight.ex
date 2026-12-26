@@ -42,7 +42,7 @@ defmodule Reckon.Highlight do
 
   alias Almanac.Text
   alias Reckon.{Lexicon, Line, Options, Plain, Token, Tokenizer}
-  alias Reckon.Tokenizer.LetterTimes
+  alias Reckon.Tokenizer.{LetterTimes, Scales}
 
   @type segment :: {atom() | [atom()] | nil, String.t()}
 
@@ -351,6 +351,7 @@ defmodule Reckon.Highlight do
 
     {segments, cursor} =
       tokens
+      |> Scales.apart(variables)
       |> LetterTimes.mark(variables)
       |> Enum.filter(&placed?/1)
       |> classify(variables)
@@ -403,7 +404,8 @@ defmodule Reckon.Highlight do
     [{token, class} | classify(rest, variables)]
   end
 
-  defp classify([%Token{kind: :malformed} = token | rest], variables) do
+  defp classify([%Token{kind: kind} = token | rest], variables)
+       when kind in [:malformed, :share] do
     [{token, :number} | classify(rest, variables)]
   end
 
