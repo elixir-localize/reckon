@@ -8,13 +8,11 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Blocked
 
-* [ ] **`Monday June 5` is answered though it is no Monday** — `Localize.Date.parse/2` drops the weekday of a date with no year. Fixed in Localize `a7bede4f`, on which every test here passes and the line is refused. Require the release that has it, and add the test. Blocked on localize >= 1.16.4.
+* [ ] **`Monday June 5` is answered though it is no Monday** — Localize dropped the weekday of a date with no year. Fixed in Localize 1.16.4, with which the test here passes. Require it. Blocked on localize >= 1.16.4.
 
-* [ ] **`18 uhr` in lower case answers 18** — `Localize.Time.parse/2` reads `18 Uhr` and refuses `uhr` and `UHR`, so the hour is read as a number. Reported to the Localize session 2026-12-27. Blocked on a Localize release.
+* [ ] **`18 uhr` in lower case answers 18** — fixed in Localize 1.16.4, and `9-17 uhr` and `morgen 18 uhr` read with it. Blocked on localize >= 1.16.4.
 
-* [ ] **Minutes after a spelled hour are not read** — `Localize.Time.parse/2` refuses `18 Uhr 30`, `18時30分` and `18時半`, which answers 18. Reported with it. Blocked on a Localize release.
-
-* [ ] **French `18h00` is not a time to Localize** — `Reckon.Temporal.LetteredTime` makes the `h` a colon before a line is read, so sheets read it, and can go when `Localize.Time.parse/2` does. Reported with it. Blocked on a Localize release.
+* [ ] **Minutes after a spelled hour are not read** — `18 Uhr 30`, `18時30分` and `18時半` are read with Localize 1.16.4. Blocked on localize >= 1.16.4.
 
 ## Deferred
 
@@ -23,6 +21,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **French and Spanish times set apart** — `18 h 30`, `demain à 18 h` and `9 h 30 - 17 h` read as `18h30` and the rest do. `Reckon.Temporal.LetteredTime` stays, since it is what tells a time from a length. 2026-12-27.
 
 * [x] **A year said once is both ends'** — `June 1 - June 5, 2026` is 4 days, where the first end took the year nearest today. 2026-12-27.
 

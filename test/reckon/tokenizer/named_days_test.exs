@@ -4,6 +4,10 @@ defmodule Reckon.Tokenizer.NamedDaysTest do
   # 27 December 2026 is a Sunday.
   @now ~U[2026-12-27 12:00:00Z]
 
+  # What the test tagged with it needs is in no earlier release.
+  @localize_version to_string(Application.spec(:localize, :vsn))
+  @needs_localize Version.compare(@localize_version, "1.16.4") == :lt
+
   defp answer(source, locale \\ :en) do
     [line] = Reckon.Sheet.new(source, locale: locale, reference_datetime: @now).lines
 
@@ -144,5 +148,20 @@ defmodule Reckon.Tokenizer.NamedDaysTest do
         ] do
       assert answer(source) =~ "5 dates", source
     end
+  end
+
+  @tag skip: @needs_localize
+  test "a weekday that is not the date's refuses the line" do
+    for {locale, source} <- [
+          {:en, "Monday June 5"},
+          {:en, "Monday June 5 at 6pm"},
+          {:de, "Montag, 5. Juni"},
+          {:fr, "lundi 5 juin"},
+          {:es, "lunes 5 de junio"}
+        ] do
+      assert answer(source, locale) == {:error, {:unsupported_temporal, :day_of_week}}, source
+    end
+
+    assert answer("Friday June 5") == "June 5, 2026"
   end
 end

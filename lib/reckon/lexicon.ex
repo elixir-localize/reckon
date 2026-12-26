@@ -41,7 +41,7 @@ defmodule Reckon.Lexicon do
 
   """
 
-  alias Almanac.Name
+  alias Almanac.{HourMarkers, Name}
   alias Reckon.Lexicon.{Tables, Words}
   alias Reckon.Locales
 
@@ -3309,6 +3309,21 @@ defmodule Reckon.Lexicon do
     @counting
     |> Map.get(language(locale), @counting.en)
     |> Map.fetch!(kind)
+  end
+
+  @doc false
+  # `18 Uhr`, and `18 uhr` as it is typed.
+  @spec hour_word?(String.t(), Locales.locale()) :: boolean()
+  def hour_word?(word, locale) do
+    String.downcase(word) in hour_words(locale)
+  end
+
+  @doc false
+  @spec hour_words(Locales.locale()) :: [String.t()]
+  def hour_words(locale) do
+    locale
+    |> HourMarkers.words()
+    |> Enum.map(&String.downcase/1)
   end
 
   @doc """

@@ -22,7 +22,7 @@ defmodule Reckon.Temporal.TimeRange do
   # `17h` is an hour of the day to some and a length of time to others, so a
   # range needs more of it: see `joined?/3`.
 
-  alias Almanac.{HourMarkers, Months}
+  alias Almanac.Months
   alias Reckon.{Lexicon, Locales, Units}
 
   # An hour, its minutes, and the word after it. `時間` is a length of time and
@@ -225,7 +225,7 @@ defmodule Reckon.Temporal.TimeRange do
   end
 
   defp kind("", word, locale) do
-    if half(word) || word in HourMarkers.words(locale) do
+    if half(word) || Lexicon.hour_word?(word, locale) do
       :time
     else
       :bare

@@ -5,6 +5,10 @@ defmodule Reckon.Tokenizer.TimeOfDayTest do
 
   @saturday ~U[2026-12-26 09:00:00Z]
 
+  # What the tests tagged with it need is in no earlier release.
+  @localize_version to_string(Application.spec(:localize, :vsn))
+  @needs_localize Version.compare(@localize_version, "1.16.4") == :lt
+
   defp answer(source, locale) do
     [line] = Sheet.new(source, locale: locale, reference_datetime: @saturday).lines
 
@@ -127,6 +131,72 @@ defmodule Reckon.Tokenizer.TimeOfDayTest do
             {"tomorrow at 14.30-16.00", :en, "1 hour, 30 minutes"},
             {"morgen von 9 bis 17 Uhr", :de, "8 Stunden"},
             {"demain de 9h à 17h", :fr, "8 heures"}
+          ] do
+        assert answer(source, locale) == expected, source
+      end
+    end
+  end
+
+  describe "an hour set apart from its h" do
+    test "is a time where the same written together is one" do
+      for {source, locale, expected} <- [
+            {"demain à 18 h", :fr, "27 déc. 2026, 18:00"},
+            {"demain à 18 h 30", :fr, "27 déc. 2026, 18:30"},
+            {"mañana a las 18 h", :es, "27 dic 2026, 18:00"},
+            {"18 h 30", :fr, "18:30"},
+            {"9 h 00", :fr, "09:00"},
+            {"18 h 30 + 1 h", :fr, "19:30"}
+          ] do
+        assert answer(source, locale) == expected, source
+      end
+    end
+
+    test "is a length otherwise" do
+      for {source, expected} <- [
+            {"18 h", "18 heures"},
+            {"2 h 30", "2,5 heures"},
+            {"1 h 30 + 2 h", "3,5 heures"},
+            {"8 h 30 - 1 h", "7,5 heures"},
+            {"2 h 30 à 20 €/h", "50,00 €"}
+          ] do
+        assert answer(source, :fr) == expected, source
+      end
+    end
+
+    test "is the end of a range" do
+      for source <- ["9 h 30 - 17 h", "de 9 h 30 à 17 h", "9 h 30 - 17h00"] do
+        assert answer(source, :fr) == "7 heures et 30 minutes", source
+      end
+
+      assert answer("9 h - 17 h 30", :fr) == "8 heures et 30 minutes"
+    end
+  end
+
+  describe "the word for an hour" do
+    @tag skip: @needs_localize
+    test "is read in any case" do
+      for {source, expected} <- [
+            {"18 uhr", "18:00"},
+            {"18 UHR", "18:00"},
+            {"morgen 18 uhr", "27.12.2026, 18:00"},
+            {"9-17 uhr", "8 Stunden"},
+            {"9 uhr - 17 uhr", "8 Stunden"}
+          ] do
+        assert answer(source, :de) == expected, source
+      end
+    end
+
+    @tag skip: @needs_localize
+    test "may have minutes after it" do
+      for {source, locale, expected} <- [
+            {"18 Uhr 30", :de, "18:30"},
+            {"morgen um 18 Uhr 30", :de, "27.12.2026, 18:30"},
+            {"18 Uhr 30 bis 20 Uhr", :de, "1 Stunde, 30 Minuten"},
+            {"18時30分", :ja, "18:30"},
+            {"18時半", :ja, "18:30"},
+            {"午後6時半", :ja, "18:30"},
+            {"明日18時半", :ja, "2026/12/27 18:30"},
+            {"9時半から17時", :ja, "7 時間 30 分"}
           ] do
         assert answer(source, locale) == expected, source
       end

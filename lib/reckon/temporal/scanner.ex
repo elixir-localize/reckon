@@ -33,7 +33,7 @@ defmodule Reckon.Temporal.Scanner do
 
   """
 
-  alias Almanac.{CalendarNames, HourMarkers, Weekdays}
+  alias Almanac.{CalendarNames, Weekdays}
   alias Calendrical.Japanese
   alias Reckon.{Currency, Lexicon, Units}
   alias Reckon.Temporal.{LetteredTime, PointedTime, TimeRange, Zones}
@@ -132,8 +132,8 @@ defmodule Reckon.Temporal.Scanner do
   #
   # A time is carved out as well, since `18時に` is otherwise one word that no
   # parser reads, and the line answered 18. `3時間` is three hours, and `18時半`
-  # is half past, which would lose its half.
-  @date_cjk_span ~r/\d+\s*年\s*\d+\s*月\s*\d+\s*日|\d+\s*月\s*\d+\s*日|(?:\d+\s*年\s*)?\d+\s*月(?=の|末|最終|から|まで|以降|と|、|・)|(?<=から|と|、|・)\d+\s*月(?![\p{Han}\d]|\s*\d)|(?<!\d)\d{4}\s*年(?=の|末|最終|から|まで|以降)|(?:午[前後]\s*)?\d+\s*時(?:\s*\d+\s*分)?(?![\d間半])|(?<=[#{@cjk}])\d+:\d+|\d+:\d+(?=[#{@cjk}])/u
+  # is half past, so it keeps its half.
+  @date_cjk_span ~r/\d+\s*年\s*\d+\s*月\s*\d+\s*日|\d+\s*月\s*\d+\s*日|(?:\d+\s*年\s*)?\d+\s*月(?=の|末|最終|から|まで|以降|と|、|・)|(?<=から|と|、|・)\d+\s*月(?![\p{Han}\d]|\s*\d)|(?<!\d)\d{4}\s*年(?=の|末|最終|から|まで|以降)|(?:午[前後]\s*)?\d+\s*時(?:\s*半|\s*\d+\s*分)?(?![\d間半])|(?<=[#{@cjk}])\d+:\d+|\d+:\d+(?=[#{@cjk}])/u
 
   # A bracket, or the comma of `9:00,17:00`. One with a space after it may be
   # part of a date, `June 15, 2026`.
@@ -585,12 +585,12 @@ defmodule Reckon.Temporal.Scanner do
   # defect.
   defp names_an_hour?(source, locale) do
     locale
-    |> HourMarkers.words()
+    |> Lexicon.hour_words()
     |> Enum.any?(&hour_before?(source, &1))
   end
 
   defp hour_before?(source, marker) do
-    case String.split(source, marker, parts: 2) do
+    case String.split(String.downcase(source), marker, parts: 2) do
       [preceding, _rest] -> Regex.match?(@hour_before, preceding)
       _absent -> false
     end
@@ -650,7 +650,7 @@ defmodule Reckon.Temporal.Scanner do
   defp before_marker(text, {start, length} = span, locale) do
     case Regex.run(@joined_marker, binary_part(text, start, length)) do
       [time, word] ->
-        if word in HourMarkers.words(locale) do
+        if Lexicon.hour_word?(word, locale) do
           size = byte_size(time)
           [{start, size}, {start + size, length - size}]
         else

@@ -16,7 +16,6 @@ defmodule Reckon.Temporal.PointedTime do
   # amount where what follows measures it. The English `at 2.30` is as likely
   # to be a price, and stays a number.
 
-  alias Almanac.HourMarkers
   alias Almanac.Units, as: UnitNames
   alias Reckon.{Currency, Lexicon, Locales, Units}
 
@@ -112,7 +111,7 @@ defmodule Reckon.Temporal.PointedTime do
   end
 
   defp marker?(word, locale) do
-    Regex.match?(@half, word) or word in HourMarkers.words(locale)
+    Regex.match?(@half, word) or Lexicon.hour_word?(word, locale)
   end
 
   defp on_a_day?(rest, locale) do
