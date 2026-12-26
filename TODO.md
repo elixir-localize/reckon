@@ -6,14 +6,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
-## Blocked
-
-* [ ] **`Monday June 5` is answered though it is no Monday** — Localize dropped the weekday of a date with no year. Fixed in Localize 1.16.4, with which the test here passes. Require it. Blocked on localize >= 1.16.4.
-
-* [ ] **`18 uhr` in lower case answers 18** — fixed in Localize 1.16.4, and `9-17 uhr` and `morgen 18 uhr` read with it. Blocked on localize >= 1.16.4.
-
-* [ ] **Minutes after a spelled hour are not read** — `18 Uhr 30`, `18時30分` and `18時半` are read with Localize 1.16.4. Blocked on localize >= 1.16.4.
-
 ## Deferred
 
 * [ ] **A forward relative date in Japanese and beyond a duration** — `in 2 months` and its three siblings now work; `in the second week of March` and other phrases that are not a bare duration do not.
@@ -21,6 +13,10 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **`Monday June 5` is refused where it is no Monday** — Localize 1.16.4 keeps the weekday. 2026-12-27.
+
+* [x] **`18 uhr`, and minutes after a spelled hour** — `18 Uhr 30`, `18時30分`, `18時半` and `9-17 uhr` are times. 2026-12-27.
 
 * [x] **French and Spanish times set apart** — `18 h 30`, `demain à 18 h` and `9 h 30 - 17 h` read as `18h30` and the rest do. `Reckon.Temporal.LetteredTime` stays, since it is what tells a time from a length. 2026-12-27.
 

@@ -5,10 +5,6 @@ defmodule Reckon.Tokenizer.TimeOfDayTest do
 
   @saturday ~U[2026-12-26 09:00:00Z]
 
-  # What the tests tagged with it need is in no earlier release.
-  @localize_version to_string(Application.spec(:localize, :vsn))
-  @needs_localize Version.compare(@localize_version, "1.16.4") == :lt
-
   defp answer(source, locale) do
     [line] = Sheet.new(source, locale: locale, reference_datetime: @saturday).lines
 
@@ -173,7 +169,6 @@ defmodule Reckon.Tokenizer.TimeOfDayTest do
   end
 
   describe "the word for an hour" do
-    @tag skip: @needs_localize
     test "is read in any case" do
       for {source, expected} <- [
             {"18 uhr", "18:00"},
@@ -186,7 +181,6 @@ defmodule Reckon.Tokenizer.TimeOfDayTest do
       end
     end
 
-    @tag skip: @needs_localize
     test "may have minutes after it" do
       for {source, locale, expected} <- [
             {"18 Uhr 30", :de, "18:30"},
