@@ -280,6 +280,46 @@ defmodule Reckon.ParserTest do
       assert reads("19- 22") == "-3"
     end
 
+    test "and so is the minus sign of typeset text" do
+      assert reads("10 − 3") == "7"
+      assert reads("$10 − $3") == "$7.00"
+      assert reads("−$2") == "-$2.00"
+      assert reads("6pm UTC−4") == reads("6pm UTC-4")
+      assert reads("9:00−17:00") == reads("9:00-17:00")
+    end
+
+    test "after a label, with a space on both sides, it is punctuation" do
+      for {line, answer} <- [
+            {"Lunch - $12", "$12.00"},
+            {"Lunch - 12", "12"},
+            {"Train to work - 5 km", "5 kilometers"},
+            {"Rent - $500 + $20", "$520.00"}
+          ] do
+        assert reads(line) == answer
+        assert reads(String.replace(line, " - ", " – ")) == answer
+      end
+    end
+
+    test "but a sign written against the amount is a sign" do
+      assert reads("Refund -$20") == "-$20.00"
+      assert reads("Refund: -$20") == "-$20.00"
+      assert reads("- $20") == "-$20.00"
+    end
+
+    test "and after a variable it is a minus" do
+      lines = Reckon.Sheet.new("lunch = $20\nlunch - $12", locale: :en).lines
+
+      assert List.last(lines).formatted == "$8.00"
+    end
+
+    test "before a unit with no number it is part of a word" do
+      for word <- ["light-year", "en-AU", "square-meter"] do
+        [line] = Reckon.Sheet.new(word, locale: :ja).lines
+
+        assert is_nil(line.formatted)
+      end
+    end
+
     test "and a date is still a date" do
       assert reads("2026-07-03") == "July 3, 2026"
     end

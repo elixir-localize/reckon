@@ -4,13 +4,9 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Open
 
-* [ ] **A minus sign before a symbol is refused** — `-$2.00` has no answer, where `-2,00 €` and `-5 USD` have, so a negative answer is not read when it is pasted back in on an English or Japanese sheet. Found 2026-12-26.
-
-* [ ] **A locale without its own data writes one dollar and reads another** — an `en-CA` sheet has English data alone, so it answers `10 USD` with `$10.00` and reads that as Canadian. A sheet should read `$` as it writes it. Found 2026-12-26.
-
 * [ ] **`25°C` on a Japanese sheet is read as coulomb-degrees** — it answers `25 クーロン⋅度`, `25 ℃` answers `25`, and `25 celsius in fahrenheit` takes `in` for inches. `25 celsius` and `25 摂氏` are read. Found 2026-12-26.
 
-* [ ] **A code that is also a unit is not money** — the som's `KGS` is kilograms and, outside English, the peso's `CUP` a cup, so `KGS 12.00` is refused and `12,00 CUP` is a volume. Found 2026-12-26.
+* [ ] **Full-width operators are not read** — Japanese keyboards type them, and `＄2＋＄3` answers `$2.00`, dropping the rest, where `$2+$3` answers `$5.00`. `10 ∕ 2` and `2 · 3` lose their operator the same way. Found 2026-12-26.
 
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
@@ -71,6 +67,12 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A minus sign before a symbol is refused** — money, percentages, rates and quantities in brackets or variables all have a negative, and `−` is a minus as `-` is. A spaced hyphen after a label is punctuation: `Lunch - $12` is `$12.00`. 2026-12-26.
+
+* [x] **A locale without its own data writes one dollar and reads another** — `Reckon.Currency.write/2` writes `US$10.00` on an `en-CA` sheet, where `$` is Canadian. 2026-12-26.
+
+* [x] **A code that is also a unit is not money** — `CUP` is the peso on every sheet. `12 KGS` is still kilograms, and the som is read and written with its code first, `KGS 12,00`, or where the line converts it to or from money. 2026-12-26.
 
 * [x] **A currency symbol with letters in it is not read** — the symbols CLDR writes in the sheet's language are read, by `Reckon.Currency.Symbols`, so `22,00 $US`, `JP¥330`, `￥12` and `F CFA 100` are money. 2026-12-26.
 

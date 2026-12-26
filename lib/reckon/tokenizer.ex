@@ -55,6 +55,8 @@ defmodule Reckon.Tokenizer do
   # prefixes, hence "->" and "**" first. The `u` modifier is required: without
   # it the character class matches bytes, and `×` (two UTF-8 bytes) is torn in
   # half rather than recognised.
+  # `−` is the minus sign of typeset text, and is no part of any word.
+  #
   # `-` is the one operator that is also a word-forming character. `well-being`
   # is not a subtraction, and splitting it produced arithmetic from the wreckage
   # — `well-being + 5` answered `-5`. So a hyphen is an operator unless it has
@@ -64,7 +66,7 @@ defmodule Reckon.Tokenizer do
   # Numbers never reach this test: `Localize.Number.Parser.scan/2` has already
   # read `19-22` as two numbers and `après-demain` as one string, so the only
   # hyphens left to judge are the ones inside text.
-  @operator_pattern ~r/(->|\*\*|[+*\/^()=,;×÷%]|(?<!\p{L})-|-(?!\p{L}))/u
+  @operator_pattern ~r/(->|\*\*|[+−*\/^()=,;×÷%]|(?<!\p{L})-|-(?!\p{L}))/u
 
   # `GMT+2`, `UTC −4`, `UTC+5:30`, and `+02:00` on its own. A space may stand
   # before the sign and not after it: `6pm UTC + 2 hours` is a sum.
@@ -73,6 +75,7 @@ defmodule Reckon.Tokenizer do
   @operators %{
     "+" => :plus,
     "-" => :minus,
+    "−" => :minus,
     "*" => :times,
     "×" => :times,
     "**" => :power,
@@ -852,19 +855,30 @@ defmodule Reckon.Tokenizer do
         ]
 
       :error ->
-        [token | join_money(rest, locale)]
+        {passed, rest} = past_measure(token, rest)
+
+        passed ++ join_money(rest, locale)
     end
+  end
+
+  # The unit after a number belongs to it, so `12 KGS 3` is not three soms.
+  defp past_measure(%Token{kind: :number} = number, [%Token{kind: :unit} = unit | rest]) do
+    {[number, unit], rest}
+  end
+
+  defp past_measure(token, rest) do
+    {[token], rest}
   end
 
   defp written_money([%Token{kind: :number, value: amount} | rest], locale)
        when is_number(amount) do
-    with {:ok, code, marker, count} <- leading_marker(rest, locale) do
+    with {:ok, code, marker, count} <- leading_marker(rest, position_of(rest, locale), locale) do
       {:ok, money_token(code, amount, "#{amount} #{marker}"), count + 1}
     end
   end
 
   defp written_money(tokens, locale) do
-    with {:ok, code, marker, count} <- leading_marker(tokens, locale),
+    with {:ok, code, marker, count} <- leading_marker(tokens, :before, locale),
          {:ok, amount} <- amount_at(tokens, count) do
       {:ok, money_token(code, amount, "#{marker}#{amount}"), count + 1}
     end
@@ -877,29 +891,46 @@ defmodule Reckon.Tokenizer do
     end
   end
 
+  # `12 KGS in EUR` converts money, so its code is read as it is before an
+  # amount, where nothing else can be meant.
+  defp position_of([%Token{kind: :unit}, %Token{kind: :keyword, value: :to} | target], locale) do
+    case longest_currency_name(target, locale) do
+      {:ok, _code, _source, _count} -> :before
+      :error -> :after
+    end
+  end
+
+  defp position_of(_tokens, _locale) do
+    :after
+  end
+
   # The longest run of tokens that writes a currency, from the first of them.
-  defp leading_marker([%Token{kind: kind} | _rest] = tokens, locale)
+  defp leading_marker([%Token{kind: kind} | _rest] = tokens, position, locale)
        when kind in [:word, :unit] do
     tokens
     |> Enum.take_while(&(&1.kind in [:word, :unit]))
     |> Token.runs(Currency.maximum_marker_length(locale))
-    |> Enum.find_value(:error, &marker_named(&1, kind, locale))
+    |> Enum.find_value(:error, &marker_named(&1, kind, position, locale))
   end
 
-  defp leading_marker(_tokens, _locale) do
+  defp leading_marker(_tokens, _position, _locale) do
     :error
   end
 
-  # One token that is already a unit stays one: `12 CUP` is a measure of volume.
-  defp marker_named({_source, 1}, :unit, _locale) do
-    nil
-  end
-
-  defp marker_named({source, count}, _kind, locale) do
-    case Currency.resolve(source, locale) do
+  defp marker_named({source, count}, kind, position, locale) do
+    case marked({source, count}, kind, position, locale) do
       {:ok, code} -> {:ok, code, source, count}
       :error -> nil
     end
+  end
+
+  # One token that is a unit already is money only where its code says so.
+  defp marked({source, 1}, :unit, position, _locale) do
+    Currency.resolve_unit(source, position)
+  end
+
+  defp marked({source, _count}, _kind, _position, locale) do
+    Currency.resolve(source, locale)
   end
 
   defp money_token(code, amount, source) do
@@ -1018,9 +1049,10 @@ defmodule Reckon.Tokenizer do
 
   # `pounds` is a weight and a currency, and nothing here says which is meant,
   # so the unit keeps the currency beside it for the evaluator to choose. It is
-  # decided by the word written: `lb` is the same unit and never money.
+  # decided by the word written: `lb` is the same unit and never money. `KGS`
+  # and `CUP` are the codes that are units too.
   defp or_currency([%Token{kind: :unit, source: source} = token | rest], locale) do
-    case Currency.resolve_name(source, locale) do
+    case named_or_coded(source, locale) do
       {:ok, code} -> [%{token | alternatives: [currency: code]} | rest]
       :error -> [token | rest]
     end
@@ -1028,6 +1060,12 @@ defmodule Reckon.Tokenizer do
 
   defp or_currency(tokens, _locale) do
     tokens
+  end
+
+  defp named_or_coded(source, locale) do
+    with :error <- Currency.resolve_name(source, locale) do
+      Currency.resolve_unit(source, :before)
+    end
   end
 
   defp longest_currency_name(tokens, locale) do

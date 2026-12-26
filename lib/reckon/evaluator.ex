@@ -352,14 +352,32 @@ defmodule Reckon.Evaluator do
   end
 
   defp negate(%Unit{} = unit) do
-    {:ok, Math.negate(unit)}
+    Math.negate(unit)
   end
 
-  # Everything else. A date has no negative, and neither has a zone or a
-  # currency — but a line can still ask for one, because a hyphen is a minus
-  # sign to the tokenizer: `après-demain` arrives here as the negation of a
-  # date. This module promises never to raise on the render path, and without
-  # this clause that line raised.
+  defp negate(%Money{} = money) do
+    Money.negate(money)
+  end
+
+  defp negate(%Percentage{value: value}) do
+    {:ok, Percentage.new(-value)}
+  end
+
+  defp negate(%Rate{amount: amount} = rate) do
+    with {:ok, amount} <- negate(amount) do
+      {:ok, %{rate | amount: amount}}
+    end
+  end
+
+  defp negate(%Tempo.Duration{} = duration) do
+    {:ok, Tempo.Duration.negate(duration)}
+  end
+
+  # Everything else. A date has no negative, and neither has a zone — but a
+  # line can still ask for one, because a hyphen is a minus sign to the
+  # tokenizer: `après-demain` arrived here as the negation of a date. This
+  # module promises never to raise on the render path, and without this clause
+  # that line raised.
   defp negate(value) do
     {:error, {:cannot_negate, describe(value)}}
   end

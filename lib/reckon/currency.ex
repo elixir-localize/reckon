@@ -40,6 +40,16 @@ defmodule Reckon.Currency do
   Cuban pesos. It is a heuristic, but the failure mode is a missed currency
   rather than an invented one.
 
+  `KGS`, the Kyrgyz som, is the exception. Freight writes kilograms that way, so
+  `25 KGS` is a weight, and the som is read before its amount, `KGS 25`, or
+  where the line converts it to or from money.
+
+  ## What is written is what is read
+
+  `write/2` writes an amount the way a line in the same locale reads it. That is
+  CLDR's way but for two cases: a second dollar written `$`, and the som, whose
+  code is always put first.
+
   """
 
   alias Almanac.Name
@@ -48,6 +58,13 @@ defmodule Reckon.Currency do
 
   # An ISO 4217 code is three letters.
   @code_length 3
+
+  # The codes that are read as a unit after an amount.
+  @also_units [:KGS]
+
+  # CLDR's pattern for a currency before its amount. The digits and separators
+  # are still those of the currency and the locale.
+  @code_first "¤ #,##0.00"
 
   # What people write and CLDR does not have. `¥` is here because CLDR gives it
   # to the yen and the yuan alike, so a locale has to claim it first. `$` is
@@ -139,6 +156,72 @@ defmodule Reckon.Currency do
     else
       resolve(marker, locale)
     end
+  end
+
+  @doc """
+  Resolves an ISO code that is also the name of a unit, such as `CUP`.
+
+  ### Arguments
+
+  * `marker` is the word as written.
+
+  * `position` is `:before` when the word comes before its amount and `:after`
+    when it comes after it.
+
+  ### Returns
+
+  * `{:ok, code}` when the word is money there, or
+
+  * `:error` when it is the unit.
+
+  ### Examples
+
+      iex> Reckon.Currency.resolve_unit("CUP", :after)
+      {:ok, :CUP}
+
+      iex> Reckon.Currency.resolve_unit("KGS", :after)
+      :error
+
+      iex> Reckon.Currency.resolve_unit("KGS", :before)
+      {:ok, :KGS}
+
+      iex> Reckon.Currency.resolve_unit("cup", :before)
+      :error
+
+  """
+  @spec resolve_unit(String.t(), :before | :after) :: {:ok, atom()} | :error
+  def resolve_unit(marker, position) when is_binary(marker) do
+    case code(marker) do
+      {:ok, code} when position == :after and code in @also_units -> :error
+      resolved -> resolved
+    end
+  end
+
+  @doc """
+  Writes an amount of money so that the same locale reads it back.
+
+  ### Arguments
+
+  * `money` is a `t:Money.t/0`.
+
+  * `locale` is the locale to write it in.
+
+  ### Returns
+
+  * `{:ok, string}` or `{:error, reason}`.
+
+  ### Examples
+
+      iex> Reckon.Currency.write(Money.new(:USD, 10), "en-US")
+      {:ok, "$10.00"}
+
+      iex> Reckon.Currency.write(Money.new(:USD, 10), "en-CA")
+      {:ok, "US$10.00"}
+
+  """
+  @spec write(Money.t(), Locales.locale()) :: {:ok, String.t()} | {:error, term()}
+  def write(%Money{currency: code} = money, locale) do
+    Money.to_string(money, [locale: locale] ++ writing(code, locale))
   end
 
   @doc """
@@ -310,6 +393,20 @@ defmodule Reckon.Currency do
     case Localize.Currency.symbol(currency, :narrow) do
       {:ok, "$"} -> {:ok, currency}
       _not_a_dollar -> {:ok, :USD}
+    end
+  end
+
+  defp writing(code, _locale) when code in @also_units do
+    [format: @code_first]
+  end
+
+  # A Canadian sheet that has only the data for English writes US dollars `$`,
+  # which it reads as its own.
+  defp writing(code, locale) do
+    if Symbols.written(code, locale) == "$" and dollar(locale) != {:ok, code} do
+      [currency_symbol: Symbols.written(code, :und)]
+    else
+      []
     end
   end
 

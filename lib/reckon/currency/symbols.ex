@@ -64,6 +64,37 @@ defmodule Reckon.Currency.Symbols do
   end
 
   @doc """
+  The symbol a locale writes a currency with.
+
+  ### Arguments
+
+  * `code` is an ISO 4217 code as an atom.
+
+  * `locale` is the locale to write it in, or `:und` for the symbol that belongs
+    to no language.
+
+  ### Returns
+
+  * The symbol, which is the code where the locale has no symbol for it.
+
+  ### Examples
+
+      iex> Reckon.Currency.Symbols.written(:USD, :fr)
+      "$US"
+
+      iex> Reckon.Currency.Symbols.written(:USD, :und)
+      "US$"
+
+  """
+  @spec written(atom(), Locales.locale()) :: String.t()
+  def written(code, locale) when is_atom(code) do
+    case Localize.Locale.get(Almanac.Locales.id(locale), [:currencies, code]) do
+      {:ok, %{symbol: symbol}} when is_binary(symbol) -> symbol
+      _no_symbol -> Atom.to_string(code)
+    end
+  end
+
+  @doc """
   The length of the longest symbol a locale has, in characters.
 
   ### Arguments

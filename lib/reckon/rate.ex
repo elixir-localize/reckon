@@ -243,7 +243,7 @@ defmodule Reckon.Rate do
   def format(%__MODULE__{} = rate, options \\ []) do
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
 
-    with {:ok, amount} <- Money.to_string(rate.amount, locale: locale),
+    with {:ok, amount} <- Reckon.Currency.write(rate.amount, locale),
          {:ok, per} <- singular_name(rate.per, locale) do
       {:ok, "#{amount}/#{per}"}
     end

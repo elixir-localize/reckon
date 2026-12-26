@@ -241,7 +241,7 @@ defmodule Reckon.Parser do
   end
 
   defp parse_expression_tokens(tokens, variables) do
-    expression = skip_noise(tokens, variables)
+    expression = skip_label(tokens, variables)
 
     with {:ok, ast, rest} <- parse_expression(expression, 0, variables) do
       ast
@@ -394,7 +394,7 @@ defmodule Reckon.Parser do
 
   defp parse_prefix([%Token{kind: :operator, value: :minus} | rest], variables, _binding_power) do
     with {:ok, operand, rest} <- parse_expression(rest, @prefix_binding_power, variables) do
-      {:ok, {:neg, operand}, rest}
+      negated(operand, rest)
     end
   end
 
@@ -703,6 +703,53 @@ defmodule Reckon.Parser do
 
   defp skip_noise(tokens, _variables) do
     tokens
+  end
+
+  # A unit on its own is a word, and a hyphen before a word is part of one:
+  # `light-year` is split in Japanese, and is not a year less than nothing.
+  defp negated({:unit, _name}, _rest) do
+    {:error, :no_expression}
+  end
+
+  defp negated({:unit_or_currency, _name, _code}, _rest) do
+    {:error, :no_expression}
+  end
+
+  defp negated(operand, rest) do
+    {:ok, {:neg, operand}, rest}
+  end
+
+  # `Lunch - $12` is a label and its price, as `Lunch – $12` is. The hyphen is
+  # punctuation when words came before it that name nothing and it has a space on
+  # both sides; `Lunch -$12` is a negative amount. The words may be operators
+  # elsewhere, as `to` is in `Taxi to the airport - $30`.
+  defp skip_label(tokens, variables) do
+    operand = skip_to_operand(tokens, variables)
+
+    if label_dash?(tokens, operand) do
+      tl(operand)
+    else
+      skip_noise(tokens, variables)
+    end
+  end
+
+  defp label_dash?(tokens, [%Token{kind: :operator, value: :minus} = dash, next | _rest]) do
+    label = Enum.take_while(tokens, &(&1 != dash))
+
+    apart?(List.last(label), dash) and apart?(dash, next)
+  end
+
+  defp label_dash?(_tokens, _operand) do
+    false
+  end
+
+  defp apart?(%Token{start: start, length: length}, %Token{start: following})
+       when is_integer(start) and is_integer(length) and is_integer(following) do
+    start + length < following
+  end
+
+  defp apart?(_token, _following) do
+    false
   end
 
   # Used in prefix position, where an operand is expected. Drops the same

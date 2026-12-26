@@ -8,9 +8,9 @@ defmodule Reckon.Currency.SymbolsTest do
 
   @locales [:en, :"en-AU", :"en-GB", :de, :fr, :es, :ja]
 
-  # The two whose code is a unit, and the one that shares its `Rs` with four
-  # others where it is nobody's own. `XXX` is no currency.
-  @not_read_back [:CUP, :KGS, :SCR, :XXX]
+  # The Seychellois rupee shares its `Rs` with four others where it is nobody's
+  # own, and `XXX` is no currency.
+  @not_read_back [:SCR, :XXX]
 
   defp answer(line, locale) do
     [line] = Sheet.new(line, locale: locale).lines
@@ -25,10 +25,12 @@ defmodule Reckon.Currency.SymbolsTest do
           Localize.Currency.currencies_for_locale(unquote(locale), only: :current)
 
         for code <- Map.keys(currencies), code not in @not_read_back do
-          written = answer("#{code} 1234", unquote(locale))
+          for line <- ["#{code} 1234", "#{code} 7 - #{code} 9", "#{code} 7/day"] do
+            written = answer(line, unquote(locale))
 
-          assert is_binary(written), "#{code} has no answer"
-          assert {written, answer(written, unquote(locale))} == {written, written}
+            assert is_binary(written), "#{line} has no answer"
+            assert {written, answer(written, unquote(locale))} == {written, written}
+          end
         end
       end
     end

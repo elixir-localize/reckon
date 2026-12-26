@@ -95,6 +95,40 @@ defmodule Reckon.EvaluatorTest do
     end
   end
 
+  describe "the negative of a value" do
+    test "is one of the same kind" do
+      assert value("-$2") == Money.new(:USD, -2)
+      assert value("-(20%)") == Reckon.Percentage.new(-20)
+      assert value("-(5 km)").value == -5
+      assert %Reckon.Rate{amount: %Money{} = amount} = value("-$25/hour")
+      assert amount == Money.new(:USD, -25)
+    end
+
+    test "is one of the same kind for a variable" do
+      for {written, negative} <- [{"$5", "-5 USD"}, {"5 km", "-5 km"}, {"20%", "-20%"}] do
+        environment = %{"x" => value(written)}
+
+        assert value("-x", environment) == value(negative)
+      end
+    end
+
+    test "undoes itself" do
+      for written <- ["$2", "5 km", "20%", "3 days"] do
+        assert value("-(-#{written})") == value(written)
+      end
+    end
+
+    test "takes part in a sum" do
+      assert Money.equal?(value("-$2.00 + $5"), Money.new(:USD, 3))
+      assert value("$5 + -$2") == Money.new(:USD, 3)
+      assert Money.equal?(value("-$25/hour * 4 hours"), Money.new(:USD, -100))
+    end
+
+    test "does not exist for a date" do
+      assert {:error, {:cannot_negate, :temporal}} = eval("-tomorrow")
+    end
+  end
+
   describe "declining rather than guessing" do
     test "adding non-conformable quantities is an error" do
       assert {:error, %Localize.UnitConversionError{}} = eval("3 meters + 2 seconds")

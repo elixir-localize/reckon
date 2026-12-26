@@ -188,7 +188,7 @@ defmodule Reckon.Value do
   end
 
   def format(%Money{} = money, options) do
-    Money.to_string(money, locale: locale_of(options))
+    Reckon.Currency.write(money, locale_of(options))
   end
 
   def format(%Reckon.Percentage{} = percentage, options) do
