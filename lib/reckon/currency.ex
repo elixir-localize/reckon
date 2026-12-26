@@ -32,6 +32,10 @@ defmodule Reckon.Currency do
   Australian in `en-AU`, `rupees` Pakistani in `en-PK` and `pounds` Egyptian in
   `en-EG`.
 
+  A name is read after its amount, `2 euros`, and after a conversion word.
+  `pounds` after an amount is the weight, unless the line is a sum of money or
+  is converted to a currency: `2 pounds + £3`, `2 pounds in euros`.
+
   ## Codes must be written in capitals
 
   Several ISO codes are also ordinary English words — `ALL` (Albanian lek),
@@ -61,6 +65,10 @@ defmodule Reckon.Currency do
 
   # The codes that are read as a unit after an amount.
   @also_units [:KGS]
+
+  # Codes that nothing is priced in: the metals, whose names are ordinary words
+  # (`gold`, `or`, `plata`), and the one kept for testing.
+  @not_spent [:XAU, :XAG, :XPT, :XPD, :XTS]
 
   # CLDR's pattern for a currency before its amount. The digits and separators
   # are still those of the currency and the locale.
@@ -287,6 +295,76 @@ defmodule Reckon.Currency do
     with :error <- Almanac.Currencies.resolve(name, locale) do
       by_noun(name, locale)
     end
+  end
+
+  @doc """
+  Resolves a currency written by name after an amount.
+
+  Fewer names are read there than after a conversion word, where a currency is
+  what is asked for. `5 gold rings` and `3 won games` are not money.
+
+  ### Arguments
+
+  * `name` is the name as written.
+
+  * `locale` is the locale whose currency names apply.
+
+  ### Returns
+
+  * `{:ok, code}` or `:error`.
+
+  ### Examples
+
+      iex> Reckon.Currency.resolve_amount_name("euros", :en)
+      {:ok, :EUR}
+
+      iex> Reckon.Currency.resolve_amount_name("gold", :en)
+      :error
+
+      iex> Reckon.Currency.resolve_amount_name("won", :en)
+      :error
+
+  """
+  @spec resolve_amount_name(String.t(), Locales.locale()) :: {:ok, atom()} | :error
+  def resolve_amount_name(name, locale) when is_binary(name) do
+    case resolve_name(name, locale) do
+      {:ok, code} when code not in @not_spent ->
+        if Lexicon.ambiguous_currency_noun?(name, locale) do
+          :error
+        else
+          {:ok, code}
+        end
+
+      _not_money ->
+        :error
+    end
+  end
+
+  @doc """
+  An amount as a decimal, which is what money is kept in.
+
+  ### Arguments
+
+  * `amount` is an integer or a float.
+
+  ### Returns
+
+  * A `t:Decimal.t/0`. A float gives the digits it is written with, so `19.99`
+    is not `19.989999999999998`.
+
+  ### Example
+
+      iex> Reckon.Currency.to_decimal(19.99)
+      Decimal.new("19.99")
+
+  """
+  @spec to_decimal(number()) :: Decimal.t()
+  def to_decimal(amount) when is_integer(amount) do
+    Decimal.new(amount)
+  end
+
+  def to_decimal(amount) when is_float(amount) do
+    Decimal.from_float(amount)
   end
 
   @doc """

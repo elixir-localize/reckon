@@ -749,7 +749,8 @@ defmodule Reckon.Lexicon do
       PLN: ["zloty", "zlotys"]
     },
     de: %{
-      USD: ["dollar", "us dollar"],
+      EUR: ["euro", "euros"],
+      USD: ["dollar", "dollars", "us dollar", "us dollars", "us-dollars"],
       GBP: ["pfund", "pfund sterling"],
       JPY: ["yen"],
       INR: ["rupie", "rupien"],
@@ -827,6 +828,10 @@ defmodule Reckon.Lexicon do
 
                      {language, Name.folded_index(Map.new(codes))}
                    end)
+
+  # Nouns that are as likely to be another word after a number: `3 won games`,
+  # `5 sterling silver rings`. They are read as what to convert to.
+  @ambiguous_currency_nouns %{en: ["won", "sterling"]}
 
   # What the quantity is *for*, which is the other half of what CLDR needs to
   # pick a unit. The territory alone says an American measures length in feet;
@@ -1037,6 +1042,34 @@ defmodule Reckon.Lexicon do
     @currency_codes
     |> Map.get(language(locale), @currency_codes.en)
     |> Map.fetch(Name.fold(noun))
+  end
+
+  @doc """
+  Whether a currency's noun is another word as often, after a number.
+
+  ### Arguments
+
+  * `noun` is the noun as written.
+
+  * `locale` is the locale whose vocabulary to read. English alone has such
+    nouns.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.ambiguous_currency_noun?("won", :en)
+      true
+
+      iex> Reckon.Lexicon.ambiguous_currency_noun?("won", :de)
+      false
+
+  """
+  @spec ambiguous_currency_noun?(String.t(), Locales.locale()) :: boolean()
+  def ambiguous_currency_noun?(noun, locale \\ :en) when is_binary(noun) do
+    String.downcase(noun) in Map.get(@ambiguous_currency_nouns, language(locale), [])
   end
 
   @doc """

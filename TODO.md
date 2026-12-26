@@ -8,8 +8,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then.
 
-* [ ] **A currency's name after an amount is ignored** — `2 euros` answers 2, `2 Euro + 3 €` is refused and so is `100 dollars in euros`, where `€2` and `2 EUR` are money. The names are read only as what to convert to. Found 2026-12-26.
-
 * [ ] **`aus` and `ins` are units on a German sheet** — `3 aus dem Haus` answers 3 Astronomische Einheiten and `5 ins Kino` 5 Zoll, from the English plurals of `au` and `in`, and `um 14.30 ins Kino` is 14,3 Zoll. Found 2026-12-26.
 
 * [ ] **A quantity of something is refused** — `$25/hour * 14 hours of work` has no answer, where `14 hours at work` and `14 hours` have. The word after `of` is prose, and `of` still wants a value there.
@@ -28,7 +26,11 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **A variable with a unit inside its name is not found** — `room square feet = 120` and then `room square feet * 2` answers `2 square feet`. The parser gathers a variable's name from plain words, and a unit is not one.
 
-* [ ] **A bare `francs`, `pesos` or `kroner` is ignored** — `100 EUR in francs` answers `€100.00`, as though nothing had been asked, because several countries have one and nothing says which. A reader whose own currency it is should get that one, as `rupees` does, and anybody else should be asked which they mean.
+* [ ] **A bare `francs`, `pesos` or `kroner` is ignored** — `100 EUR in francs` answers `€100.00`, as though nothing had been asked, and `2 francs` answers 2, because several countries have one and nothing says which. A reader whose own currency it is should get that one, as `rupees` does, and anybody else should be asked which they mean.
+
+* [ ] **A number with its scale in words loses it** — `2 million` and `2 million dollars` answer 2, and `2 million EUR` and `2k EUR` are refused. Found 2026-12-27.
+
+* [ ] **A fraction or a bracket before a currency is refused or ignored** — `1/2 EUR` and `1/2 dollar` divide by the money and are refused, `(2+3) EUR` is refused, and `(2+3) dollars` answers 5. Found 2026-12-27.
 
 * [ ] **A day inside a period is not read in Japanese** — `6月の最終日` and `今月の最終日` answer five dates apiece and `2026年6月の最終日` answers 28 June, all of them the *last Sunday*: `日` is CLDR's abbreviated Sunday as well as the day unit, and the recurrence matcher reads it as the weekday. Japanese writes the phrase in the reverse order — period, `の`, position — so the pass that reads the other four locales does not reach it, and a clause for the reversed order would read `今月の最終日` alone: the scanner claims a bare `6月` on its own but not when `の` follows, carving `6月の最終日` as one unparsable run. The same span work is what `月末` and `6月末` need, so all of it belongs in one change. Confident wrong dates rather than refusals, which is what makes it the first of these to do.
 
@@ -69,6 +71,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A currency's name after an amount is ignored** — `2 euros`, `2 US-Dollar`, `100円` and `100 dollars in euros` are money, and `pounds` is where the line is a sum of money or converts to one. 2026-12-27.
 
 * [x] **`um 14.30` on a German sheet** — it is a time, and so are `um 14.30 bis 16.00` and `Treffen um 14.30`. It stays an amount where what follows makes it one: `um 2.50 €`, `um 2.50 km`, `um 2.50 teurer`. 2026-12-26.
 

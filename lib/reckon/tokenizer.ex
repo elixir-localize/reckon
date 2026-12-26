@@ -49,7 +49,7 @@ defmodule Reckon.Tokenizer do
   alias Almanac.Text
   alias Reckon.{Currency, Lexicon, Locales, Plain, SalesTax, Token, Units}
   alias Reckon.Temporal.{Scanner, TimeRange, Zones}
-  alias Reckon.Tokenizer.{CalendarTarget, Everyday, Points, Punctuation, TimeOfDay}
+  alias Reckon.Tokenizer.{CalendarTarget, CurrencyNames, Everyday, Points, Punctuation, TimeOfDay}
 
   # Multi-character operators must be tried before their single-character
   # prefixes, hence "->" and "**" first. The `u` modifier is required: without
@@ -226,6 +226,7 @@ defmodule Reckon.Tokenizer do
       |> TimeOfDay.join(input, locale)
       |> join_percentages()
       |> join_money(locale)
+      |> CurrencyNames.join(locale)
       |> mark_currencies(locale)
       # Taxes first: British English also reads `GST` as Gulf Standard Time.
       |> join_taxes(locale)
@@ -1086,7 +1087,7 @@ defmodule Reckon.Tokenizer do
   # `12 KGS in EUR` converts money, so its code is read as it is before an
   # amount, where nothing else can be meant.
   defp position_of([%Token{kind: :unit}, %Token{kind: :keyword, value: :to} | target], locale) do
-    case longest_currency_name(target, locale) do
+    case CurrencyNames.target(target, locale) do
       {:ok, _code, _source, _count} -> :before
       :error -> :after
     end
@@ -1126,17 +1127,7 @@ defmodule Reckon.Tokenizer do
   end
 
   defp money_token(code, amount, source) do
-    Token.new(:money, Money.new(code, to_decimal(amount)), source)
-  end
-
-  # Money is decimal all the way down; going through the float would give
-  # 19.999999999999996 for amounts a person typed exactly.
-  defp to_decimal(amount) when is_integer(amount) do
-    Decimal.new(amount)
-  end
-
-  defp to_decimal(amount) when is_float(amount) do
-    Decimal.from_float(amount)
+    Token.new(:money, Money.new(code, Currency.to_decimal(amount)), source)
   end
 
   # A currency code with no amount beside it is a conversion *target*:
@@ -1155,24 +1146,15 @@ defmodule Reckon.Tokenizer do
     end)
   end
 
-  # `200 EUR in Australian dollars`. CLDR names every currency in every
-  # language, so this needs no vocabulary of its own — but currency names are
-  # made of ordinary words (`dollar`, `pound`, `real`, `won`), and claiming
-  # them wherever they appear would turn prose into money.
-  #
-  # So a name is only read as one directly after a conversion keyword, which
-  # is the one place a currency can be the answer. Longest run first, because
-  # `Australian dollars` must beat `dollars`.
-  #
-  # Every pass before this one has had its say, so part of a name may already
-  # be something else: `pounds` a unit, `New Zealand` a zone, `Indian` a
-  # calendar. The whole name outranks its parts, so it is matched as text.
+  # `200 EUR in Australian dollars`. A name after an amount has been read
+  # already, and the only other place one is read is after a conversion word.
+  # See `Reckon.Tokenizer.CurrencyNames`.
   defp mark_currency_names([], _locale) do
     []
   end
 
   defp mark_currency_names([%Token{kind: :keyword, value: :to} = keyword | rest], locale) do
-    case longest_currency_name(rest, locale) do
+    case CurrencyNames.target(rest, locale) do
       {:ok, code, source, consumed} ->
         token = Token.covering(Token.new(:currency, code, source), Enum.take(rest, consumed))
 
@@ -1207,33 +1189,6 @@ defmodule Reckon.Tokenizer do
   defp named_or_coded(source, locale) do
     with :error <- Currency.resolve_name(source, locale) do
       Currency.resolve_unit(source, :before)
-    end
-  end
-
-  defp longest_currency_name(tokens, locale) do
-    longest = max(Currency.maximum_name_length(locale), Currency.maximum_marker_length(locale))
-
-    tokens
-    |> Token.runs(longest)
-    |> Enum.find_value(:error, &currency_named(&1, tokens, locale))
-  end
-
-  # One token that already has a reading keeps it. Only a name longer than the
-  # token says more than the token does.
-  defp currency_named({_source, 1}, [%Token{kind: kind} | _rest], _locale) when kind != :word do
-    nil
-  end
-
-  defp currency_named({source, count}, _tokens, locale) do
-    case named_or_marked(source, locale) do
-      {:ok, code} -> {:ok, code, source, count}
-      :error -> nil
-    end
-  end
-
-  defp named_or_marked(source, locale) do
-    with :error <- Currency.resolve_name(source, locale) do
-      Currency.resolve(source, locale)
     end
   end
 

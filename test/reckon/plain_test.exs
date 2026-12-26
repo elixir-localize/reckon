@@ -122,8 +122,8 @@ defmodule Reckon.PlainTest do
 
     test "with its answer the one expected" do
       assert [{"$5.00", nil, _name, _label, _tags}] = answers("＄２＋＄３", :ja)
-      assert [{"1,600", nil, _name, _label, _tags}] = answers("（５００円＋３００円）×２", :ja)
-      assert [{"100", nil, _name, _label, _tags}] = answers("５００円の２０％", :ja)
+      assert [{"￥1,600", nil, _name, _label, _tags}] = answers("（５００円＋３００円）×２", :ja)
+      assert [{"￥100", nil, _name, _label, _tags}] = answers("５００円の２０％", :ja)
     end
   end
 
@@ -212,11 +212,11 @@ defmodule Reckon.PlainTest do
         assert Plain.plain(text) =~ ~r/[，：！？～ＴＢ]/u, text
       end
 
-      assert [{"3,000", nil, _name, _label, _tags}] = answers("Ｔシャツ 3000円", :ja)
+      assert [{"￥3,000", nil, _name, _label, _tags}] = answers("Ｔシャツ 3000円", :ja)
     end
 
     test "end a label with a full-width colon, whatever is in it" do
-      assert [{"500", nil, _name, "第3回", _tags}] = answers("第3回：500円", :ja)
+      assert [{"￥500", nil, _name, "第3回", _tags}] = answers("第3回：500円", :ja)
       assert [{"5:30\u202FPM", nil, _name, "Start", _tags}] = answers("Start：１７：３０", :en)
       assert [{"9:30 AM", nil, _name, nil, _tags}] = answers("９：３０", :en)
     end
