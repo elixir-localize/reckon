@@ -740,17 +740,26 @@ defmodule Reckon.SheetTest do
       assert at_midnight("today", "") == ["December 31, 2026"]
     end
 
-    # Browsers still report these, and IANA's table of places does not.
-    test "an older name for a zone tells the time but not the place" do
+    # Browsers still report the older names of some zones.
+    test "an older name for a zone tells the time and the place" do
+      [older, newer] =
+        for zone <- ["Asia/Calcutta", "Asia/Kolkata"] do
+          Sheet.new("now\nsunrise", locale: :en, zone: zone, reference_datetime: @midnight).lines
+        end
+
+      assert [%{formatted: "Dec 31, 2026, 6:42\u202FPM"}, %{error: nil}] = older
+      assert Enum.map(older, & &1.formatted) == Enum.map(newer, & &1.formatted)
+    end
+
+    test "a zone that is no city tells the time but not the place" do
       sheet =
         Sheet.new("now\nsunrise",
           locale: :en,
-          zone: "Asia/Calcutta",
+          zone: "Etc/UTC",
           reference_datetime: @midnight
         )
 
-      assert [now, sunrise] = sheet.lines
-      assert now.formatted == "Dec 31, 2026, 6:42\u202FPM"
+      assert [%{error: nil}, sunrise] = sheet.lines
       assert sunrise.error == {:no_location, :sunrise}
     end
   end

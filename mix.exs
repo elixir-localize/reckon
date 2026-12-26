@@ -50,7 +50,7 @@ defmodule Reckon.MixProject do
     [
       # The names a reader types for places, currencies, units, months and
       # calendars.
-      {:almanac, "~> 0.1"},
+      {:almanac, "~> 0.1 and >= 0.1.1"},
 
       # Localize supplies number, unit and date formatting and locale-aware
       # number parsing. Calendrical parses dates, times and intervals against

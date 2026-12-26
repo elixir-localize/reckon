@@ -8,9 +8,9 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then.
 
-* [ ] **`every Monday until June` has no end** — it answers from today and does not stop at June, and `every Monday until June 2027` runs from January to December 2027. The rule wants `UNTIL` with the date the month begins.
+* [ ] **`last Friday before June 1, 2027` is the last Friday of each month** — it answers five dates from January 2027, and `first Monday after June 1` the first of each month. Each is one day counted from the date. Found 2026-12-27.
 
-* [ ] **`last working day of June` is refused** — `Temporal.Workdays` claims the line for its `working day` and answers `:not_a_day`, where `last weekday of June` is read. French, German and Spanish read theirs.
+* [ ] **`6月の営業日` answers 6** — and `workdays in June` is refused with `:not_a_day`, where `workdays from June 1 to June 30` is counted. Found 2026-12-27.
 
 * [ ] **Only one position or month of several is read** — `first and third Monday of the month` answers with the first alone, `毎月第2・第4土曜日` with the second, and `every Monday in June and July` with June. `BYDAY=1MO,3MO` and `BYMONTH=6,7` say each whole, as weekday lists do now.
 
@@ -21,8 +21,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **A variable named `a` is not found** — `a = 5` and then `a + 1` answers 1, and `a * 2` is refused, where `b` and `m` are read. `a` is the article before it is a name. Found 2026-12-26.
 
 * [ ] **A variable with a unit inside its name is not found** — `room square feet = 120` and then `room square feet * 2` answers `2 square feet`. The parser gathers a variable's name from plain words, and a unit is not one.
-
-* [ ] **Working days from today need a date** — `3 workdays ago` and `3営業日後` are refused, where `3 days ago` counts from today. Found 2026-12-27.
 
 * [ ] **`5キロ` is 5** — `キロ` is a kilogram or a kilometre, so nothing says which, and the amount is answered as a plain number. `1メートル50センチ` is refused, since `センチ` is no unit either. Found 2026-12-27.
 
@@ -50,8 +48,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Blocked
 
-* [ ] **An older zone name is no place to a sunrise** — Chrome still reports India as `Asia/Calcutta`, so `sunrise` there asks for a place. Blocked on almanac >= 0.1.1, which has its coordinates; then update the lock, set `"~> 0.1 and >= 0.1.1"`, and correct the test in `sheet_test.exs` and the comment above `home/1` in `sky.ex`, with `Etc/UTC` as the zone that names no place.
-
 * [ ] **`18 uhr` in lower case answers 18** — `Calendrical.parse/2` reads `18 Uhr` and refuses `uhr` and `UHR`, so the hour is read as a number. The match on a pattern's literal text belongs in Calendrical, which this is blocked on.
 
 * [ ] **Minutes after a spelled hour are not read** — Calendrical refuses `18 Uhr 30` and `18時30分`, and `18時半` answers 18. Blocked on Calendrical parsing them.
@@ -65,6 +61,14 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **`every Monday until June` has no end** — a repeat begins and ends where the line says, in all five languages, and one with no dates or too many says so. 2026-12-27.
+
+* [x] **`last working day of June` is refused** — it is read as `last weekday of June` is, and `first working day after June 5` counts from the date. 2026-12-27.
+
+* [x] **Working days from today need a date** — `3 workdays ago`, `vor 3 Werktagen` and `3営業日後` count from today, and `workdays until June 15` up to a date. 2026-12-27.
+
+* [x] **An older zone name is no place to a sunrise** — `Asia/Calcutta` has its coordinates from Almanac 0.1.1, which is now required. 2026-12-27.
 
 * [x] **`→` converts nothing** — it and the other arrows to the right are read as `->` on every sheet. 2026-12-27.
 

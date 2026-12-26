@@ -44,6 +44,9 @@ defmodule Reckon.Tokenizer.Spelled do
 
   @partitive_scale 1_000_000
 
+  # What is a working day only with a word for a day after it.
+  @qualifiers ["business", "working"]
+
   @typep word :: %{text: String.t(), name: String.t(), start: integer(), finish: integer()}
 
   @doc false
@@ -402,8 +405,23 @@ defmodule Reckon.Tokenizer.Spelled do
   defp names?([%{start: start} | _rest] = words, %{text: text, locale: locale}) do
     name = binary_part(text, start, List.last(words).finish - start)
 
-    Units.named?(name, locale) or Units.measure?(name) or
+    Units.named?(name, locale) or Units.measure?(name) or working_days?(words, locale) or
       match?({:ok, _code}, Currency.resolve_amount_name(name, locale))
+  end
+
+  # `three workdays` and `three working days`, and not `two working ovens`.
+  defp working_days?([%{text: text}], locale) do
+    text = String.downcase(text)
+
+    Lexicon.weekday?(text, locale) and text not in @qualifiers
+  end
+
+  defp working_days?([%{text: qualifier}, %{text: day}], locale) do
+    String.downcase(qualifier) in @qualifiers and Units.named?(day, locale)
+  end
+
+  defp working_days?(_words, _locale) do
+    false
   end
 
   # A word that the sheet has given a value to is not a number.

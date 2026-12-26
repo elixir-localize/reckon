@@ -195,6 +195,24 @@ defmodule Reckon.Lexicon do
       # The words that may stand between two weekdays: those that add another,
       # articles among them, and those that run from one to the other.
       links: %{join: ["and", "or", "on", "the"], span: ["to", "through", "thru", "until", "till"]},
+      # The words before the day a recurrence begins or ends on. `until` stops
+      # short of a month and `through` has it whole; `to` ends only what has
+      # begun, and `pair` begins only what ends. `skip` may stand in between.
+      bounds: %{
+        from: ["from", "starting", "beginning"],
+        after: ["after"],
+        before: ["before"],
+        until: ["until", "till"],
+        through: [
+          "through",
+          "thru",
+          "until the end of",
+          "till the end of",
+          "through the end of"
+        ],
+        to: ["to", "to the end of"],
+        skip: ["the", "on", "in", "from"]
+      },
       # The words that leave days out. Those under `maybe` do it only in front of
       # a weekday, and Japanese writes its own `after` the days.
       exceptions: %{
@@ -236,7 +254,25 @@ defmodule Reckon.Lexicon do
         maybe: ["ohne", "nicht"]
       },
       links: %{join: ["und", "oder", "sowie", "am", "den"], span: ["bis"]},
-      weekday: ["werktag", "werktage", "arbeitstag", "arbeitstage"],
+      bounds: %{
+        from: ["ab"],
+        pair: ["von", "vom"],
+        after: ["nach"],
+        before: ["vor"],
+        until: ["bis"],
+        through: ["bis ende", "bis zum ende des", "bis einschließlich"],
+        to: ["bis"],
+        skip: ["zum", "zur", "dem", "den", "der", "in", "im"]
+      },
+      # `vor 3 Werktagen` as well.
+      weekday: [
+        "werktag",
+        "werktage",
+        "werktagen",
+        "arbeitstag",
+        "arbeitstage",
+        "arbeitstagen"
+      ],
       day_of_week: [["wochentag"]],
       what: ["was", "wieviel"],
       # Strong and weak endings both, because both are written.
@@ -274,6 +310,16 @@ defmodule Reckon.Lexicon do
         join: ["et", "ou", "le", "les"],
         span: ["à", "au", "aux", "jusqu'à", "jusqu'au", "jusqu'en"]
       },
+      bounds: %{
+        from: ["à partir de", "à partir du", "à partir d'", "dès", "depuis"],
+        pair: ["de", "du", "d'"],
+        after: ["après"],
+        before: ["avant"],
+        until: ["jusqu'à", "jusqu'au", "jusqu'en"],
+        through: ["jusqu'à la fin de", "jusqu'à la fin d'", "jusqu'à fin", "jusqu'à la fin du"],
+        to: ["à", "au", "jusqu'à", "jusqu'au", "jusqu'en"],
+        skip: ["le", "la", "mois", "de"]
+      },
       weekday: ["ouvrable", "ouvrables", "ouvré", "ouvrés"],
       day_of_week: [["jour", "semaine"]],
       what: ["quoi", "combien"],
@@ -305,6 +351,16 @@ defmodule Reckon.Lexicon do
         maybe: ["menos"]
       },
       links: %{join: ["y", "e", "o", "u", "el", "los"], span: ["a", "al", "hasta"]},
+      bounds: %{
+        from: ["desde", "a partir de", "a partir del"],
+        pair: ["de", "del"],
+        after: ["después de", "después del"],
+        before: ["antes de", "antes del"],
+        until: ["hasta"],
+        through: ["hasta finales de", "hasta el final de", "hasta fin de", "hasta el fin de"],
+        to: ["a", "al", "hasta"],
+        skip: ["el", "la"]
+      },
       weekday: ["laborable", "laborables", "hábil", "hábiles"],
       day_of_week: [["día", "semana"]],
       what: ["qué", "cuánto"],
@@ -350,6 +406,7 @@ defmodule Reckon.Lexicon do
       },
       exceptions: %{after: ["以外", "を 除く", "を 除 い て", "を 除い て", "を 除 き", "を 除き"]},
       links: %{join: ["と", "や", "か"], span: ["から"]},
+      bounds: %{from: ["から", "以降"], through: ["まで"], skip: []},
       weekday: ["平日", "営業日"],
       # The segmenter splits 何曜日 into 何 and 曜日, so the set is the pair.
       day_of_week: [["何", "曜日"], ["何曜日"]],
@@ -2107,6 +2164,58 @@ defmodule Reckon.Lexicon do
       word in links.span -> {:ok, :span}
       true -> :error
     end
+  end
+
+  @doc """
+  Returns the words that say when a recurrence begins or ends.
+
+  ### Arguments
+
+  * `locale` is a locale identifier. Locales without an authored table fall
+    back to `:en`.
+
+  ### Returns
+
+  * A map with `:words`, a list of `{phrase, kind}` with the longest phrase
+    first; `:skip`, the words that may stand between the phrase and the date;
+    and `:side`, which is `:after` where the phrase is written behind the date
+    and `:before` otherwise.
+
+  ### Examples
+
+      iex> {["until"], :until} in Reckon.Lexicon.bounds(:en).words
+      true
+
+      iex> Reckon.Lexicon.bounds(:ja).side
+      :after
+
+  """
+  @spec bounds(Locales.locale()) :: %{
+          words: [{[String.t()], atom()}],
+          skip: [String.t()],
+          side: :before | :after
+        }
+  def bounds(locale \\ :en) do
+    {skip, phrases} = Map.pop!(recurrence(locale).bounds, :skip)
+
+    words =
+      for {kind, phrases} <- phrases, phrase <- phrases do
+        {String.split(phrase), kind}
+      end
+
+    side =
+      if Locales.language(locale) == :ja do
+        :after
+      else
+        :before
+      end
+
+    # `bis` is both `until` and `to`, and is `to` where there is a beginning.
+    %{
+      words: Enum.sort_by(words, fn {words, kind} -> {-length(words), kind != :to} end),
+      skip: skip,
+      side: side
+    }
   end
 
   @doc """

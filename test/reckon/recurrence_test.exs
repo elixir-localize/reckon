@@ -712,9 +712,13 @@ defmodule Reckon.RecurrenceTest do
     end
 
     test "but a month the line runs up to is not one it keeps to" do
-      assert rule("every Monday until June") == "FREQ=WEEKLY;BYDAY=MO;COUNT=5"
-      assert rule("every workday until June") == "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;COUNT=5"
-      assert rule("jeden Montag bis Juni", :de) == "FREQ=WEEKLY;BYDAY=MO;COUNT=5"
+      for {source, locale, days} <- [
+            {"every Monday until June", :en, "MO"},
+            {"every workday until June", :en, "MO,TU,WE,TH,FR"},
+            {"jeden Montag bis Juni", :de, "MO"}
+          ] do
+        assert rule(source, locale) =~ ~r/^FREQ=WEEKLY;BYDAY=#{days};UNTIL=\d{4}-05-31$/, source
+      end
     end
   end
 
@@ -824,7 +828,6 @@ defmodule Reckon.RecurrenceTest do
             {"every second Monday", :en},
             {"every 2nd Monday", :en},
             {"every 2nd Monday", :"en-GB"},
-            {"every second Monday until June", :en},
             {"jeden zweiten Montag", :de},
             {"jeder zweite Montag", :de},
             {"chaque deuxième lundi", :fr},

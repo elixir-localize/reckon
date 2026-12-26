@@ -66,6 +66,10 @@ defmodule Reckon.Temporal.Recurrence do
   Several weekdays are read together, as a list or a span: `every Monday and
   Wednesday`, `jeden Montag bis Freitag`, `毎週月水金`.
 
+  A line may say when it begins and ends, `every Monday from March to June`
+  and `every day until Friday`; see `Reckon.Lexicon.bounds/1`. One with no end
+  answers with the first five.
+
   Weekdays may be left out, `every day except Sunday`, and spaced apart, `every
   other Monday` or `every 2 weeks on Monday`, counted from the first one to
   come. `every second Monday` is every other one too, unless the line names a
@@ -87,7 +91,7 @@ defmodule Reckon.Temporal.Recurrence do
 
   alias Almanac.Months
   alias Reckon.{Lexicon, Token}
-  alias Reckon.Temporal.Recurrence.{Excluded, WeekdayList}
+  alias Reckon.Temporal.Recurrence.{Bounds, Excluded, WeekdayList}
 
   # Enough occurrences to answer "when is the next one" and see the pattern,
   # few enough to render in a margin. A stated year bounds it instead.
@@ -152,6 +156,8 @@ defmodule Reckon.Temporal.Recurrence do
   * `{:ok, {:recurrence, rule, from}}` where `rule` is an RFC 5545 rule string
     and `from` is the date to start searching at.
 
+  * `{:error, reason}` when the line ends before it begins.
+
   * `:error` when the line is not a recurrence.
 
   ### Example
@@ -164,13 +170,14 @@ defmodule Reckon.Temporal.Recurrence do
       "FREQ=MONTHLY;BYMONTHDAY=13;BYDAY=FR;COUNT=5"
 
   """
-  @spec match([Token.t()], keyword()) :: {:ok, {:recurrence, String.t(), Date.t()}} | :error
+  @spec match([Token.t()], keyword()) ::
+          {:ok, {:recurrence, String.t(), Date.t()}} | {:error, term()} | :error
   def match(tokens, options \\ []) when is_list(tokens) do
     locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
     words = words(tokens, locale)
 
     if recurring?(words, tokens, locale) do
-      build(tokens, locale, options)
+      bounded(tokens, locale, options)
     else
       :error
     end
@@ -231,15 +238,23 @@ defmodule Reckon.Temporal.Recurrence do
     end
   end
 
-  defp build(tokens, locale, options) do
+  defp bounded(tokens, locale, options) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+
+    with {:ok, tokens, bounds} <- Bounds.split(tokens, locale, reference) do
+      build(tokens, bounds, locale, reference)
+    end
+  end
+
+  defp build(tokens, bounds, locale, reference) do
     tokens = Enum.flat_map(tokens, &part_ordinal/1)
     {spacing, spent} = find_spacing(tokens, locale)
 
     with {:ok, facts} <- facts(spend(tokens, spent), spacing, locale),
          {:ok, {frequency, parts}} <- compose(facts),
          {:ok, frequency, interval} <- space(frequency, facts) do
-      from = start_date(tokens, options)
-      rule = bound(write(frequency, interval, parts), tokens)
+      from = bounds.start || start_date(tokens, reference)
+      rule = bound(write(frequency, interval, parts), bounds.finish, tokens)
 
       {:ok, {:recurrence, rule, anchor(from, frequency, interval, parts)}}
     end
@@ -941,8 +956,13 @@ defmodule Reckon.Temporal.Recurrence do
     end)
   end
 
-  # A stated year bounds the rule to that year; otherwise take a handful.
-  defp bound(rule, tokens) do
+  # The end the line states, or that of the year it names; otherwise take a
+  # handful.
+  defp bound(rule, %Date{} = finish, _tokens) do
+    "#{rule};UNTIL=#{finish}"
+  end
+
+  defp bound(rule, nil, tokens) do
     year = find_year(tokens)
 
     if is_nil(year) do
@@ -952,11 +972,11 @@ defmodule Reckon.Temporal.Recurrence do
     end
   end
 
-  defp start_date(tokens, options) do
+  defp start_date(tokens, reference) do
     year = find_year(tokens)
 
     if is_nil(year) do
-      Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+      reference
     else
       Date.new!(year, 1, 1)
     end
@@ -1028,7 +1048,13 @@ defmodule Reckon.Temporal.Recurrence do
 
   ### Returns
 
-  * `{:ok, interval_set}` on success, or `{:error, reason}`.
+  * `{:ok, interval_set}` on success.
+
+  * `{:error, :no_dates}` when the rule ends before its first date.
+
+  * `{:error, :too_many_days}` when it has more dates than can be listed.
+
+  * `{:error, reason}` when the rule cannot be read.
 
   ### Example
 
@@ -1045,7 +1071,21 @@ defmodule Reckon.Temporal.Recurrence do
     # tuple it reached the rule as `{:ok, ~o"..."}` and was refused.
     with {:ok, start} <- Tempo.from_elixir(from),
          {:ok, recurrence} <- Tempo.RRule.parse(rule, from: start) do
-      Tempo.to_interval(recurrence)
+      recurrence
+      |> Tempo.to_interval()
+      |> listed()
     end
+  end
+
+  defp listed({:ok, %Tempo{form: {:all, []}}}) do
+    {:error, :no_dates}
+  end
+
+  defp listed({:error, %Tempo.ConversionError{reason: :too_many_values}}) do
+    {:error, :too_many_days}
+  end
+
+  defp listed(result) do
+    result
   end
 end

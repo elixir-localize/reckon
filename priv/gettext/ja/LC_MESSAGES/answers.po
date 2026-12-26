@@ -137,7 +137,7 @@ msgstr "十三夜月"
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · 輝面比 {$lit}"
 
-#: lib/reckon/refusal.ex:170
+#: lib/reckon/refusal.ex:178
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr "期間になりません — 日付を二つ、早い方を先に書いてください"
@@ -191,3 +191,13 @@ msgstr "{$name} とは何ですか — {$example} のことですか"
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — write a unit or a currency code"
 msgstr "{$name} とは何ですか — 単位か通貨コードを書いてください"
+
+#: lib/reckon/refusal.ex:171
+#, elixir-autogen, icu-format
+msgid "ends before today — write a later date"
+msgstr "終わりが今日より前です — もっと後の日付を書いてください"
+
+#: lib/reckon/refusal.ex:167
+#, elixir-autogen, icu-format
+msgid "no dates before that end — write a later date"
+msgstr "その終わりまでに日付がありません — もっと後の日付を書いてください"

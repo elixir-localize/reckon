@@ -18,6 +18,8 @@ defmodule Reckon.Temporal.Workdays do
 
       December 24, 2026 + 2 workdays        the date, skipping weekends
       workdays from April 12 to June 15     how many there are between
+      3 workdays ago                        counted from today
+      workdays until June 15                how many from today
       is Friday a workday                   yes or no
       day of the week on January 24, 1984   the weekday's name
 
@@ -31,6 +33,7 @@ defmodule Reckon.Temporal.Workdays do
   """
 
   alias Reckon.{Lexicon, Temporal, Token}
+  alias Reckon.Temporal.Relative
   alias Tempo.IntervalEndpointsError
 
   # The most days counted, which is some hundreds of years. Tempo steps through
@@ -94,6 +97,11 @@ defmodule Reckon.Temporal.Workdays do
       Enum.any?(words, &Lexicon.every?(&1, locale)) ->
         :error
 
+      # `last working day of June` is a day at a position in June, and
+      # `first working day after June 1` is one counted from it.
+      positioned?(words, locale) and not directed?(words, locale) ->
+        :error
+
       # `30 minutes working from June 1` counts no days.
       other_unit?(tokens) ->
         :error
@@ -103,8 +111,37 @@ defmodule Reckon.Temporal.Workdays do
     end
   end
 
+  # A position stands straight before the word for a working day.
+  defp positioned?(words, locale) do
+    words
+    |> Enum.zip(Enum.drop(words, 1))
+    |> Enum.any?(fn {position, day} ->
+      Lexicon.weekday?(day, locale) and
+        match?({:ok, _position}, Lexicon.ordinal(position, locale))
+    end)
+  end
+
+  defp directed?(words, locale) do
+    Enum.any?(words, &(Lexicon.role(&1, locale) in [{:ok, :before}, {:ok, :after}]))
+  end
+
+  # `3 workdays ago`, `dans 3 jours ouvrables`, `3営業日後`: the line that `3
+  # days ago` is, with working days for its days.
+  defp build(_words, tokens, [], territory, locale) do
+    with {:ok, {:binary, direction, today, {:binary, :mul, {:number, count}, _day}}} <-
+           tokens
+           |> plain_days(locale)
+           |> Relative.match(locale: locale),
+         {:ok, count} <- whole(count, direction) do
+      {:temporal, date} = today
+
+      {:ok,
+       {:workdays, :shift, %{date: date, count: count, territory: territory, locale: locale}}}
+    end
+  end
+
   defp build(words, tokens, dates, territory, locale) do
-    count = find_count(tokens)
+    count = find_count(tokens) || counted_position(words, locale)
 
     cond do
       # `workdays from April 12 to June 15` — how many there are between.
@@ -132,6 +169,17 @@ defmodule Reckon.Temporal.Workdays do
             locale: locale
           }}}
 
+      # `workdays until June 15` — how many there are from today.
+      runs_up_to?(tokens, locale) ->
+        {:ok,
+         {:workdays, :between,
+          %{
+            from: {:deictic, :today},
+            to: hd(dates).value,
+            territory: territory,
+            locale: locale
+          }}}
+
       # `is Friday a workday` — yes or no.
       match?([_ | _], dates) ->
         {:ok,
@@ -140,6 +188,83 @@ defmodule Reckon.Temporal.Workdays do
       true ->
         :error
     end
+  end
+
+  # `working days` and `jours ouvrables` are two words each, and one in others.
+  defp plain_days([%Token{} = first, %Token{} = second | rest], locale) do
+    cond do
+      day?(first) and working?(second, locale) -> [first | plain_days(rest, locale)]
+      working?(first, locale) and day?(second) -> [second | plain_days(rest, locale)]
+      true -> plain_day(first, locale) ++ plain_days([second | rest], locale)
+    end
+  end
+
+  defp plain_days(tokens, locale) do
+    Enum.flat_map(tokens, &plain_day(&1, locale))
+  end
+
+  defp plain_day(token, locale) do
+    if working?(token, locale) do
+      [%{token | kind: :unit, value: "day"}]
+    else
+      [token]
+    end
+  end
+
+  defp day?(%Token{kind: kind, value: value}) do
+    kind == :unit and value == "day"
+  end
+
+  defp working?(%Token{source: source}, locale) do
+    source
+    |> String.downcase()
+    |> Lexicon.weekday?(locale)
+  end
+
+  defp whole(count, :add) when is_integer(count) do
+    {:ok, count}
+  end
+
+  defp whole(count, :sub) when is_integer(count) do
+    {:ok, -count}
+  end
+
+  defp whole(_count, _direction) do
+    :error
+  end
+
+  # The first working day after a date is one on from it, and the last one
+  # before it is one back.
+  defp counted_position(words, locale) do
+    if positioned?(words, locale) do
+      words
+      |> Enum.find_value(&position(&1, locale))
+      |> abs()
+    end
+  end
+
+  defp position(word, locale) do
+    case Lexicon.ordinal(word, locale) do
+      {:ok, position} -> position
+      :error -> nil
+    end
+  end
+
+  # The line opens with the working days and a word for `until` stands straight
+  # before the date.
+  defp runs_up_to?(tokens, locale) do
+    %{words: phrases} = Lexicon.bounds(locale)
+    until = for {phrase, kind} when kind in [:until, :through] <- phrases, do: phrase
+    {before, _date} = Enum.split_while(tokens, &(&1.kind != :temporal))
+    {opening, rest} = Enum.split_while(plain_days(before, locale), &(not day?(&1)))
+
+    opening == [] and Enum.map(Enum.drop(rest, 1), &word/1) in until
+  end
+
+  defp word(%Token{source: source}) do
+    source
+    |> String.downcase()
+    |> String.replace("’", "'")
   end
 
   # `2 workdays before` counts backwards, and so does `2 Werktage vor` — the

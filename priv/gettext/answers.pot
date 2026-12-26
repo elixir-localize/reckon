@@ -136,7 +136,7 @@ msgstr ""
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr ""
 
-#: lib/reckon/refusal.ex:170
+#: lib/reckon/refusal.ex:178
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr ""
@@ -189,4 +189,14 @@ msgstr ""
 #: lib/reckon/refusal.ex:117
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — write a unit or a currency code"
+msgstr ""
+
+#: lib/reckon/refusal.ex:171
+#, elixir-autogen, icu-format
+msgid "ends before today — write a later date"
+msgstr ""
+
+#: lib/reckon/refusal.ex:167
+#, elixir-autogen, icu-format
+msgid "no dates before that end — write a later date"
 msgstr ""

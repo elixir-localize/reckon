@@ -163,6 +163,14 @@ defmodule Reckon.Refusal do
     with_locale(options, fn -> ~t"two zones in one span — write both ends in one" end)
   end
 
+  def message(:no_dates, options) do
+    with_locale(options, fn -> ~t"no dates before that end — write a later date" end)
+  end
+
+  def message({:interval, :past}, options) do
+    with_locale(options, fn -> ~t"ends before today — write a later date" end)
+  end
+
   # `:open`, `:duration`, `:empty` and `:not_values`: the ends are not two
   # points in time, and naming which is not something the reader can act on.
   # What they can act on is the shape the line wanted.

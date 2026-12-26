@@ -405,10 +405,9 @@ defmodule Reckon.Sky do
   end
 
   # The reader's zone tells the time everywhere on a sheet, but it only says
-  # where they are if IANA gives it a city. `Etc/UTC` does not, and neither do
-  # the older names browsers still report, `Asia/Calcutta` among them. Those
-  # are no place at all here, so the line asks for one rather than complaining
-  # about a name the reader never typed.
+  # where they are if IANA gives it a city. `Etc/UTC` is no place at all here,
+  # so the line asks for one rather than complaining about a name the reader
+  # never typed.
   defp home(zone) when is_binary(zone) do
     case Cities.coordinates(zone) do
       {:ok, _point} -> zone

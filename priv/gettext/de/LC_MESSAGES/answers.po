@@ -137,7 +137,7 @@ msgstr "Zunehmender Dreiviertelmond"
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · {$lit} beleuchtet"
 
-#: lib/reckon/refusal.ex:170
+#: lib/reckon/refusal.ex:178
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr "kein Zeitraum — versuche zwei Daten, das frühere zuerst"
@@ -191,3 +191,13 @@ msgstr "was ist {$name}? — meintest du {$example}?"
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — write a unit or a currency code"
 msgstr "was ist {$name}? — schreibe eine Einheit oder einen Währungscode"
+
+#: lib/reckon/refusal.ex:171
+#, elixir-autogen, icu-format
+msgid "ends before today — write a later date"
+msgstr "endet vor heute — schreibe ein späteres Datum"
+
+#: lib/reckon/refusal.ex:167
+#, elixir-autogen, icu-format
+msgid "no dates before that end — write a later date"
+msgstr "keine Termine vor diesem Ende — schreibe ein späteres Datum"

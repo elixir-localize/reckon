@@ -137,7 +137,7 @@ msgstr "Gibbeuse croissante"
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · {$lit} éclairée"
 
-#: lib/reckon/refusal.ex:170
+#: lib/reckon/refusal.ex:178
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr "pas un intervalle — essayez deux dates, la plus ancienne d'abord"
@@ -191,3 +191,13 @@ msgstr "qu’est-ce que {$name} ? — voulais-tu dire {$example} ?"
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — write a unit or a currency code"
 msgstr "qu’est-ce que {$name} ? — écris une unité ou un code de devise"
+
+#: lib/reckon/refusal.ex:171
+#, elixir-autogen, icu-format
+msgid "ends before today — write a later date"
+msgstr "se termine avant aujourd’hui — écris une date plus tardive"
+
+#: lib/reckon/refusal.ex:167
+#, elixir-autogen, icu-format
+msgid "no dates before that end — write a later date"
+msgstr "aucune date avant cette fin — écris une date plus tardive"
