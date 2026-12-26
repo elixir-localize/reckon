@@ -39,7 +39,7 @@ defmodule Reckon.Tokenizer.RelativeMonths do
       {month, offset, count} ->
         {covered, rest} = Enum.split(tokens, count)
 
-        [named(month, {:year, offset}, covered) | in_years(rest, locale)]
+        [in_its_year(month, offset, covered) | in_years(rest, locale)]
 
       nil ->
         [token | in_years(rest, locale)]
@@ -128,6 +128,14 @@ defmodule Reckon.Tokenizer.RelativeMonths do
 
   defp month?(_token) do
     false
+  end
+
+  # The year's words are left out of the source, where the `last` of `Thursday
+  # June 5 last year` would be read as a position.
+  defp in_its_year(month, offset, covered) do
+    :temporal
+    |> Token.new(Map.put(month.value, :relative, {:year, offset}), month.source)
+    |> Token.covering(covered)
   end
 
   defp named(month, side, tokens) do

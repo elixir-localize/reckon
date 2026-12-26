@@ -8,13 +8,13 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Blocked
 
-* [ ] **`Monday June 5` is answered though it is no Monday** — `Localize.Date.parse/2` drops the weekday of a date with no year, and reads `Monday, Wednesday` as Wednesday, so nothing here can refuse it. Fixed in the Localize checkout 2026-12-27 and not released. Then require that release, and test `Monday June 5` refused and `Monday, Wednesday`. Blocked on Localize releasing it.
+* [ ] **`Monday June 5` is answered though it is no Monday** — `Localize.Date.parse/2` drops the weekday of a date with no year. Fixed in Localize `a7bede4f`, on which every test here passes and the line is refused. Require the release that has it, and add the test. Blocked on localize >= 1.16.4.
 
-* [ ] **`18 uhr` in lower case answers 18** — `Calendrical.parse/2` reads `18 Uhr` and refuses `uhr` and `UHR`, so the hour is read as a number. The match on a pattern's literal text belongs in Calendrical, which this is blocked on.
+* [ ] **`18 uhr` in lower case answers 18** — `Localize.Time.parse/2` reads `18 Uhr` and refuses `uhr` and `UHR`, so the hour is read as a number. Reported to the Localize session 2026-12-27. Blocked on a Localize release.
 
-* [ ] **Minutes after a spelled hour are not read** — Calendrical refuses `18 Uhr 30` and `18時30分`, and `18時半` answers 18. Blocked on Calendrical parsing them.
+* [ ] **Minutes after a spelled hour are not read** — `Localize.Time.parse/2` refuses `18 Uhr 30`, `18時30分` and `18時半`, which answers 18. Reported with it. Blocked on a Localize release.
 
-* [ ] **French `18h00` is not a time to Calendrical** — `Calendrical.parse("18h00", locale: :fr)` fails, as do `18 h` and `18 h 00`. `Reckon.Temporal.LetteredTime` makes the `h` a colon before a line is read, and can go when Calendrical parses it. Blocked on Calendrical.
+* [ ] **French `18h00` is not a time to Localize** — `Reckon.Temporal.LetteredTime` makes the `h` a colon before a line is read, so sheets read it, and can go when `Localize.Time.parse/2` does. Reported with it. Blocked on a Localize release.
 
 ## Deferred
 
@@ -23,6 +23,10 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **A year said once is both ends'** — `June 1 - June 5, 2026` is 4 days, where the first end took the year nearest today. 2026-12-27.
+
+* [x] **`Thursday June 5 last year` listed month-end dates** — the `last` was read as a position. 2026-12-27.
 
 * [x] **`100 cc` is a volume** — read by Unity 1.4.0, which is now the least required. 2026-12-27.
 

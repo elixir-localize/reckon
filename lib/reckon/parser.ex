@@ -63,6 +63,7 @@ defmodule Reckon.Parser do
     MovedDates,
     Scales,
     SharedCurrencies,
+    SpanYears,
     UnknownTargets
   }
 
@@ -244,6 +245,7 @@ defmodule Reckon.Parser do
       |> Scales.apart(variables)
       |> MixedUnits.join(variables, locale)
       |> MovedDates.arrange()
+      |> SpanYears.join()
       |> LetterTimes.mark(variables)
       |> AtRate.mark(variables, locale)
       |> recognise(variables, options)

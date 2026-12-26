@@ -47,6 +47,7 @@ defmodule Reckon.Tokenizer.RelativeMonthsTest do
           {:en, "June 1st of next year", "June 1, 2027"},
           {:en, "June 1 this year", "June 1, 2026"},
           {:en, "June last year", "June 2025"},
+          {:en, "Thursday June 5 last year", "June 5, 2025"},
           {:en, "June 1 last year + 3 days", "June 4, 2025"},
           {:en, "June 1 last year to June 1 this year", "1 year"},
           {:de, "1. Juni letztes Jahr", "1. Juni 2025"},
