@@ -38,7 +38,7 @@ defmodule Reckon.TemporalTest do
     end
 
     test "a compound unit is not a date" do
-      assert answer("100 kg * 9.8 m/s^2") == "980 kilogram-meter-per-square-second"
+      assert answer("100 kg * 9.8 m/s^2") == "980 kilogram-meters per square second"
     end
 
     test "an ordinary sum is untouched" do

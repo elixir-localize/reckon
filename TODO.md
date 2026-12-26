@@ -4,6 +4,10 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Open
 
+* [ ] **A no-break space loses the unit** — `99,00 €` with U+00A0 before the sign answers `99`, `3 km/hour` answers `3 per hour`, and `50 € + 1 €` is refused. Reckon writes that character in its own German and French answers, so an answer pasted back in loses its currency. Found 2026-12-26.
+
+* [ ] **`25°C` on a Japanese sheet is read as coulomb-degrees** — it answers `25 クーロン⋅度`, `25 ℃` answers `25`, and `25 celsius in fahrenheit` takes `in` for inches. `25 celsius` and `25 摂氏` are read. Found 2026-12-26.
+
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
 * [ ] **A quantity of something is refused** — `$25/hour * 14 hours of work` has no answer, where `14 hours at work` and `14 hours` have. The word after `of` is prose, and `of` still wants a value there.
@@ -50,10 +54,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Blocked
 
-* [ ] **`1 m/s^4` raises** — a quantity per a unit to the fourth power or higher, `1 kg/m^4` and `2 W/(m^2 K^4)` too, raises `Protocol.UndefinedError`. Found 2026-12-26. Fixed in Localize 1.16.2, which is not released and has no date: raise the `localize` floor to it then, and `1 m/s^4` answers `1 m/pow4 second`, since CLDR has no pattern above the third power.
-
-* [ ] **A bare per-unit reaches the answer untranslated** — `1日あたり100`, `100 per day` and `100 pro Tag` all answer `100 per-day`, the raw CLDR identifier. Reckon models it correctly — a `Localize.Unit` with an empty numerator and `day` as the denominator, which is what `Reckon.Rate` exists *not* to duplicate — and `Localize.Unit.to_string/2` answers `{:ok, "100 per-day"}` for it in every locale, where the same unit with a numerator gives "100 kilometers per hour" and "100 Kilometer pro Stunde". Blocked on Localize rendering a per-unit whose numerator is empty: the compound pattern and the denominator's own name are both already there (`en` long `[0, " per ", 1]`, `de` `[0, " pro ", 1]`, short `[0, "/", 1]`; `day` renders as "day" and "Tag"), so the fix is to apply the pattern with no first operand.
-
 * [ ] **`18 uhr` in lower case answers 18** — `Calendrical.parse/2` reads `18 Uhr` and refuses `uhr` and `UHR`, so the hour is read as a number. The match on a pattern's literal text belongs in Calendrical, which this is blocked on.
 
 * [ ] **Minutes after a spelled hour are not read** — Calendrical refuses `18 Uhr 30` and `18時30分`, and `18時半` answers 18. Blocked on Calendrical parsing them.
@@ -67,5 +67,9 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **`1 m/s^4` raises** — a unit to the fourth power or higher in a denominator is answered, `1 meter per pow4 second`, with Localize 1.16.2. 2026-12-26.
+
+* [x] **A bare per-unit reaches the answer untranslated** — `100 per day` and `100 pro Tag` are answered in the words of the sheet, with Localize 1.16.2. 2026-12-26.
 
 * [x] **Take the engine out of LocalizePad** — with `Reckon.calculate/2` in front of it for a single line. 2026-12-26.

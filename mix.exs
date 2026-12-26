@@ -56,7 +56,7 @@ defmodule Reckon.MixProject do
       # number parsing. Calendrical parses dates, times and intervals against
       # CLDR patterns, Tempo is the temporal value type, Unity is the unit
       # engine, Money is currency and finance, and Astro is the sun and moon.
-      {:localize, "~> 1.14 and >= 1.14.4"},
+      {:localize, "~> 1.16 and >= 1.16.2"},
       {:calendrical, "~> 2.6"},
       {:ex_tempo, "~> 2.13"},
       {:unity, "~> 1.1"},

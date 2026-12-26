@@ -195,7 +195,7 @@ defmodule Reckon.ParserTest do
 
     test "but adjacent operands still multiply" do
       assert reads("3 meters") == "3 meters"
-      assert reads("100 kg * 9.8 m/s^2") == "980 kilogram-meter-per-square-second"
+      assert reads("100 kg * 9.8 m/s^2") == "980 kilogram-meters per square second"
       assert reads("12 ft + 3 in") == "12.25 feet"
       assert reads("1 hour + 45 minutes") == "1.75 hours"
     end

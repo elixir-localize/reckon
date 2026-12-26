@@ -98,20 +98,39 @@ defmodule Reckon.LanguagesTest do
       # read as a bare `100` until 2026-12-15, which proved nothing about the
       # particle: `日` and `週間` were not units in Japanese at all, so the
       # quantity they measured vanished and only the other operand was left.
-      assert answer("1日あたり100", "ja") == "100 per-day"
-      assert answer("1週間ごと100", "ja") == "100 per-week"
+      assert answer("1日あたり100", "ja") == "100/日"
+      assert answer("1週間ごと100", "ja") == "100/週"
 
-      # Which is what an English sheet answers for the same sentence, the
-      # particle being the only difference between them.
-      assert answer("100 per day", "en") == "100 per-day"
-      assert answer("100 per week", "en") == "100 per-week"
+      # Which is what a sheet in another language answers for the same
+      # sentence, each in its own words.
+      assert answer("100 per day", "en") == "100 per day"
+      assert answer("100 per week", "en") == "100 per week"
+      assert answer("100 pro Tag", "de") == "100 pro Tag"
+      assert answer("100 par jour", "fr") == "100 par jour"
+      assert answer("100 por día", "es") == "100 por día"
 
       # And the rate is really divided, rather than the number passed through.
-      assert answer("2日あたり100", "ja") == "50 per-day"
+      assert answer("2日あたり100", "ja") == "50/日"
     end
 
     test "while `を` needs no swap, sitting where English puts `to`" do
       assert answer("100キロメートルをマイル", "ja") == "62.137119 マイル"
+    end
+  end
+
+  describe "a quantity per a power of a unit" do
+    test "is written in the words of the language" do
+      assert answer("1 m/s^3", "en") == "1 meter per cubic second"
+      assert answer("1 m/s^3", "de") == "1 Meter pro Kubiksekunde"
+    end
+
+    # CLDR names no power above the third, so the unit keeps its identifier.
+    # These raised before Localize 1.16.2.
+    test "is answered above the third power, which CLDR has no word for" do
+      assert answer("1 m/s^4", "en") == "1 meter per pow4 second"
+      assert answer("1 m/s^4", "de") == "1 Meter pro pow4 second"
+      assert answer("1 kg/m^4", "en") == "1 kilogram per pow4 meter"
+      assert answer("2 W/(m^2 K^4)", "en") == "2 watts per square meter-pow4 kelvin"
     end
   end
 
