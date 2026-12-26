@@ -196,10 +196,11 @@ defmodule Reckon.Lexicon do
       # articles among them, and those that run from one to the other.
       links: %{join: ["and", "or", "on", "the"], span: ["to", "through", "thru", "until", "till"]},
       # The words before the day a recurrence begins or ends on. `until` stops
-      # short of a month and `through` has it whole; `to` ends only what has
+      # short of a month and `through` has it whole, as `by` has its day; `to` ends only what has
       # begun, and `pair` begins only what ends. `skip` may stand in between.
       bounds: %{
-        from: ["from", "starting", "beginning"],
+        from: ["from", "starting", "beginning", "on or after"],
+        by: ["on or before"],
         after: ["after"],
         before: ["before"],
         until: ["until", "till"],
@@ -239,6 +240,7 @@ defmodule Reckon.Lexicon do
       # catch "what day of the week is…" without claiming either word alone.
       day_of_week: [["day", "week"]],
       what: ["what"],
+      how_many: ["how", "many"],
       # Only what the rule sets cannot spell. `last` is a position rather than
       # an ordinal number, so no locale spells it and every locale needs it.
       ordinals: %{
@@ -275,6 +277,7 @@ defmodule Reckon.Lexicon do
       ],
       day_of_week: [["wochentag"]],
       what: ["was", "wieviel"],
+      how_many: ["wie", "viele", "wieviele"],
       # Strong and weak endings both, because both are written.
       ordinals: %{
         "letzte" => -1,
@@ -323,6 +326,7 @@ defmodule Reckon.Lexicon do
       weekday: ["ouvrable", "ouvrables", "ouvré", "ouvrés"],
       day_of_week: [["jour", "semaine"]],
       what: ["quoi", "combien"],
+      how_many: ["combien", "de"],
       # `second` is a synonym for `deuxième` rather than a form of it, so the
       # rule sets do not produce it.
       ordinals: %{
@@ -364,6 +368,7 @@ defmodule Reckon.Lexicon do
       weekday: ["laborable", "laborables", "hábil", "hábiles"],
       day_of_week: [["día", "semana"]],
       what: ["qué", "cuánto"],
+      how_many: ["cuántos", "cuantos"],
       ordinals: %{
         "última" => -1,
         "último" => -1
@@ -406,7 +411,13 @@ defmodule Reckon.Lexicon do
       },
       exceptions: %{after: ["以外", "を 除く", "を 除 い て", "を 除い て", "を 除 き", "を 除き"]},
       links: %{join: ["と", "や", "か"], span: ["から"]},
-      bounds: %{from: ["から", "以降"], through: ["まで"], skip: []},
+      bounds: %{
+        from: ["から", "以降"],
+        after: ["後", "の 後", "より 後"],
+        before: ["前", "の 前", "より 前"],
+        through: ["まで", "末 まで"],
+        skip: []
+      },
       weekday: ["平日", "営業日"],
       # The segmenter splits 何曜日 into 何 and 曜日, so the set is the pair.
       day_of_week: [["何", "曜日"], ["何曜日"]],
@@ -414,6 +425,7 @@ defmodule Reckon.Lexicon do
       # `第1` is the Arabic-numeral form. The rule sets spell `第一` and its
       # siblings, but a reader typing digits writes these.
       ordinals: %{
+        "最初" => 1,
         "第1" => 1,
         "第2" => 2,
         "第3" => 3,
@@ -2326,6 +2338,37 @@ defmodule Reckon.Lexicon do
   @spec what?(String.t(), Locales.locale()) :: boolean()
   def what?(word, locale \\ :en) when is_binary(word) do
     word in Map.get(recurrence(locale), :what, [])
+  end
+
+  @doc """
+  Returns whether a word is one that `how many` is asked with.
+
+  ### Arguments
+
+  * `word` is the surface form to test, already downcased.
+
+  * `locale` is a locale identifier. Locales without an authored table fall
+    back to `:en`.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Lexicon.how_many?("many", :en)
+      true
+
+      iex> Reckon.Lexicon.how_many?("viele", :de)
+      true
+
+      iex> Reckon.Lexicon.how_many?("few", :en)
+      false
+
+  """
+  @spec how_many?(String.t(), Locales.locale()) :: boolean()
+  def how_many?(word, locale \\ :en) when is_binary(word) do
+    word in Map.get(recurrence(locale), :how_many, [])
   end
 
   @doc """

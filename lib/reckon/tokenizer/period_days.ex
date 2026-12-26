@@ -1,0 +1,150 @@
+defmodule Reckon.Tokenizer.PeriodDays do
+  @moduledoc false
+
+  # A day inside a period as Japanese writes it, with the period first:
+  # `6月の最終日`, `今月の15日`, `2026年6月末`, `今月の初日`.
+  #
+  # The other order, `last day of June`, is the tokenizer's own.
+
+  alias Reckon.{Lexicon, Locales, Token}
+
+  @periods [:month, :quarter, :year]
+  @directions [:after, :before]
+
+  # One word each, where the others are a position and `日`.
+  @days %{"初日" => 1, "末日" => -1, "末" => -1}
+
+  # A line that is nothing but one of these is about the period it is said in.
+  @ends %{"月末" => :month, "年末" => :year}
+
+  @doc false
+  # A line that says `every` is asking for a series and not for one day.
+  @spec recurring?([Token.t()], Locales.locale()) :: boolean()
+  def recurring?(tokens, locale) do
+    Enum.any?(tokens, &Lexicon.every?(&1.source, locale))
+  end
+
+  @doc false
+  @spec join([Token.t()], Locales.locale()) :: [Token.t()]
+  def join(tokens, locale) do
+    if Locales.language(locale) == :ja and not recurring?(tokens, locale) do
+      dated(tokens, locale)
+    else
+      tokens
+    end
+  end
+
+  defp dated([%Token{kind: :word, source: source} = word], _locale)
+       when is_map_key(@ends, source) do
+    [%{word | kind: :temporal, value: {:period_day, {Map.fetch!(@ends, source), 0}, -1}}]
+  end
+
+  defp dated(tokens, locale) do
+    joined(tokens, locale)
+  end
+
+  defp joined([%Token{kind: :temporal} = token | rest], locale) do
+    case dated_period(token, rest, locale) do
+      {:ok, dated, rest} -> [dated | joined(rest, locale)]
+      :error -> [token | joined(rest, locale)]
+    end
+  end
+
+  defp joined([token | rest], locale) do
+    [token | joined(rest, locale)]
+  end
+
+  defp joined([], _locale) do
+    []
+  end
+
+  defp dated_period(%Token{value: period} = token, rest, locale) do
+    {possessive, after_period} = possessive(rest)
+
+    with {:ok, day, count} <- day(after_period, locale),
+         {:ok, value} <- within(period, day) do
+      {named, rest} = Enum.split(after_period, count)
+      taken = [token | possessive] ++ named
+      source = Enum.map_join(taken, & &1.source)
+
+      {:ok, Token.covering(Token.new(:temporal, value, source), taken), rest}
+    end
+  end
+
+  defp possessive([%Token{kind: :keyword, value: :of_reversed} = possessive | rest]) do
+    {[possessive], rest}
+  end
+
+  defp possessive(tokens) do
+    {[], tokens}
+  end
+
+  # The day, and how many tokens name it. `6月の3日後` and `6月の3日間` are
+  # three days and not the third.
+  defp day([%Token{source: source} | _rest], _locale) when is_map_key(@days, source) do
+    {:ok, Map.fetch!(@days, source), 1}
+  end
+
+  defp day([%Token{kind: :number, value: day}, %Token{source: "日"} | rest], _locale)
+       when day in 1..31 do
+    if length?(rest) do
+      :error
+    else
+      {:ok, day, 2}
+    end
+  end
+
+  defp day([position, %Token{source: "日"} | _rest], locale) do
+    position(position, 2, locale)
+  end
+
+  defp day([position, %Token{value: :of_reversed}, %Token{source: "日"} | _rest], locale) do
+    position(position, 3, locale)
+  end
+
+  defp day(_tokens, _locale) do
+    :error
+  end
+
+  defp length?([%Token{kind: :keyword, value: value} | _rest]) do
+    value in @directions
+  end
+
+  defp length?([%Token{source: source} | _rest]) do
+    source == "間"
+  end
+
+  defp length?([]) do
+    false
+  end
+
+  defp position(%Token{source: source}, count, locale) do
+    with {:ok, position} <- Lexicon.ordinal(source, locale) do
+      if position == -1 or position in 1..31 do
+        {:ok, position, count}
+      else
+        :error
+      end
+    end
+  end
+
+  defp within(%{month: _month} = fields, day) when not is_map_key(fields, :day) do
+    {:ok, Map.put(fields, :day, day)}
+  end
+
+  defp within(%{year: year} = fields, 1) when not is_map_key(fields, :month) do
+    {:ok, %{calendar: fields.calendar, year: year, month: 1, day: 1}}
+  end
+
+  defp within(%{year: year} = fields, -1) when not is_map_key(fields, :month) do
+    {:ok, %{calendar: fields.calendar, year: year, month: 12, day: -1}}
+  end
+
+  defp within({:deictic, {period, offset}}, day) when period in @periods do
+    {:ok, {:period_day, {period, offset}, day}}
+  end
+
+  defp within(_period, _day) do
+    :error
+  end
+end

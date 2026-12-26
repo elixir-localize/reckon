@@ -126,10 +126,14 @@ defmodule Reckon.Temporal.Scanner do
   # left as the word before it, and `claim/4` widens the window back across
   # the two — which is how the era reaches `parse_era/3` at all.
   #
+  # A month or a year is one before a word that says what is asked of it, as in
+  # `6月の最終日` and `2026年6月末`. `5年の10%` is five years, so a year by itself
+  # has its four digits.
+  #
   # A time is carved out as well, since `18時に` is otherwise one word that no
   # parser reads, and the line answered 18. `3時間` is three hours, and `18時半`
   # is half past, which would lose its half.
-  @date_cjk_span ~r/\d+\s*年\s*\d+\s*月\s*\d+\s*日|\d+\s*月\s*\d+\s*日|(?:午[前後]\s*)?\d+\s*時(?:\s*\d+\s*分)?(?![\d間半])|(?<=[#{@cjk}])\d+:\d+|\d+:\d+(?=[#{@cjk}])/u
+  @date_cjk_span ~r/\d+\s*年\s*\d+\s*月\s*\d+\s*日|\d+\s*月\s*\d+\s*日|(?:\d+\s*年\s*)?\d+\s*月(?=の|末|最終|から|まで|以降|と|、|・)|(?<=から|と|、|・)\d+\s*月(?![\p{Han}\d]|\s*\d)|(?<!\d)\d{4}\s*年(?=の|末|最終|から|まで|以降)|(?:午[前後]\s*)?\d+\s*時(?:\s*\d+\s*分)?(?![\d間半])|(?<=[#{@cjk}])\d+:\d+|\d+:\d+(?=[#{@cjk}])/u
 
   # A bracket, or the comma of `9:00,17:00`. One with a space after it may be
   # part of a date, `June 15, 2026`.

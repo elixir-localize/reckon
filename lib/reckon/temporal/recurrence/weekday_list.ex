@@ -141,16 +141,19 @@ defmodule Reckon.Temporal.Recurrence.WeekdayList do
     end
   end
 
-  defp link(word, _locale) when word in @joining_marks do
+  # How a word or a mark joins two of a list, of weekdays or of anything else.
+  @doc false
+  @spec link(String.t(), Locales.locale()) :: {:ok, :join | :span} | :error
+  def link(word, _locale) when word in @joining_marks do
     {:ok, :join}
   end
 
-  defp link(word, _locale) when word in @spanning_marks do
+  def link(word, _locale) when word in @spanning_marks do
     {:ok, :span}
   end
 
   # The marker may be said again for each day: `every Monday and every Friday`.
-  defp link(word, locale) do
+  def link(word, locale) do
     if Lexicon.every?(word, locale) do
       {:ok, :join}
     else

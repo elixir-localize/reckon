@@ -56,10 +56,33 @@ defmodule Reckon.Temporal.WorkdaysTest do
     end
   end
 
+  test "working days are counted in a month, a year or a period named from today" do
+    for {source, locale, count} <- [
+          {"workdays in June 2026", :en, 22},
+          {"how many business days in June 2026", :en, 22},
+          {"workdays in 2026", :en, 261},
+          {"workdays this month", :en, 23},
+          {"wie viele Arbeitstage im Juni 2026", :de, 22},
+          {"jours ouvrables en juin 2026", :fr, 22},
+          {"días laborables en junio de 2026", :es, 22},
+          {"2026年6月の営業日", :ja, 22},
+          {"2026年6月の営業日数", :ja, 22},
+          {"今月の営業日", :ja, 23}
+        ] do
+      assert counted(source, locale) == count, source
+    end
+
+    assert Reckon.calculate("is June 2026 a workday", locale: :en) == {:error, :not_a_day}
+    assert Reckon.calculate("5 workdays in June", locale: :en) == {:error, :not_a_day}
+  end
+
   test "a working day may have a position in a month, or beside a date" do
     for source <- ["last working day of June 2026", "last business day of June 2026"] do
       assert Reckon.calculate(source, locale: :en) == {:ok, "Jun 30, 2026"}, source
     end
+
+    assert Reckon.calculate("2026年6月の最初の営業日", locale: :ja) == {:ok, "2026/06/01"}
+    assert Reckon.calculate("2026年6月の最終営業日", locale: :ja) == {:ok, "2026/06/30"}
 
     assert Reckon.calculate("first working day after June 5, 2026", locale: :en) ==
              {:ok, "June 8, 2026"}

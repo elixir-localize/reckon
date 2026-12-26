@@ -145,6 +145,43 @@ defmodule Reckon.Temporal.Recurrence.BoundsTest do
     end
   end
 
+  describe "one weekday beside a date" do
+    test "is that day, and not one in each month" do
+      for {source, locale, date} <- [
+            {"last Friday before June 1, 2027", :en, ~D[2027-05-28]},
+            {"the Friday before June 1, 2027", :en, ~D[2027-05-28]},
+            {"third Monday before June 1, 2027", :en, ~D[2027-05-17]},
+            {"last Friday on or before June 4, 2027", :en, ~D[2027-06-04]},
+            {"last Friday before today", :en, ~D[2026-12-25]},
+            {"first Monday after June 1", :en, ~D[2027-06-07]},
+            {"first Monday after June 7, 2027", :en, ~D[2027-06-14]},
+            {"first Monday on or after June 7, 2027", :en, ~D[2027-06-07]},
+            {"2nd Friday after June 1, 2027", :en, ~D[2027-06-11]},
+            {"10th Friday after June 1, 2027", :en, ~D[2027-08-06]},
+            {"first Monday after June 2027", :en, ~D[2027-07-05]},
+            {"letzter Freitag vor dem 1. Juni 2027", :de, ~D[2027-05-28]},
+            {"premier lundi après le 1 juin 2027", :fr, ~D[2027-06-07]},
+            {"último viernes antes del 1 de junio de 2027", :es, ~D[2027-05-28]},
+            {"2027年6月1日後の最初の月曜日", :ja, ~D[2027-06-07]},
+            {"2027年6月1日前の最後の金曜日", :ja, ~D[2027-05-28]}
+          ] do
+        assert {:ok, {:temporal, fields}} = match(source, locale), source
+        assert Date.new!(fields.year, fields.month, fields.day) == date, source
+      end
+    end
+
+    test "is refused where the line names no date" do
+      assert match("last Friday before Christmas", :en) == :error
+      assert match("6月1日から5日", :ja) == :error
+      assert match("6月から8月", :ja) == :error
+    end
+
+    test "is a series where the line says `every`" do
+      assert {:ok, {:recurrence, _rule, ~D[2027-06-02]}} =
+               match("every first Monday after June 1, 2027", :en)
+    end
+  end
+
   test "the refusals are said in each language" do
     for reason <- [:no_dates, {:interval, :past}] do
       messages =

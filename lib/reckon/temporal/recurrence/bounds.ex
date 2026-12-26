@@ -20,7 +20,10 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   alias Reckon.Temporal.Recurrence.WeekdayList
 
   @starts [:from, :after, :pair]
-  @ends [:until, :before, :through, :to]
+  @ends [:until, :before, :through, :to, :by]
+
+  # What puts one weekday beside a date.
+  @beside [:from, :after, :before, :by]
   @dashes ["-", "–", "—", "~", "〜", "～"]
 
   # A leap day is eight years from the next one at the most.
@@ -41,6 +44,84 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
 
     with {:ok, dates} <- dates(start, finish, reference) do
       {:ok, blank(tokens, Enum.reject([start, finish], &is_nil/1)), dates}
+    end
+  end
+
+  @doc false
+  # Whether the line has a weekday with a word for `before` or `after` beside
+  # it, whatever comes after that.
+  @spec beside?([Token.t()], Locales.locale()) :: boolean()
+  def beside?(tokens, locale) do
+    phrases = Lexicon.bounds(locale)
+
+    0..(length(tokens) - 1)//1
+    |> Enum.any?(fn index ->
+      {kind, _taken} = phrase(Enum.drop(tokens, index), false, phrases) || {nil, 0}
+
+      kind in @beside and (phrases.side == :after or weekday_token?(preceding(tokens, index)))
+    end)
+  end
+
+  @doc false
+  # The line without the date and the word beside it, which side of the date
+  # the line asks about, and the first day on that side.
+  @spec beside([Token.t()], Locales.locale(), Date.t()) ::
+          {:ok, [Token.t()], :before | :after, Date.t()} | :error | {:error, term()}
+  def beside(tokens, locale, reference) do
+    tokens
+    |> find(0, nil, Lexicon.bounds(locale), locale)
+    |> Enum.filter(fn {kind, _target, _range} -> kind in @beside end)
+    |> beside_date(tokens, reference)
+  end
+
+  defp beside_date([{kind, _target, _range} = bound], tokens, reference) when kind in @starts do
+    with {:ok, date} <- start_date(bound, reference) do
+      {:ok, blank(tokens, [bound]), :after, date}
+    end
+  end
+
+  defp beside_date([bound], tokens, reference) do
+    with {:ok, date} <- finish_date(bound, reference) do
+      {:ok, blank(tokens, [bound]), :before, date}
+    end
+  end
+
+  defp beside_date(_none_or_several, _tokens, _reference) do
+    :error
+  end
+
+  defp weekday_token?(%Token{kind: :temporal, value: %{day_of_week: _weekday}}) do
+    true
+  end
+
+  defp weekday_token?(_token) do
+    false
+  end
+
+  @doc false
+  # The first and last days of the month, quarter, year or day the tokens open
+  # with, and how many tokens name it.
+  @spec period([Token.t()], Locales.locale(), Date.t()) ::
+          {:ok, {Date.t(), Date.t()}, pos_integer()} | :error
+  def period(tokens, locale, reference) do
+    case target(tokens, locale) do
+      {{:weekday, _weekday}, _length} -> :error
+      {target, length} -> period_of(target, length, reference)
+      nil -> :error
+    end
+  end
+
+  defp period_of(target, length, reference) do
+    days =
+      if yearless?(target) do
+        first_year(target, reference, &not_over?(&1, reference))
+      else
+        days(target, reference)
+      end
+
+    case days do
+      {:ok, days} -> {:ok, days, length}
+      {:error, _reason} -> :error
     end
   end
 
@@ -196,6 +277,13 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
 
   defp allowed?(kind, {:weekday, _weekday}, preceding, locale) do
     kind in [:until, :before] and not weekday?(preceding, locale)
+  end
+
+  # `im Juni bis August` names the months between.
+  defp allowed?(:until, %{month: _month} = target, preceding, _locale)
+       when not is_map_key(target, :day) do
+    not match?(%Token{kind: :temporal, value: %{month: _named}}, preceding) or
+      is_map_key(preceding.value, :day)
   end
 
   defp allowed?(_kind, _target, _preceding, _locale) do

@@ -55,6 +55,7 @@ defmodule Reckon.Tokenizer do
     CurrencyNames,
     Everyday,
     LengthMarks,
+    PeriodDays,
     Points,
     Punctuation,
     Scales,
@@ -252,6 +253,7 @@ defmodule Reckon.Tokenizer do
       |> mark_prepositions(locale)
       |> join_ordinals()
       |> join_day_of_month(locale)
+      |> PeriodDays.join(locale)
       # After days, since `a third of the month` is the 3rd.
       |> Shares.join(locale)
       |> TimeOfDay.join(input, locale)
@@ -753,10 +755,12 @@ defmodule Reckon.Tokenizer do
   # It runs before anything can claim a part: `100` in `litres aux 100 km` is
   # a number, and `par` in `mètres par seconde` an operator.
   # The segmenter splits `営業日`, a working day, and its `日` would be a day.
+  # `営業日数` is how many of them.
   defp join_working_days([
          %Token{kind: :word, source: "営業"} = working,
-         %Token{source: "日"} = day | rest
-       ]) do
+         %Token{source: day_word} = day | rest
+       ])
+       when day_word in ["日", "日数"] do
     [
       Token.covering(Token.new(:word, "営業日", "営業日"), [working, day])
       | join_working_days(rest)
@@ -987,15 +991,11 @@ defmodule Reckon.Tokenizer do
   # them — and which `every 1st of June` did not have, the join reaching it
   # and the `every` falling on the floor.
   defp join_day_of_month(tokens, locale) do
-    if recurring?(tokens, locale) do
+    if PeriodDays.recurring?(tokens, locale) do
       tokens
     else
       join_positions(tokens, locale)
     end
-  end
-
-  defp recurring?(tokens, locale) do
-    Enum.any?(tokens, &Lexicon.every?(&1.source, locale))
   end
 
   defp join_positions([], _locale) do

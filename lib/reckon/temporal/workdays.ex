@@ -33,6 +33,7 @@ defmodule Reckon.Temporal.Workdays do
   """
 
   alias Reckon.{Lexicon, Temporal, Token}
+  alias Reckon.Temporal.Recurrence.Bounds
   alias Reckon.Temporal.Relative
   alias Tempo.IntervalEndpointsError
 
@@ -107,12 +108,83 @@ defmodule Reckon.Temporal.Workdays do
         :error
 
       true ->
-        build(words, tokens, dates, territory(locale), locale)
+        with :error <- within_period(tokens, locale, options) do
+          build(words, tokens, dates, territory(locale), locale)
+        end
     end
   end
 
-  # A position stands straight before the word for a working day.
+  # `workdays in June`, `how many business days this month`, `6月の営業日`: the
+  # line is the working days, a period and nothing but words between them.
+  defp within_period(tokens, locale, options) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    tokens = Enum.drop_while(tokens, &question?(&1, locale))
+
+    with {:ok, {first, last}} <- period_named(plain_days(tokens, locale), locale, reference) do
+      {:ok,
+       {:workdays, :between,
+        %{
+          from: fields(first),
+          to: fields(last),
+          territory: territory(locale),
+          locale: locale
+        }}}
+    end
+  end
+
+  defp question?(%Token{source: source}, locale) do
+    source
+    |> String.downcase()
+    |> Lexicon.how_many?(locale)
+  end
+
+  defp period_named([%Token{kind: :unit, value: "day"} | rest], locale, reference) do
+    period = Enum.drop_while(rest, &between?(&1, locale))
+
+    with {:ok, days, length} <- Bounds.period(period, locale, reference) do
+      longer(days, Enum.drop(period, length))
+    end
+  end
+
+  # Japanese has the period first, and may end with a word for a number.
+  defp period_named(tokens, locale, reference) do
+    with {:ok, days, length} <- Bounds.period(tokens, locale, reference) do
+      case Enum.drop(tokens, length) do
+        [%Token{value: :of_reversed}, %Token{kind: :unit, value: "day"} | rest] ->
+          longer(days, Enum.reject(rest, &(&1.source == "数")))
+
+        _something_else ->
+          :error
+      end
+    end
+  end
+
+  defp between?(%Token{kind: kind, value: value} = token, locale) do
+    (kind == :keyword and value in [:to, :of]) or word(token) in Lexicon.bounds(locale).skip
+  end
+
+  # A day is no period, and what comes after one is another question.
+  defp longer({day, day}, _rest) do
+    :error
+  end
+
+  defp longer(days, []) do
+    {:ok, days}
+  end
+
+  defp longer(_days, _rest) do
+    :error
+  end
+
+  defp fields(%Date{year: year, month: month, day: day}) do
+    %{calendar: Calendar.ISO, year: year, month: month, day: day}
+  end
+
+  # A position stands straight before the word for a working day, or before the
+  # `の` of `最初の営業日`.
   defp positioned?(words, locale) do
+    words = Enum.reject(words, &(&1 == "の"))
+
     words
     |> Enum.zip(Enum.drop(words, 1))
     |> Enum.any?(fn {position, day} ->

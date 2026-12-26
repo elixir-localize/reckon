@@ -8,11 +8,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **`cc` needs Unity 1.4.0** — the abbreviation is in Unity's table from that release. Then require `{:unity, "~> 1.4"}` and test `100 cc`, which answers 100 until then.
 
-* [ ] **`last Friday before June 1, 2027` is the last Friday of each month** — it answers five dates from January 2027, and `first Monday after June 1` the first of each month. Each is one day counted from the date. Found 2026-12-27.
-
-* [ ] **`6月の営業日` answers 6** — and `workdays in June` is refused with `:not_a_day`, where `workdays from June 1 to June 30` is counted. Found 2026-12-27.
-
-* [ ] **Only one position or month of several is read** — `first and third Monday of the month` answers with the first alone, `毎月第2・第4土曜日` with the second, and `every Monday in June and July` with June. `BYDAY=1MO,3MO` and `BYMONTH=6,7` say each whole, as weekday lists do now.
+* [ ] **`every 15th` is 15** — it names no month, where `every 15th of the month` and `every month on the 15th` are read. Found 2026-12-27.
 
 * [ ] **An ordinal in digits is read in English only** — `jede 2. Woche am Montag` answers every Monday, `jeden Freitag den 13.` every Friday, and `1er jour d'octobre` is refused. CLDR's `digits_ordinal` rules write each locale's form.
 
@@ -25,8 +21,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **`5キロ` is 5** — `キロ` is a kilogram or a kilometre, so nothing says which, and the amount is answered as a plain number. `1メートル50センチ` is refused, since `センチ` is no unit either. Found 2026-12-27.
 
 * [ ] **A fraction or a bracket before a currency is refused or ignored** — `1/2 EUR` and `1/2 dollar` divide by the money and are refused, `(2+3) EUR` is refused, and `(2+3) dollars` answers 5. Found 2026-12-27.
-
-* [ ] **A day inside a period is not read in Japanese** — `6月の最終日` and `今月の最終日` answer five dates apiece and `2026年6月の最終日` answers 28 June, all of them the *last Sunday*: `日` is CLDR's abbreviated Sunday as well as the day unit, and the recurrence matcher reads it as the weekday. Japanese writes the phrase in the reverse order — period, `の`, position — so the pass that reads the other four locales does not reach it, and a clause for the reversed order would read `今月の最終日` alone: the scanner claims a bare `6月` on its own but not when `の` follows, carving `6月の最終日` as one unparsable run. The same span work is what `月末` and `6月末` need, so all of it belongs in one change. Confident wrong dates rather than refusals, which is what makes it the first of these to do.
 
 * [ ] **An invalid date reaches the reader as a struct** — `31st of June` and `31st day of February` answer with `%Tempo.InvalidDateError{...}` inspected into the answer column, because `Reckon.Refusal.message/2` has no clause for it and nothing turns an exception struct into prose. Pre-existing and not specific to a day inside a period; `32nd of June` is refused quietly, which is the behaviour this should have.
 
@@ -61,6 +55,16 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
 
 ## Done
+
+* [x] **`last day of every month` is today's day of each** — a day of the month is read in a repeat, `the 1st and 15th of every month`, and so is a date, `every December 25`. 2026-12-27.
+
+* [x] **`last Friday before June 1, 2027` is the last Friday of each month** — it is one day, and so are `first Monday after June 1` and `the Friday before June 1`. 2026-12-27.
+
+* [x] **`6月の営業日` answers 6** — working days are counted in a month, a year or `this month`, in all five languages. 2026-12-27.
+
+* [x] **Only one position or month of several is read** — `first and third Monday` and `in June and July` read each, and what takes two rules is refused. 2026-12-27.
+
+* [x] **A day inside a period is not read in Japanese** — `6月の最終日`, `今月の15日`, `6月末` and `月末` are one day each, and `日` is no Sunday there. 2026-12-27.
 
 * [x] **`every Monday until June` has no end** — a repeat begins and ends where the line says, in all five languages, and one with no dates or too many says so. 2026-12-27.
 
