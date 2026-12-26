@@ -13,10 +13,14 @@ defmodule Reckon.Token do
   tokenizer reports both and `Reckon.Parser` chooses by position — keyword
   where an operator is expected, unit where an operand is expected.
 
+  A `:malformed` token is digits and points that are no number, such as `1.2.3`.
+  A line with one in it is refused.
+
   """
 
   @type kind ::
           :number
+          | :malformed
           | :word
           | :unit
           | :keyword

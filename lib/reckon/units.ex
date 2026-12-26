@@ -37,6 +37,10 @@ defmodule Reckon.Units do
     stone stones
   )
 
+  # The ones that only measure. The others also count, and a count is a number:
+  # `3 nights` is what a room rate is multiplied by.
+  @measures ~w(cup cups knot knots stone stones)
+
   @doc """
   Whether a unit name is also an ordinary English word.
 
@@ -60,5 +64,30 @@ defmodule Reckon.Units do
   @spec everyday?(String.t()) :: boolean()
   def everyday?(name) when is_binary(name) do
     String.downcase(name) in @everyday
+  end
+
+  @doc """
+  Whether an everyday word measures something and does not count it.
+
+  ### Arguments
+
+  * `name` is the word to test.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Units.measure?("cups")
+      true
+
+      iex> Reckon.Units.measure?("nights")
+      false
+
+  """
+  @spec measure?(String.t()) :: boolean()
+  def measure?(name) when is_binary(name) do
+    String.downcase(name) in @measures
   end
 end

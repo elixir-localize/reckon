@@ -55,6 +55,33 @@ defmodule Reckon.EverydayWordsTest do
     end
   end
 
+  describe "a word that only measures" do
+    test "is a unit in a line about quantities" do
+      assert answer("2 cups") == "2 cups"
+      assert answer("2½ cups") == "2.5 cups"
+      assert answer("20 knots") == "20 knots"
+      assert answer("2 cups flour") == "2 cups"
+      assert answer("2 cups + 1 cup") == "3 cups"
+      assert answer("1½ cups * 3") == "4.5 cups"
+      assert answer("2 cups x 3") == "6 cups"
+      assert answer("(2 cups + 1 cup) / 3") == "1 cup"
+      assert answer("10% of 2 cups") == "0.2 cups"
+      assert answer("weight = 11 stone\nweight in kg") == "69.853225 kilograms"
+    end
+
+    test "is prose where the line multiplies it by something else" do
+      assert answer("$4 * 2 cups") == "$8.00"
+      assert answer("price = 4\nprice * 2 cups") == "8"
+      assert answer("500 + 300 cups") == "800"
+      assert answer("6 / 2 cups") == "3"
+    end
+
+    test "is not one that counts" do
+      assert answer("3 nights") == "3"
+      assert answer("5 points") == "5"
+    end
+  end
+
   describe "what decides the reading" do
     test "a conversion keyword alone is not enough" do
       # `in` is a conversion keyword, but `the basket` is not a unit, so nothing

@@ -102,6 +102,44 @@ defmodule Reckon.ParserTest do
     end
   end
 
+  describe "`in` between two units" do
+    defp answer_in(source, locale) do
+      [_ | _] = lines = Reckon.Sheet.new(source, locale: locale).lines
+      line = List.last(lines)
+
+      line.formatted || line.error
+    end
+
+    test "converts on every sheet, as the units are English on every sheet" do
+      for locale <- [:en, :de, :fr, :es, :ja] do
+        assert {locale, answer_in("5 km in m", locale)} == {locale, answer_in("5000 m", locale)}
+
+        assert {locale, answer_in("25 celsius in fahrenheit", locale)} ==
+                 {locale, answer_in("77 fahrenheit", locale)}
+      end
+    end
+
+    test "is an inch right after a number" do
+      for locale <- [:en, :de, :fr, :es, :ja] do
+        inches = answer_in("5 inch", locale)
+
+        assert {locale, answer_in("5 in", locale)} == {locale, inches}
+        assert {locale, answer_in("3 in + 2 in", locale)} == {locale, inches}
+        assert {locale, answer_in("x = 5\nx in", locale)} == {locale, inches}
+      end
+
+      assert answer_in("5 in in cm", :en) == "12.7 centimeters"
+      assert answer_in("5 in to cm", :en) == "12.7 centimeters"
+      assert answer_in("5 cm in in", :en) == "1.968504 inches"
+    end
+
+    test "is never an inch of something else" do
+      assert answer_in("3 hours in total", :en) == "3 hours"
+      assert answer_in("25 celsius in the shade", :en) == "25 degrees Celsius"
+      assert answer_in("2 nights in Kyoto", :fr) == "2 nuits"
+    end
+  end
+
   describe "an x for a times sign" do
     defp answer(source) do
       [_ | _] = lines = Reckon.Sheet.new(source, locale: :en).lines
@@ -231,14 +269,13 @@ defmodule Reckon.ParserTest do
     end
 
     test "a trailing operator is meaning, not commentary" do
-      # `1.234,5 + 1` on a French sheet scans as `1`, a stray `.`, then
-      # `234,5 + 1` — a French reader does not write thousands with a dot. The
-      # tail is a sum the reader plainly meant, and answering `1` by discarding
-      # it was worse than refusing the line.
-      [line] = Reckon.Sheet.new("1.234,5 + 1", locale: "fr").lines
+      # `2 people 3 + 1` is a remark until the sum in it. The tail is one the
+      # reader plainly meant, and answering `2` by discarding it was worse than
+      # refusing the line.
+      [line] = Reckon.Sheet.new("2 people 3 + 1", locale: :en).lines
 
       assert line.error == {:unexpected, "+"}
-      refute line.formatted == "1"
+      assert is_nil(line.formatted)
     end
 
     test "a trailing quantity is meaning, not commentary" do

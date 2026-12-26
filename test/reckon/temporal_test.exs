@@ -536,14 +536,14 @@ defmodule Reckon.TemporalTest do
       # Unity carries a `night` unit and a `cup`, and is right to: `2 cups to
       # mL` is a real conversion. But these are also words people write, and in
       # a line that converts nothing the unit reading produced `360 nights`
-      # from a hotel bill.
+      # from a hotel bill. A cup only measures, so it is one by itself.
       #
       # The vocabulary is still Unity's — nothing here removes a word from it.
       # What this decides is which *reading* a given line wants, the same
       # judgement the tokenizer already makes for `in` the keyword against `in`
       # the inch. See `Reckon.Units.everyday?/1`.
       assert answer("120 * 3 nights") == "360"
-      assert answer("2 cups") == "2"
+      assert answer("2 cups") == "2 cups"
 
       # And the unit reading is still there for the lines that ask for it.
       assert answer("2 cups to mL") == "473.176473 milliliters"

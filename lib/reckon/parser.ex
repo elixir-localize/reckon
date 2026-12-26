@@ -202,10 +202,20 @@ defmodule Reckon.Parser do
       |> Keyword.get(:variables, [])
       |> MapSet.new()
 
-    with :ok <- Magnitude.check_tokens(tokens) do
+    with :ok <- numbers_read(tokens),
+         :ok <- Magnitude.check_tokens(tokens) do
       tokens
       |> LetterTimes.mark(variables)
       |> recognise(variables, options)
+    end
+  end
+
+  # `1.2.3` is no number, and a line that has it answers with nothing rather
+  # than with the part of it that would be one.
+  defp numbers_read(tokens) do
+    case Enum.find(tokens, &(&1.kind == :malformed)) do
+      nil -> :ok
+      %Token{source: source} -> {:error, {:unexpected, source}}
     end
   end
 
@@ -482,10 +492,21 @@ defmodule Reckon.Parser do
   # are still there for the caller to treat as trailing prose. Returning the
   # skipped list instead lets a looser level juxtapose the very operand this
   # clause just refused, which is how `19 + 22 for 2 coffees` became 82.
+  #
+  # An inch is one of a number, so the `in` of `3 hours in total` is none. It is
+  # a word, and what follows is the remark it begins.
   defp infix(left, tokens, minimum_binding_power, variables, original) do
-    case infix_operator(tokens, variables) do
+    operator =
+      tokens
+      |> infix_operator(variables)
+      |> unit_of_number(left)
+
+    case operator do
       {:ok, :juxtapose, _binding_powers, _rest} when tokens != original ->
         {:ok, left, original}
+
+      {:word, remark} ->
+        {:ok, left, remark}
 
       {:ok, operator, {left_binding_power, right_binding_power}, rest}
       when left_binding_power >= minimum_binding_power ->
@@ -502,6 +523,38 @@ defmodule Reckon.Parser do
       _stop ->
         {:ok, left, original}
     end
+  end
+
+  defp unit_of_number(
+         {:ok, :juxtapose, _binding_powers, [%Token{kind: :keyword} = token | rest]} = operator,
+         left
+       ) do
+    if counts?(left) do
+      operator
+    else
+      {:word, [Token.demote(token) | rest]}
+    end
+  end
+
+  defp unit_of_number(operator, _left) do
+    operator
+  end
+
+  # Whether an expression can be a number. A variable and a line may be one.
+  defp counts?({:binary, _operator, left, right}) do
+    counts?(left) and counts?(right)
+  end
+
+  defp counts?({:neg, operand}) do
+    counts?(operand)
+  end
+
+  defp counts?({kind, _value}) do
+    kind in [:number, :variable, :line_ref]
+  end
+
+  defp counts?(_ast) do
+    false
   end
 
   defp combine(left, :to, right) do
@@ -647,9 +700,20 @@ defmodule Reckon.Parser do
   defp keyword_reading(token, rest, variables) do
     cond do
       not Token.is?(token, :unit) -> :keyword
+      converted_next?(rest, variables) -> :unit
       operand_follows?(rest, variables) -> :keyword
       true -> :unit
     end
+  end
+
+  # `10 in in cm` and `10 in to cm`. The first is what is converted, as there is
+  # a conversion right after it that has something to convert to.
+  defp converted_next?([%Token{kind: :keyword, value: :to} | rest], variables) do
+    operand_follows?(rest, variables)
+  end
+
+  defp converted_next?(_rest, _variables) do
+    false
   end
 
   # Whether anything ahead could serve as an operand, once prose is skipped.

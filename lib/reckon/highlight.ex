@@ -403,6 +403,10 @@ defmodule Reckon.Highlight do
     [{token, class} | classify(rest, variables)]
   end
 
+  defp classify([%Token{kind: :malformed} = token | rest], variables) do
+    [{token, :number} | classify(rest, variables)]
+  end
+
   defp classify([token | rest], variables) do
     [{token, token.kind} | classify(rest, variables)]
   end

@@ -49,7 +49,7 @@ defmodule Reckon.Tokenizer do
   alias Almanac.Text
   alias Reckon.{Currency, Lexicon, Locales, Plain, SalesTax, Token, Units}
   alias Reckon.Temporal.{Scanner, TimeRange, Zones}
-  alias Reckon.Tokenizer.{CalendarTarget, Punctuation, TimeOfDay}
+  alias Reckon.Tokenizer.{CalendarTarget, Everyday, Points, Punctuation, TimeOfDay}
 
   # Multi-character operators must be tried before their single-character
   # prefixes, hence "->" and "**" first. The `u` modifier is required: without
@@ -76,7 +76,7 @@ defmodule Reckon.Tokenizer do
   # a sum, and belongs to the number. An en dash is one between digits alone.
   @sign ~r/(?<!\d[eE])[-+](?=[.,]?\d)|(?<=\d)–(?=\d)/u
 
-  # The point of `.5`, and of a German `,5`. One after a letter or a digit ends
+  # The point of `.5`, which is one on a German sheet too, and of a German `,5`. One after a letter or a digit ends
   # a sentence or belongs to a number already.
   @bare_point ~r/(?<![\p{L}\p{N}.,])[.,](?=\d)/u
 
@@ -234,7 +234,7 @@ defmodule Reckon.Tokenizer do
       |> CalendarTarget.mark(locale)
       |> mark_currency_names(locale)
       |> mark_preferences(locale)
-      |> promote_everyday()
+      |> Everyday.mark()
       |> place_in_original(Plain.replaced(written))
 
     {:ok, tokens}
@@ -487,7 +487,7 @@ defmodule Reckon.Tokenizer do
   defp tokenize_fraction(point, rest, locale, offset) do
     {digits, after_digits} = split_digits(rest)
 
-    if decimal_point?(point, locale) do
+    if point == "." or decimal_point?(point, locale) do
       [number | tokens] = tokenize_run("0" <> point <> digits, locale, offset - 1)
       written = Token.at(number, offset, byte_size(point <> digits))
 
@@ -532,6 +532,7 @@ defmodule Reckon.Tokenizer do
       elements when is_list(elements) ->
         elements
         |> element_spans(text)
+        |> Points.join(text)
         |> Enum.flat_map(&tokenize_span(&1, text, locale, offset))
 
       # `scan/2` returns an error tuple for an unknown locale or oversized
@@ -1154,56 +1155,6 @@ defmodule Reckon.Tokenizer do
     end)
   end
 
-  # `2 cups to mL` needs `cups` to be a unit. `hotel * 3 nights` needs `nights`
-  # to be prose. Both are a number followed by a word, so position cannot tell
-  # them apart the way it separates `in` the keyword from `in` the inch — and
-  # the parser's demote-and-retry cannot help either, because `360 nights`
-  # succeeds and only a failure triggers a second reading.
-  #
-  # What does separate them is the rest of the line. Every real use of these
-  # words converts something, and every prose use converts nothing, so an
-  # everyday word takes its unit reading only where the line is a conversion
-  # with a unit in it somewhere.
-  #
-  # The unit has to be an unambiguous one, which is what keeps `12 items in the
-  # basket` prose: `in` is a conversion keyword, but `the basket` is not a unit,
-  # so nothing in that line asks for `items` to be one.
-  defp promote_everyday(tokens) do
-    if converts?(tokens) do
-      Enum.map(tokens, &promote/1)
-    else
-      tokens
-    end
-  end
-
-  defp promote(%Token{kind: :word} = token) do
-    case Token.as(token, :unit) do
-      {:ok, unit_name} -> %{token | kind: :unit, value: unit_name, alternatives: []}
-      :error -> token
-    end
-  end
-
-  defp promote(token) do
-    token
-  end
-
-  # `local units` is itself a resolved target, so a line asking for it needs no
-  # other unit to prove it is a conversion — `2 cups in local units` has none.
-  # A bare `to` does need one, which is what keeps `12 items in the basket`
-  # prose.
-  defp converts?(tokens) do
-    Enum.any?(tokens, &(&1.kind == :preference)) or
-      (Enum.any?(tokens, &conversion?/1) and Enum.any?(tokens, &(&1.kind == :unit)))
-  end
-
-  defp conversion?(%Token{kind: :keyword, value: :to}) do
-    true
-  end
-
-  defp conversion?(_token) do
-    false
-  end
-
   # `200 EUR in Australian dollars`. CLDR names every currency in every
   # language, so this needs no vocabulary of its own — but currency names are
   # made of ordinary words (`dollar`, `pound`, `real`, `won`), and claiming
@@ -1530,6 +1481,10 @@ defmodule Reckon.Tokenizer do
     [Token.new(:number, number, Decimal.to_string(number))]
   end
 
+  defp tokenize_element({:malformed, source}, _locale) do
+    [Token.new(:malformed, source, source)]
+  end
+
   defp tokenize_element(text, locale) when is_binary(text) do
     text
     |> String.split(@operator_pattern, include_captures: true, trim: true)
@@ -1678,7 +1633,7 @@ defmodule Reckon.Tokenizer do
   end
 
   defp classify_ordinary_word(word, locale) do
-    keyword = Lexicon.role(word, locale)
+    keyword = role(word, locale)
     unit = resolve_unit(word, locale)
 
     case {keyword, unit} do
@@ -1689,7 +1644,7 @@ defmodule Reckon.Tokenizer do
         Token.new(:keyword, role, word)
 
       # An everyday word keeps both readings and starts as prose. The line
-      # decides which one wins — see `promote_everyday/2`.
+      # decides which one wins — see `Reckon.Tokenizer.Everyday`.
       {:error, {:ok, unit_name}} ->
         if Units.everyday?(word) and Locales.language(locale) == :en do
           Token.new(:word, word, word, unit: unit_name)
@@ -1700,6 +1655,19 @@ defmodule Reckon.Tokenizer do
       {:error, _} ->
         Token.new(:word, word, word)
     end
+  end
+
+  # Unity's English names are units on every sheet, `5 km in miles` on a French
+  # one among them, so the English word between two of them has to be read there
+  # too. It would be an inch and nothing else.
+  defp role("in", locale) do
+    with :error <- Lexicon.role("in", locale) do
+      {:ok, :to}
+    end
+  end
+
+  defp role(word, locale) do
+    Lexicon.role(word, locale)
   end
 
   # Unity 1.1 derives plurals from the CLDR unit list, so `months`, `weeks` and

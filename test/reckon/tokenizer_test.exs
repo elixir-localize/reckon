@@ -678,8 +678,9 @@ defmodule Reckon.TokenizerTest do
       assert converted("3 imperial gallons in liters", :en) == "13.63827 liters"
     end
 
-    test "leaves an everyday word to its line" do
-      assert converted("2 cups", :"en-GB") == "2"
+    test "is that country's cup on its own" do
+      assert converted("2 cups", :"en-GB") == "2 cups"
+      assert converted("2 cups in milliliters", :"en-GB") == "568.26125 millilitres"
     end
   end
 
