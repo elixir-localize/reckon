@@ -58,15 +58,31 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   # The line with its length blanked out, and the length.
   @spec split([Token.t()], Locales.tag()) :: {:ok, [Token.t()], t()} | {:error, term()}
   def split(tokens, locale) do
-    context = %{
+    tokens
+    |> counts_apart(locale)
+    |> take([], [], context(tokens, locale))
+  end
+
+  @doc false
+  # The count of `June 7 3 times` apart from the day that the scanner joined it to.
+  @spec counts_apart([Token.t()], Locales.tag()) :: [Token.t()]
+  def counts_apart(tokens, locale) do
+    counted_days(tokens, context(tokens, locale))
+  end
+
+  defp context(tokens, locale) do
+    %{
       locale: locale,
       language: Locales.language(locale),
       every?: every?(tokens, locale)
     }
+  end
 
-    tokens
-    |> counted_days(context)
-    |> take([], [], context)
+  @doc false
+  # Whether a word says that a length comes next, `for 3 weeks`.
+  @spec ahead?(Token.t(), Locales.tag()) :: boolean()
+  def ahead?(token, locale) do
+    [spoken(token)] in Map.fetch!(@ahead, Locales.language(locale))
   end
 
   @doc false
@@ -89,7 +105,11 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
          context
        ) do
     if times?(times, context) and written_last?(token, day) do
-      monday = %{token | value: %{calendar: token.value.calendar, day_of_week: weekday}}
+      monday = %{
+        token
+        | value: %{calendar: token.value.calendar, day_of_week: weekday},
+          source: String.replace(token.source, ~r/[\s,]*#{day}$/u, "")
+      }
 
       [monday, Token.new(:number, day, Integer.to_string(day)), times | rest]
     else
@@ -97,9 +117,20 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
     end
   end
 
+  # `um 17 Uhr 3 Mal`, whose 3 is no minute.
+  defp counted_days([%Token{value: %{minute: minute}} = token, times | rest], context) do
+    if times?(times, context) and token.source =~ ~r/\p{L}\s+#{minute}$/u do
+      time = %{token | value: Map.drop(token.value, [:minute, :second])}
+
+      [time, Token.new(:number, minute, Integer.to_string(minute)), times | rest]
+    else
+      [token | counted_days([times | rest], context)]
+    end
+  end
+
   # `June 1, 2027 4 times`, whose 4 is no hour.
   defp counted_days([%Token{value: %{hour: hour}} = token, times | rest], context) do
-    if times?(times, context) and token.source =~ ~r/\d\s+#{hour}$/u do
+    if times?(times, context) and token.source =~ ~r/[\d\p{L}]\s+#{hour}$/u do
       date = %{token | value: Map.drop(token.value, [:hour, :minute, :second])}
 
       [date, Token.new(:number, hour, Integer.to_string(hour)), times | rest]

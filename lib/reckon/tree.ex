@@ -107,10 +107,18 @@ defmodule Reckon.Tree do
     has the `:weekdays`, as pairs of a position or `nil` and a day, the `:days` of
     the month, the `:months` and the `:position` among them, or the `:holiday` by
     its name. `bounds` has the days it runs `:from` and `:until`, the length it goes
-    on `:for`, as a number and a unit, and how many `:times` it comes. It has the
-    time it is `:at`, or the pair it lasts `:during`, and the days it leaves out,
-    `:except`, each a day as above that may be of `:every` year, `{:year, year}` or
-    `{:weekday, day}`.
+    on `:for`, as a number and a unit, and how many `:times` it comes.
+
+    It has the time it is `:at`, the pair it lasts `:during`, or the `:part` of the
+    day, `:morning`, and a list where there are several. The `:zone` is that of the
+    clock they are on. A repeat of a unit shorter than a day has times for the days
+    it runs `:from` and `:until`.
+
+    The days it leaves out, `:except`, are each a day as above, which may be of
+    `:every` year and month, `{:year, year}`, `{:weekday, day}`, `{:weekday,
+    position, day}` in each month, `{:through, from, to}` or `{:place, position,
+    which}` among all the days of the repeat, where `which` is `:all` or a list of
+    weekdays.
 
   * `{:what_percent, kind, part, whole}`, `{:whole, part, rate}`,
     `{:proportion, a, b, c}` and `{:per, value, unit}` have an unknown: `20 is what
@@ -140,6 +148,7 @@ defmodule Reckon.Tree do
 
   alias Reckon.{Percentage, Rate, SalesTax}
   alias Reckon.Sky.Phases
+  alias Reckon.Temporal.Recurrence.DayParts
   alias Reckon.Temporal.Zones
 
   @weekdays %{"MO" => 1, "TU" => 2, "WE" => 3, "TH" => 4, "FR" => 5, "SA" => 6, "SU" => 7}
@@ -552,8 +561,8 @@ defmodule Reckon.Tree do
   end
 
   def valid?({:repeat, {interval, unit}, which, bounds}) do
-    is_integer(interval) and is_binary(unit) and Keyword.keyword?(which) and
-      Keyword.keyword?(bounds)
+    is_integer(interval) and interval > 0 and is_binary(unit) and Keyword.keyword?(which) and
+      Keyword.keyword?(bounds) and Enum.all?(bounds, &bound?/1)
   end
 
   def valid?({:what_percent, kind, part, whole}) do
@@ -598,6 +607,99 @@ defmodule Reckon.Tree do
 
   def valid?(_other) do
     false
+  end
+
+  # When a repeat runs, comes and does not.
+  defp bound?({end_of, day}) when end_of in [:from, :until] do
+    is_struct(day, Date) or time?(day)
+  end
+
+  defp bound?({:for, {count, unit}}) do
+    is_integer(count) and count > 0 and is_binary(unit)
+  end
+
+  defp bound?({:times, count}) do
+    is_integer(count) and count > 0
+  end
+
+  defp bound?({:at, times}) do
+    Enum.all?(List.wrap(times), &time?/1)
+  end
+
+  defp bound?({:during, spans}) do
+    Enum.all?(List.wrap(spans), &hours?/1)
+  end
+
+  defp bound?({:part, parts}) do
+    Enum.all?(List.wrap(parts), &(&1 in DayParts.parts()))
+  end
+
+  defp bound?({:zone, zone}) do
+    is_binary(zone)
+  end
+
+  defp bound?({:except, days}) do
+    match?([_ | _], days) and Enum.all?(days, &left_out?/1)
+  end
+
+  defp bound?(_other) do
+    false
+  end
+
+  defp time?({:time, hour, minute, second}) do
+    hour in 0..24 and minute in 0..59 and second in 0..59
+  end
+
+  defp time?(_other) do
+    false
+  end
+
+  defp hours?({from, to}) do
+    time?(from) and time?(to)
+  end
+
+  defp hours?(_other) do
+    false
+  end
+
+  defp left_out?({:date, year, month, day}) do
+    every_or?(year) and (month == :every or month in 1..12) and (day == -1 or day in 1..31)
+  end
+
+  defp left_out?({:month, year, month}) do
+    every_or?(year) and month in 1..12
+  end
+
+  defp left_out?({:year, year}) do
+    is_integer(year)
+  end
+
+  defp left_out?({:holiday, year, name}) do
+    every_or?(year) and is_binary(name)
+  end
+
+  defp left_out?({:weekday, weekday}) do
+    weekday in 1..7
+  end
+
+  defp left_out?({:weekday, position, weekday}) do
+    position in [-1, 1, 2, 3, 4, 5] and weekday in 1..7
+  end
+
+  defp left_out?({:place, position, which}) do
+    is_integer(position) and (which == :all or is_list(which))
+  end
+
+  defp left_out?({:through, from, to}) do
+    left_out?(from) and left_out?(to)
+  end
+
+  defp left_out?(_other) do
+    false
+  end
+
+  defp every_or?(year) do
+    year == :every or is_integer(year)
   end
 
   defp part?({:weekday, weekday}) do
@@ -1231,6 +1333,11 @@ defmodule Reckon.Tree do
 
   # ── What repeats ──
 
+  # What comes round within a day has times for its ends.
+  defp repeat({:clock, every}, stated) do
+    {:repeat, every, [], Enum.map(stated, &bound/1)}
+  end
+
   defp repeat({:holiday, {name, _territory}, interval, bound}, stated) do
     until =
       case bound do
@@ -1296,15 +1403,20 @@ defmodule Reckon.Tree do
     end
   end
 
-  defp bound({:at, {hour, minute, second}}) do
-    {:at, {:time, hour, minute, second}}
+  defp bound({:at, times}) do
+    {:at, one_or_more(Enum.map(times, &clock/1))}
   end
 
-  defp bound({:during, {from, to}}) do
-    {:at, from} = bound({:at, from})
-    {:at, to} = bound({:at, to})
+  defp bound({:during, spans}) do
+    {:during, one_or_more(for {from, to} <- spans, do: {clock(from), clock(to)})}
+  end
 
-    {:during, {from, to}}
+  defp bound({:part, parts}) do
+    {:part, one_or_more(parts)}
+  end
+
+  defp bound({name, {_hour, _minute, _second} = time}) when name in [:from, :until] do
+    {name, clock(time)}
   end
 
   defp bound({:except, days}) do
@@ -1313,6 +1425,22 @@ defmodule Reckon.Tree do
 
   defp bound(stated) do
     stated
+  end
+
+  defp clock({hour, minute, second}) do
+    {:time, hour, minute, second}
+  end
+
+  defp one_or_more([one]) do
+    one
+  end
+
+  defp one_or_more(several) do
+    several
+  end
+
+  defp left_out({:through, from, to}) do
+    {:through, left_out(from), left_out(to)}
   end
 
   defp left_out(%Date{} = date) do

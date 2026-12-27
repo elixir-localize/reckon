@@ -77,8 +77,15 @@ defmodule Reckon.Temporal.Recurrence do
   Weekdays may be left out, `every day except Sunday`, and spaced apart, `every
   other Monday` or `every 2 weeks on Monday`, counted from the first one to
   come. `every second Monday` is every other one too, unless the line names a
-  month or a longer period for it to be second in. What no one rule can say is refused: `every other working day`, or
-  `every Monday except the first`.
+  month or a longer period for it to be second in. What no one rule can say is refused: `every other working day`.
+
+  ## Within a day
+
+  The times of a day are no part of a rule, and neither are the days it leaves
+  out: `every Monday at 9am and 5pm except the first`. Both are given beside
+  the rule, and are put on its days when they are counted. What comes round in
+  less than a day, `every 2 hours`, has no rule at all. Its moments are counted
+  from now or from the time that is stated.
 
   ## Japanese needs no spaces
 
@@ -98,9 +105,11 @@ defmodule Reckon.Temporal.Recurrence do
   alias Reckon.Temporal.Recurrence.{
     Bounds,
     Counted,
+    DayParts,
     Excluded,
     Habits,
     HolidayRepeats,
+    Hourly,
     Lasting,
     LeftOut,
     MonthDays,
@@ -138,9 +147,7 @@ defmodule Reckon.Temporal.Recurrence do
   # a longer interval of one that does. The quarter keeps its name until the
   # rule is written, since its first Monday is not that of any third month.
   #
-  # Nothing shorter than a day: a recurrence here answers with dates, and the
-  # phrase is counted from a date with no time of day in it, so `every hour`
-  # has nothing to count from and still reads as prose.
+  # Nothing shorter than a day, which `Hourly` counts without a rule.
   @frequencies %{
     "day" => {"DAILY", 1},
     "week" => {"WEEKLY", 1},
@@ -202,9 +209,11 @@ defmodule Reckon.Temporal.Recurrence do
   def match(tokens, options) when is_list(tokens) do
     locale = Keyword.fetch!(options, :locale)
 
-    tokens
-    |> dates(locale, options)
-    |> without_amount(tokens)
+    with :error <- Hourly.match(tokens, options) do
+      tokens
+      |> dates(locale, options)
+      |> without_amount(tokens)
+    end
   end
 
   # The dates of `rent €800 on the 1st of every month` and of `5 km every
@@ -244,6 +253,8 @@ defmodule Reckon.Temporal.Recurrence do
   defp dates(written, locale, options) do
     tokens =
       written
+      |> Lasting.counts_apart(locale)
+      |> DayParts.mark(locale)
       |> Habits.arrange(locale)
       |> Counted.arrange(locale)
       |> PeriodEnds.arrange(locale)
@@ -552,8 +563,9 @@ defmodule Reckon.Temporal.Recurrence do
   defp bounded(tokens, locale, options) do
     {tokens, except} = LeftOut.split(tokens, locale)
 
-    with {:ok, tokens, time} <- TimesOfDay.split(tokens),
-         {:ok, {:recurrence, rule, from, stated}} <- ruled(tokens, locale, options) do
+    with {:ok, tokens, time} <- TimesOfDay.split(tokens, locale),
+         {:ok, {:recurrence, rule, from, stated}} <- ruled(tokens, locale, options),
+         {:ok, except} <- LeftOut.with_places(except, rule, stated) do
       {:ok, {:recurrence, rule, from, stated ++ time ++ excepted(except)}}
     end
   end

@@ -576,19 +576,6 @@ defmodule Reckon.Grammar.Repeats do
         tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [from: ~D[2027-06-01], times: 3]}
       },
       %{
-        name: :every_part_of_a_day,
-        means: "a part of every day",
-        slots: [],
-        said: %{
-          en: ["every (morning|evening|night) at 7", "daily at 7"],
-          de: ["jeden (Morgen|Abend) um 7", "täglich um 7"],
-          fr: ["chaque (matin|soir) à 7h", "tous les (matins|soirs) à 7h"],
-          es: ["(cada noche|todas las noches|a diario) a las 7", "cada mañana a las 7"],
-          ja: ["(毎朝|毎晩)7時"]
-        },
-        tree: {:repeat, {1, "day"}, [], [at: {:time, 7, 0, 0}]}
-      },
-      %{
         name: :on_working_days,
         means: "the days of work at a time",
         slots: [],

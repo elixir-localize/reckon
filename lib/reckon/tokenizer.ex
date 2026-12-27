@@ -1179,8 +1179,11 @@ defmodule Reckon.Tokenizer do
     operator != :comma
   end
 
+  # `une année`, `chaque année`
   defp counts?(%Token{kind: :word, source: source}, locale) do
-    Lexicon.article?(String.downcase(source), locale)
+    word = String.downcase(source)
+
+    Lexicon.article?(word, locale) or Lexicon.every?(word, locale)
   end
 
   defp counts?(%Token{kind: kind}, _locale) do

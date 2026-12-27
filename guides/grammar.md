@@ -5642,24 +5642,6 @@ So many of a weekday from a day.
 {:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2027-06-01], times: 3]}
 ```
 
-### `every_part_of_a_day`
-
-A part of every day.
-
-* **English** — `every (morning|evening|night) at 7`; `daily at 7`.
-
-* **German** — `jeden (Morgen|Abend) um 7`; `täglich um 7`.
-
-* **French** — `chaque (matin|soir) à 7h`; `tous les (matins|soirs) à 7h`.
-
-* **Spanish** — `(cada noche|todas las noches|a diario) a las 7`; `cada mañana a las 7`.
-
-* **Japanese** — `(毎朝|毎晩)7時`.
-
-```elixir
-{:repeat, {1, "day"}, [], [at: {:time, 7, 0, 0}]}
-```
-
 ### `on_working_days`
 
 The days of work at a time.
@@ -6390,6 +6372,591 @@ A weekday of every week at a time, without a day of the year.
 ```elixir
 {:repeat, {1, "week"}, [weekdays: [nil: 1]],
  [at: {:time, 18, 0, 0}, except: [{:date, :every, 1, 4}]]}
+```
+
+## Repeat_times
+
+When in a day something comes round, and the days it leaves out.
+
+### `every_weekday_at_two_times`
+
+A weekday of every week at two times, each of which is one of it.
+
+* `{day}` is a `weekday`: `[1, 5]`.
+
+* **English** — `every {day} at (9am and 5pm|9 and 5pm|9am & 5pm)`.
+
+* **German** — `jeden {day} um 9 [Uhr ]und [um ]17 Uhr`.
+
+* **French** — `chaque {day} à 9h et [à ]17h`.
+
+* **Spanish** — `cada {day} a las 9:00 y [a ]las 17:00`.
+
+* **Japanese** — `毎週{day}[の](午前9時と午後5時|9時と17時)`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]],
+ [at: [{:time, 9, 0, 0}, {:time, 17, 0, 0}]]}
+```
+
+### `every_day_at_three_times`
+
+Every day at three times.
+
+* **English** — `every day at (9am, 1pm and 5pm|9, 1 and 5pm)`.
+
+* **German** — `jeden Tag um 9, 13 und 17 Uhr`.
+
+* **French** — `chaque jour à 9h, 13h et 17h`.
+
+* **Spanish** — `cada día a las 9:00, 13:00 y 17:00`.
+
+* **Japanese** — `毎日9時、13時と17時`.
+
+```elixir
+{:repeat, {1, "day"}, [], [at: [{:time, 9, 0, 0}, {:time, 13, 0, 0}, {:time, 17, 0, 0}]]}
+```
+
+### `every_weekday_during_two`
+
+A weekday of every week with hours before and after a break.
+
+* **English** — `every Monday from 9am to 12pm and [from ]2pm to 5pm`.
+
+* **German** — `jeden Montag [von ]9 bis 12 und [von ]14 bis 17 Uhr`.
+
+* **French** — `chaque lundi de 9h à 12h et de 14h à 17h`.
+
+* **Spanish** — `cada lunes de 9:00 a 12:00 y de 14:00 a 17:00`.
+
+* **Japanese** — `毎週月曜日9時から12時と14時から17時`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]],
+ [during: [{{:time, 9, 0, 0}, {:time, 12, 0, 0}}, {{:time, 14, 0, 0}, {:time, 17, 0, 0}}]]}
+```
+
+### `so_many_weekdays_at_two_times`
+
+So many of a repeat that comes at two times, which counts each.
+
+* **English** — `every Monday at 9am and 5pm 3 times`.
+
+* **German** — `jeden Montag um 9 und 17 Uhr dreimal`.
+
+* **French** — `chaque lundi à 9h et 17h 3 fois`.
+
+* **Spanish** — `cada lunes a las 9:00 y las 17:00 3 veces`.
+
+* **Japanese** — `毎週月曜日9時と17時3回`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]],
+ [times: 3, at: [{:time, 9, 0, 0}, {:time, 17, 0, 0}]]}
+```
+
+### `every_weekday_at_in_a_place`
+
+A weekday of every week at a time on the clock of a place, whose days they are.
+
+* `{day}` is a `weekday`: `[1, 5]`.
+
+* **English** — `every {day} at 6pm Sydney[ time]`.
+
+* **German** — `jeden {day} um 18 Uhr Sydney`.
+
+* **French** — `chaque {day} à 18h Sydney`; `chaque {day} à 18h heure de Sydney`.
+
+* **Spanish** — `cada {day} a las 18:00 Sydney`.
+
+* **Japanese** — `毎週{day}シドニー時間午後6時`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]],
+ [at: {:time, 18, 0, 0}, zone: "Australia/Sydney"]}
+```
+
+### `every_day_during_in_a_place`
+
+Every day from one time to another on the clock of a place.
+
+* **English** — `every day from 9am to 5pm Honolulu`.
+
+* **German** — `jeden Tag von 9 bis 17 Uhr Honolulu`.
+
+* **French** — `chaque jour de 9h à 17h Honolulu`.
+
+* **Spanish** — `cada día de 9:00 a 17:00 Honolulu`.
+
+* **Japanese** — `毎日ホノルル時間9時から17時`.
+
+```elixir
+{:repeat, {1, "day"}, [],
+ [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}, zone: "Pacific/Honolulu"]}
+```
+
+### `every_weekday_in_a_part`
+
+A part of a weekday of every week, whose hours are those of the language.
+
+* `{day}` is a `weekday`: `[1, 5]`.
+
+* `{part}` is a `choice`: `[:morning, :evening]`.
+
+* **English** — where `part` is `:morning`, `every {day} morning`, `every {day} in the morning`; where `part` is `:evening`, `every {day} evening`, `{day} evenings`.
+
+* **German** — where `part` is `:morning`, `jeden {day} (morgens|Morgen)`; where `part` is `:evening`, `jeden {day} abends`, `jeden {day}abend`.
+
+* **French** — where `part` is `:morning`, `chaque {day} matin`, `tous les {day.many} matin`; where `part` is `:evening`, `chaque {day} soir`, `tous les {day.many} soir`.
+
+* **Spanish** — where `part` is `:morning`, `cada {day} por la mañana`, `todos los {day.many} por la mañana`; where `part` is `:evening`, not said: Spanish has no evening between `tarde` and `noche`.
+
+* **Japanese** — where `part` is `:morning`, `毎週{day}[の]朝`; where `part` is `:evening`, `毎週{day}[の]夕方`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]], [part: {:slot, :part}]}
+```
+
+### `every_weekday_at_night`
+
+The night of a weekday of every week, which ends on the next day.
+
+* **English** — `every Friday (night|at night)`.
+
+* **German** — `jeden Freitag nachts`.
+
+* **French** — `chaque vendredi (nuit|dans la nuit)`.
+
+* **Spanish** — `cada viernes por la noche`.
+
+* **Japanese** — `毎週金曜日[の]夜`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 5]], [part: :night]}
+```
+
+### `every_afternoon`
+
+The afternoon of every day.
+
+* **English** — `(every|each) afternoon`.
+
+* **German** — `jeden Nachmittag`.
+
+* **French** — `(chaque|tous les) après-midi`.
+
+* **Spanish** — `(cada tarde|todas las tardes)`.
+
+* **Japanese** — not said: `毎昼` is not a word, and `昼` is the middle of the day.
+
+```elixir
+{:repeat, {1, "day"}, [], [part: :afternoon]}
+```
+
+### `every_evening_at`
+
+An hour of the evening of every day, which is after noon.
+
+* **English** — `every evening at (7|7pm)`; `every night at 7`.
+
+* **German** — `jeden Abend um (7|19) Uhr`.
+
+* **French** — `(chaque soir|tous les soirs) à (7h|19h)`.
+
+* **Spanish** — `(cada noche|todas las noches) a las (7|19:00)`.
+
+* **Japanese** — `毎晩7時`.
+
+```elixir
+{:repeat, {1, "day"}, [], [at: {:time, 19, 0, 0}]}
+```
+
+### `every_morning_at`
+
+An hour of the morning of every day, as an hour with no part of the day is.
+
+* **English** — `every morning at (7|7am)`; `daily at 7`.
+
+* **German** — `jeden Morgen um 7[ Uhr]`; `täglich um 7`.
+
+* **French** — `(chaque matin|tous les matins) à 7h`.
+
+* **Spanish** — `cada mañana a las 7[:00]`; `a diario a las 7`.
+
+* **Japanese** — `毎朝7時`.
+
+```elixir
+{:repeat, {1, "day"}, [], [at: {:time, 7, 0, 0}]}
+```
+
+### `every_hour`
+
+A moment every hour, the first of them now.
+
+* **English** — `(every|each) hour`; `hourly`.
+
+* **German** — `jede Stunde`; `stündlich`.
+
+* **French** — `chaque heure`; `toutes les heures`.
+
+* **Spanish** — `cada hora`.
+
+* **Japanese** — `毎時[間]`; `1時間ごと`.
+
+```elixir
+{:repeat, {1, "hour"}, [], []}
+```
+
+### `every_so_many_hours`
+
+A moment every so many hours or minutes.
+
+* **English** — `every 2 hours`.
+
+* **German** — `alle 2 Stunden`.
+
+* **French** — `toutes les 2 heures`.
+
+* **Spanish** — `cada 2 horas`.
+
+* **Japanese** — `2時間(ごと|おき)`.
+
+```elixir
+{:repeat, {2, "hour"}, [], []}
+```
+
+### `every_half_hour`
+
+A moment every half hour, which is every thirty minutes.
+
+* **English** — `every (half hour|half an hour|30 minutes)`.
+
+* **German** — `jede halbe Stunde`; `alle 30 Minuten`.
+
+* **French** — `toutes les (demi-heures|30 minutes)`.
+
+* **Spanish** — `cada (media hora|30 minutos)`.
+
+* **Japanese** — `30分(ごと|おき)`.
+
+```elixir
+{:repeat, {30, "minute"}, [], []}
+```
+
+### `every_so_many_hours_during`
+
+The moments of every so many hours from one time of each day to another.
+
+* **English** — `every 2 hours (from 9am to 5pm|between 9am and 5pm)`.
+
+* **German** — `alle 2 Stunden von 9 bis 17 Uhr`.
+
+* **French** — `toutes les 2 heures de 9h à 17h`.
+
+* **Spanish** — `cada 2 horas de 9:00 a 17:00`.
+
+* **Japanese** — `2時間ごと9時から17時[まで]`.
+
+```elixir
+{:repeat, {2, "hour"}, [], [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+```
+
+### `every_hour_from`
+
+A moment every hour, counted from a time today and still to come.
+
+* **English** — `every hour (from|starting at) 9am`.
+
+* **German** — `jede Stunde ab 9 Uhr`.
+
+* **French** — `toutes les heures à partir de 9h`.
+
+* **Spanish** — `cada hora (desde|a partir de) las 9:00`.
+
+* **Japanese** — `1時間ごと9時から`.
+
+```elixir
+{:repeat, {1, "hour"}, [], [from: {:time, 9, 0, 0}]}
+```
+
+### `every_hour_until`
+
+A moment every hour until a time today, which may be one of them.
+
+* **English** — `every hour until 11:30pm`.
+
+* **German** — `jede Stunde bis 23:30 Uhr`.
+
+* **French** — `toutes les heures jusqu'à 23h30`.
+
+* **Spanish** — `cada hora hasta las 23:30`.
+
+* **Japanese** — `1時間ごと23:30まで`.
+
+```elixir
+{:repeat, {1, "hour"}, [], [until: {:time, 23, 30, 0}]}
+```
+
+### `so_many_hours_for`
+
+A moment every so many hours for a length of time.
+
+* **English** — `every 2 hours for 3 days`.
+
+* **German** — `alle 2 Stunden für 3 Tage`.
+
+* **French** — `toutes les 2 heures pendant 3 jours`.
+
+* **Spanish** — `cada 2 horas durante 3 días`.
+
+* **Japanese** — `2時間ごと3日間`.
+
+```elixir
+{:repeat, {2, "hour"}, [], [for: {3, "day"}]}
+```
+
+### `so_many_hours_counted`
+
+So many moments, every so many hours.
+
+* **English** — `every 2 hours 4 times`.
+
+* **German** — `alle 2 Stunden 4 Mal`.
+
+* **French** — `toutes les 2 heures 4 fois`.
+
+* **Spanish** — `cada 2 horas 4 veces`.
+
+* **Japanese** — `2時間ごと4回`.
+
+```elixir
+{:repeat, {2, "hour"}, [], [times: 4]}
+```
+
+### `every_weekday_but_a_place`
+
+A weekday of every week without the first or the last of each month.
+
+* `{place}` is a `choice`: `[1, -1]`.
+
+* **English** — where `place` is `1`, `every Monday except the first[ Monday][ of the month]`; where `place` is `-1`, `every Monday except the last[ Monday][ of the month]`.
+
+* **German** — where `place` is `1`, `jeden Montag außer dem ersten[ Montag][ im Monat]`; where `place` is `-1`, `jeden Montag außer dem letzten[ Montag][ des Monats]`.
+
+* **French** — where `place` is `1`, `chaque lundi sauf le premier[ lundi][ du mois]`; where `place` is `-1`, `chaque lundi sauf le dernier[ lundi][ du mois]`.
+
+* **Spanish** — where `place` is `1`, `cada lunes excepto el (primero|primer lunes)[ del mes]`; where `place` is `-1`, `cada lunes excepto el último[ lunes][ del mes]`.
+
+* **Japanese** — where `place` is `1`, `(最初の|第1)月曜日を除く毎週月曜日`; where `place` is `-1`, `最後の月曜日を除く毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [except: [{:weekday, {:slot, :place}, 1}]]}
+```
+
+### `every_weekday_but_two_places`
+
+A weekday of every week without two places of each month.
+
+* **English** — `every Monday except the first and third[ Monday]`.
+
+* **German** — `jeden Montag außer dem ersten und dritten[ Montag]`.
+
+* **French** — `chaque lundi sauf le premier et le troisième`.
+
+* **Spanish** — `cada lunes excepto el primero y el tercero`.
+
+* **Japanese** — `第1月曜日と第3月曜日を除く毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [except: [{:weekday, 1, 1}, {:weekday, 3, 1}]]}
+```
+
+### `bounded_weekday_but_a_place`
+
+A weekday until a date without the first or the last of them all.
+
+* `{place}` is a `choice`: `[1, -1]`.
+
+* **English** — where `place` is `1`, `every Monday until December 15, 2028 except the first`; where `place` is `-1`, `every Monday until December 15, 2028 except the last`.
+
+* **German** — where `place` is `1`, `jeden Montag bis 15. Dezember 2028 außer dem ersten`; where `place` is `-1`, `jeden Montag bis 15. Dezember 2028 außer dem letzten`.
+
+* **French** — where `place` is `1`, `chaque lundi jusqu'au 15 décembre 2028 sauf le premier`; where `place` is `-1`, `chaque lundi jusqu'au 15 décembre 2028 sauf le dernier`.
+
+* **Spanish** — where `place` is `1`, `cada lunes hasta el 15 de diciembre de 2028 excepto el primero`; where `place` is `-1`, `cada lunes hasta el 15 de diciembre de 2028 excepto el último`.
+
+* **Japanese** — not said: said with the weekday, as in the rule every_weekday_but_a_place.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]],
+ [until: ~D[2028-12-15], except: [{:place, {:slot, :place}, :all}]]}
+```
+
+### `every_weekday_but_a_day_of_the_month`
+
+A weekday of every week without a day of every month.
+
+* **English** — `every Friday except the 13th`.
+
+* **German** — `jeden Freitag außer (am|dem) 13.`.
+
+* **French** — `chaque vendredi sauf le 13`.
+
+* **Spanish** — `cada viernes excepto el 13`.
+
+* **Japanese** — `13日を除く毎週金曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 5]], [except: [{:date, :every, :every, 13}]]}
+```
+
+### `every_day_but_the_last`
+
+Every day but the last of each month.
+
+* **English** — `every day except the last day of the month`.
+
+* **German** — `jeden Tag außer dem letzten Tag des Monats`.
+
+* **French** — `chaque jour sauf le dernier jour du mois`.
+
+* **Spanish** — `cada día excepto el último día del mes`.
+
+* **Japanese** — `最終日を除く毎日`.
+
+```elixir
+{:repeat, {1, "day"}, [], [except: [{:date, :every, :every, -1}]]}
+```
+
+### `every_weekday_but_a_range`
+
+A weekday of every week without the days from one of the year to another.
+
+* **English** — `every Monday except [from ]June 7 to June 21`; `every Monday except June 7 to 21`; `every Monday except between June 7 and June 21`.
+
+* **German** — `jeden Montag außer vom 7. bis [zum ]21. Juni`; `jeden Montag außer 7. bis 21. Juni`.
+
+* **French** — `chaque lundi sauf du 7 au 21 juin`.
+
+* **Spanish** — `cada lunes excepto del 7 al 21 de junio`.
+
+* **Japanese** — `6月7日から[6月]21日[まで]を除く毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]],
+ [except: [{:through, {:date, :every, 6, 7}, {:date, :every, 6, 21}}]]}
+```
+
+### `every_weekday_but_over_new_year`
+
+A weekday of every week without the days from one year into the next.
+
+* **English** — `every Monday except December 20 to January 5`.
+
+* **German** — `jeden Montag außer vom 20. Dezember bis 5. Januar`.
+
+* **French** — `chaque lundi sauf du 20 décembre au 5 janvier`.
+
+* **Spanish** — `cada lunes excepto del 20 de diciembre al 5 de enero`.
+
+* **Japanese** — `12月20日から1月5日を除く毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]],
+ [except: [{:through, {:date, :every, 12, 20}, {:date, :every, 1, 5}}]]}
+```
+
+### `every_weekday_but_months`
+
+A weekday of every week without the months from one to another.
+
+* **English** — `every Monday except [from ]June to August`.
+
+* **German** — `jeden Montag außer [von ]Juni bis August`.
+
+* **French** — `chaque lundi sauf de juin à août`.
+
+* **Spanish** — `cada lunes excepto de junio a agosto`.
+
+* **Japanese** — `6月から8月を除く毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]],
+ [except: [{:through, {:month, :every, 6}, {:month, :every, 8}}]]}
+```
+
+### `every_weekday_but_a_dated_range`
+
+A weekday of every week without the days of one year from one to another.
+
+* **English** — `every Monday except June 7 to June 21, 2027`.
+
+* **German** — `jeden Montag außer vom 7. Juni bis 21. Juni 2027`.
+
+* **French** — `chaque lundi sauf du 7 juin au 21 juin 2027`.
+
+* **Spanish** — `cada lunes excepto del 7 de junio al 21 de junio de 2027`.
+
+* **Japanese** — `2027年6月7日から2027年6月21日を除く毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]],
+ [except: [{:through, {:date, 2027, 6, 7}, {:date, 2027, 6, 21}}]]}
+```
+
+### `so_many_weekdays_after_a_day_left_out`
+
+So many of a weekday, the count after the day that is left out.
+
+* **English** — `every Monday except June 7 [and ]3 times`.
+
+* **German** — `jeden Montag außer am 7. Juni [und ]3 Mal`.
+
+* **French** — `chaque lundi sauf le 7 juin [et ]3 fois`.
+
+* **Spanish** — `cada lunes excepto el 7 de junio [y ]3 veces`.
+
+* **Japanese** — `6月7日を除く毎週月曜日3回`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [times: 3, except: [{:date, :every, 6, 7}]]}
+```
+
+### `every_year_but_one`
+
+This day of every year but one.
+
+* **English** — `every year except [in ]2028`.
+
+* **German** — `jedes Jahr außer 2028`.
+
+* **French** — `chaque année sauf [en ]2028`; `tous les ans sauf [en ]2028`.
+
+* **Spanish** — `cada año excepto [en ]2028`.
+
+* **Japanese** — `2028年を除く毎年`.
+
+```elixir
+{:repeat, {1, "year"}, [], [except: [year: 2028]]}
+```
+
+### `every_date_but_years`
+
+A day of every year without the years from one to another.
+
+* **English** — `every June 5 except [from ]2028 to 2030`.
+
+* **German** — `jeden 5. Juni außer [von ]2028 bis 2030`.
+
+* **French** — `chaque 5 juin sauf de 2028 à 2030`.
+
+* **Spanish** — `cada 5 de junio excepto de 2028 a 2030`.
+
+* **Japanese** — `2028年から2030年を除く毎年6月5日`.
+
+```elixir
+{:repeat, {1, "year"}, [days: [5], months: [6]],
+ [except: [{:through, {:year, 2028}, {:year, 2030}}]]}
 ```
 
 ## Periods
@@ -11117,6 +11684,78 @@ How often something is done in each length of time.
 * **Spanish** — `cada semana 3 veces`; `3 veces cada lunes`.
 
 * **Japanese** — `毎週3回`.
+
+```elixir
+:refused
+```
+
+### `times_in_each_hour`
+
+How often something is done in each hour.
+
+* **English** — `every hour (3 times|twice)`.
+
+* **German** — `jede Stunde 3 Mal`.
+
+* **French** — `chaque heure 3 fois`.
+
+* **Spanish** — `cada hora 3 veces`.
+
+* **Japanese** — `毎時3回`.
+
+```elixir
+:refused
+```
+
+### `hours_of_some_days`
+
+What comes round within a day, on some days alone.
+
+* **English** — `every hour on Monday`; `every 2 hours except Sunday`.
+
+* **German** — `jede Stunde am Montag`.
+
+* **French** — `toutes les heures le lundi`.
+
+* **Spanish** — `cada hora el lunes`.
+
+* **Japanese** — `月曜日に1時間ごと`.
+
+```elixir
+:refused
+```
+
+### `days_with_one_end`
+
+Days that come round until, before or after a time, with no other end.
+
+* **English** — `every Monday (until|before|after) 6pm`.
+
+* **German** — `jeden Montag (bis|vor|nach) 18 Uhr`.
+
+* **French** — `chaque lundi (jusqu'à|avant|après) 18h`.
+
+* **Spanish** — `cada lunes hasta las 18:00`; `cada lunes (antes|después) de las 18:00`.
+
+* **Japanese** — `毎週月曜日18時(まで|前|以降)`.
+
+```elixir
+:refused
+```
+
+### `several_places_left_out`
+
+So many of the first of a repeat left out, which names no place.
+
+* **English** — `every Monday except the first (two|2)`.
+
+* **German** — `jeden Montag außer den ersten zwei`.
+
+* **French** — `chaque lundi sauf les deux premiers`.
+
+* **Spanish** — `cada lunes excepto los dos primeros`.
+
+* **Japanese** — `最初の2回を除く毎週月曜日`.
 
 ```elixir
 :refused

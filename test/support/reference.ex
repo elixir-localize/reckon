@@ -93,6 +93,38 @@ defmodule Reckon.Reference do
     ja: {7, 1}
   }
 
+  # The hours that CLDR has for the parts of a day.
+  @parts %{
+    en: %{
+      morning: {{:time, 0, 0, 0}, {:time, 12, 0, 0}},
+      afternoon: {{:time, 12, 0, 0}, {:time, 18, 0, 0}},
+      evening: {{:time, 18, 0, 0}, {:time, 21, 0, 0}},
+      night: {{:time, 21, 0, 0}, {:time, 24, 0, 0}}
+    },
+    de: %{
+      morning: {{:time, 5, 0, 0}, {:time, 10, 0, 0}},
+      afternoon: {{:time, 13, 0, 0}, {:time, 18, 0, 0}},
+      evening: {{:time, 18, 0, 0}, {:time, 24, 0, 0}},
+      night: {{:time, 0, 0, 0}, {:time, 5, 0, 0}}
+    },
+    fr: %{
+      morning: {{:time, 4, 0, 0}, {:time, 12, 0, 0}},
+      afternoon: {{:time, 12, 0, 0}, {:time, 18, 0, 0}},
+      evening: {{:time, 18, 0, 0}, {:time, 24, 0, 0}},
+      night: {{:time, 0, 0, 0}, {:time, 4, 0, 0}}
+    },
+    es: %{
+      morning: {{:time, 6, 0, 0}, {:time, 12, 0, 0}},
+      afternoon: {{:time, 12, 0, 0}, {:time, 20, 0, 0}},
+      night: {{:time, 20, 0, 0}, {:time, 24, 0, 0}}
+    },
+    ja: %{
+      morning: {{:time, 4, 0, 0}, {:time, 12, 0, 0}},
+      evening: {{:time, 16, 0, 0}, {:time, 19, 0, 0}},
+      night: {{:time, 19, 0, 0}, {:time, 23, 0, 0}}
+    }
+  }
+
   @zone_database Tz.TimeZoneDatabase
 
   @type context :: %{now: DateTime.t(), locale: atom(), names: map(), lines: map()}
@@ -656,6 +688,35 @@ defmodule Reckon.Reference do
 
   # ── Days that come round ──
 
+  # What comes round within a day begins now, or at the time that is stated.
+  def value({:repeat, {count, unit}, [], bounds}, context) when unit in ["hour", "minute"] do
+    step = count * Map.fetch!(%{"hour" => 3600, "minute" => 60}, unit)
+    now = %{DateTime.to_naive(context.now) | second: 0, microsecond: {0, 0}}
+
+    moments =
+      case bounds[:during] do
+        nil ->
+          now |> beginning(bounds[:from], step) |> Stream.iterate(&NaiveDateTime.add(&1, step))
+
+        {from, to} ->
+          within_days(now, from, to, step)
+      end
+
+    cond do
+      Keyword.has_key?(bounds, :until) ->
+        until = timed(NaiveDateTime.to_date(now), bounds[:until], nil)
+        {:dates, Enum.take_while(moments, &(not NaiveDateTime.after?(&1, until)))}
+
+      Keyword.has_key?(bounds, :for) ->
+        {days, "day"} = bounds[:for]
+        ending = NaiveDateTime.add(now, days, :day)
+        {:dates, Enum.take_while(moments, &NaiveDateTime.before?(&1, ending))}
+
+      true ->
+        {:dates, Enum.take(moments, Keyword.get(bounds, :times, 5))}
+    end
+  end
+
   def value({:repeat, {interval, "year"}, [holiday: name], bounds}, context) do
     today = today(context)
     until = Keyword.get(bounds, :until)
@@ -673,6 +734,21 @@ defmodule Reckon.Reference do
     else
       {:dates, Enum.take_while(dates, &(not Date.after?(on_day(&1), until)))}
     end
+  end
+
+  # `every year` is this day of each.
+  def value({:repeat, {1, "year"}, [], bounds}, context) do
+    today = today(context)
+
+    value({:repeat, {1, "year"}, [days: [today.day], months: [today.month]], bounds}, context)
+  end
+
+  # The day and the hour are those of the place that is named.
+  def value({:repeat, every, which, [at, {:zone, zone}]}, context) do
+    now = DateTime.shift_zone!(context.now, zone, @zone_database)
+    {:dates, dates} = value({:repeat, every, which, [at]}, %{context | now: now})
+
+    {:dates, dates, zone}
   end
 
   def value({:repeat, {interval, unit}, which, bounds}, context) do
@@ -698,6 +774,29 @@ defmodule Reckon.Reference do
       {:dates, Enum.to_list(dates)}
     else
       {:dates, Enum.take(dates, Keyword.get(bounds, :times, 5))}
+    end
+  end
+
+  defp beginning(now, nil, _step) do
+    now
+  end
+
+  defp beginning(now, from, step) do
+    now
+    |> NaiveDateTime.to_date()
+    |> timed(from, nil)
+    |> Stream.iterate(&NaiveDateTime.add(&1, step))
+    |> Enum.find(&(not NaiveDateTime.before?(&1, now)))
+  end
+
+  # All of three weeks, which is more than any rule asks for.
+  defp within_days(now, from, to, step) do
+    for day <- Enum.map(0..20, &Date.add(NaiveDateTime.to_date(now), &1)),
+        second <- 0..86_399//step,
+        moment = NaiveDateTime.add(timed(day, from, nil), second),
+        not NaiveDateTime.after?(moment, timed(day, to, nil)),
+        not NaiveDateTime.before?(moment, now) do
+      moment
     end
   end
 
@@ -1541,9 +1640,33 @@ defmodule Reckon.Reference do
     now = still_to_come(bounds, context)
 
     dates
+    |> placed_in_all(except)
     |> Stream.reject(fn date -> Enum.any?(except, &left_out?(&1, date, context)) end)
-    |> Stream.map(&timed(&1, bounds[:at], bounds[:during]))
+    |> Stream.flat_map(&times(&1, bounds, context))
     |> Stream.reject(&over?(&1, now))
+  end
+
+  # The first or the last of a repeat that ends.
+  defp placed_in_all(dates, except) do
+    case for {:place, place, :all} <- except, do: place do
+      [] -> dates
+      [1] -> Stream.drop(dates, 1)
+      [-1] -> dates |> Enum.to_list() |> Enum.drop(-1)
+    end
+  end
+
+  # Each of the times it comes at in a day.
+  defp times(date, bounds, context) do
+    cond do
+      Keyword.has_key?(bounds, :part) ->
+        [timed(date, nil, Map.fetch!(@parts[Tags.language(context.locale)], bounds[:part]))]
+
+      Keyword.has_key?(bounds, :at) ->
+        for at <- List.wrap(bounds[:at]), do: timed(date, at, nil)
+
+      true ->
+        for during <- List.wrap(bounds[:during] || [nil]), do: timed(date, nil, during)
+    end
   end
 
   defp still_to_come(bounds, context) do
@@ -1552,8 +1675,45 @@ defmodule Reckon.Reference do
     end
   end
 
+  # A day of every month, of which the last is counted back.
+  defp left_out?({:date, :every, :every, day}, date, _context) do
+    day in [date.day, date.day - Date.days_in_month(date) - 1]
+  end
+
   defp left_out?({:date, year, month, day}, date, _context) do
     {date.month, date.day} == {month, day} and year in [:every, date.year]
+  end
+
+  defp left_out?({:weekday, place, weekday}, date, _context) do
+    weekday?(date, {place, weekday})
+  end
+
+  defp left_out?({:place, _place, :all}, _date, _context) do
+    false
+  end
+
+  defp left_out?({:through, {:year, from}, {:year, to}}, date, _context) do
+    date.year in from..to
+  end
+
+  defp left_out?({:through, {:date, year, _, _} = from, to}, date, _context)
+       when is_integer(year) do
+    [from, to] = for {:date, year, month, day} <- [from, to], do: Date.new!(year, month, day)
+
+    date in Date.range(from, to)
+  end
+
+  # From one day of the year to another, looked for a day at a time.
+  defp left_out?({:through, from, to}, date, context) do
+    first =
+      date
+      |> Stream.iterate(&Date.add(&1, -1))
+      |> Enum.find(&left_out?(first_of(from), &1, context))
+
+    first
+    |> Stream.iterate(&Date.add(&1, 1))
+    |> Stream.take_while(&(Date.diff(&1, date) <= 0))
+    |> Enum.all?(&(not after?(to, &1, context)))
   end
 
   defp left_out?({:month, year, month}, date, _context) do
@@ -1570,6 +1730,23 @@ defmodule Reckon.Reference do
 
   defp left_out?({:holiday, :every, name}, date, context) do
     holiday(name, date.year, context.locale) == date
+  end
+
+  defp first_of({:month, :every, month}) do
+    {:date, :every, month, 1}
+  end
+
+  defp first_of(day) do
+    day
+  end
+
+  # Whether a day is the one after the last.
+  defp after?({:month, :every, _month} = last, date, context) do
+    left_out?(last, Date.add(date, -1), context) and not left_out?(last, date, context)
+  end
+
+  defp after?(last, date, context) do
+    left_out?(last, Date.add(date, -1), context)
   end
 
   defp timed(date, nil, nil) do
@@ -1601,7 +1778,7 @@ defmodule Reckon.Reference do
   end
 
   defp over?({_from, to}, now) do
-    NaiveDateTime.before?(to, now)
+    not NaiveDateTime.after?(to, now)
   end
 
   defp over?(at, now) do
@@ -1730,8 +1907,9 @@ defmodule Reckon.Reference do
     end)
   end
 
+  # A leap day comes in one year of four.
   defp years(interval, "year") do
-    interval
+    interval * 4
   end
 
   defp years(_interval, _unit) do
@@ -1842,16 +2020,17 @@ defmodule Reckon.Reference do
   defp plain(value) do
     written = to_string(value)
 
-    if String.starts_with?(written, "{") do
-      {:dates,
-       written
-       |> String.trim("{")
-       |> String.trim("}")
-       |> String.split(",")
-       |> Enum.map(&member/1)}
-    else
-      iso(written)
+    case Regex.run(~r/^\{(.*)\}(?:\[(.*)\])?$/, written, capture: :all_but_first) do
+      [members] -> {:dates, members(members)}
+      [members, zone] -> {:dates, members(members), zone}
+      nil -> iso(written)
     end
+  end
+
+  defp members(written) do
+    written
+    |> String.split(",")
+    |> Enum.map(&member/1)
   end
 
   # `2027Y6M7D/2027Y6M8D` is a day, and `2027Y6M7DT9H/T17H` two moments, the second

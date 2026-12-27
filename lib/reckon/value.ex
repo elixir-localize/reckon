@@ -22,6 +22,7 @@ defmodule Reckon.Value do
   alias Reckon.Locales
   alias Reckon.Temporal
   alias Reckon.Temporal.Moment
+  alias Reckon.Temporal.Recurrence.DayParts
 
   # Answers are rounded for display while the underlying value keeps full
   # precision, because float conversion produces things like
@@ -377,31 +378,60 @@ defmodule Reckon.Value do
     end
   end
 
-  # A day, a day with a time, or the hours from one time to another.
+  # A day, a day with a time, the hours from one time to another, or a part of a day.
+  # A time on another clock is written as it is there.
   defp occurrence(interval, locale) do
     first = Tempo.Interval.from(interval)
 
-    case Tempo.to_elixir(first) do
-      {:ok, %NaiveDateTime{} = from} ->
+    case {clock(first), part(interval)} do
+      {%NaiveDateTime{} = from, nil} ->
         with {:ok, written} <- moment(from, locale),
-             {:ok, ending} <-
-               ending(from, Tempo.to_elixir(Tempo.Interval.to(interval)), locale) do
+             {:ok, ending} <- ending(from, clock(Tempo.Interval.to(interval)), locale) do
           {:ok, written <> ending}
         end
 
-      _a_day ->
-        with {:ok, date} <- Tempo.to_date(first) do
-          Localize.Date.to_string(date, locale: locale, format: :medium)
+      {_a_day, part} ->
+        with {:ok, date} <- Tempo.to_date(first),
+             {:ok, written} <- Localize.Date.to_string(date, locale: locale, format: :medium) do
+          {:ok, in_part(written, part, locale)}
         end
     end
   end
 
-  defp moment(moment, locale) do
-    Localize.DateTime.to_string(moment, locale: locale, date_format: :medium, time_format: :short)
+  defp part(interval) do
+    Map.get(interval.metadata, :part)
+  end
+
+  defp in_part(day, nil, _locale) do
+    day
+  end
+
+  defp in_part(day, part, locale) do
+    "#{day} (#{DayParts.name(part, Locales.from(locale: locale))})"
+  end
+
+  defp clock(tempo) do
+    case Tempo.to_elixir(tempo) do
+      {:ok, %DateTime{} = moment} -> DateTime.to_naive(moment)
+      {:ok, %NaiveDateTime{} = moment} -> moment
+      _a_day -> nil
+    end
+  end
+
+  # The seconds are written where there are some.
+  defp moment(%{second: second} = moment, locale) do
+    format =
+      if second == 0 do
+        :short
+      else
+        :medium
+      end
+
+    Localize.DateTime.to_string(moment, locale: locale, date_format: :medium, time_format: format)
   end
 
   # The time alone, on whichever day it is: `10:00 PM – 2:00 AM`.
-  defp ending(from, {:ok, %NaiveDateTime{} = to}, locale) do
+  defp ending(from, %NaiveDateTime{} = to, locale) do
     if NaiveDateTime.diff(to, from) > 1 do
       time = NaiveDateTime.to_time(to)
 

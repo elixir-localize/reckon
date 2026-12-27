@@ -525,6 +525,18 @@ defmodule Reckon.Parser do
     false
   end
 
+  # `every Monday except the first Monday` says its Monday twice, and means the same
+  # when it says it once.
+  defp placed?(%Token{value: %{day_of_week: weekday}}, {:recurrence, _rule, _from, stated}) do
+    stated
+    |> Keyword.get(:except, [])
+    |> Enum.any?(&match?({:weekday, _position, ^weekday}, &1))
+  end
+
+  defp placed?(_value, _node) do
+    false
+  end
+
   # Financial phrases have three or four slots and no fixed word order, so they
   # are recognised whole rather than assembled from infix operators. See
   # `Reckon.Finance`.
@@ -550,7 +562,7 @@ defmodule Reckon.Parser do
   defp all_read(node, tokens, locale, read) do
     case Unread.last_value(tokens, locale) do
       {:ok, value, before} ->
-        if Enum.any?(before, &Unread.same?(read.(&1), node)) do
+        if not placed?(value, node) and Enum.any?(before, &Unread.same?(read.(&1), node)) do
           {:error, {:unexpected, value.source}}
         else
           {:ok, node}

@@ -18,6 +18,10 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **Times and exceptions of a repeat** — `every Monday at 9am and 5pm`, `at 6pm Sydney`, `every Friday night`, `except the first`, `except June 7 to 21` and `every year except 2028`, in every language. 2026-12-28.
+
+* [x] **Repeats within a day** — `every hour`, `every 30 minutes until 5pm` and `every 2 hours from 9am to 5pm`, in every language. 2026-12-28.
+
 * [x] **Repeats with a time, and with days left out** — `every Monday at 6pm`, `every Christmas from 9am to 5pm`, `every Monday except June 7 and 14` and `Mondays in June and July`, in every language. 2026-12-27.
 
 * [x] **Once and twice** — `every Monday twice` is two Mondays, and `twice every Monday` is refused. 2026-12-27.

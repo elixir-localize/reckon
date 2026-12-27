@@ -22,6 +22,7 @@ defmodule Reckon.GrammarGuide do
     counting: "How long it is between two days, and working days.",
     counts: "How many days of a kind a period has, and what is left of one.",
     repeats: "Days that come round.",
+    repeat_times: "When in a day something comes round, and the days it leaves out.",
     periods: "Weekends, weeks and halves of a year, decades and years before the common era.",
     questions: "Lines that ask something in so many words.",
     spoken: "Sums said in words.",

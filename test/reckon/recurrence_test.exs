@@ -367,11 +367,10 @@ defmodule Reckon.RecurrenceTest do
       assert rule("毎月第2火曜日", :ja) == "FREQ=MONTHLY;BYDAY=2TU;COUNT=5"
     end
 
-    # Nothing shorter than a day: the phrase is counted from a date with no
-    # time of day in it, so there is nothing for an hour to count from.
-    test "and nothing shorter than a day repeats at all" do
-      assert match?(:error, matched("every hour"))
-      assert match?(:error, matched("every minute"))
+    # The moments of a day are counted without a rule.
+    test "and what is shorter than a day has no rule" do
+      assert {:ok, {:recurrence, {:clock, {1, "hour"}}, _from, []}} = matched("every hour")
+      assert {:ok, {:recurrence, {:clock, {1, "minute"}}, _from, []}} = matched("every minute")
     end
   end
 
@@ -768,7 +767,6 @@ defmodule Reckon.RecurrenceTest do
 
     test "but anything else left out is refused rather than ignored" do
       for source <- [
-            "every Monday except the first",
             "every day except Friday the 13th",
             "every weekday except Friday the 13th",
             "every Monday except Monday",

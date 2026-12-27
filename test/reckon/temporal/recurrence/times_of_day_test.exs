@@ -9,6 +9,9 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDayTest do
        "Dec 28, 2026, 9:00 AM; Jan 4, 2027, 9:00 AM; Jan 11, 2027, 9:00 AM"},
       {:en, "every day until tomorrow at 9", "Dec 28, 2026, 9:00 AM"},
       {:en, "first Monday of June 2027 at 9am", "Jun 7, 2027, 9:00 AM"},
+      {:en, "Mondays 2 times at 9am", "Dec 28, 2026, 9:00 AM; Jan 4, 2027, 9:00 AM"},
+      {:es, "los lunes 2 veces", "28 dic 2026, 4 ene 2027"},
+      {:de, "jeden Montag um 17 Uhr 1 Mal", "28.12.2026, 17:00"},
       {:de, "jeden Montag dreimal um 9 Uhr",
        "28.12.2026, 09:00; 04.01.2027, 09:00; 11.01.2027, 09:00"},
       {:ja, "毎週月曜日9時3回", "2026/12/28 9:00; 2027/01/04 9:00; 2027/01/11 9:00"}
@@ -36,11 +39,30 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDayTest do
     ])
   end
 
-  test "times that are no span, and one on another clock, are refused" do
+  test "each of several times is one of the repeat" do
     assert_answers([
-      {:en, "every Monday at 9am and 5pm", :refused},
-      {:en, "every Monday at 9am, 1pm and 5pm", :refused},
-      {:en, "every Monday at 6pm Sydney", :refused},
+      {:en, "every Monday 3 times at 9am and 5pm",
+       "Dec 28, 2026, 9:00 AM; Dec 28, 2026, 5:00 PM; Jan 4, 2027, 9:00 AM"},
+      {:en, "every Monday 2 times at 9 and 5", "Dec 28, 2026, 9:00 AM; Dec 28, 2026, 5:00 PM"},
+      {:en, "every Monday 1 time at 5pm and 9am", "Dec 28, 2026, 9:00 AM"},
+      {:de, "jeden Montag 9 bis 12 und von 14 bis 17 Uhr 1 Mal", "28.12.2026, 09:00 – 12:00"}
+    ])
+  end
+
+  # Noon in London is 11 PM in Sydney, and 2 AM in Honolulu.
+  test "a time on another clock has its days there" do
+    assert_answers([
+      {:en, "every Sunday 1 time at 6pm Sydney", "Jan 3, 2027, 6:00 PM"},
+      {:en, "every Sunday 1 time at 6pm Honolulu", "Dec 27, 2026, 6:00 PM"}
+    ])
+  end
+
+  test "times that are no span are refused, and so are two clocks" do
+    assert_answers([
+      {:en, "every Monday at 9am and from 1pm to 5pm", :refused},
+      {:en, "every Monday from 9am to 9am", :refused},
+      {:en, "every Monday at 6pm Sydney and 7pm Tokyo", :refused},
+      {:en, "every Monday at 6pm in Sydney", :refused},
       {:en, "every day until June 1, 2027 4 times", :refused}
     ])
   end

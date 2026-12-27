@@ -27,7 +27,7 @@ defmodule Reckon.Temporal.Recurrence.SharedMonthTest do
     tag = tag(locale)
 
     for %{kind: :temporal, value: %{month: month, day: day}} <-
-          source |> Tokenizer.tokenize(locale: tag) |> elem(1) |> SharedMonth.dates() do
+          source |> Tokenizer.tokenize(locale: tag) |> elem(1) |> SharedMonth.dates(tag) do
       {month, day}
     end
   end

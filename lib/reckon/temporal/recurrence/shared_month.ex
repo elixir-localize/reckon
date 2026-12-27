@@ -4,23 +4,26 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
   # Days that say their month once: `January 4 and 11`, `am 4. und 11. Januar`,
   # `1月4日と11日`. Each is made a date of its own.
 
-  alias Reckon.Token
+  alias Reckon.{Locales, Token}
+  alias Reckon.Temporal.Recurrence.Lasting
 
-  @articles ~w(les el le den dem am)
-  @links ~w(and or und oder et ou y o e , と や)
+  @articles ~w(les el le den dem am the)
+  @links ~w(and or und oder et ou y o e , と や 、 to through thru bis au al a - – — から ~ 〜 ～)
 
   # `January 4, 11`, which the scanner has as a day of 2011.
   @two_days ~r/^(.*\d),\s(\d{1,2})$/u
 
   @doc false
-  @spec dates([Token.t()]) :: [Token.t()]
-  def dates(tokens) do
+  @spec dates([Token.t()], Locales.tag()) :: [Token.t()]
+  def dates(tokens, locale) do
     tokens
     |> Enum.flat_map(&apart/1)
+    |> counts(locale)
     |> forwards(nil)
     |> Enum.reverse()
     |> backwards(nil)
     |> Enum.reverse()
+    |> Enum.map(&given_back/1)
   end
 
   defp apart(%Token{kind: :temporal, value: %{month: _month, day: _day, year: _year}} = token) do
@@ -41,6 +44,32 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
 
   defp apart(token) do
     [token]
+  end
+
+  # The 3 of `June 7 and 3 times` and of `June 7 and 3 weeks` counts them. It is
+  # given back at the end.
+  defp counts([%Token{kind: :number} = number, %Token{} = next | rest], locale) do
+    if Lasting.counting?(next.source, locale) or (next.kind == :unit and next.source != "日") do
+      [%{number | kind: :word, alternatives: [counts: true]}, next | counts(rest, locale)]
+    else
+      [number | counts([next | rest], locale)]
+    end
+  end
+
+  defp counts([token | rest], locale) do
+    [token | counts(rest, locale)]
+  end
+
+  defp counts([], _locale) do
+    []
+  end
+
+  defp given_back(%Token{alternatives: [counts: true]} = token) do
+    %{token | kind: :number, alternatives: []}
+  end
+
+  defp given_back(token) do
+    token
   end
 
   # The month of the date before.

@@ -1,11 +1,16 @@
 defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   @moduledoc false
 
-  # The time a repeat comes at, `every Monday at 6pm`, and the hours it lasts,
-  # `jeden Montag 9-17 Uhr`. A rule has days and no times, so the time is taken out
-  # of the line before the rule is made, and put on each day after.
+  # When on its days a repeat comes: `every Monday at 6pm`, `jeden Montag 9-17 Uhr`,
+  # `every day at 9am and 5pm`, `every Friday morning`. A rule has days and no times,
+  # so the times are taken out of the line before the rule is made, and put on each
+  # day after.
+  #
+  # Two times with `to` between them are the hours from one to the other, and any
+  # others are times of their own. A time on another clock has its days there too.
 
-  alias Reckon.Token
+  alias Reckon.{Locales, Token}
+  alias Reckon.Temporal.Recurrence.{DayParts, Lasting}
 
   @at ~w(at um à a at. に)
   @from ~w(from between von zwischen de des entre desde)
@@ -16,9 +21,18 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   @ands ~w(and und et y)
   @until ~w(まで)
 
+  # What joins one time to the next.
+  @links ~w(and und et y e , & と 、)
+
+  # A time with one of these has one end, `every Monday until 6pm`.
+  @one_end ~w(to until till before after bis vor nach jusqu'à jusqu’à avant après hasta antes
+    después)
+  @one_end_after ~w(まで 前 後 以降 以前)
+
   # `a las 18:00`, whose article says nothing of its own.
   @articles ~w(las la)
   @hour_follows @at ++ @articles
+  @opening @at ++ @from ++ @articles
 
   @morning ~r/a\.?\s?m\.?$/iu
   @afternoon ~r/p\.?\s?m\.?$/iu
@@ -31,33 +45,68 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # The 4 of `June 1, 2027 4 times`, which is not said to be an hour.
   @two_numbers ~r/\d\s\d{1,2}$/u
 
+  # The 9 of `Montag 9 bis 12 und 14 bis 17 Uhr`.
+  @day_and_hour ~r/^(.*\p{L})\s(\d{1,2})$/u
+
+  # Between a time and the place whose clock it is on, `18h heure de Sydney`.
+  @of_place ~w(heure hora de Uhr time)
+
   @type time :: {0..24, 0..59, 0..59}
-  @type said :: [at: time()] | [during: {time(), time()}] | []
+  @type said :: [
+          at: [time()],
+          during: [{time(), time()}],
+          part: [DayParts.part()],
+          zone: String.t()
+        ]
 
   @doc false
-  # The line without its time. Two times that are no span are refused, and so is a
-  # time on another clock, whose day may not be the reader's.
-  @spec split([Token.t()]) :: {:ok, [Token.t()], said()} | {:error, term()}
-  def split(tokens) do
+  # The line without its times. A time that joins no other is refused, and so is one
+  # with a single end unless `ends` allows it.
+  @spec split([Token.t()], Locales.tag(), :both_ends | :one_end) ::
+          {:ok, [Token.t()], said()} | {:error, term()}
+  def split(tokens, locale, ends \\ :both_ends) do
     case Enum.find(tokens, &two_numbers?/1) do
       %Token{source: source} -> {:error, {:unexpected, source}}
-      nil -> split_apart(tokens)
+      nil -> split_apart(tokens, locale, ends)
     end
   end
 
-  defp split_apart(tokens) do
+  defp split_apart(tokens, locale, ends) do
     tokens =
       tokens
-      |> hours()
+      |> day_and_hour()
+      |> french_hours()
       |> Enum.flat_map(&parted/1)
-      |> without_articles()
 
-    case Enum.filter(tokens, &time?/1) do
-      [] -> {:ok, tokens, []}
-      [time] -> one(tokens, time)
-      [from, to] -> span(tokens, from, to)
-      [_, _, third | _] -> {:error, {:unexpected, third.source}}
+    {parts, tokens} = Enum.split_with(tokens, &(not is_nil(DayParts.part(&1))))
+    {before, items, rest} = listed(tokens, [], %{locale: locale, part?: match?([_ | _], parts)})
+
+    with :ok <- all_read(before, rest),
+         :ok <- both_ends(items, before, rest, ends),
+         {:ok, zone, before, rest} <- zone(items, before, rest),
+         {:ok, said} <- said(items, Enum.map(parts, &DayParts.part/1)) do
+      {:ok, before ++ rest, said ++ zone}
     end
+  end
+
+  # What comes round within a day may have one end, `every hour until 5pm`.
+  defp both_ends(_items, _before, _rest, :one_end) do
+    :ok
+  end
+
+  defp both_ends([%Token{source: time}], before, rest, :both_ends) do
+    leading = before |> Enum.take(-1) |> Enum.map(&spoken/1)
+    trailing = rest |> Enum.take(1) |> Enum.map(&spoken/1)
+
+    if Enum.any?(leading, &(&1 in @one_end)) or Enum.any?(trailing, &(&1 in @one_end_after)) do
+      {:error, {:unexpected, time}}
+    else
+      :ok
+    end
+  end
+
+  defp both_ends(_items, _before, _rest, :both_ends) do
+    :ok
   end
 
   defp two_numbers?(%Token{kind: :temporal, value: %{hour: _hour, day: _day}, source: source}) do
@@ -97,68 +146,185 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     end
   end
 
-  defp without_articles([%Token{} = article, %Token{} = time | rest]) do
-    if spoken(article) in @articles and time?(time) do
-      [time | without_articles(rest)]
-    else
-      [article | without_articles([time | rest])]
+  # `Montag 9` is a Monday at nine only where a time comes after the 9.
+  defp day_and_hour([%Token{value: %{day_of_week: weekday, day: hour}} = token | rest])
+       when hour in 0..23 do
+    case leads_to_time?(rest) and Regex.run(@day_and_hour, token.source) do
+      [_all, day, _hour] ->
+        fields = %{calendar: Calendar.ISO, day_of_week: weekday}
+
+        [
+          %{token | value: fields, source: day},
+          Token.new(:number, hour, Integer.to_string(hour)) | day_and_hour(rest)
+        ]
+
+      _a_day_of_the_month ->
+        [token | day_and_hour(rest)]
     end
   end
 
-  defp without_articles(tokens) do
-    tokens
+  defp day_and_hour([token | rest]) do
+    [token | day_and_hour(rest)]
   end
 
-  # `between 9 and 5pm`
-  defp hours([
-         %Token{} = between,
-         %Token{kind: :number, value: hour} = number,
-         %Token{} = link,
-         %Token{kind: :temporal, value: %{hour: finish}} = time
-         | rest
-       ])
-       when is_integer(hour) and hour in 0..23 do
-    if spoken(between) in @between and spoken(link) in @ands do
-      start = %{hour: in_half(hour, finish, time.source)}
-
-      [between, %{number | kind: :temporal, value: start}, link, time | hours(rest)]
-    else
-      [between | hours([number, link, time | rest])]
-    end
-  end
-
-  # `täglich um 9`
-  defp hours([%Token{} = at, %Token{kind: :number, value: hour} = number | rest])
-       when is_integer(hour) and hour in 0..23 do
-    if spoken(at) in @hour_follows and
-         not match?([%Token{kind: kind} | _] when kind != :word, rest) do
-      [at, %{number | kind: :temporal, value: %{hour: hour}} | hours(rest)]
-    else
-      [at | hours([number | rest])]
-    end
-  end
-
-  defp hours([token | rest]) do
-    [token | hours(rest)]
-  end
-
-  defp hours([]) do
+  defp day_and_hour([]) do
     []
   end
 
-  # The 2 of `between 2 and 5pm` is in the afternoon, and the 10 of `between 10 and
-  # 2am` at night.
-  defp in_half(hour, finish, source) when hour < 12 do
-    if (Regex.match?(@afternoon, source) and hour + 12 < finish) or
-         (Regex.match?(@morning, source) and hour > finish) do
-      hour + 12
+  defp leads_to_time?([%Token{} = link | rest]) do
+    (spoken(link) in @to or spoken(link) in @links) and
+      rest
+      |> Enum.drop_while(&(spoken(&1) in @opening))
+      |> time_ahead?()
+  end
+
+  defp leads_to_time?([]) do
+    false
+  end
+
+  defp time_ahead?([%Token{} = next | rest]) do
+    time?(next) or (hour?(next) and leads_to_time?(rest))
+  end
+
+  defp time_ahead?([]) do
+    false
+  end
+
+  @doc false
+  # `à partir de 9h`, whose `9h` is nine hours after `de` anywhere else.
+  @spec french_hours([Token.t()]) :: [Token.t()]
+  def french_hours([
+        %Token{} = from,
+        %Token{value: hour} = number,
+        %Token{source: "h"} = unit | rest
+      ])
+      when hour in 0..23 do
+    if number.kind == :number and spoken(from) in ["de", "dès", "depuis"] do
+      [from, %{number | kind: :temporal, value: %{hour: hour}} | french_hours(rest)]
     else
-      hour
+      [from, number, unit | french_hours(rest)]
     end
   end
 
-  defp in_half(hour, _finish, _source) do
-    hour
+  def french_hours([token | rest]) do
+    [token | french_hours(rest)]
+  end
+
+  def french_hours([]) do
+    []
+  end
+
+  # ── The run of times ──
+
+  # What is before the times, the times, and what is after.
+  defp listed(tokens, before, context) do
+    case run(tokens, context) do
+      {:ok, items, rest} -> {Enum.reverse(before), items, rest}
+      :error -> next_listed(tokens, before, context)
+    end
+  end
+
+  defp next_listed([token | rest], before, context) do
+    listed(rest, [token | before], context)
+  end
+
+  defp next_listed([], before, _context) do
+    {Enum.reverse(before), [], []}
+  end
+
+  # A run is one only where something in it is a time, or `at` or a part of the day
+  # says that it is one, as in `every evening from 7 to 9`.
+  defp run(tokens, context) do
+    {opening, rest} = Enum.split_while(tokens, &(spoken(&1) in @opening))
+    between? = Enum.any?(opening, &(spoken(&1) in @between))
+
+    at? =
+      match?([_ | _], opening) and (context.part? or spoken(List.last(opening)) in @hour_follows)
+
+    with {:ok, items, rest} <- items(rest, between?, context.locale) do
+      if at? or Enum.any?(clocks(items), &time?/1) do
+        {:ok, items, rest}
+      else
+        :error
+      end
+    end
+  end
+
+  defp items(tokens, between?, locale) do
+    with {:ok, item, rest} <- item(tokens, between?, locale) do
+      more(rest, [item], locale)
+    end
+  end
+
+  # `9am, 1pm and 5pm`, `a las 9 y a las 17:00`
+  defp more([%Token{} = link | tokens] = all, found, locale) do
+    {opening, rest} = Enum.split_while(tokens, &(spoken(&1) in @opening or spoken(&1) in @links))
+    between? = Enum.any?(opening, &(spoken(&1) in @between))
+
+    case spoken(link) in @links and item(rest, between?, locale) do
+      {:ok, item, rest} -> more(rest, [item | found], locale)
+      _no_more -> {:ok, Enum.reverse(found), all}
+    end
+  end
+
+  defp more([], found, _locale) do
+    {:ok, Enum.reverse(found), []}
+  end
+
+  defp item([%Token{} = from | rest], between?, locale) do
+    if clock?(from, rest, locale) do
+      ending(from, rest, between?, locale)
+    else
+      :error
+    end
+  end
+
+  defp item([], _between?, _locale) do
+    :error
+  end
+
+  defp ending(from, [%Token{} = link | rest] = tokens, between?, locale) do
+    joined? = spoken(link) in @to or (between? and spoken(link) in @ands)
+
+    case joined? and finish(rest, locale) do
+      {:ok, to, rest} -> {:ok, {from, to}, rest}
+      _one_time -> {:ok, from, tokens}
+    end
+  end
+
+  defp ending(from, [], _between?, _locale) do
+    {:ok, from, []}
+  end
+
+  defp finish(tokens, locale) do
+    case Enum.drop_while(tokens, &(spoken(&1) in @articles)) do
+      [%Token{} = to | rest] ->
+        if clock?(to, rest, locale) do
+          {:ok, to, Enum.drop_while(rest, &(spoken(&1) in @until))}
+        else
+          :error
+        end
+
+      [] ->
+        :error
+    end
+  end
+
+  # A number is an hour unless it counts what is after it.
+  defp clock?(token, rest, locale) do
+    time?(token) or (hour?(token) and not counts?(rest, locale))
+  end
+
+  defp counts?([%Token{kind: kind} = next | _rest], locale) do
+    kind not in [:word, :keyword, :operator, :zone] or Lasting.counting?(next.source, locale)
+  end
+
+  defp counts?([], _locale) do
+    false
+  end
+
+  defp hour?(%Token{kind: kind, value: value}) do
+    kind == :number and is_integer(value) and value in 0..23
   end
 
   defp time?(%Token{kind: :temporal, value: %{hour: _hour} = fields}) do
@@ -169,81 +335,231 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     false
   end
 
-  defp one(tokens, time) do
-    with {:ok, at} <- on_clock(time) do
-      index = Enum.find_index(tokens, &(&1 == time))
+  defp clocks(items) do
+    Enum.flat_map(items, fn
+      {from, to} -> [from, to]
+      time -> [time]
+    end)
+  end
 
-      {:ok, blank(tokens, [index | beside(tokens, index - 1, @at)]), [at: at]}
+  defp all_read(before, rest) do
+    case Enum.find(before ++ rest, &time?/1) do
+      nil -> :ok
+      time -> {:error, {:unexpected, time.source}}
     end
   end
 
-  defp span(tokens, from, to) do
-    first = Enum.find_index(tokens, &(&1 == from))
-    last = length(tokens) - 1 - Enum.find_index(Enum.reverse(tokens), &(&1 == to))
-    between = Enum.slice(tokens, (first + 1)..(last - 1)//1)
+  # ── Whose clock ──
 
-    with {:ok, start} <- on_clock(from),
-         {:ok, finish} <- on_clock(to),
-         :ok <- spanned(between, Enum.at(tokens, max(first - 1, 0)), {start, finish}, to) do
-      around = beside(tokens, first - 1, @from) ++ beside(tokens, last + 1, @until)
+  # The place is with the last of the times, `9am to 5pm Sydney`, or beside them:
+  # `18h heure de Sydney`, `シドニー時間午後6時`. `6pm in Sydney` could be asking what
+  # the time is there, and is refused as it is on its own.
+  defp zone([], before, rest) do
+    {:ok, [], before, rest}
+  end
 
-      {:ok, blank(tokens, Enum.to_list(first..last) ++ around), [during: {start, finish}]}
+  defp zone(items, before, rest) do
+    zones = Enum.map(clocks(items), &Map.get(fields(&1), :time_zone))
+    {last, others} = List.pop_at(zones, -1)
+
+    cond do
+      Enum.any?(others, &(not is_nil(&1) and &1 != last)) -> not_one_clock(items)
+      is_nil(last) -> beside(before, rest)
+      true -> no_other([zone: last], before, rest)
     end
   end
 
-  defp spanned([%Token{} = link], before, {start, finish}, _to) when start != finish do
-    if spoken(link) in @to or (spoken(link) in @ands and spoken(before) in @between) do
-      :ok
+  defp not_one_clock(items) do
+    zoned = Enum.find(clocks(items), &is_map_key(fields(&1), :time_zone))
+
+    {:error, {:unexpected, zoned.source}}
+  end
+
+  defp beside(before, rest) do
+    {words, after_words} = Enum.split_while(rest, &(&1.source in @of_place))
+
+    case {Enum.reverse(before), words, after_words} do
+      {[%Token{source: "時間"}, %Token{kind: :zone, value: place} | before], _words, _rest} ->
+        no_other([zone: place.name], Enum.reverse(before), rest)
+
+      {_before, [_ | _], [%Token{kind: :zone, value: place} | rest]} ->
+        no_other([zone: place.name], before, rest)
+
+      _no_place ->
+        no_other([], before, rest)
+    end
+  end
+
+  defp no_other(zone, before, rest) do
+    case Enum.find(before ++ rest, &(&1.kind == :zone)) do
+      nil -> {:ok, zone, before, rest}
+      %Token{source: source} -> {:error, {:unexpected, source}}
+    end
+  end
+
+  # ── The times ──
+
+  defp said([], []) do
+    {:ok, []}
+  end
+
+  defp said([], parts) do
+    {:ok, [part: Enum.uniq(parts)]}
+  end
+
+  defp said(items, parts) when length(parts) < 2 do
+    items = resolved(items, List.first(parts))
+
+    {spans, times} = Enum.split_with(items, &match?({{_, _, _}, {_, _, _}}, &1))
+
+    cond do
+      Enum.empty?(spans) -> {:ok, [at: times |> Enum.uniq() |> Enum.sort()]}
+      match?([_ | _], times) or Enum.any?(spans, &empty?/1) -> {:error, :not_a_span}
+      true -> {:ok, [during: spans |> Enum.uniq() |> Enum.sort()]}
+    end
+  end
+
+  defp said(items, _parts) do
+    {:error, {:unexpected, hd(clocks(items)).source}}
+  end
+
+  defp empty?({from, to}) do
+    from == to
+  end
+
+  # Each time with its half of the day. The 9 of `at 9 and 5pm` is in the morning, and
+  # the 2 of `between 2 and 5pm` is not.
+  defp resolved(items, part) do
+    hours =
+      items
+      |> clocks()
+      |> Enum.map(&clock(&1, part))
+      |> from_after()
+      |> from_before(nil)
+
+    shaped(items, hours)
+  end
+
+  defp shaped([{_from, _to} | items], [from, to | hours]) do
+    [{from.time, to.time} | shaped(items, hours)]
+  end
+
+  defp shaped([_time | items], [at | hours]) do
+    [at.time | shaped(items, hours)]
+  end
+
+  defp shaped([], []) do
+    []
+  end
+
+  defp clock(%Token{kind: :number, value: hour}, part) do
+    in_part(%{time: {hour, 0, 0}, half: nil, settled?: hour > 12}, part)
+  end
+
+  defp clock(%Token{value: %{hour: hour} = fields, source: source}, part) do
+    half = half(source)
+    time = {hour, whole(Map.get(fields, :minute, 0)), whole(Map.get(fields, :second, 0))}
+
+    in_part(%{time: time, half: half, settled?: true}, part)
+  end
+
+  # `every evening at 7`
+  defp in_part(clock, nil) do
+    clock
+  end
+
+  defp in_part(%{time: {hour, minute, second}, half: nil}, part) do
+    %{time: {DayParts.hour(part, hour), minute, second}, half: nil, settled?: true}
+  end
+
+  defp in_part(clock, _part) do
+    clock
+  end
+
+  defp half(source) do
+    cond do
+      Regex.match?(@afternoon, source) -> :afternoon
+      Regex.match?(@morning, source) -> :morning
+      true -> nil
+    end
+  end
+
+  # Last first, each number against the time after it.
+  defp from_after(clocks) do
+    clocks
+    |> Enum.reverse()
+    |> Enum.map_reduce(nil, fn clock, next ->
+      clock = before(clock, next)
+
+      {clock, clock}
+    end)
+    |> elem(0)
+    |> Enum.reverse()
+  end
+
+  defp before(%{settled?: false, time: {hour, _, _}} = clock, %{half: half, time: {finish, _, _}})
+       when not is_nil(half) do
+    if (half == :afternoon and hour < 12 and hour + 12 < finish) or
+         (half == :morning and hour > finish and hour < 12) do
+      %{clock | time: {hour + 12, 0, 0}, half: half, settled?: true}
     else
-      {:error, {:unexpected, link.source}}
+      %{clock | half: half, settled?: true}
     end
   end
 
-  defp spanned(_between, _before, _times, to) do
-    {:error, {:unexpected, to.source}}
+  defp before(clock, _next) do
+    clock
   end
 
-  defp on_clock(%Token{value: %{time_zone: _zone}, source: source}) do
-    {:error, {:unexpected, source}}
+  # `at 9 and 5`, `at 9am and 5`
+  defp from_before([%{settled?: false, time: {hour, _, _}} = clock | rest], {last, _, _})
+       when hour <= last and hour < 12 and hour + 12 > last do
+    time = {hour + 12, 0, 0}
+
+    [%{clock | time: time} | from_before(rest, time)]
   end
 
-  defp on_clock(%Token{value: %{hour: hour} = fields}) do
-    {:ok, {hour, whole(Map.get(fields, :minute, 0)), whole(Map.get(fields, :second, 0))}}
+  defp from_before([clock | rest], _last) do
+    [clock | from_before(rest, clock.time)]
+  end
+
+  defp from_before([], _last) do
+    []
+  end
+
+  @doc false
+  # The two moments of the hours that begin on a day. `10pm to 2am` ends on the next.
+  @spec hours(Date.t(), {time(), time()}) :: {NaiveDateTime.t(), NaiveDateTime.t()}
+  def hours(date, {start, finish}) do
+    from = moment(date, start)
+    to = moment(date, finish)
+
+    if NaiveDateTime.after?(to, from) do
+      {from, to}
+    else
+      {from, NaiveDateTime.add(to, 1, :day)}
+    end
+  end
+
+  @doc false
+  # An hour of 24 is the next midnight.
+  @spec moment(Date.t(), time()) :: NaiveDateTime.t()
+  def moment(date, {hour, minute, second}) do
+    date
+    |> NaiveDateTime.new!(~T[00:00:00])
+    |> NaiveDateTime.add(hour * 3600 + minute * 60 + second)
+  end
+
+  defp fields(%Token{value: %{} = fields}) do
+    fields
+  end
+
+  defp fields(_token) do
+    %{}
   end
 
   defp whole(value) do
     trunc(value)
-  end
-
-  defp beside(_tokens, index, _words) when index < 0 do
-    []
-  end
-
-  defp beside(tokens, index, words) do
-    case Enum.at(tokens, index) do
-      %Token{} = token -> index_of(spoken(token) in words, index)
-      nil -> []
-    end
-  end
-
-  defp index_of(true, index) do
-    [index]
-  end
-
-  defp index_of(false, _index) do
-    []
-  end
-
-  defp blank(tokens, indices) do
-    tokens
-    |> Enum.with_index()
-    |> Enum.map(fn {token, index} ->
-      if index in indices do
-        %{token | kind: :word, value: "", source: ""}
-      else
-        token
-      end
-    end)
   end
 
   defp spoken(%Token{source: source}) do

@@ -253,6 +253,58 @@ defmodule Reckon.Grammar.Refused do
         tree: :refused
       },
       %{
+        name: :times_in_each_hour,
+        means: "how often something is done in each hour",
+        slots: [],
+        said: %{
+          en: ["every hour (3 times|twice)"],
+          de: ["jede Stunde 3 Mal"],
+          fr: ["chaque heure 3 fois"],
+          es: ["cada hora 3 veces"],
+          ja: ["毎時3回"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :hours_of_some_days,
+        means: "what comes round within a day, on some days alone",
+        slots: [],
+        said: %{
+          en: ["every hour on Monday", "every 2 hours except Sunday"],
+          de: ["jede Stunde am Montag"],
+          fr: ["toutes les heures le lundi"],
+          es: ["cada hora el lunes"],
+          ja: ["月曜日に1時間ごと"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :days_with_one_end,
+        means: "days that come round until, before or after a time, with no other end",
+        slots: [],
+        said: %{
+          en: ["every Monday (until|before|after) 6pm"],
+          de: ["jeden Montag (bis|vor|nach) 18 Uhr"],
+          fr: ["chaque lundi (jusqu'à|avant|après) 18h"],
+          es: ["cada lunes hasta las 18:00", "cada lunes (antes|después) de las 18:00"],
+          ja: ["毎週月曜日18時(まで|前|以降)"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :several_places_left_out,
+        means: "so many of the first of a repeat left out, which names no place",
+        slots: [],
+        said: %{
+          en: ["every Monday except the first (two|2)"],
+          de: ["jeden Montag außer den ersten zwei"],
+          fr: ["chaque lundi sauf les deux premiers"],
+          es: ["cada lunes excepto los dos primeros"],
+          ja: ["最初の2回を除く毎週月曜日"]
+        },
+        tree: :refused
+      },
+      %{
         name: :length_beside_repeat,
         means: "a length of time that no word ties to a repeat",
         slots: [],

@@ -292,11 +292,23 @@ defmodule Reckon.Tokenizer.SeveralPrices do
       {[_ | _] = things, [money | after_price]} ->
         {thing, [joining]} = Enum.split(things, -1)
 
-        bought({before, count, thing}, joining, {money, after_price}, context)
+        if how_often?(before, context.locale) do
+          :error
+        else
+          bought({before, count, thing}, joining, {money, after_price}, context)
+        end
 
       _no_price ->
         :error
     end
+  end
+
+  # The 2 of `every 2 weeks for €30` counts nothing that was bought.
+  defp how_often?(before, locale) do
+    words = before |> Enum.take(-2) |> Enum.map(&String.downcase(&1.source))
+
+    Lexicon.every?(Enum.join(words, " "), locale) or
+      Enum.any?(Enum.take(words, -1), &Lexicon.every?(&1, locale))
   end
 
   defp bought({before, count, thing}, joining, {money, after_price}, context) do

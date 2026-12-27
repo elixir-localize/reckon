@@ -10,7 +10,7 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
   alias Almanac.Weekdays
   alias Reckon.{Lexicon, Locales, Token}
-  alias Reckon.Temporal.Recurrence.{Lasting, LeftOut}
+  alias Reckon.Temporal.Recurrence.{DayParts, Lasting, LeftOut}
 
   @every %{en: "every", de: "jeden", fr: "chaque", es: "cada"}
 
@@ -72,36 +72,6 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
   # These may be counted as well as repeated, `weekdays until June`.
   @counted_days [["weekdays"], ["les", "jours", "ouvrés"], ["los", "días", "laborables"]]
-
-  @every_part %{
-    en: [["every", "morning"], ["every", "afternoon"], ["every", "evening"], ["every", "night"]],
-    de: [
-      ["jeden", "morgen"],
-      ["jeden", "vormittag"],
-      ["jeden", "mittag"],
-      ["jeden", "nachmittag"],
-      ["jeden", "abend"],
-      ["jede", "nacht"]
-    ],
-    fr: [
-      ["chaque", "matin"],
-      ["chaque", "soir"],
-      ["chaque", "nuit"],
-      ["tous", "les", "matins"],
-      ["tous", "les", "soirs"],
-      ["toutes", "les", "nuits"]
-    ],
-    es: [
-      ["a", "diario"],
-      ["cada", "mañana"],
-      ["cada", "tarde"],
-      ["cada", "noche"],
-      ["todas", "las", "mañanas"],
-      ["todas", "las", "tardes"],
-      ["todas", "las", "noches"]
-    ]
-  }
-  @day %{en: "day", de: "Tag", fr: "jour", es: "día"}
 
   # Before the number of an hour: `daily at 8`.
   @at ~w(at um à las la)
@@ -181,7 +151,8 @@ defmodule Reckon.Temporal.Recurrence.Habits do
       context = %{language: language, locale: locale}
 
       tokens
-      |> parts_of_days(context)
+      |> day_of_month(context)
+      |> daily(context)
       |> upcoming(context)
       |> workdays(context)
       |> adverb(context)
@@ -191,24 +162,8 @@ defmodule Reckon.Temporal.Recurrence.Habits do
     end
   end
 
-  # `jeden Morgen um 7` and `cada mañana a las 7`, whose morning is written as
-  # tomorrow is.
-  defp parts_of_days(
-         [%Token{} = every, %Token{value: {:at, {:deictic, :tomorrow}, time}} = morning | rest] =
-           tokens,
-         context
-       ) do
-    if Lexicon.every?(spoken(every), context.locale) do
-      day = Token.new(:unit, "day", Map.fetch!(@day, context.language))
-
-      [every, day, %{morning | value: time} | rest]
-    else
-      tokens
-    end
-  end
-
   # `el día 1 de cada mes`
-  defp parts_of_days([%Token{} = the, %Token{value: "day"} = day, number | rest], %{language: :es})
+  defp day_of_month([%Token{} = the, %Token{value: "day"} = day, number | rest], %{language: :es})
        when number.kind == :number do
     if spoken(day) == "día" and spoken(the) in ["el", "cada"] do
       [the, number | rest]
@@ -217,29 +172,21 @@ defmodule Reckon.Temporal.Recurrence.Habits do
     end
   end
 
-  # `every morning at 7`, `tous les soirs` and `a diario` are every day.
-  defp parts_of_days(tokens, context) do
-    phrase =
-      @every_part
-      |> Map.fetch!(context.language)
-      |> Enum.find(&begins?(tokens, &1))
+  defp day_of_month(tokens, _context) do
+    tokens
+  end
 
-    rest = Enum.drop(tokens, length(phrase || []))
-
-    if not is_nil(phrase) and bounds?(rest, context) do
-      [
-        word(Map.fetch!(@every, context.language)),
-        Token.new(:unit, "day", Map.fetch!(@day, context.language)) | rest
-      ]
+  # `a diario`
+  defp daily([%Token{} = a, %Token{} = daily | rest] = tokens, %{language: :es} = context) do
+    if spoken(a) == "a" and spoken(daily) == "diario" and bounds?(rest, context) do
+      [word("cada"), Token.new(:unit, "day", "día") | rest]
     else
       tokens
     end
   end
 
-  # `毎朝7時`
-  defp japanese_workdays([%Token{source: every} = part | rest], :ja)
-       when every in ["毎朝", "毎晩", "毎夕"] do
-    [%{part | source: "毎日", value: "毎日"} | rest]
+  defp daily(tokens, _context) do
+    tokens
   end
 
   # `平日8時`
@@ -507,12 +454,35 @@ defmodule Reckon.Temporal.Recurrence.Habits do
   # `Mondays for 3 weeks` has a length and no day, and `at 8` is an hour.
   defp bounds?(rest, context) do
     {rest, _except} = LeftOut.split(rest, context.locale)
-    rest = months_in_one(rest)
+
+    rest =
+      rest
+      |> Enum.filter(&is_nil(DayParts.part(&1)))
+      |> Lasting.counts_apart(context.locale)
+      |> uncounted(context)
+      |> months_in_one()
 
     case without_hour(rest) do
       {:ok, rest} -> bounding?(rest, context) or bounds_alone?(rest, context)
       :error -> bounds_alone?(rest, context)
     end
+  end
+
+  # `Mondays 2 times`
+  defp uncounted([%Token{kind: :number} = count, %Token{} = times | rest], context) do
+    if Lasting.counting?(times.source, context.locale) do
+      uncounted(rest, context)
+    else
+      [count | uncounted([times | rest], context)]
+    end
+  end
+
+  defp uncounted([token | rest], context) do
+    [token | uncounted(rest, context)]
+  end
+
+  defp uncounted([], _context) do
+    []
   end
 
   # `Mondays in June and July`

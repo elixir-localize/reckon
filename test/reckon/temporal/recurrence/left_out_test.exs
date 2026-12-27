@@ -32,7 +32,8 @@ defmodule Reckon.Temporal.Recurrence.LeftOutTest do
     assert_answers([
       {:en, "every Monday 2 times except in January", "Dec 28, 2026, Feb 1, 2027"},
       {:en, "every Friday 2 times except New Year's Day", "Jan 8, 2027, Jan 15, 2027"},
-      {:en, "every day until January 4, 2027 except December 28 to 30", :refused},
+      {:en, "every day until January 1, 2027 except December 28 to 30",
+       "Dec 27, 2026, Dec 31, 2026, Jan 1, 2027"},
       {:en, "every day until January 4, 2027 except Sunday and January 1, 2 and 3",
        "5 dates · \u2068Dec 28, 2026, Dec 29, 2026, Dec 30, 2026, Dec 31, 2026\u2069 …"}
     ])
@@ -40,10 +41,37 @@ defmodule Reckon.Temporal.Recurrence.LeftOutTest do
 
   test "an exception that is not read whole is refused" do
     assert_answers([
-      {:en, "every Monday except the first", :refused},
+      {:en, "every Monday except the first two", :refused},
+      {:en, "every Monday except the first of June", :refused},
+      {:en, "every day except the last day of the year", :refused},
+      {:en, "every Monday 3 times except the last", :refused},
       {:en, "every Monday except 4", :refused},
-      {:en, "every Monday except June 31", :refused},
-      {:en, "every Monday except June 7 to June 21", :refused}
+      {:en, "every Monday except June 31", :refused}
+    ])
+  end
+
+  test "a place is in each month, or in the whole of a repeat that begins or ends" do
+    assert_answers([
+      {:en, "every Monday until January 25, 2027 except the first",
+       "Jan 4, 2027, Jan 11, 2027, Jan 18, 2027, Jan 25, 2027"},
+      {:en, "every Monday until January 11, 2027 except the last", "Dec 28, 2026, Jan 4, 2027"},
+      {:en, "every Monday until January 11, 2027 except the first Monday of the month",
+       "Dec 28, 2026, Jan 11, 2027"}
+    ])
+  end
+
+  test "a range has its first day and its last" do
+    assert_answers([
+      {:en, "every day until January 4, 2027 except December 28 to January 2",
+       "Dec 27, 2026, Jan 3, 2027, Jan 4, 2027"},
+      {:en, "every June 5 2 times except 2028 to 2030", "Jun 5, 2027, Jun 5, 2031"}
+    ])
+  end
+
+  test "a count after the exception" do
+    assert_answers([
+      {:en, "every Monday except January 4 and 2 times", "Dec 28, 2026, Jan 11, 2027"},
+      {:es, "cada lunes excepto el 4 de enero 2 veces", "28 dic 2026, 11 ene 2027"}
     ])
   end
 

@@ -931,6 +931,15 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     end
   end
 
+  # A repeat has no days on another clock than its own.
+  defp day(%{time_zone: _zone}, _reference) do
+    {:error, :not_a_day}
+  end
+
+  defp day({:at, _day, %{time_zone: _zone}}, _reference) do
+    {:error, :not_a_day}
+  end
+
   defp day(target, reference) do
     with {:ok, tempo} <- Temporal.resolve(target, reference_date: reference) do
       Tempo.to_date(tempo)

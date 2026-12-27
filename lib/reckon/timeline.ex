@@ -207,6 +207,9 @@ defmodule Reckon.Timeline do
 
   defp tempo_instant(%Tempo{} = tempo) do
     case Tempo.to_elixir(tempo) do
+      {:ok, %DateTime{} = moment} ->
+        {:ok, moment}
+
       {:ok, %NaiveDateTime{} = moment} ->
         DateTime.from_naive(moment, "Etc/UTC")
 

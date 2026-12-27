@@ -4,7 +4,7 @@ defmodule Reckon.Temporal.ClockWordsTest do
   # A Sunday.
   @now ~U[2026-12-27 12:00:00Z]
 
-  defp answer(source, locale \\ :en) do
+  defp answer(source, locale) do
     Reckon.calculate(source,
       locale: locale,
       reference_datetime: @now,

@@ -100,9 +100,17 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **How often in each** — `twice every Monday` and `every day 3 times` do not say when, and are refused. `every Monday twice` is two Mondays, and `once every Monday` every one.
 
-* **A repeat with more than that** — `every Monday except the first`, `every Monday except June 7 to June 21`, `every Monday at 9am and 5pm` and `every Monday at 6pm Sydney` are refused.
+* **A place left out of a repeat** — `every Monday except the first` leaves out the first of each month, and `every Monday until June except the first` the first of them all. `except the first two` is refused.
 
-* **A part of the day in a repeat** — `every Monday morning` and `jeden Montag mittags` are answered with the Mondays alone.
+* **Several times in a repeat** — each time is one of it, so `every Monday at 9am and 5pm 3 times` is a Monday and a half.
+
+* **A repeat on another clock** — `every Monday at 6pm Sydney` has the Mondays of Sydney, and is written as it is there. `at 6pm in Sydney` is refused, as `6pm in Sydney` is.
+
+* **A part of the day** — its hours are CLDR's for the language, so `morning` begins at midnight in English and `Morgen` at 5 in German. `Monday morning`, with no `every`, is answered with the day alone.
+
+* **A time with one end in a repeat** — `every Monday until 6pm` does not say when it begins, and is refused. `every Monday from 6pm` begins at 6 PM.
+
+* **What comes round within a day** — `every hour` begins now, and `every hour from 9am` keeps to the hours from 9 and leaves out those that are over. `every hour on Monday` and `every hour 3 times` are refused.
 
 * **`1 month in days`** — a month has no one number of days.
 

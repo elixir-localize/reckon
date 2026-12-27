@@ -15,6 +15,8 @@ defmodule Reckon.Tokenizer.SeveralPricesTest do
   test "the price of several is what they cost together" do
     assert_answers([
       {:en, "3 for €10", "€10.00"},
+      {:en, "every 2 weeks for €30", :refused},
+      {:fr, "toutes les 2 semaines pour 30 €", :refused},
       {:en, "3 tickets for €10 each", "€30.00"},
       {:es, "3 cafés por 10 €", "10,00 €"},
       {:es, "3 por 10 €", :refused},

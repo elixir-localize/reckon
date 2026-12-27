@@ -1,44 +1,92 @@
 defmodule Reckon.Temporal.Recurrence.Kept do
   @moduledoc false
 
-  # The dates of a repeat that are kept, each with the time it comes at.
+  # The dates of a repeat that are kept, each with the times it comes at.
   #
   # A rule that lists so many dates lists as many without the ones left out, so it
-  # is asked for more until there are enough.
+  # is asked for more until there are enough. A date with two times is two of them.
 
+  alias Reckon.Locales
   alias Reckon.Temporal.Recurrence
-  alias Reckon.Temporal.Recurrence.LeftOut
+  alias Reckon.Temporal.Recurrence.{DayParts, Hourly, LeftOut, TimesOfDay}
+  alias Reckon.Temporal.Window
 
   @most_doubled 12
 
   @doc false
   @spec days(String.t() | tuple(), Date.t(), keyword(), keyword()) ::
           {:ok, Tempo.t()} | {:error, term()}
+  def days({:clock, every}, _from, stated, options) do
+    now = options |> now() |> DateTime.to_naive()
+
+    with {:ok, moments} <- Hourly.moments(every, now, stated) do
+      moments
+      |> Enum.map(&whole/1)
+      |> Tempo.IntervalSet.new()
+    end
+  end
+
   def days(rule, from, stated, options) do
     context = %{
       except: Keyword.get(stated, :except, []),
-      at: Keyword.get(stated, :at),
-      during: Keyword.get(stated, :during),
-      now: now(stated, options)
+      slots: slots(stated, options),
+      zone: Keyword.get(stated, :zone),
+      now: over_before(stated, options)
     }
 
-    if Enum.empty?(context.except) and is_nil(context.at) and is_nil(context.during) do
+    if Enum.empty?(context.except) and context.slots == [:day] do
       Recurrence.occurrences(rule, from)
     else
-      with {:ok, dates} <- kept(rule, from, context) do
-        placed(dates, context)
+      with {:ok, from} <- begins(rule, from, context),
+           {:ok, occurrences} <- kept(rule, from, context) do
+        placed(occurrences)
       end
     end
   end
 
-  # Where a repeat begins today, a time that is over is not one of it.
-  defp now(stated, options) do
-    moment = Keyword.get(options, :reference_datetime)
+  # When in a day it comes.
+  defp slots(stated, options) do
+    locale = Locales.from(options)
 
-    if is_nil(moment) or Keyword.has_key?(stated, :from) do
+    case Keyword.take(stated, [:at, :during, :part]) do
+      [at: times] -> Enum.map(times, &{:at, &1})
+      [during: spans] -> Enum.map(spans, &{:during, &1})
+      [part: parts] -> Enum.map(parts, &{:part, &1, DayParts.minutes(&1, locale)})
+      [] -> [:day]
+    end
+  end
+
+  # Where a repeat begins today, a time that is over is not one of it.
+  defp over_before(stated, options) do
+    if is_nil(options[:reference_datetime]) or Keyword.has_key?(stated, :from) do
       nil
     else
-      DateTime.to_naive(moment)
+      now(options)
+    end
+  end
+
+  defp now(options) do
+    Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0)
+  end
+
+  # Today where the clock is may be another day than the reader's. One that is every
+  # so many weeks is counted from its own first day.
+  defp begins(_rule, from, %{zone: zone, now: now}) when is_nil(zone) or is_nil(now) do
+    {:ok, from}
+  end
+
+  defp begins(rule, from, %{zone: zone, now: now}) do
+    case DateTime.shift_zone(now, zone) do
+      {:ok, there} -> {:ok, moved(rule, from, Date.diff(there, now))}
+      {:error, reason} -> {:error, {:unknown_zone, zone, reason}}
+    end
+  end
+
+  defp moved(rule, from, days) do
+    if is_binary(rule) and rule =~ "INTERVAL" do
+      from
+    else
+      Date.add(from, days)
     end
   end
 
@@ -50,9 +98,9 @@ defmodule Reckon.Temporal.Recurrence.Kept do
   end
 
   defp filled(rule, from, context, wanted, asked, doubled) do
-    with {:ok, dates} <- filtered(with_count(rule, asked), from, context) do
-      if length(dates) >= wanted or doubled == @most_doubled do
-        {:ok, Enum.take(dates, wanted)}
+    with {:ok, occurrences} <- filtered(with_count(rule, asked), from, context) do
+      if length(occurrences) >= wanted or doubled == @most_doubled do
+        {:ok, Enum.take(occurrences, wanted)}
       else
         filled(rule, from, context, wanted, asked * 2, doubled + 1)
       end
@@ -61,13 +109,17 @@ defmodule Reckon.Temporal.Recurrence.Kept do
 
   defp filtered(rule, from, context) do
     with {:ok, set} <- Recurrence.occurrences(rule, from) do
-      dates =
+      occurrences =
         set
         |> Tempo.IntervalSet.members()
         |> Enum.flat_map(&date/1)
-        |> Enum.reject(&(LeftOut.left_out?(&1, context.except) or over?(&1, context)))
+        |> LeftOut.without(context.except)
+        |> Enum.flat_map(fn date ->
+          Enum.map(context.slots, &interval(date, &1, context.zone))
+        end)
+        |> Enum.reject(&over?(&1, context))
 
-      {:ok, dates}
+      {:ok, occurrences}
     end
   end
 
@@ -80,24 +132,36 @@ defmodule Reckon.Temporal.Recurrence.Kept do
     end
   end
 
-  defp over?(_date, %{now: nil}) do
+  # A day is not over while it is today.
+  defp over?(_occurrence, %{now: nil}) do
     false
   end
 
-  defp over?(date, %{during: {_start, _finish} = during, now: now}) do
-    {_from, to} = hours(date, during)
-
-    NaiveDateTime.before?(to, now)
-  end
-
-  defp over?(date, %{at: at, now: now}) when is_tuple(at) do
-    date
-    |> moment(at)
-    |> NaiveDateTime.before?(now)
-  end
-
-  defp over?(_date, _context) do
+  defp over?(_occurrence, %{slots: [:day]}) do
     false
+  end
+
+  # A time that is now is not over, and hours that end now are.
+  defp over?(interval, %{slots: [{:at, _time} | _]} = context) do
+    interval
+    |> Tempo.Interval.from()
+    |> against_now(context) == :lt
+  end
+
+  defp over?(interval, context) do
+    interval
+    |> Tempo.Interval.to()
+    |> against_now(context) != :gt
+  end
+
+  defp against_now(moment, %{zone: zone, now: now}) do
+    {:ok, moment} = Tempo.to_elixir(moment)
+
+    if is_nil(zone) do
+      NaiveDateTime.compare(moment, DateTime.to_naive(now))
+    else
+      DateTime.compare(moment, now)
+    end
   end
 
   defp count({:holiday, _holiday, _interval, {:count, count}}) do
@@ -123,54 +187,57 @@ defmodule Reckon.Temporal.Recurrence.Kept do
     String.replace(rule, ~r/COUNT=\d+/, "COUNT=#{count}")
   end
 
-  defp placed([], _context) do
+  defp placed([]) do
     {:error, :no_dates}
   end
 
-  defp placed(dates, context) do
-    dates
-    |> Enum.map(&interval(&1, context))
-    |> Tempo.IntervalSet.new()
+  defp placed(occurrences) do
+    Tempo.IntervalSet.new(occurrences)
   end
 
-  defp interval(date, %{during: {_start, _finish} = during}) do
-    {from, to} = hours(date, during)
-
-    Tempo.Interval.new!(from: Tempo.from_elixir!(from), to: Tempo.from_elixir!(to))
-  end
-
-  defp interval(date, %{at: nil}) do
+  defp interval(date, :day, _zone) do
     whole(date)
   end
 
-  defp interval(date, %{at: at}) do
+  defp interval(date, {:at, time}, zone) do
     date
-    |> moment(at)
+    |> TimesOfDay.moment(time)
+    |> on_clock(zone)
     |> whole()
+  end
+
+  defp interval(date, {:during, span}, zone) do
+    between(TimesOfDay.hours(date, span), zone, %{})
+  end
+
+  defp interval(date, {:part, part, {from, before}}, zone) do
+    span = {{div(from, 60), rem(from, 60), 0}, {div(before, 60), rem(before, 60), 0}}
+
+    between(TimesOfDay.hours(date, span), zone, %{part: part})
+  end
+
+  defp between({from, to}, zone, metadata) do
+    Tempo.Interval.new!(
+      from: Tempo.from_elixir!(on_clock(from, zone)),
+      to: Tempo.from_elixir!(on_clock(to, zone)),
+      metadata: metadata
+    )
+  end
+
+  defp on_clock(moment, nil) do
+    moment
+  end
+
+  defp on_clock(moment, zone) do
+    {:ok, there} =
+      Window.at(NaiveDateTime.to_date(moment), NaiveDateTime.to_time(moment), zone)
+
+    there
   end
 
   defp whole(value) do
     value
     |> Tempo.from_elixir!()
     |> Tempo.to_interval!()
-  end
-
-  # `10pm to 2am` ends on the next day.
-  defp hours(date, {start, finish}) do
-    from = moment(date, start)
-    to = moment(date, finish)
-
-    if NaiveDateTime.after?(to, from) do
-      {from, to}
-    else
-      {from, NaiveDateTime.add(to, 1, :day)}
-    end
-  end
-
-  # An hour of 24 is the next midnight.
-  defp moment(date, {hour, minute, second}) do
-    date
-    |> NaiveDateTime.new!(~T[00:00:00])
-    |> NaiveDateTime.add(hour * 3600 + minute * 60 + second)
   end
 end
