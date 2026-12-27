@@ -17,13 +17,19 @@ defmodule Reckon.Sky do
   bridge is the timezone database, which the sheet already speaks: `Chicago` is
   resolved to `America/Chicago` by `Reckon.Temporal.Zones`, exactly as it
   is in `6pm Sydney in Chicago`, and IANA's own table gives the coordinates of
-  the city each zone is named for.
+  the city each zone is named for. That table — `zone.tab`, public domain,
+  shipped with every copy of tzdb — is kept by `Almanac.Cities`. Its precision
+  is the arc-minute or better, which is a few seconds of sunrise.
 
-  That table — `zone.tab`, public domain, shipped with every copy of tzdb — is
-  kept by `Almanac.Cities`. Its precision is the arc-minute or better,
-  which is a few seconds of sunrise, and its city is the city the zone means.
-  No geocoder, no network, no API key, and the place vocabulary is CLDR's, so
-  `Sonnenaufgang in Tokio` needs no second list of names.
+  Munich has Berlin's time zone and not its sunset. The coordinates of a city
+  that no zone is named for are `Almanac.Places`', which reads them with
+  `exqlite`, an optional dependency. An application that wants them adds it:
+
+      {:exqlite, "~> 0.44"}
+
+  Without it `sunset in Munich` is refused, and not answered for Berlin. A
+  country or a state is refused too, since it has no one sunset, and so is a
+  name that is several cities', such as `Springfield`.
 
   It also means the answer is in the *right clock*. Sunrise in Chicago is
   reported on Chicago's clock, because the same zone that gave the coordinates
@@ -63,7 +69,7 @@ defmodule Reckon.Sky do
   alias Almanac.Cities
   alias Localize.Duration
   alias Reckon.{Lexicon, Temporal, Token}
-  alias Reckon.Sky.Phases
+  alias Reckon.Sky.{Phases, Place}
 
   @typedoc "The events this module answers for."
   @type event ::
@@ -82,9 +88,19 @@ defmodule Reckon.Sky do
           | :last_full_moon
           | :last_last_quarter
 
+  @typedoc """
+  Where an event is asked about: the time zone of the city it is named for, another
+  city with its coordinates, or a name that is no one place.
+
+  """
+  @type place ::
+          String.t()
+          | {:point, {longitude :: float(), latitude :: float()}, String.t()}
+          | {:unknown, String.t()}
+
   @type slots :: %{
           date: term() | nil,
-          zone: String.t() | nil,
+          zone: place() | nil,
           locale: Localize.LanguageTag.t() | atom() | binary()
         }
 
@@ -182,10 +198,10 @@ defmodule Reckon.Sky do
   end
 
   def evaluate(event, slots, options) do
-    with {:ok, point} <- place(slots.zone),
+    with {:ok, point} <- Place.coordinates(slots.zone),
          {:ok, date} <- date(slots, options) do
       event
-      |> compute(point, date, slots.zone)
+      |> compute(point, date, Place.zone(slots.zone))
       |> report(event)
     end
   end
@@ -240,25 +256,18 @@ defmodule Reckon.Sky do
     {:error, {:no_event, event}}
   end
 
-  defp place(zone) do
-    case Cities.coordinates(zone) do
-      {:ok, point} -> {:ok, point}
-      :error -> {:error, {:unknown_location, zone}}
-    end
-  end
-
   # `today` is a different day either side of the dateline, so it is read on
   # the clock of the place being asked about rather than on the reader's. It is
   # so whether or not the line says the word: `sunrise in Tokyo` and `sunrise
   # today in Tokyo` are one question.
   defp date(%{date: nil, zone: zone}, options) do
-    {:ok, today(zone, options)}
+    {:ok, today(Place.zone(zone), options)}
   end
 
   defp date(%{date: fields, zone: zone}, options) do
     fields
     |> Temporal.without_zone()
-    |> Temporal.resolve(reference_date: today(zone, options))
+    |> Temporal.resolve(reference_date: today(Place.zone(zone), options))
     |> single_day()
   end
 
@@ -488,17 +497,52 @@ defmodule Reckon.Sky do
   # in Chicago`.
   #
   # Otherwise a place is whatever follows `in`, looked up among every city
-  # IANA names a zone for. `Almanac.Cities` says why that
-  # vocabulary is wider than the one the rest of the sheet uses.
+  # IANA names a zone for, and then among every larger one.
   #
   # And a place that cannot be found is `{:unknown, name}` rather than
   # nothing, because nothing would fall through to the reader's own city and
   # answer confidently for Sydney a question that named Longyearbyen.
   defp place(tokens, locale) do
     case Enum.find(tokens, &(&1.kind == :zone)) do
-      %Token{value: %{name: name}} -> name
-      %Token{value: name} when is_binary(name) -> name
-      _no_zone_token -> named_place(tokens, locale)
+      %Token{value: %{name: zone}, source: name} ->
+        in_zone(name, zone, tokens, locale)
+
+      %Token{value: zone, source: name} when is_binary(zone) ->
+        in_zone(name, zone, tokens, locale)
+
+      _no_zone_token ->
+        named_place(tokens, locale)
+    end
+  end
+
+  # `Grenoble, France` is the city, where France alone is no one place, and `Paris,
+  # Texas` is not in France.
+  defp in_zone(name, zone, tokens, locale) do
+    case {Place.in_zone(name, zone, locale), word_after(tokens)} do
+      {{:unknown, _name} = unknown, _word} ->
+        city_before(named_place(tokens, locale), unknown, zone)
+
+      {place, nil} ->
+        place
+
+      {_place, word} ->
+        {:unknown, "#{name}, #{word}"}
+    end
+  end
+
+  defp city_before({:point, _coordinates, zone} = city, _unknown, zone) do
+    city
+  end
+
+  defp city_before(_no_city, unknown, _zone) do
+    unknown
+  end
+
+  # The name of a state or a country that no time zone is known for.
+  defp word_after(tokens) do
+    case Enum.drop_while(tokens, &(&1.kind != :zone)) do
+      [_zone, %Token{source: ","}, %Token{kind: :word, source: word} | _rest] -> word
+      _no_word -> nil
     end
   end
 
@@ -523,17 +567,28 @@ defmodule Reckon.Sky do
   # Matched in lower case and reported as typed. The reader wrote `Atlantis`
   # and the message that comes back should say `Atlantis`.
   defp lookup(tokens, locale) do
+    name = words(tokens)
+
     tokens
     |> Token.runs(Cities.maximum_length(locale))
-    |> Enum.find_value({:unknown, words(tokens)}, &zone_for(&1, locale))
+    |> Enum.find_value({:unknown, name}, &place_named(&1, name, locale))
   end
 
   # `Port Moresby`, `Ho Chi Minh City` and `New Salem, North Dakota` are each
-  # one name in several words, so the longest run that is a name wins.
-  defp zone_for({run, _count}, locale) do
-    case Cities.resolve(run, locale) do
-      {:ok, zone} -> zone
-      :error -> nil
+  # one name in several words, so the longest run that is a name wins. A city
+  # that no zone is named for has to be the whole name, since there are thousands
+  # and `Ho Chi Minh Citie` begins with one.
+  defp place_named({run, _count}, name, locale) do
+    case Place.named(run, locale) do
+      {:unknown, _name} -> nil
+      {:point, _coordinates, _zone} = point -> whole_name(point, run, name)
+      zone -> zone
+    end
+  end
+
+  defp whole_name(point, run, name) do
+    if String.starts_with?(run, name) do
+      point
     end
   end
 

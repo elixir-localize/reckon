@@ -116,6 +116,8 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **A month that comes round** — `every June` and `yearly in June` do not say which day, and are refused, where `every day in June` has thirty. `next week in the evening` has seven evenings, and is refused as well.
 
+* **Where the sun is** — a place has a time zone for its clock and coordinates for its sun. `{:sky, :sunset, day, "Europe/Berlin"}` is in the city the zone is named for, and `{:point, {longitude, latitude}, zone}` in another. A country or a state has many sunsets, and is refused.
+
 * **Midnight as hour 24** — `Friday at 24:00` is the end of the Friday, and 0:00 on the Saturday.
 
 * **A time with one end in a repeat** — `every Monday until 6pm` does not say when it begins, and is refused. `every Monday from 6pm` begins at 6 PM.

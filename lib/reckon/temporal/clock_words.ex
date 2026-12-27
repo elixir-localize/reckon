@@ -41,7 +41,7 @@ defmodule Reckon.Temporal.ClockWords do
       {~r/(?<![\p{L}\p{N}])mediodía(?![\p{L}\p{N}-])/iu, "12:00"},
       {~r/(?<![\p{L}\p{N}])medianoche(?![\p{L}\p{N}-])/iu, "0:00"}
     ],
-    ja: [{~r/正午/u, "12:00"}]
+    ja: [{~r/正午/u, "12:00"}, {~r/零時(?!間)/u, "0時"}]
   }
 
   # A word for the middle of the day in a line with a price is a remark: `Lunch
@@ -207,6 +207,7 @@ defmodule Reckon.Temporal.ClockWords do
   @worded [:fr, :es]
 
   @hour "([01]?\\d|2[0-4])"
+  @today_after ~r/^ (?:ce matin|ce soir|cet après-midi|cette nuit|esta (?:mañana|tarde|noche))(?!\p{L})/iu
   @unit "(?:\\s?h(?!\\p{L})|\\s*heures?(?!\\p{L})|\\s*horas?(?!\\p{L}))"
 
   # An amount of minutes after an hour is part of a length: `2 heures 30
@@ -689,11 +690,13 @@ defmodule Reckon.Temporal.ClockWords do
     end
   end
 
-  # `lundi 9h` and `9 heures demain`. `lundi 3 heures` is how long something took.
+  # `lundi 9h`, `9 heures demain` and `19h ce soir`. `lundi 3 heures` and `2h ce matin` are
+  # how long something took.
   defp beside_day?(%{before: before, rest: rest, locale: locale} = hour) do
     (day?(Regex.run(@word_before, before), locale) and Regex.match?(@nothing_more, rest) and
        (hour.letter? or not is_nil(hour.minute))) or
-      day?(Regex.run(@word_after, rest), locale)
+      day?(Regex.run(@word_after, rest), locale) or
+      (hour.time >= @afternoon * 60 and Regex.match?(@today_after, rest))
   end
 
   defp day?([_whole, word], locale) do
@@ -793,8 +796,9 @@ defmodule Reckon.Temporal.ClockWords do
     names = Regex.names(pattern)
 
     pattern
-    |> Regex.scan(text, capture: [0 | names], return: :index)
-    |> Enum.map(fn [{start, length} | groups] ->
+    |> Regex.scan(text, capture: :first, return: :index)
+    |> Enum.zip(Regex.scan(pattern, text, capture: names, return: :index))
+    |> Enum.map(fn {[{start, length}], groups} ->
       names
       |> Enum.zip(groups)
       |> Map.new(fn {name, group} -> {name, slice(text, group)} end)

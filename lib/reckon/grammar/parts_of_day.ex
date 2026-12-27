@@ -180,7 +180,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           de: ["(der|am) Morgen nach Weihnachten"],
           fr: ["le matin après Noël"],
           es: ["la mañana después de Navidad"],
-          ja: ["クリスマスの翌朝"]
+          ja: ["クリスマスの(翌朝|次の朝|翌日の朝)"]
         },
         tree:
           {:add, {:day_part, :morning, {:holiday, :nearest, "Christmas Day"}},
@@ -195,7 +195,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           de: ["die Nacht vor Weihnachten"],
           fr: ["la nuit avant Noël"],
           es: ["la noche antes de Navidad"],
-          ja: ["クリスマス[の]前夜"]
+          ja: ["クリスマス[の](前夜|前の晩|前日の夜|前の日の夜)"]
         },
         tree:
           {:sub, {:day_part, :night, {:holiday, :nearest, "Christmas Day"}},
@@ -228,6 +228,19 @@ defmodule Reckon.Grammar.PartsOfDay do
         tree:
           {:repeat, {1, "week"}, [weekdays: [{nil, 1}, {nil, 2}, {nil, 3}, {nil, 4}, {nil, 5}]],
            [part: :morning]}
+      },
+      %{
+        name: :part_days_from_a_day,
+        means: "a part of the day that is some days from another",
+        slots: [],
+        said: %{
+          en: ["3 days before June 7 at night"],
+          de: ["3 Tage vor dem 7. Juni nachts"],
+          fr: ["3 jours avant le 7 juin dans la nuit"],
+          es: ["3 días antes del 7 de junio por la noche"],
+          ja: ["6月7日の3日前の(晩|夜)"]
+        },
+        tree: {:sub, {:day_part, :night, {:date, :nearest, 6, 7}}, {:quantity, 3, "day"}}
       }
     ]
   end
@@ -343,6 +356,32 @@ defmodule Reckon.Grammar.PartsOfDay do
           ja: ["(夜|午後)7時から9時[まで]"]
         },
         tree: {:span, {:time, 19, 0, 0}, {:time, 21, 0, 0}}
+      },
+      %{
+        name: :midnight_tonight,
+        means: "midnight at the end of today, said beside its evening",
+        slots: [],
+        said: %{
+          en: ["midnight tonight", "tonight at midnight"],
+          de: ["Mitternacht heute Nacht", "heute (Nacht|Abend) um Mitternacht"],
+          fr: ["minuit ce soir", "ce soir à minuit"],
+          es: ["medianoche esta noche", "esta noche a medianoche"],
+          ja: ["(今夜|今晩)[の](0時|零時)"]
+        },
+        tree: {:at, {:relative, :day, 0}, {:time, 24, 0, 0}}
+      },
+      %{
+        name: :hour_tonight,
+        means: "an hour said before the part of today it is in",
+        slots: [],
+        said: %{
+          en: ["7pm tonight", "dinner at 7 tonight", "7pm this evening"],
+          de: ["19 Uhr heute Abend"],
+          fr: ["19h ce soir"],
+          es: ["19:00 esta noche"],
+          ja: {:not_said, "the hour comes after the part"}
+        },
+        tree: {:at, {:relative, :day, 0}, {:time, 19, 0, 0}}
       }
     ]
   end

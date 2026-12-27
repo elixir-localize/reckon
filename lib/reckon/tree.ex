@@ -141,6 +141,7 @@ defmodule Reckon.Tree do
   * `{:sky, event, day, zone}` is when the sun or the moon rises or sets, what the
     moon looks like, how much `:daylight` there is, or when the moon is next or
     was last at a phase, `:next_full_moon`. The day and the zone are `nil` where the line has none.
+    A city that no time zone is named for is `{:point, {longitude, latitude}, zone}`.
 
   ## What can be relied on
 
@@ -302,7 +303,7 @@ defmodule Reckon.Tree do
           | {:zone_difference, String.t(), String.t()}
           | {:per, t(), String.t()}
           | {:finance, atom(), map()}
-          | {:sky, atom(), t() | nil, String.t() | nil}
+          | {:sky, atom(), t() | nil, String.t() | {:point, {float(), float()}, String.t()} | nil}
 
   @doc false
   # The tree of what `Reckon.Parser.parse/2` gives. `today` is taken out of the
@@ -612,11 +613,19 @@ defmodule Reckon.Tree do
   end
 
   def valid?({:sky, event, day, zone}) do
-    event in @events and (is_nil(day) or valid?(day)) and (is_nil(zone) or is_binary(zone))
+    event in @events and (is_nil(day) or valid?(day)) and (is_nil(zone) or place?(zone))
   end
 
   def valid?(_other) do
     false
+  end
+
+  defp place?({:point, {longitude, latitude}, zone}) do
+    is_float(longitude) and is_float(latitude) and is_binary(zone)
+  end
+
+  defp place?(zone) do
+    is_binary(zone)
   end
 
   # When a repeat runs, comes and does not.

@@ -1,0 +1,44 @@
+defmodule Reckon.Sky.PlaceTest do
+  use ExUnit.Case, async: true
+
+  import Reckon.Tags
+
+  alias Reckon.Sky.Place
+
+  # A city that a zone is named for is known by its zone, in the reader's language too.
+  test "a zone's own city is the zone" do
+    assert Place.in_zone("Berlin", "Europe/Berlin", tag(:en)) == "Europe/Berlin"
+    assert Place.in_zone("Tokio", "Asia/Tokyo", tag(:de)) == "Asia/Tokyo"
+  end
+
+  test "another city of the zone has coordinates of its own" do
+    for {name, locale} <- [{"Munich", :en}, {"München", :de}, {"Múnich", :es}, {"ミュンヘン", :ja}] do
+      assert {:point, {longitude, latitude}, "Europe/Berlin"} =
+               Place.in_zone(name, "Europe/Berlin", tag(locale))
+
+      assert_in_delta longitude, 11.6, 0.1
+      assert_in_delta latitude, 48.1, 0.1
+    end
+  end
+
+  test "a country, a state and a name of several cities are no one place" do
+    assert Place.in_zone("France", "Europe/Paris", tag(:en)) == {:unknown, "France"}
+
+    assert Place.named("Mexico", tag(:en)) == {:unknown, "Mexico"}
+
+    assert Place.in_zone("California", "America/Los_Angeles", tag(:en)) ==
+             {:unknown, "California"}
+
+    assert Place.named("Springfield", tag(:en)) == {:unknown, "Springfield"}
+  end
+
+  test "a city that is no zone's is found where one city alone has the name" do
+    assert {:point, _coordinates, "Europe/Paris"} = Place.named("Nice", tag(:en))
+  end
+
+  test "a line with a state after the city is of that state" do
+    assert {:error, _reason} = Reckon.calculate("sunset in Paris, Texas", locale: :en)
+    assert {:ok, _sunset} = Reckon.calculate("sunset in Paris, France", locale: :en)
+    assert {:ok, _sunset} = Reckon.calculate("sunset in Grenoble, France", locale: :en)
+  end
+end

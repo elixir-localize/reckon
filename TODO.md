@@ -8,7 +8,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Blocked
 
-* [ ] **Places that Almanac does not know** — some cities, and the states that have one time zone. Blocked on an Almanac release.
+* [ ] **Sunset in Hanoi, and at an airport** — `sunset in Hanoi` and `sunset in MUC` are refused. Blocked on Almanac, whose two modules give Hanoi different time zones and which has no coordinates for airport codes.
 
 * [ ] **Japanese lengths** — `6尺をメートルで` is refused. Blocked on CLDR, whose shaku is 4/121 of a meter where it is 10/33; a test fails when that is right.
 
@@ -17,6 +17,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **Prove the grammar with Lynx** — the rules and trees are in the form a proof would start from. Design in [plans/grammar.md](plans/grammar.md).
 
 ## Done
+
+* [x] **Places from Almanac 0.2.0** — `time in California` and `6pm Osaka in Hamburg`, and the sun and moon in the city that is named: `sunset in Munich` was Berlin's. 2026-12-28.
 
 * [x] **A part of one day** — `Monday morning`, `tonight`, `Montagabend`, `Friday evening at 7`, `Friday night at 1`, `the morning after Christmas` and `7 to 9 in the evening`, in every language. 2026-12-28.
 

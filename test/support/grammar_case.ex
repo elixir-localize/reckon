@@ -799,20 +799,36 @@ defmodule Reckon.GrammarCase do
     DateTime.new!(first, ~T[00:00:00])
   end
 
-  defp in_the_sky(:sunrise, date, zone) do
-    Astro.sunrise(@tokyo, date, time_zone: zone)
+  defp in_the_sky(:sunrise, date, place) do
+    {point, zone} = where(place)
+
+    Astro.sunrise(point, date, time_zone: zone)
   end
 
-  defp in_the_sky(:sunset, date, zone) do
-    Astro.sunset(@tokyo, date, time_zone: zone)
+  defp in_the_sky(:sunset, date, place) do
+    {point, zone} = where(place)
+
+    Astro.sunset(point, date, time_zone: zone)
   end
 
-  defp in_the_sky(:moonrise, date, zone) do
-    Astro.moonrise(@tokyo, date, time_zone: zone)
+  defp in_the_sky(:moonrise, date, place) do
+    {point, zone} = where(place)
+
+    Astro.moonrise(point, date, time_zone: zone)
   end
 
-  defp in_the_sky(:moonset, date, zone) do
-    Astro.moonset(@tokyo, date, time_zone: zone)
+  defp in_the_sky(:moonset, date, place) do
+    {point, zone} = where(place)
+
+    Astro.moonset(point, date, time_zone: zone)
+  end
+
+  defp where({:point, point, zone}) do
+    {point, zone}
+  end
+
+  defp where("Asia/Tokyo" = zone) do
+    {@tokyo, zone}
   end
 
   # The answer is in the unit that was asked for, except where the calendar

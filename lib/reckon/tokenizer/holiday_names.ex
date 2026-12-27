@@ -49,6 +49,9 @@ defmodule Reckon.Tokenizer.HolidayNames do
     ja: []
   }
 
+  # What a day is moved by in Japanese: `母の日の翌朝`, `クリスマスの前の晩`.
+  @beside_a_day ~w(前 後 次 翌 翌日 前日 翌朝 翌晩 前夜)
+
   @doc false
   @spec join([Token.t()], Locales.tag(), keyword()) :: [Token.t()]
   def join(tokens, locale, options) do
@@ -179,7 +182,7 @@ defmodule Reckon.Tokenizer.HolidayNames do
          [%Token{source: "の"}, %Token{kind: :word, source: source} = word | _rest],
          context
        ) do
-    source in ["前", "後", "翌朝", "翌晩", "前夜", "前の晩"] or
+    source in @beside_a_day or
       not is_nil(DayParts.named_by(word, context.locale))
   end
 

@@ -7111,7 +7111,7 @@ The morning of the day after another.
 
 * **Spanish** — `la mañana después de Navidad`.
 
-* **Japanese** — `クリスマスの翌朝`.
+* **Japanese** — `クリスマスの(翌朝|次の朝|翌日の朝)`.
 
 ```elixir
 {:add, {:day_part, :morning, {:holiday, :nearest, "Christmas Day"}}, {:quantity, 1, "day"}}
@@ -7129,7 +7129,7 @@ The night of the day before another.
 
 * **Spanish** — `la noche antes de Navidad`.
 
-* **Japanese** — `クリスマス[の]前夜`.
+* **Japanese** — `クリスマス[の](前夜|前の晩|前日の夜|前の日の夜)`.
 
 ```elixir
 {:sub, {:day_part, :night, {:holiday, :nearest, "Christmas Day"}}, {:quantity, 1, "day"}}
@@ -7169,6 +7169,24 @@ A part of every day of work.
 
 ```elixir
 {:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]], [part: :morning]}
+```
+
+### `part_days_from_a_day`
+
+A part of the day that is some days from another.
+
+* **English** — `3 days before June 7 at night`.
+
+* **German** — `3 Tage vor dem 7. Juni nachts`.
+
+* **French** — `3 jours avant le 7 juin dans la nuit`.
+
+* **Spanish** — `3 días antes del 7 de junio por la noche`.
+
+* **Japanese** — `6月7日の3日前の(晩|夜)`.
+
+```elixir
+{:sub, {:day_part, :night, {:date, :nearest, 6, 7}}, {:quantity, 3, "day"}}
 ```
 
 ### `evening_at`
@@ -7313,6 +7331,42 @@ From an hour of the evening to another, which is in the evening too.
 
 ```elixir
 {:span, {:time, 19, 0, 0}, {:time, 21, 0, 0}}
+```
+
+### `midnight_tonight`
+
+Midnight at the end of today, said beside its evening.
+
+* **English** — `midnight tonight`; `tonight at midnight`.
+
+* **German** — `Mitternacht heute Nacht`; `heute (Nacht|Abend) um Mitternacht`.
+
+* **French** — `minuit ce soir`; `ce soir à minuit`.
+
+* **Spanish** — `medianoche esta noche`; `esta noche a medianoche`.
+
+* **Japanese** — `(今夜|今晩)[の](0時|零時)`.
+
+```elixir
+{:at, {:relative, :day, 0}, {:time, 24, 0, 0}}
+```
+
+### `hour_tonight`
+
+An hour said before the part of today it is in.
+
+* **English** — `7pm tonight`; `dinner at 7 tonight`; `7pm this evening`.
+
+* **German** — `19 Uhr heute Abend`.
+
+* **French** — `19h ce soir`.
+
+* **Spanish** — `19:00 esta noche`.
+
+* **Japanese** — not said: the hour comes after the part.
+
+```elixir
+{:at, {:relative, :day, 0}, {:time, 19, 0, 0}}
 ```
 
 ### `workdays_until_a_part`
@@ -11554,6 +11608,60 @@ What the time is now in another place.
 
 ```elixir
 {:convert, :now, {:zone, "Asia/Tokyo"}}
+```
+
+### `clock_in_a_state`
+
+What time it is in a state that has one time zone.
+
+* **English** — `time in California`.
+
+* **German** — `Uhrzeit in Kalifornien`.
+
+* **French** — `heure en Californie`.
+
+* **Spanish** — `hora en California`.
+
+* **Japanese** — `カリフォルニア州の時刻`.
+
+```elixir
+{:convert, :now, {:zone, "America/Los_Angeles"}}
+```
+
+### `sunset_in_a_city`
+
+When the sun sets in a city that has the time zone of another.
+
+* **English** — `sunset in Munich on June 1, 2027`.
+
+* **German** — `Sonnenuntergang in München am 1. Juni 2027`.
+
+* **French** — `coucher du soleil à Munich le 1er juin 2027`.
+
+* **Spanish** — `puesta del sol en Múnich el 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日 ミュンヘンの日の入り`.
+
+```elixir
+{:sky, :sunset, {:date, 2027, 6, 1}, {:point, {11.575, 48.1375}, "Europe/Berlin"}}
+```
+
+### `sunset_in_a_country`
+
+When the sun sets in a country or a state, which has many sunsets.
+
+* **English** — `sunset in (France|California)`.
+
+* **German** — `Sonnenuntergang in (Frankreich|Kalifornien)`.
+
+* **French** — `coucher du soleil en (France|Californie)`.
+
+* **Spanish** — `puesta del sol en (Francia|California)`.
+
+* **Japanese** — `フランスの日の入り`.
+
+```elixir
+:refused
 ```
 
 ### `moon_next`

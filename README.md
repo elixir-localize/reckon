@@ -59,6 +59,14 @@ mix localize.download_locales
 mix unicode.string.download.dictionaries
 ```
 
+The sun and the moon are answered for the city that is named. A city that no time zone is named for, such as Munich, needs its coordinates, which [Almanac](https://hexdocs.pm/almanac/places.html) reads with `exqlite`. Without it `sunset in Munich` is refused:
+
+```elixir
+{:exqlite, "~> 0.44"}
+```
+
+Almanac includes data from OpenStreetMap, which an application that ships it has to credit.
+
 Exchange rates come from [Money](https://hexdocs.pm/ex_money), which needs an [Open Exchange Rates](https://openexchangerates.org) app id. Without one, a line that converts a currency is refused and everything else is answered.
 
 ### Starting it yourself

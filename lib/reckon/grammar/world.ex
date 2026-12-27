@@ -75,12 +75,51 @@ defmodule Reckon.Grammar.World do
           ja: ["東京の時刻", "東京は[今]何時[ですか][？]"]
         },
         tree: {:convert, :now, {:zone, "Asia/Tokyo"}}
+      },
+      %{
+        name: :clock_in_a_state,
+        means: "what time it is in a state that has one time zone",
+        slots: [],
+        said: %{
+          en: ["time in California"],
+          de: ["Uhrzeit in Kalifornien"],
+          fr: ["heure en Californie"],
+          es: ["hora en California"],
+          ja: ["カリフォルニア州の時刻"]
+        },
+        tree: {:convert, :now, {:zone, "America/Los_Angeles"}}
       }
     ]
   end
 
   defp sky do
     [
+      %{
+        name: :sunset_in_a_city,
+        means: "when the sun sets in a city that has the time zone of another",
+        slots: [],
+        said: %{
+          en: ["sunset in Munich on June 1, 2027"],
+          de: ["Sonnenuntergang in München am 1. Juni 2027"],
+          fr: ["coucher du soleil à Munich le 1er juin 2027"],
+          es: ["puesta del sol en Múnich el 1 de junio de 2027"],
+          ja: ["2027年6月1日 ミュンヘンの日の入り"]
+        },
+        tree: {:sky, :sunset, {:date, 2027, 6, 1}, {:point, {11.575, 48.1375}, "Europe/Berlin"}}
+      },
+      %{
+        name: :sunset_in_a_country,
+        means: "when the sun sets in a country or a state, which has many sunsets",
+        slots: [],
+        said: %{
+          en: ["sunset in (France|California)"],
+          de: ["Sonnenuntergang in (Frankreich|Kalifornien)"],
+          fr: ["coucher du soleil en (France|Californie)"],
+          es: ["puesta del sol en (Francia|California)"],
+          ja: ["フランスの日の入り"]
+        },
+        tree: :refused
+      },
       %{
         name: :moon_next,
         means: "when the moon is next full or new",

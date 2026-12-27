@@ -207,7 +207,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
     24
   end
 
-  def hour(part, hour) when part in [:afternoon, :evening] and hour < 12 do
+  def hour(part, hour) when part in [:afternoon, :evening] and hour in 1..11 do
     hour + 12
   end
 
@@ -215,7 +215,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
     hour + 12
   end
 
-  def hour(:midday, hour) when hour < 5 do
+  def hour(:midday, hour) when hour in 1..4 do
     hour + 12
   end
 

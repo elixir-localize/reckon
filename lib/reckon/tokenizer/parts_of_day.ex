@@ -83,11 +83,22 @@ defmodule Reckon.Tokenizer.PartsOfDay do
     ],
     ja: []
   }
-  @beside_japanese %{
-    "翌朝" => {:after, :morning},
-    "翌晩" => {:after, :night},
-    "前夜" => {:before, :night}
-  }
+
+  # `翌朝`, `前の晩` and `前日の夜`, whose last word is the part where it is not one word.
+  @beside_japanese [
+    {~w(翌朝), {:after, :morning}},
+    {~w(翌晩), {:after, :night}},
+    {~w(前夜), {:before, :night}},
+    {~w(翌日 の), :after},
+    {~w(翌日), :after},
+    {~w(次 の 日 の), :after},
+    {~w(次 の), :after},
+    {~w(翌), :after},
+    {~w(前日 の), :before},
+    {~w(前日), :before},
+    {~w(前 の 日 の), :before},
+    {~w(前 の), :before}
+  ]
 
   @until ["hasta", "jusqu'à", "jusqu’à", "jusqu'au", "jusqu’au"]
 
@@ -293,7 +304,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   # Beside an amount `tonight` is a remark, as any other word is: `dinner tonight
   # $20`, `ran 5 km this morning`.
   defp named_days(tokens, context) do
-    named = named(tokens, context)
+    named = named(tokens, [], context)
 
     if named == tokens or not Enum.any?(remaining(named), &amount?/1) do
       named
@@ -302,21 +313,24 @@ defmodule Reckon.Tokenizer.PartsOfDay do
     end
   end
 
-  defp named([], _context) do
-    []
+  # `done` is the line so far, last first, since a time may be before the day: `5pm
+  # tonight`, `minuit ce soir`.
+  defp named([], done, _context) do
+    Enum.reverse(done)
   end
 
-  defp named([%Token{} = token | rest] = tokens, context) do
+  defp named([%Token{} = token | rest] = tokens, done, context) do
     case day_said(tokens, context) do
       {offset, part, count} ->
         {taken, rest} = Enum.split(tokens, count)
         day = {:deictic, Map.fetch!(@offsets, offset)}
-        {token, rest} = with_time(day, part, taken, rest, context)
+        {made, rest} = with_time(day, part, taken, rest, context)
+        {made, done} = after_time(made, part, done, context)
 
-        token ++ named(rest, context)
+        named(rest, Enum.reverse(made, done), context)
 
       nil ->
-        [token | named(rest, context)]
+        named(rest, [token | done], context)
     end
   end
 
@@ -391,7 +405,18 @@ defmodule Reckon.Tokenizer.PartsOfDay do
     Enum.reverse(done)
   end
 
-  defp joined([%Token{} = token | rest] = tokens, done, context) do
+  defp joined(tokens, done, %{language: :ja} = context) do
+    case moved_part(tokens, context) do
+      {made, rest} -> joined(rest, Enum.reverse(made, done), context)
+      nil -> joined_day(tokens, done, context)
+    end
+  end
+
+  defp joined(tokens, done, context) do
+    joined_day(tokens, done, context)
+  end
+
+  defp joined_day([%Token{} = token | rest] = tokens, done, context) do
     case next_day_part(tokens, context) || part_of(tokens, context) ||
            day_and_part(token, rest, context) do
       {{side, words}, day, part, count} ->
@@ -410,6 +435,49 @@ defmodule Reckon.Tokenizer.PartsOfDay do
       nil ->
         joined(rest, [token | done], context)
     end
+  end
+
+  # `6月7日の3日前の晩` and `3日前の晩`, which is counted from today. The part is that of the
+  # day the line begins from, and is kept as it moves.
+  defp moved_part([%Token{} = day, %Token{source: "の"} | rest], context) do
+    if day?(day) do
+      with {part, moved, rest} <- length_and_part(rest, context) do
+        {made, rest} = with_time(day.value, part, [day], rest, context)
+
+        {moved ++ made, rest}
+      end
+    end
+  end
+
+  defp moved_part(tokens, context) do
+    with {part, moved, rest} <- length_and_part(tokens, context) do
+      today = Token.new(:temporal, {:deictic, :today}, "今日")
+      {made, rest} = with_time(today.value, part, [today], rest, context)
+
+      {moved ++ made, rest}
+    end
+  end
+
+  defp length_and_part(
+         [
+           %Token{kind: :number} = count,
+           %Token{kind: :unit, value: unit} = length,
+           %Token{value: side} = way,
+           %Token{source: "の"},
+           %Token{} = word | rest
+         ],
+         context
+       )
+       when unit in @lengths and side in [:before, :after] do
+    part = DayParts.named_by(word, context.locale)
+
+    if not is_nil(part) do
+      {part, [count, length, way], rest}
+    end
+  end
+
+  defp length_and_part(_tokens, _context) do
+    nil
   end
 
   defp day_and_part(token, rest, context) do
@@ -450,22 +518,19 @@ defmodule Reckon.Tokenizer.PartsOfDay do
 
   # `the morning after Christmas`, `der Abend vor Weihnachten`: that of the next day or
   # of the day before.
-  defp next_day_part([%Token{} = day, %Token{} = word | rest], %{language: :ja}) do
+  defp next_day_part([%Token{} = day, %Token{} = word | rest], %{language: :ja} = context) do
     {words, count} =
       if word.source == "の" do
-        {rest, 3}
+        {rest, 2}
       else
-        {[word | rest], 2}
+        {[word | rest], 1}
       end
 
-    said = Enum.map_join(Enum.take(words, 1), & &1.source)
-    beside = @beside_japanese[said]
-
-    if day?(day) and not is_nil(beside) do
-      {side, part} = beside
-
+    if day?(day) do
       # What moves the day is said after it, and so nothing of it is before the day.
-      {{side, 0}, day.value, part, count}
+      with {side, part, said} <- side_and_part(words, context) do
+        {{side, 0}, day.value, part, count + said}
+      end
     end
   end
 
@@ -485,6 +550,31 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   end
 
   defp next_day_part(_tokens, _context) do
+    nil
+  end
+
+  defp side_and_part(words, context) do
+    case Enum.find(@beside_japanese, &starts?(words, elem(&1, 0))) do
+      {[_one_word], {side, part}} ->
+        {side, part, 1}
+
+      {phrase, side} ->
+        part_after(Enum.drop(words, length(phrase)), side, length(phrase), context)
+
+      nil ->
+        nil
+    end
+  end
+
+  defp part_after([%Token{} = word | _rest], side, count, context) do
+    part = DayParts.named_by(word, context.locale)
+
+    if not is_nil(part) do
+      {side, part, count + 1}
+    end
+  end
+
+  defp part_after([], _side, _count, _context) do
     nil
   end
 
