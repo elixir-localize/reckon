@@ -26,6 +26,7 @@ defmodule Reckon.Temporal do
   """
 
   alias Reckon.Temporal.{Holidays, Moment, Week, Window, Zones}
+  alias Reckon.Temporal.Recurrence.DayParts
 
   @type fields :: map()
 
@@ -135,12 +136,32 @@ defmodule Reckon.Temporal do
 
   # `tomorrow at 6 PM`: the day has to be found before the time can be put on
   # it, and what is left then is a date and time like any other.
+  #
+  # One in the morning of `Friday night at 1` is hour 25 of the Friday.
+  def resolve({:at, day, %{hour: hour} = time}, options) when hour >= 24 do
+    with {:ok, tempo} <- resolve(day, options),
+         {:ok, date} <- Tempo.to_date(tempo) do
+      next = Date.add(date, 1)
+
+      time
+      |> Map.merge(%{hour: hour - 24, year: next.year, month: next.month, day: next.day})
+      |> resolve(options)
+    end
+  end
+
   def resolve({:at, day, time}, options) when is_map(time) do
     with {:ok, tempo} <- resolve(day, options),
          {:ok, date} <- Tempo.to_date(tempo) do
       time
       |> Map.merge(%{year: date.year, month: date.month, day: date.day})
       |> resolve(options)
+    end
+  end
+
+  # `Monday morning` is the Monday, which keeps the part with it.
+  def resolve({:day_part, day, part}, options) do
+    with {:ok, tempo} <- resolve(day, options) do
+      in_part(tempo, part)
     end
   end
 
@@ -402,6 +423,19 @@ defmodule Reckon.Temporal do
           apply_parsed_zone(tempo, Map.get(fields, :time_zone), options)
         end
     end
+  end
+
+  # `the evening of June 7 at 9am` is at no time.
+  defp in_part(%Tempo{metadata: metadata} = day, part) do
+    if is_nil(Tempo.hour(day)) do
+      {:ok, %{day | metadata: Map.put(metadata, :part, part)}}
+    else
+      {:error, :not_a_clock_time}
+    end
+  end
+
+  defp in_part(_moment, _part) do
+    {:error, :not_a_clock_time}
   end
 
   defp on_date(fields, date) do
@@ -673,6 +707,12 @@ defmodule Reckon.Temporal do
   @spec resolve_end(fields(), Date.t(), keyword()) ::
           {:ok, Tempo.t() | DateTime.t() | Moment.t()} | {:error, term()}
   def resolve_end(fields, start, options \\ [])
+
+  def resolve_end({:day_part, day, part}, start, options) do
+    with {:ok, tempo} <- resolve_end(day, start, options) do
+      in_part(tempo, part)
+    end
+  end
 
   def resolve_end(%{holiday: holiday} = fields, %Date{} = start, options)
       when not is_map_key(fields, :year) and not is_map_key(fields, :relative) do
@@ -1212,7 +1252,10 @@ defmodule Reckon.Temporal do
         Localize.Time.to_string(time, locale: locale, format: :short)
 
       {_no_time, {:ok, %Date{} = date}} ->
-        Localize.Date.to_string(date, locale: locale, format: with_era(:long, date))
+        with {:ok, written} <-
+               Localize.Date.to_string(date, locale: locale, format: with_era(:long, date)) do
+          {:ok, written <> in_words_of_part(part(tempo), locale)}
+        end
 
       {_no_time, {:ok, %NaiveDateTime{} = naive}} ->
         # `:short` for the time, as the time-only branch above asks for. The
@@ -1229,6 +1272,21 @@ defmodule Reckon.Temporal do
 
   def format(other, _options) do
     {:error, {:unformattable, other}}
+  end
+
+  @doc false
+  # The part of the day that a day was given with, `Monday morning`.
+  @spec part(Tempo.t()) :: DayParts.part() | nil
+  def part(%Tempo{metadata: metadata}) do
+    Map.get(metadata, :part)
+  end
+
+  defp in_words_of_part(nil, _locale) do
+    ""
+  end
+
+  defp in_words_of_part(part, locale) do
+    " (#{DayParts.name(part, locale)})"
   end
 
   # `March 15, 44 BC`

@@ -53,7 +53,7 @@ defmodule Reckon.Temporal.ClockWords do
   # the hour, its minutes and the part.
   @parts_of_day %{
     en:
-      ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/-])(?<hour>\d{1,2})(?::(?<minute>\d\d))?(?:\s*o['’]clock)?\s+(?:in the (?<part>morning|afternoon|evening)|(?<night>at night))(?!\p{L})/iu,
+      ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/])(?<!(?<!\d)-)(?<!\d\d-\d\d-)(?<hour>\d{1,2})(?::(?<minute>\d\d))?(?:\s*o['’]clock)?\s+(?:in the (?<part>morning|afternoon|evening)|(?<night>at night))(?!\p{L})/iu,
     de:
       ~r/(?<![\p{L}\p{N}.,:])(?<hour>\d{1,2})(?::(?<minute>\d\d))?\s+Uhr\s+(?<part>morgens|früh|vormittags|mittags|nachmittags|abends|nachts)(?!\p{L})/iu,
     fr:
@@ -68,7 +68,7 @@ defmodule Reckon.Temporal.ClockWords do
   # evening at 7`.
   @near_parts %{
     en:
-      ~r/(?<!\p{L})(?:(?<tonight>tonight)|(?<day>tomorrow|yesterday|this) (?<part>morning|afternoon|evening|night)) at (?<hour>\d{1,2})(?::(?<minute>\d\d))?(?: ?[ap]\.?m\.?)?(?![\d:%\p{L}])/iu,
+      ~r/(?<!\p{L})(?:(?<tonight>tonight)|(?<day>tomorrow|yesterday|this) (?<part>morning|afternoon|evening|night)) at (?<hour>\d{1,2})(?::(?<minute>\d\d))?(?: ?(?<said>[ap])\.?m\.?)?(?![\d:%\p{L}])/iu,
     de:
       ~r/(?<!\p{L})(?<day>heute|morgen|gestern) (?<part>früh|Morgen|Vormittag|Nachmittag|Abend) um (?<hour>\d{1,2})(?::(?<minute>\d\d))?(?: Uhr)?(?![\d:%\p{L}])/iu,
     fr:
@@ -101,6 +101,11 @@ defmodule Reckon.Temporal.ClockWords do
     "tarde",
     "夕方"
   ]
+  @late ["evening", "night", "abend", "soir", "noche"]
+  @night 6
+  @near_hour ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/-])((\d{1,2})(?: ?h| Uhr| heures?)?)(?: ?[-–—] ?| (?:to|until|till|bis|à|a|and|und|et|y) (?:las )?)$/iu
+  @far_hour ~r/(?:午後|夕方|夜|今晩)の?(\d{1,2})時(?:半|\d{1,2}分)?(?:から|[-〜～–—])(?=((?<!\d)\d{1,2})時(?!間))(\d{1,2}時)/u
+  @month_before ~r/(?<!\p{L})(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+$/iu
   @nights ["at night", "nachts", "noche", "夜", "深夜", "mittags", "昼"]
 
   # `half past two`, `quarter to five`, `halb drei`. The minutes are what is
@@ -108,6 +113,9 @@ defmodule Reckon.Temporal.ClockWords do
   @spoken %{
     en: [
       {~r/(?<![\p{L}\p{N}])half past (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
+       30},
+      # As the British say it, where something says that it is a time.
+      {~r/(?<=\bat |\bby |\buntil |\btill |\bbefore |\bafter )half (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:.%])/iu,
        30},
       {~r/(?<![\p{L}\p{N}])(?:a )?quarter past (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
        15},
@@ -243,6 +251,8 @@ defmodule Reckon.Temporal.ClockWords do
       beside_middles(text, language, locale),
       near_parts(text, language),
       parts_of_day(text, language),
+      far_hours(text, language),
+      near_hours(text, language),
       spoken(text, language, locale),
       minutes_past(text, language, locale),
       before_dash(text, language),
@@ -328,7 +338,9 @@ defmodule Reckon.Temporal.ClockWords do
 
     for match <- matches(pattern, text),
         hour = String.to_integer(match["hour"]),
-        hour in 1..12 do
+        hour in 1..12,
+        not date_before?(text, match.start, language),
+        not runs_on?(text, match, hour) do
       part = String.downcase(match["part"] <> (match["night"] || ""))
       hour = hour_in(part, hour)
 
@@ -336,14 +348,78 @@ defmodule Reckon.Temporal.ClockWords do
     end
   end
 
+  # The 7 of `7 to 9 in the evening` is in the evening too.
+  defp near_hours(text, language) do
+    for match <- matches(Map.fetch!(@parts_of_day, language), text),
+        far = String.to_integer(match["hour"]),
+        far in 1..12,
+        [_whole, {start, length}, {from, size}] <- [near_hour_before(text, match.start)],
+        hour = text |> binary_part(from, size) |> String.to_integer(),
+        hour in 1..11,
+        part = String.downcase(match["part"] <> (match["night"] || "")),
+        hour_in(part, hour) < hour_in(part, far) and hour < far do
+      {start, length, in_figures(hour_in(part, hour), 0)}
+    end
+  end
+
+  defp near_hour_before(text, start) do
+    Regex.run(@near_hour, binary_part(text, 0, start), return: :index) || []
+  end
+
+  # The 9 of `夜7時から9時` is in the evening too.
+  defp far_hours(text, :ja) do
+    for [_whole, {from, near}, {start, _length} = far, whole] <-
+          Regex.scan(@far_hour, text, return: :index),
+        first = text |> binary_part(from, near) |> String.to_integer(),
+        hour = text |> binary_part(start, elem(far, 1)) |> String.to_integer(),
+        first < hour and hour < @noon do
+      {start, elem(whole, 1), "#{hour + @noon}時"}
+    end
+  end
+
+  defp far_hours(_text, _language) do
+    []
+  end
+
+  # The 7 of `June 7 in the morning` is the day.
+  defp date_before?(text, start, :en) do
+    text
+    |> binary_part(0, start)
+    |> String.match?(@month_before)
+  end
+
+  defp date_before?(_text, _start, _language) do
+    false
+  end
+
+  # `金曜日の夜1時` is after the midnight that ends the Friday, which its day has to say.
+  # The `夜` of `昨夜7時` is not a word of its own.
+  defp runs_on?(text, %{"part" => part, start: start}, hour) do
+    before = binary_part(text, 0, start)
+
+    (part in ["夜", "深夜"] and (hour < @night or hour == @noon) and
+       String.ends_with?(before, "の")) or
+      (part in ["朝", "夜"] and String.ends_with?(before, ["今", "昨", "明"]))
+  end
+
   defp near_parts(text, language) do
     for match <- matches(Map.get(@near_parts, language), text),
         hour = near_hour(match, String.to_integer(match["hour"])),
-        not is_nil(hour) do
+        not is_nil(hour),
+        said_half?(match["said"], hour) do
       {today, at} = Map.fetch!(@near_days, language)
 
       {match.start, match.length,
        "#{near_day(match, today)}#{at}#{in_figures(hour, minutes(match))}"}
+    end
+  end
+
+  # `tomorrow morning at 9pm` is at no time.
+  defp said_half?(half, hour) do
+    case String.downcase(half || "") do
+      "a" -> hour < @noon
+      "p" -> hour >= @noon
+      "" -> true
     end
   end
 
@@ -360,17 +436,19 @@ defmodule Reckon.Temporal.ClockWords do
     today
   end
 
-  # `tonight at 1` is after midnight, and is left as it is.
-  defp near_hour(%{"part" => part}, hour) when part != "" and hour in 1..12 do
-    if String.downcase(part) in @mornings do
-      hour
-    else
-      rem(hour, 12) + 12
-    end
-  end
+  # `tonight at 1` is after midnight, and is left for `Reckon.Tokenizer.PartsOfDay`,
+  # as are `tomorrow evening at 12` and a time that is not in the part.
+  defp near_hour(%{"part" => part}, hour) when part != "" do
+    part = String.downcase(part)
 
-  defp near_hour(%{"part" => part}, hour) when part != "" and hour in 13..23 do
-    hour
+    cond do
+      part in @mornings and hour in 1..12 -> hour
+      part in @mornings -> nil
+      part in @late and hour in [12 | Enum.to_list(1..4)] -> nil
+      hour in 1..12 -> rem(hour, 12) + 12
+      hour in 13..23 -> hour
+      true -> nil
+    end
   end
 
   defp near_hour(_tonight, hour) when hour in 5..11 do

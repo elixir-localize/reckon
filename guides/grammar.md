@@ -6959,6 +6959,525 @@ A day of every year without the years from one to another.
  [except: [{:through, {:year, 2028}, {:year, 2030}}]]}
 ```
 
+## Parts_of_day
+
+A part of one day, an hour in it, and what is counted from it.
+
+### `weekday_in_a_part`
+
+A part of the next weekday of a name, which names no hour.
+
+* `{day}` is a `weekday`: `[1, 5]`.
+
+* `{part}` is a `choice`: `[:morning, :afternoon, :evening]`.
+
+* **English** — where `part` is `:morning`, `[on ]{day} morning`, `{day} in the morning`; where `part` is `:afternoon`, `{day} afternoon`; where `part` is `:evening`, `{day} evening`, `{day} in the evening`.
+
+* **German** — where `part` is `:morning`, `[am ]{day}morgen`, `{day} Morgen`; where `part` is `:afternoon`, `{day}nachmittag`; where `part` is `:evening`, `[am ]{day}abend`, `{day} (Abend|abend)`.
+
+* **French** — where `part` is `:morning`, `{day} matin`; where `part` is `:afternoon`, `{day} après-midi`; where `part` is `:evening`, `{day} soir`, `{day} au soir`.
+
+* **Spanish** — where `part` is `:morning`, `[el ]{day} por la mañana`; where `part` is `:afternoon`, `[el ]{day} por la tarde`; where `part` is `:evening`, not said: Spanish has no evening between `tarde` and `noche`.
+
+* **Japanese** — where `part` is `:morning`, `{day}[の]朝`; where `part` is `:afternoon`, `{day}[の]午後`; where `part` is `:evening`, `{day}[の]夕方`.
+
+```elixir
+{:day_part, {:slot, :part}, {:weekday, :coming, {:slot, :day}}}
+```
+
+### `weekday_night`
+
+The night of a weekday, which ends on the next day.
+
+* **English** — `Friday night`; `Friday at night`.
+
+* **German** — `Freitagnacht`; `Freitag Nacht`.
+
+* **French** — `vendredi (nuit|dans la nuit)`.
+
+* **Spanish** — `[el ]viernes por la noche`.
+
+* **Japanese** — `金曜日[の]夜`.
+
+```elixir
+{:day_part, :night, {:weekday, :coming, 5}}
+```
+
+### `near_day_in_a_part`
+
+A part of a day named from today.
+
+* `{day}` is a `choice`: `[-1, 0, 1]`.
+
+* `{part}` is a `choice`: `[:morning, :night]`.
+
+* **English** — where `day` is `-1` and `part` is `:morning`, `yesterday morning`; where `day` is `-1` and `part` is `:night`, `last night`, `yesterday night`; where `day` is `0` and `part` is `:morning`, `this morning`; where `day` is `0` and `part` is `:night`, `tonight`; where `day` is `1` and `part` is `:morning`, `tomorrow morning`, `tomorrow in the morning`; where `day` is `1` and `part` is `:night`, `tomorrow night`.
+
+* **German** — where `day` is `-1` and `part` is `:morning`, `gestern (Morgen|früh)`; where `day` is `-1` and `part` is `:night`, `letzte Nacht`, `gestern Nacht`; where `day` is `0` and `part` is `:morning`, `heute (Morgen|früh)`, `diesen Morgen`; where `day` is `0` and `part` is `:night`, `heute Nacht`, `diese Nacht`; where `day` is `1` and `part` is `:morning`, `morgen früh`; where `day` is `1` and `part` is `:night`, `morgen Nacht`.
+
+* **French** — where `day` is `-1` and `part` is `:morning`, `hier matin`; where `day` is `-1` and `part` is `:night`, `[la ]nuit dernière`; where `day` is `0` and `part` is `:morning`, `ce matin`; where `day` is `0` and `part` is `:night`, `cette nuit`; where `day` is `1` and `part` is `:morning`, `demain matin`; where `day` is `1` and `part` is `:night`, `demain dans la nuit`.
+
+* **Spanish** — where `day` is `-1` and `part` is `:morning`, `ayer por la mañana`; where `day` is `-1` and `part` is `:night`, `anoche`, `ayer por la noche`; where `day` is `0` and `part` is `:morning`, `esta mañana`, `hoy por la mañana`; where `day` is `0` and `part` is `:night`, `esta noche`; where `day` is `1` and `part` is `:morning`, `mañana por la mañana`; where `day` is `1` and `part` is `:night`, `mañana por la noche`.
+
+* **Japanese** — where `day` is `-1` and `part` is `:morning`, `昨日[の]朝`; where `day` is `-1` and `part` is `:night`, `(昨夜|昨晩)`, `昨日[の]夜`; where `day` is `0` and `part` is `:morning`, `今朝`, `今日[の]朝`; where `day` is `0` and `part` is `:night`, `(今夜|今晩)`, `今日[の]夜`; where `day` is `1` and `part` is `:morning`, `(明日の朝|明朝)`; where `day` is `1` and `part` is `:night`, `(明日の夜|明晩)`.
+
+```elixir
+{:day_part, {:slot, :part}, {:relative, :day, {:slot, :day}}}
+```
+
+### `date_in_a_part`
+
+A part of a date.
+
+* `{part}` is a `choice`: `[:morning, :evening]`.
+
+* **English** — where `part` is `:morning`, `June 7 in the morning`, `June 7 morning`, `the morning of June 7`; where `part` is `:evening`, `7 June in the evening`, `the evening of June 7`.
+
+* **German** — where `part` is `:morning`, `[am ]7. Juni morgens`, `am Morgen des 7. Juni`; where `part` is `:evening`, `[am ]7. Juni (abends|am Abend)`, `am Abend des 7. Juni`.
+
+* **French** — where `part` is `:morning`, `[le ]7 juin au matin`, `le matin du 7 juin`; where `part` is `:evening`, `[le ]7 juin au soir`, `le soir du 7 juin`.
+
+* **Spanish** — where `part` is `:morning`, `[el ]7 de junio por la mañana`, `la mañana del 7 de junio`; where `part` is `:evening`, not said: Spanish has no evening between `tarde` and `noche`.
+
+* **Japanese** — where `part` is `:morning`, `6月7日[の]朝`; where `part` is `:evening`, `6月7日[の]夕方`.
+
+```elixir
+{:day_part, {:slot, :part}, {:date, :nearest, 6, 7}}
+```
+
+### `holiday_in_a_part`
+
+A part of a holiday.
+
+* **English** — `Christmas morning`.
+
+* **German** — `Weihnachten morgens`.
+
+* **French** — `Noël au matin`; `le matin de Noël`.
+
+* **Spanish** — `Navidad por la mañana`.
+
+* **Japanese** — `クリスマスの朝`.
+
+```elixir
+{:day_part, :morning, {:holiday, :nearest, "Christmas Day"}}
+```
+
+### `weekday_to_weekday`
+
+From one weekday to the next of another.
+
+* **English** — `Monday to Friday`; `from Monday until Friday`.
+
+* **German** — `Montag bis Freitag`.
+
+* **French** — `de lundi à vendredi`; `de lundi jusqu'à vendredi`.
+
+* **Spanish** — `de lunes a viernes`; `desde el lunes hasta el viernes`.
+
+* **Japanese** — `月曜[日]から金曜[日][まで]`.
+
+```elixir
+{:span, {:weekday, :coming, 1}, {:weekday, :coming, 5}}
+```
+
+### `monday_of_june_in_a_part`
+
+A part of a weekday of every June.
+
+* **English** — `first Monday of June in the morning`.
+
+* **German** — `erster Montag im Juni morgens`.
+
+* **French** — `premier lundi de juin au matin`.
+
+* **Spanish** — `primer lunes de junio por la mañana`.
+
+* **Japanese** — `6月の第1月曜日の朝`.
+
+```elixir
+{:repeat, {1, "year"}, [weekdays: [{1, 1}], months: [6]], [part: :morning]}
+```
+
+### `morning_after`
+
+The morning of the day after another.
+
+* **English** — `the morning after Christmas`.
+
+* **German** — `(der|am) Morgen nach Weihnachten`.
+
+* **French** — `le matin après Noël`.
+
+* **Spanish** — `la mañana después de Navidad`.
+
+* **Japanese** — `クリスマスの翌朝`.
+
+```elixir
+{:add, {:day_part, :morning, {:holiday, :nearest, "Christmas Day"}}, {:quantity, 1, "day"}}
+```
+
+### `night_before`
+
+The night of the day before another.
+
+* **English** — `the night before Christmas`.
+
+* **German** — `die Nacht vor Weihnachten`.
+
+* **French** — `la nuit avant Noël`.
+
+* **Spanish** — `la noche antes de Navidad`.
+
+* **Japanese** — `クリスマス[の]前夜`.
+
+```elixir
+{:sub, {:day_part, :night, {:holiday, :nearest, "Christmas Day"}}, {:quantity, 1, "day"}}
+```
+
+### `several_mornings`
+
+A part of several weekdays of every week.
+
+* **English** — `Saturday and Sunday mornings`; `every weekend morning`.
+
+* **German** — `Samstag und Sonntag morgens`.
+
+* **French** — `chaque samedi et dimanche matin`.
+
+* **Spanish** — `cada sábado y domingo por la mañana`.
+
+* **Japanese** — `毎週末の朝`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 6, nil: 7]], [part: :morning]}
+```
+
+### `workday_mornings`
+
+A part of every day of work.
+
+* **English** — `weekday mornings`; `every weekday morning`.
+
+* **German** — `werktags morgens`.
+
+* **French** — `en semaine le matin`.
+
+* **Spanish** — `entre semana por la mañana`.
+
+* **Japanese** — `平日の朝`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]], [part: :morning]}
+```
+
+### `evening_at`
+
+An hour of the evening of a weekday, which is after noon.
+
+* **English** — `Friday evening at (7|7pm|7 pm|7:00|19:00)`; `Friday evening[,] 7pm`; `7pm[ on] Friday evening`; `dinner at 7 Friday evening`; `at 7 Friday evening`.
+
+* **German** — `Freitagabend um (7|19)[ Uhr]`; `19 Uhr am Freitagabend`.
+
+* **French** — `vendredi soir à (7h|19h)`.
+
+* **Spanish** — `viernes por la tarde a las (7|19:00)`.
+
+* **Japanese** — `金曜日[の]夜[の]7時`.
+
+```elixir
+{:at, {:weekday, :coming, 5}, {:time, 19, 0, 0}}
+```
+
+### `evening_of_date_at`
+
+An hour of the evening of a date.
+
+* **English** — `June 7 in the evening at 8`; `the evening of June 7 at 8`.
+
+* **German** — `7. Juni abends um 8`.
+
+* **French** — `7 juin au soir à 8h`.
+
+* **Spanish** — `7 de junio por la noche a las 8`.
+
+* **Japanese** — `6月7日の夜8時`.
+
+```elixir
+{:at, {:date, :nearest, 6, 7}, {:time, 20, 0, 0}}
+```
+
+### `night_at_after_midnight`
+
+An hour of a night after midnight, which is on the next day.
+
+* **English** — `Friday night at (1|1am)`.
+
+* **German** — `Freitagnacht um 1[ Uhr]`.
+
+* **French** — `vendredi dans la nuit à 1h`.
+
+* **Spanish** — `viernes por la noche a la 1`.
+
+* **Japanese** — `金曜日の夜[の]1時`.
+
+```elixir
+{:at, {:weekday, :coming, 5}, {:time, 25, 0, 0}}
+```
+
+### `every_night_at_after_midnight`
+
+An hour of a night of every week after midnight, which is on the next day.
+
+* **English** — `every Friday night at (1|1am)`.
+
+* **German** — `jeden Freitag nachts um 1[ Uhr]`.
+
+* **French** — `chaque vendredi dans la nuit à 1h`.
+
+* **Spanish** — `cada viernes por la noche a la 1`.
+
+* **Japanese** — `毎週金曜日の夜1時`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 5]], [at: {:time, 25, 0, 0}]}
+```
+
+### `midnight_at_the_end`
+
+Midnight at the end of a day, written as hour 24.
+
+* **English** — `Friday [at ]24:00`; `24:00 on Friday`.
+
+* **German** — `Freitag um (24 Uhr|24:00)`.
+
+* **French** — `vendredi à 24h`.
+
+* **Spanish** — `viernes a las 24:00`.
+
+* **Japanese** — `金曜日[の]24時`.
+
+```elixir
+{:at, {:weekday, :coming, 5}, {:time, 24, 0, 0}}
+```
+
+### `hours_of_an_evening`
+
+From one hour to another of an evening.
+
+* **English** — `Friday evening (7 to 9|from 7 to 9|7pm to 9pm|7-9pm)`.
+
+* **German** — `Freitagabend (7 bis 9|von 7 bis 9|19 Uhr bis 21 Uhr)`.
+
+* **French** — `vendredi soir de 19h à 21h`.
+
+* **Spanish** — `viernes por la tarde de 19:00 a 21:00`.
+
+* **Japanese** — `金曜日の夜7時から9時`.
+
+```elixir
+{:span, {:at, {:weekday, :coming, 5}, {:time, 19, 0, 0}}, {:time, 21, 0, 0}}
+```
+
+### `midnight_of_every_week`
+
+Midnight at the end of a weekday of every week.
+
+* **English** — `every Friday at 24:00`.
+
+* **German** — `jeden Freitag um 24 Uhr`.
+
+* **French** — `chaque vendredi à 24:00`.
+
+* **Spanish** — `cada viernes a las 24:00`.
+
+* **Japanese** — `毎週金曜日24時`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 5]], [at: {:time, 24, 0, 0}]}
+```
+
+### `from_an_evening_hour`
+
+From an hour of the evening to another, which is in the evening too.
+
+* **English** — `7( to |-)9 in the evening`; `from 7 to 9 in the evening`.
+
+* **German** — `[von ]7 bis 9 Uhr abends`.
+
+* **French** — `de 7h à 9h du soir`.
+
+* **Spanish** — `de 7 a 9 de la noche`.
+
+* **Japanese** — `(夜|午後)7時から9時[まで]`.
+
+```elixir
+{:span, {:time, 19, 0, 0}, {:time, 21, 0, 0}}
+```
+
+### `workdays_until_a_part`
+
+The days of work until a weekday, of which a part may be named, with that day.
+
+* **English** — `working days until Friday[ evening]`.
+
+* **German** — `Arbeitstage bis Freitagabend`.
+
+* **French** — `jours ouvrés jusqu'à vendredi soir`.
+
+* **Spanish** — `días laborables hasta el viernes por la noche`.
+
+* **Japanese** — `金曜日[の夜]まで何営業日`; `金曜日の夜までの営業日[数]`.
+
+```elixir
+{:workdays_between, {:relative, :day, 0}, {:weekday, :coming, 5}}
+```
+
+### `days_until_a_part`
+
+The days until a day, of which a part was named.
+
+* **English** — `[how many ]days until Monday morning`.
+
+* **German** — `Tage bis Montagmorgen`.
+
+* **French** — `jours jusqu'à lundi matin`.
+
+* **Spanish** — `días hasta el lunes por la mañana`.
+
+* **Japanese** — `月曜日の朝まで何日`.
+
+```elixir
+{:until, "day", {:day_part, :morning, {:weekday, :coming, 1}}}
+```
+
+### `days_from_a_part`
+
+Days from a part of a day, which is the same part of another.
+
+* **English** — `Monday morning + 3 days`; `3 days after Monday morning`.
+
+* **German** — `Montagmorgen + 3 Tage`; `3 Tage nach Montagmorgen`.
+
+* **French** — `lundi matin + 3 jours`; `3 jours après lundi matin`.
+
+* **Spanish** — `lunes por la mañana + 3 días`.
+
+* **Japanese** — `月曜日の朝 + 3日`.
+
+```elixir
+{:add, {:day_part, :morning, {:weekday, :coming, 1}}, {:quantity, 3, "day"}}
+```
+
+### `from_part_to_part`
+
+The days from a part of one day to a part of another.
+
+* **English** — `Monday morning to Wednesday evening`; `from Monday morning until Wednesday evening`.
+
+* **German** — `Montagmorgen bis Mittwochabend`.
+
+* **French** — `de lundi matin à mercredi soir`.
+
+* **Spanish** — not said: Spanish has no evening between `tarde` and `noche`.
+
+* **Japanese** — `月曜日の朝から水曜日の夕方`.
+
+```elixir
+{:span, {:day_part, :morning, {:weekday, :coming, 1}},
+ {:day_part, :evening, {:weekday, :coming, 3}}}
+```
+
+### `month_that_repeats`
+
+A month of every year, which does not say which of its days.
+
+* **English** — `every June`; `yearly in June`; `monthly in June`; `every January and July`.
+
+* **German** — `jeden Juni`; `jährlich im Juni`.
+
+* **French** — `chaque juin`; `chaque année en juin`.
+
+* **Spanish** — `cada junio`; `cada año en junio`.
+
+* **Japanese** — `毎年6月`.
+
+```elixir
+:refused
+```
+
+### `period_in_a_part`
+
+A part of a day beside a week or a month, which has many.
+
+* **English** — `next week in the evening`; `June evening`.
+
+* **German** — `nächste Woche abends`.
+
+* **French** — `juin au matin`.
+
+* **Spanish** — `junio por la mañana`.
+
+* **Japanese** — `来週の夜`.
+
+```elixir
+:refused
+```
+
+### `hour_not_in_its_part`
+
+An hour that is not in the part of the day it is beside.
+
+* **English** — `Friday evening at 9am`; `tomorrow morning at 9pm`; `every evening at 9am`.
+
+* **German** — `Montagmorgen um 21 Uhr`.
+
+* **French** — `lundi matin à 21h`; `chaque matin à 21h`.
+
+* **Spanish** — `lunes por la mañana a las 21:00`.
+
+* **Japanese** — `月曜日の朝21時`.
+
+```elixir
+:refused
+```
+
+### `hours_until_a_part`
+
+The hours until a part of a day, which names none.
+
+* **English** — `hours until Monday morning`.
+
+* **German** — `Stunden bis Montagmorgen`.
+
+* **French** — `heures jusqu'à lundi matin`.
+
+* **Spanish** — `horas hasta el lunes por la mañana`.
+
+* **Japanese** — `月曜日の朝まで何時間`.
+
+```elixir
+:refused
+```
+
+### `hours_from_a_part`
+
+Hours from a part of a day, which names none.
+
+* **English** — `Monday morning + 2 hours`.
+
+* **German** — `Montagmorgen + 2 Stunden`.
+
+* **French** — `lundi matin + 2 heures`.
+
+* **Spanish** — `lunes por la mañana + 2 horas`.
+
+* **Japanese** — `月曜日の朝 + 2時間`.
+
+```elixir
+:refused
+```
+
 ## Periods
 
 Weekends, weeks and halves of a year, decades and years before the common era.

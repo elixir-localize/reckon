@@ -93,7 +93,8 @@ defmodule Reckon.Reference do
     ja: {7, 1}
   }
 
-  # The hours that CLDR has for the parts of a day.
+  # The hours that CLDR has for the parts of a day. A German and a French night begins
+  # at midnight, at the end of the day that it is the night of.
   @parts %{
     en: %{
       morning: {{:time, 0, 0, 0}, {:time, 12, 0, 0}},
@@ -105,13 +106,13 @@ defmodule Reckon.Reference do
       morning: {{:time, 5, 0, 0}, {:time, 10, 0, 0}},
       afternoon: {{:time, 13, 0, 0}, {:time, 18, 0, 0}},
       evening: {{:time, 18, 0, 0}, {:time, 24, 0, 0}},
-      night: {{:time, 0, 0, 0}, {:time, 5, 0, 0}}
+      night: {{:time, 24, 0, 0}, {:time, 29, 0, 0}}
     },
     fr: %{
       morning: {{:time, 4, 0, 0}, {:time, 12, 0, 0}},
       afternoon: {{:time, 12, 0, 0}, {:time, 18, 0, 0}},
       evening: {{:time, 18, 0, 0}, {:time, 24, 0, 0}},
-      night: {{:time, 0, 0, 0}, {:time, 4, 0, 0}}
+      night: {{:time, 24, 0, 0}, {:time, 28, 0, 0}}
     },
     es: %{
       morning: {{:time, 6, 0, 0}, {:time, 12, 0, 0}},
@@ -145,6 +146,44 @@ defmodule Reckon.Reference do
 
   """
   @spec value(Reckon.Tree.t(), context()) :: term()
+  # A part names no hour, so what is counted from it or to it is counted in days.
+  def value({:day_part, part, day}, context) do
+    {:days, day, day} = value(day, context)
+
+    {:day_part, part, day}
+  end
+
+  def value({sign, {:day_part, part, day}, {:quantity, _count, unit} = length}, context)
+      when sign in [:add, :sub] do
+    if unit in ["hour", "minute", "second"] do
+      :refused
+    else
+      {:days, day, day} = value({sign, day, length}, context)
+
+      {:day_part, part, day}
+    end
+  end
+
+  def value({:until, unit, {:day_part, _part, day}}, context) do
+    value({:until, unit, day}, context)
+  end
+
+  def value({:span, {:day_part, _part, from}, {:day_part, _other, to}}, context) do
+    value({:span, from, to}, context)
+  end
+
+  def value({:span, {:weekday, :coming, _} = from, {:weekday, :coming, _} = to}, context) do
+    {:days, from, from} = value(from, context)
+    {:days, to, to} = value(to, context)
+
+    # `Monday to Wednesday` is to the Wednesday after the Monday.
+    if Date.before?(to, from) do
+      {:length, 0, (Date.diff(to, from) + 7) * 86_400}
+    else
+      {:length, 0, Date.diff(to, from) * 86_400}
+    end
+  end
+
   def value({:number, number}, _context) do
     {:number, number}
   end
@@ -1956,6 +1995,12 @@ defmodule Reckon.Reference do
 
   defp plain(value) when is_boolean(value) do
     value
+  end
+
+  defp plain(%Tempo{metadata: %{part: part}} = day) do
+    {:ok, date} = Tempo.to_date(day)
+
+    {:day_part, part, date}
   end
 
   defp plain(%Reckon.Percentage{value: value}) do

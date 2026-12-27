@@ -182,7 +182,11 @@ defmodule Reckon.Temporal.Within do
     end
   end
 
-  # `until June` stops before June begins.
+  # `until June` stops before June begins, and `until Friday` on the Friday.
+  defp last_day(%Token{value: %{day_of_week: _weekday}} = to, _finish, _context) do
+    said(to)
+  end
+
   defp last_day(to, finish, context) do
     case Bounds.period([to], context.locale, context.today) do
       {:ok, {day, day}, _length} -> said(to)

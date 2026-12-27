@@ -19,6 +19,11 @@ defmodule Reckon.Tokenizer.TimeOfDay do
 
   @days [:today, :tomorrow, :yesterday, :day_after_tomorrow, :day_before_yesterday]
 
+  # The words for an hour of the clock, `24 Uhr`, of which French says its own of a
+  # length of time as well.
+  @clock_hours ~w(Uhr uhr 時)
+  @hours ~w(h heures)
+
   @date_fields [:year, :quarter, :month, :week, :day, :day_of_week]
 
   @doc false
@@ -35,6 +40,49 @@ defmodule Reckon.Tokenizer.TimeOfDay do
       on: Lexicon.on_day(lexicon),
       articles: Lexicon.date_articles(lexicon)
     })
+  end
+
+  @doc false
+  # `Friday at 24:00`, `Freitag um 24 Uhr`, `金曜日24時`: midnight at the end of the day.
+  @spec midnights([Token.t()], Locales.tag()) :: [Token.t()]
+  def midnights(tokens, locale) do
+    midnights(tokens, nil, List.flatten(Lexicon.at(locale)))
+  end
+
+  defp midnights([%Token{kind: :number, value: 24, length: 2} = number | rest], previous, at) do
+    case midnight(rest, previous in at) do
+      {[_ | _] = taken, rest} ->
+        time = Token.new(:temporal, %{hour: 0, end_of_day: true}, "24:00")
+
+        [Token.covering(time, [number | taken]) | midnights(rest, nil, at)]
+
+      :error ->
+        [number | midnights(rest, nil, at)]
+    end
+  end
+
+  defp midnights([token | rest], _previous, at) do
+    [token | midnights(rest, String.downcase(token.source), at)]
+  end
+
+  defp midnights([], _previous, _at) do
+    []
+  end
+
+  defp midnight([%Token{source: ":"} = colon, %Token{value: 0, length: 2} = zero | rest], _at?) do
+    {[colon, zero], rest}
+  end
+
+  defp midnight([%Token{source: hour} = word | rest], at?) do
+    if hour in @clock_hours or (at? and hour in @hours) do
+      {[word], rest}
+    else
+      :error
+    end
+  end
+
+  defp midnight([], _at?) do
+    :error
   end
 
   defp words([], _previous, _at) do
@@ -332,6 +380,10 @@ defmodule Reckon.Tokenizer.TimeOfDay do
     :temporal
     |> Token.new(at(day, time), Enum.map_join(all, " ", & &1.source))
     |> Token.covering(all)
+  end
+
+  defp at(day, %{end_of_day: true}) do
+    {:at, day, %{hour: 24, minute: 0}}
   end
 
   defp at(day, time) when is_map(day) do

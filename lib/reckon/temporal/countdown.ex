@@ -305,13 +305,35 @@ defmodule Reckon.Temporal.Countdown do
   end
 
   def evaluate(:between, %{unit: unit} = slots, options) do
-    with {:ok, from} <- start(slots, options),
+    with {:ok, slots} <- without_parts(slots),
+         {:ok, from} <- start(slots, options),
          {:ok, to} <- finish(slots, from, options),
          {:ok, from} <- naive(from),
          {:ok, to} <- naive(to),
          {:ok, from, to} <- in_order(from, to, slots.either?) do
       count(from, to, unit)
     end
+  end
+
+  # `days until Monday morning` is to the Monday. The hours until it are not known,
+  # since a morning begins at none.
+  defp without_parts(%{unit: unit, from: from, to: to} = slots) do
+    parts = Enum.filter([from, to], &match?({:day_part, _day, _part}, &1))
+    whole? = unit in @whole_days and (unit != :length or not (is_nil(from) or is_nil(to)))
+
+    if Enum.empty?(parts) or whole? do
+      {:ok, %{slots | from: whole_day(from), to: whole_day(to)}}
+    else
+      {:error, :not_a_clock_time}
+    end
+  end
+
+  defp whole_day({:day_part, day, _part}) do
+    day
+  end
+
+  defp whole_day(moment) do
+    moment
   end
 
   defp in_order(from, to, either?) do

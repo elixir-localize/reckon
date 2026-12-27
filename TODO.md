@@ -18,6 +18,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **A part of one day** — `Monday morning`, `tonight`, `Montagabend`, `Friday evening at 7`, `Friday night at 1`, `the morning after Christmas` and `7 to 9 in the evening`, in every language. 2026-12-28.
+
 * [x] **Times and exceptions of a repeat** — `every Monday at 9am and 5pm`, `at 6pm Sydney`, `every Friday night`, `except the first`, `except June 7 to 21` and `every year except 2028`, in every language. 2026-12-28.
 
 * [x] **Repeats within a day** — `every hour`, `every 30 minutes until 5pm` and `every 2 hours from 9am to 5pm`, in every language. 2026-12-28.

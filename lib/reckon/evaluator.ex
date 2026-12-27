@@ -1431,14 +1431,24 @@ defmodule Reckon.Evaluator do
     Window.new(from, to, zone: zone, date: date)
   end
 
+  # `Monday morning + 3 days` is Thursday morning, and two hours from a morning is no
+  # time.
   defp shift(%Tempo{} = tempo, duration, :add) do
-    with {:ok, tempo} <- counted_from(tempo, duration) do
-      Tempo.shift(tempo, duration)
+    if not is_nil(Temporal.part(tempo)) and Enum.any?(duration.units, &within_a_day?/1) do
+      {:error, :not_a_clock_time}
+    else
+      with {:ok, tempo} <- counted_from(tempo, duration) do
+        Tempo.shift(tempo, duration)
+      end
     end
   end
 
   defp shift(%Tempo{} = tempo, duration, :sub) do
     shift(tempo, Tempo.Duration.negate(duration), :add)
+  end
+
+  defp within_a_day?({unit, _count}) do
+    unit in [:hour, :minute, :second]
   end
 
   # `Q2 2027 + 1 month` is counted from the quarter's first month, where three
@@ -1526,9 +1536,16 @@ defmodule Reckon.Evaluator do
 
   # `2026-06-15 in Hebrew`. A date is a position in time and a calendar is one
   # way of naming it; this asks for the other name.
+  #
+  # The part of a day has no hours to say which day it is in a calendar whose days
+  # begin at sunset.
   defp convert(%Tempo{} = tempo, {:calendar, calendar}) do
-    with {:ok, date} <- Tempo.to_date(tempo) do
-      Calendars.convert(date, calendar)
+    if is_nil(Temporal.part(tempo)) do
+      with {:ok, date} <- Tempo.to_date(tempo) do
+        Calendars.convert(date, calendar)
+      end
+    else
+      {:error, :not_a_clock_time}
     end
   end
 

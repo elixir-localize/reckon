@@ -54,6 +54,9 @@ defmodule Reckon.Tree do
   * `{:stretch, part, period}` is the `:early`, `:middle` or `:late` part of a
     period. It is no one day, so it is answered with the period.
 
+  * `{:day_part, part, day}` is a part of a day, `:morning`, `:afternoon`,
+    `:evening` or `:night`, and what some languages have besides. It names no hour.
+
   * `{:weekday_in, day, week}` is a weekday of a week.
 
   * `{:week_of, day}` is the week a day is in.
@@ -61,7 +64,8 @@ defmodule Reckon.Tree do
   * `:now` is the moment the line is read.
 
   * `{:time, hour, minute, second}` is a time of day. The hour is 24 at the end of
-    a day.
+    a day, and more in a night that runs on into the next: `Friday night at 1` is
+    hour 25 of the Friday.
 
   * `{:at, day, time}` is a time on a day, and `{:in_zone, value, zone}` a value in
     a time zone. `{:in_calendar, calendar, date}` is a date of another calendar.
@@ -174,6 +178,7 @@ defmodule Reckon.Tree do
     :named_day,
     :relative,
     :stretch,
+    :day_part,
     :week_of,
     :time,
     :at,
@@ -242,8 +247,9 @@ defmodule Reckon.Tree do
           | {:nth, integer(), :day | :week | :iso_week | :weekend | {:weekday, 1..7}, t()}
           | {:weekday_in, 1..7, t()}
           | {:stretch, :early | :middle | :late, t()}
+          | {:day_part, atom(), t()}
           | {:week_of, t()}
-          | {:time, 0..24, 0..59, 0..59}
+          | {:time, 0..29, 0..59, 0..59}
           | {:at, t(), t()}
           | {:in_zone, t(), String.t()}
           | {:in_calendar, module(), t()}
@@ -499,12 +505,16 @@ defmodule Reckon.Tree do
     part in [:early, :middle, :late] and valid?(period)
   end
 
+  def valid?({:day_part, part, day}) do
+    part in DayParts.parts() and valid?(day)
+  end
+
   def valid?({:weekday_in, day, week}) do
     day in 1..7 and valid?(week)
   end
 
   def valid?({:time, hour, minute, second}) do
-    hour in 0..24 and minute in 0..59 and second in 0..59
+    hour in 0..29 and minute in 0..59 and second in 0..59
   end
 
   def valid?({:at, day, time}) do
@@ -647,7 +657,7 @@ defmodule Reckon.Tree do
   end
 
   defp time?({:time, hour, minute, second}) do
-    hour in 0..24 and minute in 0..59 and second in 0..59
+    hour in 0..29 and minute in 0..59 and second in 0..59
   end
 
   defp time?(_other) do
@@ -1201,6 +1211,10 @@ defmodule Reckon.Tree do
 
   defp moment({:stretch, part, period}) do
     {:stretch, part, moment(period)}
+  end
+
+  defp moment({:day_part, day, part}) do
+    {:day_part, part, moment(day)}
   end
 
   defp moment({:at, day, time}) do

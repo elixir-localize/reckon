@@ -197,6 +197,15 @@ defmodule Reckon.Temporal.Recurrence.Habits do
     [word("毎"), days, time | rest]
   end
 
+  # `平日の朝`
+  defp japanese_workdays([%Token{source: "平日"} = days, %Token{} = part | rest] = tokens, :ja) do
+    if is_nil(DayParts.part(part)) do
+      tokens
+    else
+      [word("毎"), days, part | rest]
+    end
+  end
+
   defp japanese_workdays(tokens, _language) do
     tokens
   end

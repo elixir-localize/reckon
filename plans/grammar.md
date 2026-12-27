@@ -1,6 +1,6 @@
 # A grammar that proves the engine
 
-**Status:** in progress, 2026-12-27
+**Status:** in progress, 2026-12-28
 
 Reckon was tested line by line, and each line tested was one that somebody had thought of. The grammar turns that round: what the engine reads is written down as rules, every rule is said in every language, and the tests are made from the rules. A phrase nobody has written a rule for is not claimed to work.
 
@@ -106,7 +106,17 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **A repeat on another clock** — `every Monday at 6pm Sydney` has the Mondays of Sydney, and is written as it is there. `at 6pm in Sydney` is refused, as `6pm in Sydney` is.
 
-* **A part of the day** — its hours are CLDR's for the language, so `morning` begins at midnight in English and `Morgen` at 5 in German. `Monday morning`, with no `every`, is answered with the day alone.
+* **A part of the day** — its hours are CLDR's for the language, so `morning` begins at midnight in English and `Morgen` at 5 in German.
+
+* **A part of one day** — `Monday morning` is the Monday, with the part kept beside it, since a morning names no hour. `days until Monday morning` is counted to the Monday, and `hours until Monday morning` and `Monday morning + 2 hours` are refused. `Friday evening at 9am` is refused, as is `Monday morning and evening`.
+
+* **A night** — the night of a day begins on it and ends on the next, in every language. `Friday night at 1` is 1:00 on the Saturday, which the tree has as hour 25 of the Friday. CLDR begins a German and a French night at midnight, and that is the one that ends the day.
+
+* **The morning after** — `the morning after Christmas` is that of the next day, and `the night before Christmas` that of the day before.
+
+* **A month that comes round** — `every June` and `yearly in June` do not say which day, and are refused, where `every day in June` has thirty. `next week in the evening` has seven evenings, and is refused as well.
+
+* **Midnight as hour 24** — `Friday at 24:00` is the end of the Friday, and 0:00 on the Saturday.
 
 * **A time with one end in a repeat** — `every Monday until 6pm` does not say when it begins, and is refused. `every Monday from 6pm` begins at 6 PM.
 

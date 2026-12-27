@@ -391,11 +391,20 @@ defmodule Reckon.Value do
         end
 
       {_a_day, part} ->
-        with {:ok, date} <- Tempo.to_date(first),
+        with {:ok, date} <- day(interval, first),
              {:ok, written} <- Localize.Date.to_string(date, locale: locale, format: :medium) do
           {:ok, in_part(written, part, locale)}
         end
     end
+  end
+
+  # A night after midnight is that of the day before.
+  defp day(%{metadata: %{day: day}}, _first) do
+    {:ok, day}
+  end
+
+  defp day(_interval, first) do
+    Tempo.to_date(first)
   end
 
   defp part(interval) do

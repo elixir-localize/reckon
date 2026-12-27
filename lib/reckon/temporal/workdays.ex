@@ -35,6 +35,7 @@ defmodule Reckon.Temporal.Workdays do
   alias Reckon.{Lexicon, Temporal, Token}
   alias Reckon.Temporal.Recurrence.Habits
   alias Reckon.Temporal.{Relative, Within}
+  alias Reckon.Tokenizer.PartsOfDay
   alias Tempo.IntervalEndpointsError
 
   # The most days counted, which is some hundreds of years. Tempo steps through
@@ -74,6 +75,7 @@ defmodule Reckon.Temporal.Workdays do
   """
   @spec match([Token.t()], keyword()) :: {:ok, node_type()} | {:error, term()} | :error
   def match(tokens, options) when is_list(tokens) do
+    tokens = PartsOfDay.whole_days(tokens)
     locale = Keyword.fetch!(options, :locale)
     words = Enum.map(tokens, &String.downcase(&1.source))
     dates = Enum.filter(tokens, &(&1.kind == :temporal))
@@ -319,10 +321,20 @@ defmodule Reckon.Temporal.Workdays do
   defp runs_up_to?(tokens, locale) do
     %{words: phrases} = Lexicon.bounds(locale)
     until = for {phrase, kind} when kind in [:until, :through] <- phrases, do: phrase
-    {before, _date} = Enum.split_while(tokens, &(&1.kind != :temporal))
+    {before, date} = Enum.split_while(tokens, &(&1.kind != :temporal))
     {opening, rest} = Enum.split_while(plain_days(before, locale), &(not day?(&1)))
 
-    Enum.empty?(opening) and Enum.map(Enum.drop(rest, 1), &word/1) in until
+    (Enum.empty?(opening) and Enum.map(Enum.drop(rest, 1), &word/1) in until) or
+      asked_after?(date)
+  end
+
+  # `金曜日まで何営業日`, `金曜日までの営業日数`
+  defp asked_after?([_date, %Token{source: "まで"}, %Token{source: asked} | _rest]) do
+    asked in ["何", "の"]
+  end
+
+  defp asked_after?(_tokens) do
+    false
   end
 
   defp word(%Token{source: source}) do

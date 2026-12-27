@@ -37,7 +37,7 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   @morning ~r/a\.?\s?m\.?$/iu
   @afternoon ~r/p\.?\s?m\.?$/iu
 
-  @time [:hour, :minute, :second]
+  @time [:hour, :minute, :second, :end_of_day]
 
   # Kept as they are by a day that loses its time.
   @on_its_own [:calendar]
@@ -51,7 +51,7 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # Between a time and the place whose clock it is on, `18h heure de Sydney`.
   @of_place ~w(heure hora de Uhr time)
 
-  @type time :: {0..24, 0..59, 0..59}
+  @type time :: {0..29, 0..59, 0..59}
   @type said :: [
           at: [time()],
           during: [{time(), time()}],
@@ -408,9 +408,39 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   end
 
   defp said(items, parts) when length(parts) < 2 do
-    items = resolved(items, List.first(parts))
+    part = List.first(parts)
 
-    {spans, times} = Enum.split_with(items, &match?({{_, _, _}, {_, _, _}}, &1))
+    case Enum.find(items, &(not fits?(&1, part))) do
+      nil -> resolved(items, part)
+      item -> {:error, {:unexpected, hd(clocks([item])).source}}
+    end
+  end
+
+  defp said(items, _parts) do
+    {:error, {:unexpected, hd(clocks(items)).source}}
+  end
+
+  # `every evening at 9am` is at no time. The hours that begin in the evening may end
+  # at any.
+  defp fits?(_item, nil) do
+    true
+  end
+
+  defp fits?({from, _to}, part) do
+    fits?(from, part)
+  end
+
+  defp fits?(token, part) do
+    %{time: {hour, _minute, _second}} = clock(token, part)
+
+    DayParts.fits?(part, hour)
+  end
+
+  defp resolved(items, part) do
+    {spans, times} =
+      items
+      |> on_the_clock(part)
+      |> Enum.split_with(&match?({{_, _, _}, {_, _, _}}, &1))
 
     cond do
       Enum.empty?(spans) -> {:ok, [at: times |> Enum.uniq() |> Enum.sort()]}
@@ -419,25 +449,37 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     end
   end
 
-  defp said(items, _parts) do
-    {:error, {:unexpected, hd(clocks(items)).source}}
-  end
-
   defp empty?({from, to}) do
     from == to
   end
 
   # Each time with its half of the day. The 9 of `at 9 and 5pm` is in the morning, and
   # the 2 of `between 2 and 5pm` is not.
-  defp resolved(items, part) do
+  defp on_the_clock(items, part) do
     hours =
       items
-      |> clocks()
-      |> Enum.map(&clock(&1, part))
+      |> Enum.flat_map(&clocks_of(&1, part))
       |> from_after()
       |> from_before(nil)
 
     shaped(items, hours)
+  end
+
+  # The far end is after the near one, on whichever day that is.
+  defp clocks_of({from, to}, part) do
+    [clock(from, part), clock(to, far(part))]
+  end
+
+  defp clocks_of(time, part) do
+    [clock(time, part)]
+  end
+
+  defp far(nil) do
+    nil
+  end
+
+  defp far(part) do
+    {:far_end, part}
   end
 
   defp shaped([{_from, _to} | items], [from, to | hours]) do
@@ -456,6 +498,10 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     in_part(%{time: {hour, 0, 0}, half: nil, settled?: hour > 12}, part)
   end
 
+  defp clock(%Token{value: %{end_of_day: true}}, _part) do
+    %{time: {24, 0, 0}, half: nil, settled?: true}
+  end
+
   defp clock(%Token{value: %{hour: hour} = fields, source: source}, part) do
     half = half(source)
     time = {hour, whole(Map.get(fields, :minute, 0)), whole(Map.get(fields, :second, 0))}
@@ -468,12 +514,18 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     clock
   end
 
-  defp in_part(%{time: {hour, minute, second}, half: nil}, part) do
+  defp in_part(%{time: {hour, minute, second}, half: nil}, {:far_end, part}) do
     %{time: {DayParts.hour(part, hour), minute, second}, half: nil, settled?: true}
   end
 
-  defp in_part(clock, _part) do
+  defp in_part(clock, {:far_end, _part}) do
     clock
+  end
+
+  defp in_part(%{time: {hour, minute, second}, half: half}, part) do
+    hour = DayParts.hour(part, hour, not is_nil(half))
+
+    %{time: {hour, minute, second}, half: half, settled?: true}
   end
 
   defp half(source) do
@@ -542,7 +594,7 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   end
 
   @doc false
-  # An hour of 24 is the next midnight.
+  # An hour of 24 is the next midnight, and one of 25 an hour after it.
   @spec moment(Date.t(), time()) :: NaiveDateTime.t()
   def moment(date, {hour, minute, second}) do
     date

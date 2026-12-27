@@ -461,6 +461,10 @@ defmodule Reckon.Token do
     end
   end
 
+  defp day?({:day_part, day, _part}) do
+    day?(day)
+  end
+
   defp day?({:week, _offset, _first}) do
     true
   end
@@ -486,6 +490,10 @@ defmodule Reckon.Token do
   end
 
   # `hotel $200 June 5`, `ran 5 km June 5`
+  defp date?(%__MODULE__{kind: :temporal, value: {:day_part, day, _part}} = token) do
+    date?(%{token | value: day})
+  end
+
   defp date?(%__MODULE__{kind: :temporal, value: {kind, _, _}}) do
     kind in [:period_day, :stretch]
   end

@@ -75,6 +75,7 @@ defmodule Reckon.Tokenizer do
     MonthDaySpans,
     NamedDays,
     OperatorWords,
+    PartsOfDay,
     PeriodDays,
     PeriodEdges,
     PeriodParts,
@@ -344,6 +345,8 @@ defmodule Reckon.Tokenizer do
       |> PeriodParts.weeks(locale)
       |> Bookings.join(locale)
       |> BesideDays.join(locale)
+      |> TimeOfDay.midnights(locale)
+      |> PartsOfDay.join(locale, Keyword.get(options, :variables, []))
       |> TimeOfDay.join(input, locale)
       |> FromDay.join(locale)
       |> join_percentages(locale)
@@ -408,8 +411,10 @@ defmodule Reckon.Tokenizer do
     {ranged, ranges} = DayRanges.digits(dated, locale)
     {counted, ordinals} = WrittenOrdinals.digits(ranged, locale)
 
-    {PeriodParts.middle_apart(counted, locale),
-     [ordinals, ranges, months, sentence, lengths, days, marks, Plain.replaced(written)]}
+    {parted, parts} = PartsOfDay.apart(counted, locale, Keyword.get(options, :variables, []))
+
+    {PeriodParts.middle_apart(parted, locale),
+     [parts, ordinals, ranges, months, sentence, lengths, days, marks, Plain.replaced(written)]}
   end
 
   # `two hours` as `2 hours`, with where each number was written.

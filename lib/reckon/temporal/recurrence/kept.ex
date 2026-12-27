@@ -213,7 +213,7 @@ defmodule Reckon.Temporal.Recurrence.Kept do
   defp interval(date, {:part, part, {from, before}}, zone) do
     span = {{div(from, 60), rem(from, 60), 0}, {div(before, 60), rem(before, 60), 0}}
 
-    between(TimesOfDay.hours(date, span), zone, %{part: part})
+    between(TimesOfDay.hours(date, span), zone, %{part: part, day: date})
   end
 
   defp between({from, to}, zone, metadata) do

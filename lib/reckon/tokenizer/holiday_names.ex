@@ -14,7 +14,7 @@ defmodule Reckon.Tokenizer.HolidayNames do
 
   alias Reckon.{Lexicon, Locales, Token}
   alias Reckon.Temporal.Holidays
-  alias Reckon.Temporal.Recurrence.Lasting
+  alias Reckon.Temporal.Recurrence.{DayParts, Lasting}
 
   @years 1000..9999
 
@@ -34,14 +34,18 @@ defmodule Reckon.Tokenizer.HolidayNames do
 
   # The words that may come after a day that is meant as one.
   @follows %{
-    en: ~w(last next this of in is was falls on at will it for each every a holiday),
+    en: ~w(last next this of in is was falls on at will it for each every a holiday
+      morning afternoon evening night),
     de: ~w(letztes letzten letzter nächstes nächsten nächster dieses diesen dieser im ist war und
-      um fällt auf herum vom für jedes jeden ein),
+      um fällt auf herum vom für jedes jeden ein
+      früh morgens abends morgen vormittag mittag nachmittag abend nacht),
     fr:
       ~w(dernier dernière prochain prochaine cet cette est en de et à tombe était pendant chaque tous un sur
+        matin après-midi soir nuit au dans
         jusqu'en jusqu’en),
     es:
-      ~w(pasado pasada próximo próxima este esta es en de del y a las cae fue que durante cada todos un hasta),
+      ~w(pasado pasada próximo próxima este esta es en de del y a las cae fue que durante cada todos un hasta
+        por),
     ja: []
   }
 
@@ -170,9 +174,13 @@ defmodule Reckon.Tokenizer.HolidayNames do
     false
   end
 
-  # `母の日の花`, where `母の日の3日前` is a day.
-  defp day_meant?([%Token{source: "の"}, %Token{kind: :word, source: source} | _rest], _context) do
-    source in ["前", "後"]
+  # `母の日の花`, where `母の日の3日前` and `母の日の朝` are days.
+  defp day_meant?(
+         [%Token{source: "の"}, %Token{kind: :word, source: source} = word | _rest],
+         context
+       ) do
+    source in ["前", "後", "翌朝", "翌晩", "前夜", "前の晩"] or
+      not is_nil(DayParts.named_by(word, context.locale))
   end
 
   # The `um` of `Heiligabend um 18 Uhr` is a unit as well.

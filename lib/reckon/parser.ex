@@ -122,6 +122,7 @@ defmodule Reckon.Parser do
     ToldSums,
     UncountedLengths,
     UnknownTargets,
+    UnreadPeriods,
     UnreadSums
   }
 
@@ -353,6 +354,7 @@ defmodule Reckon.Parser do
     # `100 EUR in francs` is refused before its last words are a remark.
     with :ok <- SharedCurrencies.check(tokens, variables, locale),
          :ok <- UnknownTargets.check(tokens, variables, locale),
+         :ok <- UnreadPeriods.check(tokens, locale),
          tokens = with_prices(tokens, variables, locale),
          :ok <- numbers_read(UnreadSums.mark(tokens, locale), names),
          :ok <- JapaneseKilos.check(tokens, variables),
