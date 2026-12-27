@@ -15,12 +15,13 @@ defmodule Reckon.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       aliases: aliases(),
+      escript: escript(),
       description: description(),
       package: package(),
       docs: docs(),
       test_coverage: [ignore_modules: [~r/^Mix\.Tasks\./]],
       dialyzer: [
-        plt_add_apps: [:mix],
+        plt_add_apps: [:iex, :mix],
         flags: [:error_handling, :unknown, :underspecs, :extra_return, :missing_return]
       ]
     ]
@@ -30,6 +31,27 @@ defmodule Reckon.MixProject do
     [
       mod: {Reckon.Application, []},
       extra_applications: [:logger]
+    ]
+  end
+
+  # `Reckon.CLI` starts the applications, once it has unpacked them from the escript with
+  # the data named here, since they read it from files.
+  defp escript do
+    [
+      main_module: Reckon.CLI,
+      app: nil,
+      include_priv_for: [
+        :almanac,
+        :astro,
+        :exqlite,
+        :localize,
+        :reckon,
+        :tempo_holidays,
+        :tz,
+        :unicode_string,
+        :unicode_transform,
+        :unity
+      ]
     ]
   end
 
@@ -69,7 +91,7 @@ defmodule Reckon.MixProject do
       {:localize, "~> 1.17"},
       {:calendrical, "~> 2.6 and >= 2.6.1"},
       {:ex_tempo, "~> 2.13"},
-      {:unity, "~> 1.4"},
+      {:unity, "~> 1.5"},
       {:ex_money, "~> 6.6"},
       {:astro, "~> 2.12"},
 
@@ -89,10 +111,15 @@ defmodule Reckon.MixProject do
 
   # Neither the locale data nor the dictionaries are kept here. A locale without
   # data is answered in English and a Japanese line without a dictionary is one
-  # word, so the tests fetch both before they start.
+  # word, so both are fetched before the tests start and an escript is built.
   defp aliases do
     [
-      test: ["localize.download_locales", "unicode.string.download.dictionaries", "test"]
+      test: ["localize.download_locales", "unicode.string.download.dictionaries", "test"],
+      "escript.build": [
+        "localize.download_locales",
+        "unicode.string.download.dictionaries",
+        "escript.build"
+      ]
     ]
   end
 
@@ -106,8 +133,10 @@ defmodule Reckon.MixProject do
       maintainers: ["Kip Cole"],
       licenses: ["Apache-2.0", "Unicode-3.0"],
       links: links(),
+      # `config` is for the escript, which `mix escript.install` builds in the package.
       files: [
         "lib",
+        "config",
         "priv/words.exs",
         "priv/gettext",
         "mix.exs",
@@ -148,6 +177,10 @@ defmodule Reckon.MixProject do
       Units: [
         Reckon.OwnUnits
       ],
+      "Command line": [
+        Reckon.CLI,
+        Reckon.Repl
+      ],
       Presentation: [
         Reckon.Highlight,
         Reckon.Locales,
@@ -160,7 +193,7 @@ defmodule Reckon.MixProject do
         Reckon.Tree
       ],
       Internals: [
-        ~r/^Reckon\.(?!OwnUnits$|Line$|Sheet$|Value$|Highlight$|Locales$|Refusal$|Telemetry$|Timeline$|Grammar$|Tree$)/
+        ~r/^Reckon\.(?!CLI$|Repl$|OwnUnits$|Line$|Sheet$|Value$|Highlight$|Locales$|Refusal$|Telemetry$|Timeline$|Grammar$|Tree$)/
       ]
     ]
   end

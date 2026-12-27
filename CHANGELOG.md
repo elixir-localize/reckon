@@ -14,4 +14,6 @@ The first release, taken from LocalizePad. See the [README](https://hexdocs.pm/r
 
 * `Reckon.Sheet` answers lines that refer to each other, with names, totals, trips, and Markdown in and out.
 
+* `reckon` is an escript that answers a line, a sheet from standard input or an interactive session, `Reckon.Repl`.
+
 * Reads numbers, units, money, rates, dates, times, time zones, working days, recurrences, and the sun and moon.

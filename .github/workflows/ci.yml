@@ -81,6 +81,17 @@ jobs:
       - name: Run tests
         run: mix test
 
+      # What an escript holds can be read only once it is unpacked, and SQLite's
+      # library loaded, so only the escript shows that it works.
+      - name: Build and run the escript
+        env:
+          MIX_ENV: prod
+        run: |
+          mix escript.build
+          test "$(./reckon -l en "20% of 700")" = "140"
+          test "$(./reckon -l en "sunset in Munich on June 1, 2027")" = "9:05 PM"
+          test "$(./reckon -l ja "2万5千円の20%")" = "￥5,000"
+
       - name: Restore PLT cache
         if: matrix.lint
         uses: actions/cache@v6

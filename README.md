@@ -16,6 +16,8 @@ Reckon is a calculator that reads a line the way somebody would write it, in the
 
 * **The sun and moon** — sunrise, sunset and the phase of the moon, for a place named in the reader's language.
 
+* **A command line** — `reckon "3 weeks from Tuesday"`, a sheet from standard input, or an interactive session.
+
 * **Sheets** — lines that refer to each other by name or number, with totals, averages and trips, and Markdown in and out.
 
 * **Never raises** — a line with no calculation in it is prose, and a line that cannot be answered says why.
@@ -105,6 +107,32 @@ iex> sheet = Reckon.Sheet.new("hotel = $120\nhotel * 3\nsum", locale: :en)
 iex> Enum.map(sheet.lines, & &1.formatted)
 ["$120.00", "$360.00", "$360.00"]
 ```
+
+## On the command line
+
+Reckon is also an escript, which holds everything it needs and has only to find Erlang where it is run. Build it from a checkout:
+
+```bash
+MIX_ENV=prod mix escript.build
+```
+
+It answers a line, or a sheet from standard input:
+
+```bash
+./reckon "1 hour before sunset in Munich"
+```
+
+```bash
+./reckon --locale de "1.234,5 Meter in Kilometer"
+```
+
+```bash
+printf 'hotel = $120\nhotel * 3\n' | ./reckon
+```
+
+With neither, on a terminal, it starts a session in which each line can use the ones above it. `@2` is the answer to the second, `help` says what else it takes, and the lines are kept in `~/.reckon_history`. The language and the time zone are those of the machine unless `--locale` and `--zone` give others.
+
+The first run unpacks the escript into the user's cache folder, about 70 MB, which takes a few seconds; a new build replaces it. It has no exchange rates, so a line that converts a currency is refused. An application that uses Reckon can start the same session with [`Reckon.Repl.start/1`](https://hexdocs.pm/reckon/Reckon.Repl.html#start/1).
 
 ## When a line is refused
 

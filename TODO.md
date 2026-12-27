@@ -6,8 +6,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
-* [ ] **A time beside a sunset** — `1 hour before sunset in Berlin` and `sunset in Berlin + 1 hour` are refused, and used to answer with the sunset or not at all. They need the sun as a value that a sum can take.
-
 ## Blocked
 
 * [ ] **Japanese lengths** — `6尺をメートルで` is refused. Blocked on CLDR, whose shaku is 4/121 of a meter where it is 10/33; a test fails when that is right.
@@ -17,6 +15,10 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **Prove the grammar with Lynx** — the rules and trees are in the form a proof would start from. Design in [plans/grammar.md](plans/grammar.md).
 
 ## Done
+
+* [x] **A command line** — `reckon` is an escript that answers a line, a sheet from standard input or an interactive session, as Unity's does. 2026-12-28.
+
+* [x] **A time beside a sunset** — `1 hour before sunset in Munich`, `how long until sunset tomorrow`, `next sunset`, `3 days before full moon` and `how long until 6pm in Berlin`, in every language. 2026-12-28.
 
 * [x] **The day and the place of a sunset** — `sunset in MUC` and in Hanoi, `sunset in Munich in 5 weeks` and `moon phase in 5 days`, which answered for today, and a refusal for `sunset in Berlin and Paris`. 2026-12-28.
 

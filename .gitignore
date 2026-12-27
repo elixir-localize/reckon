@@ -24,6 +24,9 @@ reckon-*.tar
 
 .DS_Store
 
+# The escript that `mix escript.build` builds.
+/reckon
+
 # Per-session working context for Claude Code; never committed
 CLAUDE.local.md
 .claude/
