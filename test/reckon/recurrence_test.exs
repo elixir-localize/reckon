@@ -686,7 +686,7 @@ defmodule Reckon.RecurrenceTest do
 
     # It may mean every Monday as well as the Fridays, which no one rule says.
     test "are refused beside a day of the month" do
-      assert matched("every Monday and Friday the 13th") == :error
+      assert matched("every Monday and Friday the 13th") == {:error, :not_a_day}
       assert rule("every Friday the 13th") == "FREQ=MONTHLY;BYMONTHDAY=13;BYDAY=FR;COUNT=5"
     end
   end
@@ -776,7 +776,7 @@ defmodule Reckon.RecurrenceTest do
             "every Monday except Monday",
             "every other day except Sunday"
           ] do
-        assert matched(source) == :error, source
+        assert matched(source) in [:error, {:error, :not_a_day}], source
       end
     end
 
@@ -878,7 +878,7 @@ defmodule Reckon.RecurrenceTest do
             "every other Friday the 13th",
             "every Monday and every other Friday"
           ] do
-        assert matched(source) == :error, source
+        assert matched(source) in [:error, {:error, :not_a_day}], source
       end
     end
   end

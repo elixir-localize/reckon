@@ -8,10 +8,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Blocked
 
-* [ ] **Units that do not cancel** — `7 l/100 km in mpg`, `60 mph for 30 minutes` and `8 GB / 100 Mbps`. Blocked on the Localize release after 1.16.4, where they are fixed.
-
-* [ ] **A weekday beside an ordinal** — `Friday 15th` reads `th` as Thursday. Blocked on the same Localize release.
-
 * [ ] **Places that Almanac does not know** — some cities, and the states that have one time zone. Blocked on an Almanac release.
 
 * [ ] **Metric horsepower** — `100 PS in kW`. Blocked on CLDR, which has no such unit.
@@ -25,6 +21,10 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **Facts about the calendar** — the week number of a date, the days in a year, and whether a year is a leap year. They are questions and not sums, and none is read.
 
 ## Done
+
+* [x] **A weekday beside a day of the month** — `Friday 15th`, `vendredi 13` and `13日の金曜日` are the next day that is both, and every weekday and date with an ordinal is one day. 2026-12-27.
+
+* [x] **Units that do not cancel** — `7 l/100 km in mpg`, `60 mph for 30 minutes` and `8 GB / 100 Mbps` are answered with Localize 1.17.0, and `mpg`, `Mbps` and `MBps` are read in every language. 2026-12-27.
 
 * [x] **Phrases that had no rule** — several prices in a sentence, prices for several, tips, rates with an end, remainders, factorials and the rest of the list in [plans/grammar.md](plans/grammar.md). 2026-12-27.
 

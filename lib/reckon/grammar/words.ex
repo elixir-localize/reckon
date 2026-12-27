@@ -829,6 +829,8 @@ defmodule Reckon.Grammar.Words do
       "#{name} #{day}",
       "#{day} #{name}",
       "#{name} #{day}#{suffix(day)}",
+      "#{day}#{suffix(day)} #{name}",
+      "#{day}#{suffix(day)} of #{name}",
       "the #{day}#{suffix(day)} of #{name}"
     ]
   end
@@ -860,6 +862,9 @@ defmodule Reckon.Grammar.Words do
       "#{name} #{day}, #{year}",
       "#{day} #{name} #{year}",
       "#{name} #{day}#{suffix(day)}, #{year}",
+      "#{day}#{suffix(day)} #{name} #{year}",
+      "#{day}#{suffix(day)} of #{name} #{year}",
+      "the #{day}#{suffix(day)} of #{name} #{year}",
       iso(year, month, day)
     ]
   end

@@ -74,6 +74,8 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **A product beside a division** — `6/2(1+2)` is 9 or 1.
 
+* **French hours after a weekday** — `vendredi 13 à 17h` is answered as Friday from 13:00 to 17:00. `vendredi le 13 à 17h` is the 13th at 17:00.
+
 * **A power of a measure in words** — `3 m squared` and `√16 m²` may be of the number alone.
 
 * **A range or a time** — `9 to 5`, `80 vs 65`.

@@ -326,12 +326,33 @@ defmodule Reckon.Temporal do
     |> resolve_dated(options)
   end
 
+  # `Friday the 13th`, the next day that is both. Every one of the seven falls on
+  # each day of the month within the years looked through.
+  def resolve(%{day_of_week: weekday, day: day} = fields, options)
+      when day in 1..31 and not is_map_key(fields, :month) and not is_map_key(fields, :year) and
+             not is_map_key(fields, :repeats) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    right? = &(Date.day_of_week(&1) == weekday)
+
+    date =
+      if fields[:relative] == :last do
+        last_day(reference, day, right?)
+      else
+        coming_day(reference, day, right?)
+      end
+
+    fields
+    |> Map.drop([:day_of_week, :relative])
+    |> Map.merge(%{year: date.year, month: date.month})
+    |> resolve(options)
+  end
+
   # `the 15th`, the next one there is.
   def resolve(%{day: day} = fields, options)
       when day in 1..31 and not is_map_key(fields, :month) and not is_map_key(fields, :year) and
              not is_map_key(fields, :day_of_week) do
     reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
-    date = coming_day(reference, day)
+    date = coming_day(reference, day, fn _any -> true end)
 
     fields
     |> Map.merge(%{year: date.year, month: date.month})
@@ -355,8 +376,8 @@ defmodule Reckon.Temporal do
       # may well be a Wednesday — so it is refused instead, which is what a
       # weekday on its own has always done by having no component at all.
       #
-      # The forms that do read a weekday never arrive here: `Friday the 13th`
-      # and `1st Monday` are recurrences, matched before a date is built.
+      # The forms that do read a weekday never arrive here: `Friday the 13th` is
+      # above, and `1st Monday` is a recurrence, matched before a date is built.
       Map.has_key?(fields, :day_of_week) ->
         {:error, {:unsupported_temporal, :day_of_week}}
 
@@ -371,22 +392,39 @@ defmodule Reckon.Temporal do
     end
   end
 
-  # No two months together are without a 31st.
-  defp coming_day(reference, day) do
-    Enum.find_value(0..2, fn months ->
+  # No two months together are without a 31st, and four years hold every weekday
+  # on it.
+  defp coming_day(reference, day, right?) do
+    Enum.find_value(0..60, fn months ->
       month =
         reference
         |> Date.beginning_of_month()
         |> Date.shift(month: months)
 
       if day <= Date.days_in_month(month) do
-        not_before(%{month | day: day}, reference)
+        not_before(%{month | day: day}, reference, right?)
       end
     end)
   end
 
-  defp not_before(date, reference) do
-    if not Date.before?(date, reference) do
+  # Today is not behind.
+  defp last_day(reference, day, right?) do
+    Enum.find_value(0..60, fn months ->
+      month =
+        reference
+        |> Date.beginning_of_month()
+        |> Date.shift(month: -months)
+
+      date = %{month | day: min(day, Date.days_in_month(month))}
+
+      if date.day == day and Date.before?(date, reference) and right?.(date) do
+        date
+      end
+    end)
+  end
+
+  defp not_before(date, reference, right?) do
+    if not Date.before?(date, reference) and right?.(date) do
       date
     end
   end

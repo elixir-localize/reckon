@@ -731,6 +731,34 @@ defmodule Reckon.Grammar.Repeats do
           ja: ["毎月1日から5日まで"]
         },
         tree: {:repeat, {1, "month"}, [days: [1, 2, 3, 4, 5]], []}
+      },
+      %{
+        name: :every_weekday_on_day,
+        means: "every day that is both a weekday and a day of the month",
+        slots: [],
+        said: %{
+          en: ["every Friday [the] 13th"],
+          de: ["jeden Freitag, den 13.", "jeder Freitag, der 13."],
+          fr: ["chaque vendredi 13", "tous les vendredis 13"],
+          es: ["cada viernes 13", "todos los viernes 13"],
+          ja: ["毎月13日の金曜日"]
+        },
+        tree: {:repeat, {1, "month"}, [weekdays: [{nil, 5}], days: [13]], []}
+      },
+      %{
+        name: :weekdays_on_day_in_year,
+        means: "the days of a year that are both",
+        slots: [],
+        said: %{
+          en: ["[every] Friday the 13th in 2027"],
+          de: ["jeden Freitag, den 13. in 2027"],
+          fr: ["chaque vendredi 13 en 2027"],
+          es: ["cada viernes 13 en 2027"],
+          ja: ["2027年の13日の金曜日"]
+        },
+        tree:
+          {:repeat, {1, "month"}, [weekdays: [{nil, 5}], days: [13]],
+           [from: ~D[2027-01-01], until: ~D[2027-12-31]]}
       }
     ]
   end

@@ -257,6 +257,11 @@ defmodule Reckon.Tokenizer.PeriodEdges do
     []
   end
 
+  # `3 days after 23rd of January`
+  defp position?(%Token{kind: :ordinal}, _locale) do
+    true
+  end
+
   defp position?(%Token{source: source}, locale) do
     match?({:ok, _position}, Lexicon.ordinal(String.downcase(source), locale))
   end

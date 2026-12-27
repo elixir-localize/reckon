@@ -136,7 +136,7 @@ defmodule Reckon.Tokenizer.NamedDaysTest do
   test "a repeat keeps its weekdays" do
     for source <- [
           "every Friday",
-          "Friday the 13th",
+          "every Friday the 13th",
           "last Friday of June",
           "last Friday in June",
           "last Friday of the month",

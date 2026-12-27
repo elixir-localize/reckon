@@ -267,11 +267,11 @@ defmodule Reckon.Grammar.Dates do
           date: {:date, [{2027, 6, 5}, {2027, 1, 12}, {2027, 6, 1}]}
         ],
         said: %{
-          en: ["{weekday}[,] {date.main}"],
-          de: ["{weekday}, [den] {date.main}"],
-          fr: ["[le] {weekday} {date.main}"],
-          es: ["[el] {weekday}[,] {date.main}"],
-          ja: ["{date.main}{weekday}", "{date.main}\\({weekday.short}\\)"]
+          en: ["{weekday}[,] {date}"],
+          de: ["{weekday}, [den] {date}"],
+          fr: ["[le] {weekday} {date}"],
+          es: ["[el] {weekday}[,] {date}"],
+          ja: ["{date}{weekday}", "{date}\\({weekday.short}\\)"]
         },
         tree: [
           {[weekday: 6, date: {2027, 6, 5}], {:named_day, 6, {:slot, :date}}},
@@ -1038,6 +1038,71 @@ defmodule Reckon.Grammar.Dates do
           ja: ["2027年6月1日から90日"]
         },
         tree: {:add, {:date, 2027, 6, 1}, {:quantity, 90, "day"}}
+      },
+      %{
+        name: :weekday_on_day,
+        means: "the next day that is both a weekday and a day of the month",
+        slots: [],
+        said: %{
+          en: ["[next] Friday [the] 13th"],
+          de: ["Freitag, der 13.", "Freitag 13."],
+          fr: ["vendredi [le] 13"],
+          es: ["[el] viernes 13"],
+          ja: ["13日の金曜日", "13日金曜日", "13日\\(金\\)"]
+        },
+        tree: {:named_day, 5, {:day, :coming, 13}}
+      },
+      %{
+        name: :last_weekday_on_day,
+        means: "the last day before today that is both",
+        slots: [],
+        said: %{
+          en: ["last Friday [the] 13th"],
+          de: ["letzter Freitag, der 13."],
+          fr: ["vendredi 13 dernier", "vendredi dernier 13"],
+          es: ["[el] viernes 13 pasado"],
+          ja: {:not_said, "says `前の` of a weekday and not of its day"}
+        },
+        tree: {:named_day, 5, {:day, :last, 13}}
+      },
+      %{
+        name: :days_until_weekday_on_day,
+        means: "the days to a day that is both",
+        slots: [],
+        said: %{
+          en: ["days until Friday [the] 13th"],
+          de: ["Tage bis Freitag, dem 13."],
+          fr: ["jours jusqu'au vendredi 13"],
+          es: ["días hasta el viernes 13"],
+          ja: ["13日の金曜日まで何日"]
+        },
+        tree: {:until, "day", {:named_day, 5, {:day, :coming, 13}}}
+      },
+      %{
+        name: :weekday_on_day_at_time,
+        means: "a day that is both, at a time",
+        slots: [],
+        said: %{
+          en: ["Friday [the] 13th at 5pm"],
+          de: ["Freitag, der 13. um 17 Uhr"],
+          fr: ["vendredi le 13 à 17h"],
+          es: ["[el] viernes 13 a las 17:00"],
+          ja: ["13日\\(金\\)17時"]
+        },
+        tree: {:at, {:named_day, 5, {:day, :coming, 13}}, {:time, 17, 0, 0}}
+      },
+      %{
+        name: :weekday_on_day_moved,
+        means: "so long after a day that is both",
+        slots: [],
+        said: %{
+          en: ["3 days after Friday [the] 13th"],
+          de: ["3 Tage nach Freitag, dem 13."],
+          fr: ["3 jours après le vendredi 13"],
+          es: ["3 días después del viernes 13"],
+          ja: ["13日の金曜日の3日後"]
+        },
+        tree: {:add, {:named_day, 5, {:day, :coming, 13}}, {:quantity, 3, "day"}}
       }
     ]
   end

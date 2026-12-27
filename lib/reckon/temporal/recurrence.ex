@@ -107,7 +107,7 @@ defmodule Reckon.Temporal.Recurrence do
     WeekdayList
   }
 
-  alias Reckon.Tokenizer.PeriodParts
+  alias Reckon.Tokenizer.{PeriodParts, WeekdayOnDay}
 
   # Enough occurrences to answer "when is the next one" and see the pattern,
   # few enough to render in a margin. A stated year bounds it instead.
@@ -258,6 +258,14 @@ defmodule Reckon.Temporal.Recurrence do
       how_many_days?(tokens) -> :error
       every? and last_week_of?(written, locale) -> {:error, :not_a_day}
       every? -> every(tokens, locale, options)
+      true -> unsaid(tokens, words, locale, options)
+    end
+  end
+
+  # A line that does not say `every`.
+  defp unsaid(tokens, words, locale, options) do
+    cond do
+      weekday_on_date?(tokens) -> :error
       beside_date?(tokens, locale) -> beside_date(tokens, locale, options)
       recurring?(words, tokens, locale) -> placed(tokens, locale, options)
       true -> :error
@@ -297,8 +305,23 @@ defmodule Reckon.Temporal.Recurrence do
     if Enum.any?(tokens, &no_day?/1) or week_placed?(tokens, locale) do
       {:error, :not_a_day}
     else
-      bounded(tokens, locale, options)
+      tokens
+      |> bounded(locale, options)
+      |> or_no_day(tokens)
     end
+  end
+
+  # `every other Friday the 13th` is no one Friday.
+  defp or_no_day(:error, tokens) do
+    if Enum.any?(tokens, &match?(%Token{value: %{day_of_week: _, day: _}}, &1)) do
+      {:error, :not_a_day}
+    else
+      :error
+    end
+  end
+
+  defp or_no_day(answer, _tokens) do
+    answer
   end
 
   defp period_read?(%Token{value: {:period_day, _period, {:weekday, _position, _weekday}}}) do
@@ -414,13 +437,42 @@ defmodule Reckon.Temporal.Recurrence do
     rest
   end
 
+  # `Friday 15th January` is one day, and so is `Friday the 13th`, unless a period
+  # is named to look for it in: `Friday the 13th in 2027`.
+  defp weekday_on_date?(tokens) do
+    case Enum.filter(tokens, &weekday_and_day?/1) do
+      [] -> false
+      days -> Enum.any?(days, &is_map_key(&1.value, :month)) or not Enum.any?(tokens, &period?/1)
+    end
+  end
+
+  defp weekday_and_day?(%Token{value: %{day_of_week: _, day: _} = fields}) do
+    not is_map_key(fields, :repeats)
+  end
+
+  defp weekday_and_day?(_token) do
+    false
+  end
+
+  defp period?(%Token{kind: :temporal, value: %{day: _day}}) do
+    false
+  end
+
+  defp period?(%Token{kind: :temporal, value: %{hour: _hour}}) do
+    false
+  end
+
+  defp period?(%Token{kind: kind}) do
+    kind == :temporal
+  end
+
   # `every` marks a recurrence outright; an ordinal-plus-weekday phrase is one
   # even without it, as in `4th Thursday of November`. Both words come from the
   # locale's lexicon, so `jeden Montag` is recognised the same way.
   defp recurring?(words, tokens, locale) do
     Enum.any?(words, &Lexicon.every?(&1, locale)) or
       Positions.ordinal?(words, locale) or
-      Enum.any?(tokens, &(&1.kind == :ordinal))
+      Enum.any?(tokens, &(&1.kind == :ordinal or match?(%{day_of_week: _, day: _}, &1.value)))
   end
 
   # `last Friday before June 1` and `the Monday after June 15` are one day, and
@@ -514,6 +566,7 @@ defmodule Reckon.Temporal.Recurrence do
   defp build(tokens, bounds, locale, reference) do
     tokens =
       tokens
+      |> Enum.flat_map(&WeekdayOnDay.apart/1)
       |> Enum.flat_map(&part_ordinal/1)
       |> MonthDays.mark(locale)
 

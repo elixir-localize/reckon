@@ -52,7 +52,7 @@ defmodule Reckon.PreferenceTest do
 
     test "both carry a usage" do
       assert answer("1.8 m in preferred height units", "en-US") ==
-               "5 feet and 10.866142 inches"
+               "5 feet, 10.866142 inches"
     end
 
     test "each locale has its own word" do
@@ -129,14 +129,14 @@ defmodule Reckon.PreferenceTest do
   describe "saying what the quantity is for" do
     # The usage is the other half of what CLDR needs. The territory alone says
     # an American measures length in feet; the usage is what turns 1.8 m into
-    # `5 feet and 10.87 inches` rather than `5.91 feet`.
+    # `5 feet, 10.87 inches` rather than `5.91 feet`.
     test "a height is written the way heights are written" do
-      assert answer("1.8 m in local height units", "en-US") == "5 feet and 10.866142 inches"
+      assert answer("1.8 m in local height units", "en-US") == "5 feet, 10.866142 inches"
       assert answer("1.8 m in local height units", "en-AU") == "180 centimetres"
     end
 
     test "a body weight, which is where Britain parts company with America" do
-      assert answer("70 kg in local weight units", "en-GB") == "11 stone and 5.177336 ounces"
+      assert answer("70 kg in local weight units", "en-GB") == "11 stone, 5.177336 ounces"
       assert answer("70 kg in local weight units", "en-US") == "154.323584 pounds"
     end
 

@@ -581,6 +581,60 @@ defmodule Reckon.Grammar.Measures do
         tree:
           {:mul, {:div, {:quantity, 2, "hour"}, {:unit, "day"}},
            {:until, "day", {:date, :nearest, 6, 5}}}
+      },
+      %{
+        name: :time_to_transfer,
+        means: "how long a transfer takes at a speed in bits",
+        slots: [],
+        said: %{
+          en: ["8 GB / 100 Mbps"],
+          de: ["8 GB / 100 Mbps"],
+          fr: ["8 Go / 100 Mbps"],
+          es: ["8 GB / 100 Mbps"],
+          ja: ["8GB / 100Mbps"]
+        },
+        tree: {:div, {:quantity, 8, "gigabyte"}, {:quantity, 100, "megabit-per-second"}}
+      },
+      %{
+        name: :time_to_transfer_in_bytes,
+        means: "how long a transfer takes at a speed in bytes",
+        slots: [],
+        said: %{
+          en: ["8 GB / 100 MBps"],
+          de: ["8 GB / 100 MBps"],
+          fr: ["8 Go / 100 MBps"],
+          es: ["8 GB / 100 MBps"],
+          ja: ["8 GB / 100 MBps"]
+        },
+        tree: {:div, {:quantity, 8, "gigabyte"}, {:quantity, 100, "megabyte-per-second"}}
+      },
+      %{
+        name: :consumption_in_mpg,
+        means: "a consumption in the other way of saying it",
+        slots: [],
+        said: %{
+          en: ["7 l/100 km (in|to) mpg"],
+          de: ["7 l/100 km in mpg"],
+          fr: ["7 l/100 km en mpg"],
+          es: ["7 l/100 km en mpg"],
+          ja: ["7 l/100kmをmpgで"]
+        },
+        tree:
+          {:convert, {:div, {:quantity, 7, "liter"}, {:quantity, 100, "kilometer"}},
+           {:unit, "mile-per-gallon"}}
+      },
+      %{
+        name: :mpg_in_consumption,
+        means: "miles a gallon in litres for a distance",
+        slots: [],
+        said: %{
+          en: ["30 mpg in l/100 km"],
+          de: ["30 mpg in l/100 km"],
+          fr: ["30 mpg en l/100 km"],
+          es: ["30 mpg en l/100 km"],
+          ja: ["30 mpgをl/100kmで"]
+        },
+        tree: {:convert, {:quantity, 30, "mile-per-gallon"}, {:unit, "liter-per-100-kilometer"}}
       }
     ]
   end

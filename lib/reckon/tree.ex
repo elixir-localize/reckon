@@ -38,6 +38,8 @@ defmodule Reckon.Tree do
     `:coming`, `:next` or `:last`.
 
   * `{:named_day, day, date}` is a date with its weekday, which has to be right.
+    With a `{:day, :coming, day}` it is the next day that is both, `Friday the
+    13th`, and with a `{:day, :last, day}` the last one before today.
 
   * `{:relative, unit, offset}` is a day, a week, a weekend, a month, a quarter
     or a year, counted from the one it is now. Today is `{:relative, :day, 0}`.
@@ -208,7 +210,7 @@ defmodule Reckon.Tree do
   @type moment ::
           :now
           | {:date, year(), 1..13, 1..31}
-          | {:day, :coming, 1..31}
+          | {:day, :coming | :last, 1..31}
           | {:month, year(), 1..13}
           | {:quarter, year(), 1..4}
           | {:half, year(), 1..2}
@@ -430,8 +432,8 @@ defmodule Reckon.Tree do
     year?(year) and month in 1..13 and day in 1..31
   end
 
-  def valid?({:day, :coming, day}) do
-    day in 1..31
+  def valid?({:day, side, day}) do
+    side in [:coming, :last] and day in 1..31
   end
 
   def valid?({:month, year, month}) do
@@ -894,7 +896,7 @@ defmodule Reckon.Tree do
     true
   end
 
-  defp moment?({:day, :coming, _day}) do
+  defp moment?({:day, _side, _day}) do
     true
   end
 
@@ -1134,7 +1136,7 @@ defmodule Reckon.Tree do
 
   defp day(%{day: day} = fields)
        when not is_map_key(fields, :month) and not is_map_key(fields, :year) do
-    {:day, :coming, day}
+    {:day, fields[:relative] || :coming, day}
   end
 
   defp day(%{month: month, day: -1} = fields) do

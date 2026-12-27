@@ -83,13 +83,21 @@ defmodule Reckon.Tokenizer.PlacedWeekdays do
     :error
   end
 
-  # `2nd Tuesday` is one date to the date parser.
+  # `2nd Tuesday` is one date to the date parser, and so is `Tuesday 2nd`, which
+  # is no place.
   defp day(
-         [%Token{kind: :temporal, value: %{day_of_week: weekday, day: position} = fields} | _],
+         [
+           %Token{kind: :temporal, value: %{day_of_week: weekday, day: position} = fields} = day
+           | _
+         ],
          _
        )
        when not is_map_key(fields, :month) do
-    {:ok, position, weekday, 1}
+    if day.source =~ ~r/^\d/ do
+      {:ok, position, weekday, 1}
+    else
+      :error
+    end
   end
 
   defp day([%Token{} = place, %Token{} = day | _rest], locale) do

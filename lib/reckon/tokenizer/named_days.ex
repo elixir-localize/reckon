@@ -55,7 +55,7 @@ defmodule Reckon.Tokenizer.NamedDays do
   # `Samstag, den 5. Juni 2027` and `2027年6月5日(土)`, whose date is read by the
   # scanner without its weekday. The two are checked against each other when the
   # line is read.
-  defp dated([%Token{value: %{month: _, day: _} = date} = first, open, day, close | rest], locale)
+  defp dated([%Token{value: %{day: _} = date} = first, open, day, close | rest], locale)
        when open.value == :lparen and close.value == :rparen and
               not is_map_key(date, :day_of_week) do
     case weekday_in_brackets(day, locale) do
@@ -69,7 +69,7 @@ defmodule Reckon.Tokenizer.NamedDays do
 
   # `2027年6月5日土曜日`
   defp dated(
-         [%Token{value: %{month: _, day: _} = date} = first, %Token{kind: :word} = day | rest],
+         [%Token{value: %{day: _} = date} = first, %Token{kind: :word} = day | rest],
          locale
        )
        when not is_map_key(date, :day_of_week) do

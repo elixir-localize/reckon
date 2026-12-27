@@ -6,7 +6,7 @@ defmodule Reckon.Tokenizer.BareDays do
   #
   # The number has to be the last of what is said, or be moved or measured from:
   # `the 2nd attempt` and `le 15 euros` count something. `every month on the 15th`
-  # and `Friday the 13th` are repeats, which read their days themselves.
+  # is a repeat, which reads its days itself.
 
   alias Reckon.{Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.Habits
@@ -48,16 +48,31 @@ defmodule Reckon.Tokenizer.BareDays do
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
-    language = Locales.language(locale)
-
-    if Enum.any?(tokens, &repeats?(&1, locale)) or Habits.adverb_on_a_day?(tokens, locale) do
+    if repeats?(tokens, locale) do
       tokens
     else
-      days(tokens, nil, language)
+      days(tokens, nil, Locales.language(locale))
     end
   end
 
-  defp repeats?(%Token{source: source}, locale) do
+  @doc false
+  # Whether a line says of itself that it repeats.
+  @spec repeats?([Token.t()], Locales.tag()) :: boolean()
+  def repeats?(tokens, locale) do
+    Enum.any?(tokens, &every?(&1, locale)) or Habits.adverb_on_a_day?(tokens, locale)
+  end
+
+  @doc false
+  # The number of a day that begins the tokens and is not of anything more.
+  @spec numbered([Token.t()], atom()) :: {:ok, 1..31, [Token.t()], [Token.t()]} | :error
+  def numbered(tokens, language) do
+    with {:ok, day, taken, rest} <- day(tokens, language),
+         :ok <- ends(rest, language) do
+      {:ok, day, taken, rest}
+    end
+  end
+
+  defp every?(%Token{source: source}, locale) do
     source
     |> String.downcase()
     |> Lexicon.every?(locale)
@@ -187,10 +202,8 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   defp day_after(article, before, rest, language) do
-    with :ok <- opens(article, before, Map.fetch!(@articles, language)),
-         {:ok, day, taken, rest} <- day(rest, language),
-         :ok <- ends(rest, language) do
-      {:ok, day, taken, rest}
+    with :ok <- opens(article, before, Map.fetch!(@articles, language)) do
+      numbered(rest, language)
     end
   end
 

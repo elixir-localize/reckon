@@ -70,6 +70,7 @@ defmodule Reckon.Reference do
     "square-foot" => {0.09290304, {:length, 2}},
     "meter-per-second" => {1, %{length: 1, time: -1}},
     "megabyte" => {1, :data},
+    "megabit" => {0.125, :data},
     "gigabyte" => {1000, :data}
   }
 
@@ -262,6 +263,22 @@ defmodule Reckon.Reference do
     |> Stream.iterate(&Date.add(&1, 1))
     |> Enum.find(&(&1.day == number))
     |> day()
+  end
+
+  def value({:named_day, weekday, {:day, side, number}}, context) do
+    {first, step} =
+      if side == :coming do
+        {today(context), 1}
+      else
+        {Date.add(today(context), -1), -1}
+      end
+
+    day =
+      first
+      |> Stream.iterate(&Date.add(&1, step))
+      |> Enum.find(&(&1.day == number and Date.day_of_week(&1) == weekday))
+
+    {:days, day, day}
   end
 
   def value({:named_day, weekday, date}, context) do
@@ -462,9 +479,26 @@ defmodule Reckon.Reference do
     value({:per, rate, period}, context)
   end
 
-  # The same amount in another unit.
+  # The same amount in another unit. Miles a gallon and litres for a distance are
+  # one over the other.
+  def value({:convert, value, {:unit, unit}}, context) do
+    case value(value, context) do
+      {:quantity, number, dimensions} = amount ->
+        inverse = Map.new(dimensions, fn {name, power} -> {name, -power} end)
+
+        if map_size(dimensions) == 2 and unit =~ "-per-" and elem(measure(unit), 1) == inverse do
+          {:quantity, 1 / number, inverse}
+        else
+          amount
+        end
+
+      amount ->
+        amount
+    end
+  end
+
   def value({:convert, value, target}, context)
-      when elem(target, 0) in [:unit, :preferred, :div] do
+      when elem(target, 0) in [:preferred, :div] do
     value(value, context)
   end
 

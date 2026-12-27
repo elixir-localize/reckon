@@ -818,7 +818,7 @@ defmodule Reckon.GrammarCase do
   # The answer is in the unit that was asked for, except where the calendar
   # leaves days over.
   defp unit?({:convert, _value, {:unit, unit}}, %Localize.Unit{name: name}) do
-    unit == name
+    name in [unit, unit <> "-imperial"]
   end
 
   defp unit?({:convert, _value, {:unit, _unit}}, value) do

@@ -95,6 +95,7 @@ defmodule Reckon.Tokenizer do
     TakenNumbers,
     TimeOfDay,
     Wages,
+    WeekdayOnDay,
     WrittenFractions,
     WrittenOrdinals,
     WrittenYears
@@ -336,6 +337,7 @@ defmodule Reckon.Tokenizer do
       |> PeriodDays.join(locale)
       # After days, since `a third of the month` is the 3rd.
       |> Shares.join(locale)
+      |> WeekdayOnDay.join(locale)
       |> BareDays.join(locale)
       |> PeriodParts.weeks(locale)
       |> Bookings.join(locale)
@@ -1311,6 +1313,7 @@ defmodule Reckon.Tokenizer do
       |> join_day_of_month(locale)
       |> PlacedWeekdays.join(locale)
       |> NamedDays.join(locale)
+      |> WeekdayOnDay.join(locale)
       |> PeriodDays.join(locale)
 
     case joined do

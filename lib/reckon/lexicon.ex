@@ -1397,6 +1397,28 @@ defmodule Reckon.Lexicon do
     es: ["por ciento", "por cien", "porcentaje"]
   }
 
+  # Abbreviations that are written alike in every language.
+  @unit_symbols %{
+    "mpg" => "mile-per-gallon",
+    "kbps" => "kilobit-per-second",
+    "mbps" => "megabit-per-second",
+    "gbps" => "gigabit-per-second",
+    "tbps" => "terabit-per-second",
+    "kib" => "kibibyte",
+    "mib" => "mebibyte",
+    "gib" => "gibibyte",
+    "tib" => "tebibyte"
+  }
+
+  # `MBps` is eight times `Mbps`, so only the capital says which is meant.
+  @bytes_a_second %{
+    "kBps" => "kilobyte-per-second",
+    "KBps" => "kilobyte-per-second",
+    "MBps" => "megabyte-per-second",
+    "GBps" => "gigabyte-per-second",
+    "TBps" => "terabyte-per-second"
+  }
+
   # Names of units that neither CLDR nor Unity has. A German or a French reader
   # writes the point of an abbreviation.
   @unit_words %{
@@ -1406,15 +1428,7 @@ defmodule Reckon.Lexicon do
       "min." => "minute",
       "mins." => "minute",
       "hr." => "hour",
-      "hrs." => "hour",
-      "mpg" => "mile-per-gallon",
-      "kbps" => "kilobit-per-second",
-      "mbps" => "megabit-per-second",
-      "gbps" => "gigabit-per-second",
-      "kib" => "kibibyte",
-      "mib" => "mebibyte",
-      "gib" => "gibibyte",
-      "tib" => "tebibyte"
+      "hrs." => "hour"
     },
     de: %{
       "mon" => "month",
@@ -1427,7 +1441,6 @@ defmodule Reckon.Lexicon do
       "tl" => "teaspoon",
       "mbit" => "megabit",
       "gbit" => "gigabit",
-      "mbps" => "megabit-per-second",
       "std" => "hour",
       "std." => "hour",
       "stdn." => "hour",
@@ -1447,7 +1460,7 @@ defmodule Reckon.Lexicon do
       "go" => "gigabyte",
       "to" => "terabyte"
     },
-    es: %{"min." => "minute", "mbps" => "megabit-per-second", "mbit" => "megabit"},
+    es: %{"min." => "minute", "mbit" => "megabit"},
     ja: %{
       "平米" => "square-meter",
       "センチ" => "centimeter",
@@ -3746,14 +3759,22 @@ defmodule Reckon.Lexicon do
   """
   @spec unit_word(String.t(), Locales.tag()) :: {:ok, String.t()} | :error
   def unit_word(word, locale) when is_binary(word) do
-    word = String.downcase(word)
+    with :error <- Map.fetch(@bytes_a_second, word) do
+      word
+      |> String.downcase()
+      |> lowercase_unit(locale)
+    end
+  end
 
-    if word in @kilograms do
-      {:ok, "kilogram"}
-    else
-      @unit_words
-      |> Map.get(language(locale), %{})
-      |> Map.fetch(word)
+  defp lowercase_unit(word, _locale) when word in @kilograms do
+    {:ok, "kilogram"}
+  end
+
+  defp lowercase_unit(word, locale) do
+    words = Map.get(@unit_words, language(locale), %{})
+
+    with :error <- Map.fetch(words, word) do
+      Map.fetch(@unit_symbols, word)
     end
   end
 

@@ -497,6 +497,14 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     nil
   end
 
+  # `Friday, June 5`, which has to be one, and `Friday the 13th`
+  defp named(
+         [%Token{kind: :temporal, value: %{day_of_week: _, day: _} = fields} | _rest],
+         _locale
+       ) do
+    {fields, 1}
+  end
+
   defp named([%Token{kind: :temporal, value: %{month: _month} = fields} | _rest], _locale) do
     {Map.delete(fields, :day_of_week), 1}
   end

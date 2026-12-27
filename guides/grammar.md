@@ -27,7 +27,7 @@ Each kind of slot is written as the language writes it. This is one value of eac
 | Kind | English | German | French | Spanish | Japanese |
 |---|---|---|---|---|---|
 | `conversion` | `5 kilometers`, `5 km` | `5 Kilometer`, `5 km` | `5 kilomètres`, `5 km` | `5 kilómetros`, `5 km` | `5キロメートル`, `5 km` |
-| `date` | `June 5, 2027`, `5 June 2027`, `June 5th, 2027`, `2027-06-05` | `5. Juni 2027`, `05.06.2027`, `2027-06-05` | `5 juin 2027`, `05/06/2027`, `2027-06-05` | `5 de junio de 2027`, `05/06/2027`, `2027-06-05` | `2027年6月5日`, `2027/06/05`, `2027-06-05` |
+| `date` | `June 5, 2027`, `5 June 2027`, `June 5th, 2027`, `5th June 2027`, `5th of June 2027`, `the 5th of June 2027`, `2027-06-05` | `5. Juni 2027`, `05.06.2027`, `2027-06-05` | `5 juin 2027`, `05/06/2027`, `2027-06-05` | `5 de junio de 2027`, `05/06/2027`, `2027-06-05` | `2027年6月5日`, `2027/06/05`, `2027-06-05` |
 | `length` | `1 minute`, `a minute` | `1 Minute`, `eine Minute` | `1 minute`, `une minute` | `1 minuto`, `un minuto` | `1分`, `一分` |
 | `measure` | `1 meter`, `1 m` | `1 Meter`, `1 m` | `1 mètre`, `1 m` | `1 metro`, `1 m` | `1メートル`, `1 m` |
 | `money` | `€300`, `300 EUR`, `300 euros` | `300 €`, `300 EUR`, `300 Euro` | `300 €`, `300 EUR`, `300 euros` | `300 €`, `300 EUR`, `300 euros` | `€300`, `300 EUR`, `300ユーロ` |
@@ -2046,15 +2046,15 @@ A date with its weekday, which has to be the right one.
 
 * `{date}` is a `date`: `[{2027, 6, 5}, {2027, 1, 12}, {2027, 6, 1}]`.
 
-* **English** — `{weekday}[,] {date.main}`.
+* **English** — `{weekday}[,] {date}`.
 
-* **German** — `{weekday}, [den] {date.main}`.
+* **German** — `{weekday}, [den] {date}`.
 
-* **French** — `[le] {weekday} {date.main}`.
+* **French** — `[le] {weekday} {date}`.
 
-* **Spanish** — `[el] {weekday}[,] {date.main}`.
+* **Spanish** — `[el] {weekday}[,] {date}`.
 
-* **Japanese** — `{date.main}{weekday}`; `{date.main}\({weekday.short}\)`.
+* **Japanese** — `{date}{weekday}`; `{date}\({weekday.short}\)`.
 
 ```elixir
 # where weekday is 6 and date is {2027, 6, 5}
@@ -2925,6 +2925,96 @@ So long from a day that it starts on.
 
 ```elixir
 {:add, {:date, 2027, 6, 1}, {:quantity, 90, "day"}}
+```
+
+### `weekday_on_day`
+
+The next day that is both a weekday and a day of the month.
+
+* **English** — `[next] Friday [the] 13th`.
+
+* **German** — `Freitag, der 13.`; `Freitag 13.`.
+
+* **French** — `vendredi [le] 13`.
+
+* **Spanish** — `[el] viernes 13`.
+
+* **Japanese** — `13日の金曜日`; `13日金曜日`; `13日\(金\)`.
+
+```elixir
+{:named_day, 5, {:day, :coming, 13}}
+```
+
+### `last_weekday_on_day`
+
+The last day before today that is both.
+
+* **English** — `last Friday [the] 13th`.
+
+* **German** — `letzter Freitag, der 13.`.
+
+* **French** — `vendredi 13 dernier`; `vendredi dernier 13`.
+
+* **Spanish** — `[el] viernes 13 pasado`.
+
+* **Japanese** — not said: says `前の` of a weekday and not of its day.
+
+```elixir
+{:named_day, 5, {:day, :last, 13}}
+```
+
+### `days_until_weekday_on_day`
+
+The days to a day that is both.
+
+* **English** — `days until Friday [the] 13th`.
+
+* **German** — `Tage bis Freitag, dem 13.`.
+
+* **French** — `jours jusqu'au vendredi 13`.
+
+* **Spanish** — `días hasta el viernes 13`.
+
+* **Japanese** — `13日の金曜日まで何日`.
+
+```elixir
+{:until, "day", {:named_day, 5, {:day, :coming, 13}}}
+```
+
+### `weekday_on_day_at_time`
+
+A day that is both, at a time.
+
+* **English** — `Friday [the] 13th at 5pm`.
+
+* **German** — `Freitag, der 13. um 17 Uhr`.
+
+* **French** — `vendredi le 13 à 17h`.
+
+* **Spanish** — `[el] viernes 13 a las 17:00`.
+
+* **Japanese** — `13日\(金\)17時`.
+
+```elixir
+{:at, {:named_day, 5, {:day, :coming, 13}}, {:time, 17, 0, 0}}
+```
+
+### `weekday_on_day_moved`
+
+So long after a day that is both.
+
+* **English** — `3 days after Friday [the] 13th`.
+
+* **German** — `3 Tage nach Freitag, dem 13.`.
+
+* **French** — `3 jours après le vendredi 13`.
+
+* **Spanish** — `3 días después del viernes 13`.
+
+* **Japanese** — `13日の金曜日の3日後`.
+
+```elixir
+{:add, {:named_day, 5, {:day, :coming, 13}}, {:quantity, 3, "day"}}
 ```
 
 ## Edges
@@ -5501,6 +5591,43 @@ Several days of every month, said by the first and the last.
 
 ```elixir
 {:repeat, {1, "month"}, [days: [1, 2, 3, 4, 5]], []}
+```
+
+### `every_weekday_on_day`
+
+Every day that is both a weekday and a day of the month.
+
+* **English** — `every Friday [the] 13th`.
+
+* **German** — `jeden Freitag, den 13.`; `jeder Freitag, der 13.`.
+
+* **French** — `chaque vendredi 13`; `tous les vendredis 13`.
+
+* **Spanish** — `cada viernes 13`; `todos los viernes 13`.
+
+* **Japanese** — `毎月13日の金曜日`.
+
+```elixir
+{:repeat, {1, "month"}, [weekdays: [nil: 5], days: [13]], []}
+```
+
+### `weekdays_on_day_in_year`
+
+The days of a year that are both.
+
+* **English** — `[every] Friday the 13th in 2027`.
+
+* **German** — `jeden Freitag, den 13. in 2027`.
+
+* **French** — `chaque vendredi 13 en 2027`.
+
+* **Spanish** — `cada viernes 13 en 2027`.
+
+* **Japanese** — `2027年の13日の金曜日`.
+
+```elixir
+{:repeat, {1, "month"}, [weekdays: [nil: 5], days: [13]],
+ [from: ~D[2027-01-01], until: ~D[2027-12-31]]}
 ```
 
 ## Periods
@@ -8692,6 +8819,79 @@ How long so many hours a day come to by a day.
 
 ```elixir
 {:mul, {:div, {:quantity, 2, "hour"}, {:unit, "day"}}, {:until, "day", {:date, :nearest, 6, 5}}}
+```
+
+### `time_to_transfer`
+
+How long a transfer takes at a speed in bits.
+
+* **English** — `8 GB / 100 Mbps`.
+
+* **German** — `8 GB / 100 Mbps`.
+
+* **French** — `8 Go / 100 Mbps`.
+
+* **Spanish** — `8 GB / 100 Mbps`.
+
+* **Japanese** — `8GB / 100Mbps`.
+
+```elixir
+{:div, {:quantity, 8, "gigabyte"}, {:quantity, 100, "megabit-per-second"}}
+```
+
+### `time_to_transfer_in_bytes`
+
+How long a transfer takes at a speed in bytes.
+
+* **English** — `8 GB / 100 MBps`.
+
+* **German** — `8 GB / 100 MBps`.
+
+* **French** — `8 Go / 100 MBps`.
+
+* **Spanish** — `8 GB / 100 MBps`.
+
+* **Japanese** — `8 GB / 100 MBps`.
+
+```elixir
+{:div, {:quantity, 8, "gigabyte"}, {:quantity, 100, "megabyte-per-second"}}
+```
+
+### `consumption_in_mpg`
+
+A consumption in the other way of saying it.
+
+* **English** — `7 l/100 km (in|to) mpg`.
+
+* **German** — `7 l/100 km in mpg`.
+
+* **French** — `7 l/100 km en mpg`.
+
+* **Spanish** — `7 l/100 km en mpg`.
+
+* **Japanese** — `7 l/100kmをmpgで`.
+
+```elixir
+{:convert, {:div, {:quantity, 7, "liter"}, {:quantity, 100, "kilometer"}},
+ {:unit, "mile-per-gallon"}}
+```
+
+### `mpg_in_consumption`
+
+Miles a gallon in litres for a distance.
+
+* **English** — `30 mpg in l/100 km`.
+
+* **German** — `30 mpg in l/100 km`.
+
+* **French** — `30 mpg en l/100 km`.
+
+* **Spanish** — `30 mpg en l/100 km`.
+
+* **Japanese** — `30 mpgをl/100kmで`.
+
+```elixir
+{:convert, {:quantity, 30, "mile-per-gallon"}, {:unit, "liter-per-100-kilometer"}}
 ```
 
 ## Prices

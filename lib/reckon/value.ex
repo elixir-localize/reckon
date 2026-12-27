@@ -93,8 +93,8 @@ defmodule Reckon.Value do
   # A single answer written in more than one unit: `5 feet, 10.87 inches`.
   # `42 km in local units` produces this for a reader whose territory measures
   # a height in feet and inches, and the parts are one quantity rather than a
-  # list of them — so they are joined by the locale's own "and" list format
-  # rather than by a comma this file chose.
+  # list of them — so they are joined by the locale's list format for units, as
+  # Localize joins them where the units are named.
   def format(parts, options) when is_list(parts) do
     formatted =
       Enum.reduce_while(parts, {:ok, []}, fn part, {:ok, done} ->
@@ -107,7 +107,7 @@ defmodule Reckon.Value do
     with {:ok, texts} <- formatted do
       texts
       |> Enum.reverse()
-      |> Localize.List.to_string(format_options(options))
+      |> Localize.List.to_string(Keyword.put(format_options(options), :list_style, :unit))
     end
   end
 

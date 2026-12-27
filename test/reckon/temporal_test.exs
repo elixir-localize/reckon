@@ -237,24 +237,29 @@ defmodule Reckon.TemporalTest do
   end
 
   describe "a weekday is a constraint, not a component" do
-    # Nothing here honours a weekday, so a date that carries one is refused
-    # rather than answered without it: `21st Monday` answered with the 21st,
-    # which may well be a Wednesday.
-    test "a date carrying a weekday is refused" do
-      assert Temporal.resolve(%{calendar: Calendar.ISO, day: 21, day_of_week: 1}) ==
+    # `21st Monday` answered with the 21st, which may well be a Wednesday.
+    test "a weekday that is a place in a month is refused, and one on a day is honoured" do
+      assert Temporal.resolve(%{calendar: Calendar.ISO, day: 21, day_of_week: 1, repeats: true}) ==
                {:error, {:unsupported_temporal, :day_of_week}}
+
+      assert {:ok, tempo} =
+               Temporal.resolve(%{calendar: Calendar.ISO, day: 21, day_of_week: 1},
+                 reference_date: ~D[2026-12-27]
+               )
+
+      assert Tempo.to_date(tempo) == {:ok, ~D[2027-06-21]}
 
       assert is_nil(shown("21st Monday"))
       assert is_nil(shown("6th Monday"))
       assert is_nil(shown("13th Friday"))
     end
 
-    # The forms that do read a weekday are recurrences, matched before a date
-    # is built, so they never reach `resolve/2`.
+    # A place in a month is a recurrence, matched before a date is built, so it
+    # never reaches `resolve/2`.
     test "but the recurrences that read one are untouched" do
       assert shown("1st Monday") =~ "dates"
-      assert shown("Friday the 13th") =~ "dates"
-      assert shown("Monday the 21st") =~ "dates"
+      assert shown("every Friday the 13th") =~ "dates"
+      assert shown("every Monday the 21st") =~ "dates"
     end
 
     test "and a date with no weekday in it is untouched" do
