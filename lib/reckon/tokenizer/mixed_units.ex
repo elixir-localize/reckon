@@ -40,9 +40,17 @@ defmodule Reckon.Tokenizer.MixedUnits do
   @rounding 1.0e-6
 
   @doc false
-  @spec join([Token.t()], MapSet.t(String.t()), Locales.locale()) :: [Token.t()]
+  @spec join([Token.t()], MapSet.t(String.t()), Locales.tag()) :: [Token.t()]
   def join(tokens, variables, locale) do
-    join_parts(tokens, dated?(tokens, locale), variables)
+    join_parts(tokens, dated?(tokens, locale), {variables, @joining})
+  end
+
+  # The same in a list, `the sum of 1h 30m and 45m`, where what stands between
+  # two values keeps them apart.
+  @doc false
+  @spec join_adjacent([Token.t()], MapSet.t(String.t()), Locales.tag()) :: [Token.t()]
+  def join_adjacent(tokens, variables, locale) do
+    join_parts(tokens, dated?(tokens, locale), {variables, []})
   end
 
   defp join_parts([], _dated?, _variables) do
@@ -89,16 +97,23 @@ defmodule Reckon.Tokenizer.MixedUnits do
     end
   end
 
-  defp more_parts([%Token{value: joining} | after_joining] = rest, part, variables)
-       when joining in @joining do
-    case parts(after_joining, part, variables) do
-      {[], _more} -> {[], rest}
-      more -> more
+  defp more_parts(
+         [%Token{value: value} | after_joining] = rest,
+         part,
+         {_variables, joining} = known
+       ) do
+    if value in joining do
+      case parts(after_joining, part, known) do
+        {[], _more} -> {[], rest}
+        more -> more
+      end
+    else
+      parts(rest, part, known)
     end
   end
 
-  defp more_parts(rest, part, variables) do
-    parts(rest, part, variables)
+  defp more_parts([], _part, _known) do
+    {[], []}
   end
 
   defp part([%Token{kind: :number, value: amount}, %Token{} = unit | rest], larger, variables)
@@ -112,7 +127,7 @@ defmodule Reckon.Tokenizer.MixedUnits do
     :error
   end
 
-  defp own_unit(unit, larger, rest, variables) do
+  defp own_unit(unit, larger, rest, {variables, _joining}) do
     if MapSet.member?(variables, unit.source) do
       :error
     else

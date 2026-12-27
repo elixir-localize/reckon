@@ -71,10 +71,16 @@ defmodule Reckon.Temporal.CountdownTest do
     assert answer("June 1 - June 5 in hours") == "96 hours"
   end
 
-  test "a day that has gone is not counted to, and a month is no day to count from" do
+  test "a day that has gone is not counted to" do
     assert answer("days until June 1, 2025") == {:error, {:interval, :order}}
+  end
+
+  test "a period is counted to its first day, and from it" do
     assert answer("days until June") == "156 days"
-    assert answer("days since June") == {:error, :not_a_day}
+    assert answer("days since June") == "209 days"
+    assert answer("days until Q2 2027") == "95 days"
+    assert answer("days until 2028") == "370 days"
+    assert answer("how long until 2028") == "1 year, 5 days"
   end
 
   test "one unit before a date is still a date" do

@@ -23,7 +23,7 @@ defmodule Reckon.Tokenizer.CurrencyNames do
   @multiplying [:times, :divide, :power, :per]
 
   @doc false
-  @spec join([Token.t()], Reckon.Locales.locale()) :: [Token.t()]
+  @spec join([Token.t()], Reckon.Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     tokens = join_names(tokens, locale)
 
@@ -37,7 +37,7 @@ defmodule Reckon.Tokenizer.CurrencyNames do
   # The currency a line converts to, at the head of the tokens after the
   # conversion word.
   @doc false
-  @spec target([Token.t()], Reckon.Locales.locale()) ::
+  @spec target([Token.t()], Reckon.Locales.tag()) ::
           {:ok, atom(), String.t(), pos_integer()} | :error
   def target(tokens, locale) do
     longest = max(Currency.maximum_name_length(locale), Currency.maximum_marker_length(locale))

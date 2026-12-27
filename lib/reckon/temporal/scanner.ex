@@ -35,8 +35,8 @@ defmodule Reckon.Temporal.Scanner do
 
   alias Almanac.{CalendarNames, Weekdays}
   alias Calendrical.Japanese
-  alias Reckon.{Currency, Lexicon, Units}
-  alias Reckon.Temporal.{LetteredTime, PointedTime, TimeRange, Zones}
+  alias Reckon.{Currency, Lexicon, Locales, Units}
+  alias Reckon.Temporal.{PointedTime, TimeRange, Zones}
 
   # `14:30Uhr`, which the parser reads with a space and not without one.
   @joined_marker ~r/^\d{1,2}:\d{2}(?=(\p{L}+))/u
@@ -50,11 +50,19 @@ defmodule Reckon.Temporal.Scanner do
   # another parse attempt at every starting position in every line.
   @maximum_window 5
 
+  # `June 500` and `5. Juni 500`
+  @month_and_number ~r/\p{L}\.?\s+\d+$/u
+
+  # `6年` is six years and no year of the calendar.
+  @years_long ~r/^\d{1,3}\s*年$/u
+
   # The most words that finish a time: `Uhr abends`.
   @time_words 2
 
-  @clock_time ~r/\d\s*:\s*\d/u
+  # Minutes have two digits: `16:9` is a shape and `3:1` the odds.
+  @clock_time ~r/\d\s*:\s*\d{2}/u
   @day_period ~r/\d\s*[ap](m|\.\s?m\.)(?!\p{L})/iu
+  @half_next ~r/^[ap](?:m|\.\s?m\.)(?!\p{L})/iu
   @quarter ~r/\bq[1-4]\b/iu
 
   # A time by the clock, and not the offset of one, `18:00+02:00`.
@@ -98,6 +106,9 @@ defmodule Reckon.Temporal.Scanner do
   # more accurate answer than a regex of every era since 645 AD.
   @era_year ~r/\p{Han}+\s*\d+\s*年/u
 
+  # `15th at 3pm` is a day of no month, which `Reckon.Tokenizer.BareDays` reads.
+  @bare_day ~r/^\d{1,2}(?:st|nd|rd|th)(?:(?:,|\s+at\b).*)?$/iu
+
   # A digit, a quarter marker, or Han — the last because a CJK date may open
   # with its era name.
   @starts_date ~r/^(\p{Nd}|[qQ][1-4]\b|\p{Han})/u
@@ -133,7 +144,7 @@ defmodule Reckon.Temporal.Scanner do
   # A time is carved out as well, since `18時に` is otherwise one word that no
   # parser reads, and the line answered 18. `3時間` is three hours, and `18時半`
   # is half past, so it keeps its half.
-  @date_cjk_span ~r/\d+\s*年\s*\d+\s*月\s*\d+\s*日|\d+\s*月\s*\d+\s*日|(?:\d+\s*年\s*)?\d+\s*月(?=の|末|最終|から|まで|以降|と|、|・)|(?<=から|と|、|・)\d+\s*月(?![\p{Han}\d]|\s*\d)|(?<!\d)\d{4}\s*年(?=の|末|最終|から|まで|以降)|(?:午[前後]\s*)?\d+\s*時(?:\s*半|\s*\d+\s*分)?(?![\d間半])|(?<=[#{@cjk}])\d+:\d+|\d+:\d+(?=[#{@cjk}])/u
+  @date_cjk_span ~r/\d+\s*年\s*\d+\s*月\s*\d+\s*日|\d+\s*月\s*\d+\s*日|(?:\d+\s*年\s*)?\d+\s*月(?=の|に|末|最終|最後|最初|から|まで|以降|は|と|、|・|第|[上中下初]旬|初め|半ば|頭)|(?<=から|と|、|・|次の|前の|今度の|この)\d+\s*月(?![\p{Han}\d]|\s*\d)|(?<!\d)\d{4}\s*年(?=の|に|末|最終|最初|最後|から|まで|以降|第)|(?<![\d\/-])\d{4}([\/-])\d{1,2}\1\d{1,2}(?=[#{@cjk}])|(?<=[#{@cjk}])\d{4}([\/-])\d{1,2}\2\d{1,2}(?!\d)|(?:午[前後]\s*)?\d+\s*時(?:\s*半|\s*\d+\s*分)?(?![\d間半])|(?<=[#{@cjk}])\d+:\d+|\d+:\d+(?=[#{@cjk}])/u
 
   # A bracket, or the comma of `9:00,17:00`. One with a space after it may be
   # part of a date, `June 15, 2026`.
@@ -141,16 +152,32 @@ defmodule Reckon.Temporal.Scanner do
 
   # What joins two dates in full that have no space between them, whose own
   # hyphens are why the words of the line do not part them.
-  @joined_dates ~r/(?<=\d{4}-\d\d-\d\d|T\d\d:\d\d)[-–—−~](?=\d{4}-\d\d-\d\d)|(?<=[.\/]\d{4})[-–—−~](?=\d{1,2}[.\/]\d{1,2}[.\/]\d)/u
+  @joined_dates ~r/(?<=\d{4}|\d{4}\s|日|日\s)[–—〜～](?=\s?(?:\p{L}{3,}\.?\s\d|\d{1,2}(?:\.|er|st|nd|rd|th)?\s(?:de\s)?\p{L}{3}|\d{1,4}\s*[年月]|\d{4}[\/-]\d|\d{1,2}[.\/]\d{1,2}[.\/]\d))|(?<=\d{4}[\/-]\d\d[\/-]\d\d|\d{4}[\/-]\d\d[\/-]\d\d\s)[–—〜～]|(?<=\d{4}-\d\d-\d\d|T\d\d:\d\d)[-–—−~](?=\d{4}-\d\d-\d\d)|(?<=[.\/]\d{4})[-–—−~](?=\d{1,2}[.\/]\d{1,2}[.\/]\d)/u
 
   # An operator written against a date or a time: `5pm*2`, `2026-12-26+3 days`,
-  # `5pm-1 hour`. The plus of `18:00+02:00` and `GMT+2` is of a time zone.
-  @operators ~r/[*×÷]|(?<!\d:\d\d|\d:\d\d\s|GMT|UTC|GMT\s|UTC\s)\+(?!\d{1,2}:\d\d|0\d|\d{4}\b)|(?<=\d:\d\d)(?<!T\d\d:\d\d|:\d\d:\d\d)[-+−](?=[1-9]\d{0,2}(?:[.,]\d+)?\s*\p{L})|(?<=[ap]m|[ap]\.m\.)[-−](?=\d)|(?<=\d{4}-\d\d-\d\d)[-−](?=\d+(?:[.,]\d+)?\s*\p{L})/iu
+  # `5pm-1 hour`. The plus of `18:00+02:00` and `GMT+2` is of a time zone, and
+  # none is fifteen hours from another or written after a number: `7.5+3:30`.
+  @operators ~r/[*×÷]|\+(?=(?:1[5-9]|2\d):\d\d)|(?<=\d)(?<!:\d\d|T\d\d|-\d\d)\+(?=\d{1,2}:\d\d)|(?<!\d:\d\d|\d:\d\d\s|GMT|UTC|GMT\s|UTC\s)\+(?!\d{1,2}:\d\d|0\d|(?:0\d|1[0-4])\d\d\b)|(?<=\d:\d\d)(?<!T\d\d:\d\d|:\d\d:\d\d)[-+−](?=[1-9]\d{0,2}(?:[.,]\d+)?\s*\p{L})|(?<=[ap]m|[ap]\.m\.)[-−](?=\d)|(?<=\d{4}-\d\d-\d\d)[-−](?=\d+(?:[.,]\d+)?\s*\p{L})/iu
 
   # What a word may open or close with and still begin or end a date: a quote,
   # a square bracket, or the punctuation of the sentence it is in.
   @opening ~r/^["'“”‘’«„「『\[{¿¡]+/u
   @closing ~r/["'“”‘’»」』\]},;:!?…，、。；：！？]+$/u
+
+  # `June 15 a workday`, whose article is no era of the year 15.
+  @closing_article ~r/^\D+\s\d{1,2}(?:st|nd|rd|th)?\s+[ab]$/u
+
+  @decimal_first ~r/^\d+[.,]\d+(?![.\d])/u
+
+  # An hour with no minutes at the end of a date, and what may come after it: the
+  # rest of a number, a sign, or a word.
+  @ends_in_a_number ~r/(?:\s|,)\d{1,2}$/u
+  @next_digits ~r/^(?:[\s.,]\d{3}(?!\d)|\s?[\p{Sc}%°])/u
+  @next_word ~r/^\s?(\p{L}+)/u
+
+  # A number of one or two digits, or a decimal, and what a date has before it.
+  @amount_after_day ~r/^\d{1,2}(?:[.,]\d{1,2})?$/u
+  @day_and_number ~r/(?:^\p{L}+\.?,?|\d(?:st|nd|rd|th|er|\.)?,?|\d\s+\p{L}+\.?)\s+\S+$/u
 
   # An abbreviation at the end of a time, `18 Uhr EST`.
   @closing_abbreviation ~r/[A-Z]{2,5}$/
@@ -168,8 +195,11 @@ defmodule Reckon.Temporal.Scanner do
 
   ### Options
 
-  * `:locale` is the locale whose date patterns and month names apply. Defaults
-    to `Localize.get_locale/0`.
+  * `:locale` is the locale whose date patterns and month names apply. It is a
+    `t:Localize.LanguageTag.t/0`.
+
+  * `:reference_date` is the day the century of a year of two digits is counted
+    from. Defaults to today.
 
   ### Returns
 
@@ -180,35 +210,40 @@ defmodule Reckon.Temporal.Scanner do
 
   ### Examples
 
-      iex> Reckon.Temporal.Scanner.scan("2 + 2", locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Temporal.Scanner.scan("2 + 2", locale: english)
       [{:text, "2 + 2"}]
 
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> [{:temporal, fields, "10 June"}] =
-      ...>   Reckon.Temporal.Scanner.scan("10 June", locale: :en)
+      ...>   Reckon.Temporal.Scanner.scan("10 June", locale: english)
       iex> {fields[:month], fields[:day]}
       {6, 10}
 
   """
   @spec scan(String.t(), keyword()) :: [segment()]
-  def scan(written, options \\ []) when is_binary(written) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+  def scan(written, options) when is_binary(written) do
+    locale = Keyword.fetch!(options, :locale)
 
     # As long as what was written, so a place in one is the same in the other.
-    text =
-      written
-      |> PointedTime.with_colons(locale)
-      |> LetteredTime.with_colons(locale)
+    text = PointedTime.with_colons(written, locale)
 
     ranges = TimeRange.find(text, locale)
+    context = %{locale: locale, parse: parse_options(locale, options)}
 
     text
     |> stretches(ranges)
-    |> Enum.flat_map(&claim(text, words_in(text, &1, locale), locale, []))
+    |> Enum.flat_map(&claim(text, words_in(text, &1, locale), context, []))
     |> Enum.map(&turn(&1, ranges.turned))
     |> Enum.concat(ranges.hours)
     |> Enum.sort_by(fn {:temporal, _fields, _source, start, _finish} -> start end)
     |> Enum.map(&as_written(&1, written))
     |> merge_text(written)
+  end
+
+  # The century of `6/5/27` is counted from the reader's day.
+  defp parse_options(locale, options) do
+    [locale: locale, as: :map] ++ Keyword.take(options, [:reference_date])
   end
 
   defp as_written({:temporal, fields, _source, start, finish}, written) do
@@ -271,31 +306,31 @@ defmodule Reckon.Temporal.Scanner do
   end
 
   # Walk the word list, trying the longest temporal window at each position.
-  defp claim(_text, [], _locale, claimed) do
+  defp claim(_text, [], _context, claimed) do
     Enum.reverse(claimed)
   end
 
-  defp claim(text, [{start, _length} | later_words] = words, locale, claimed) do
-    case longest_match(text, words, locale) do
+  defp claim(text, [{start, _length} | later_words] = words, context, claimed) do
+    case longest_match(text, words, context) do
       {:ok, fields, source, consumed} ->
         finish = start + byte_size(source)
 
-        claim(text, Enum.drop(words, consumed), locale, [
+        claim(text, Enum.drop(words, consumed), context, [
           {:temporal, fields, source, start, finish} | claimed
         ])
 
       :error ->
-        claim(text, later_words, locale, claimed)
+        claim(text, later_words, context, claimed)
     end
   end
 
-  defp longest_match(text, words, locale) do
+  defp longest_match(text, words, context) do
     available = min(@maximum_window, length(words))
 
-    if starts_temporal?(window_source(text, words, 1), locale) do
+    if starts_temporal?(window_source(text, words, 1), context.locale) do
       text
-      |> widest_match(words, locale, available)
-      |> whole_time(text, words, locale)
+      |> widest_match(words, context, available)
+      |> whole_time(text, words, context)
     else
       :error
     end
@@ -309,19 +344,19 @@ defmodule Reckon.Temporal.Scanner do
          {:ok, %{hour: _hour} = fields, _source, @maximum_window} = match,
          text,
          words,
-         locale
+         context
        ) do
     available = min(@maximum_window + @time_words, length(words))
 
     available..(@maximum_window + 1)//-1
     |> Enum.find_value(match, fn window ->
       text
-      |> window_match(words, locale, window)
+      |> window_match(words, context, window)
       |> same_zone(fields)
     end)
   end
 
-  defp whole_time(match, _text, _words, _locale) do
+  defp whole_time(match, _text, _words, _context) do
     match
   end
 
@@ -357,17 +392,65 @@ defmodule Reckon.Temporal.Scanner do
     Regex.match?(@starts_date, first) or CalendarNames.in?(first, locale)
   end
 
-  defp widest_match(text, words, locale, available) do
+  defp widest_match(text, words, context, available) do
     available..1//-1
-    |> Enum.find_value(:error, &window_match(text, words, locale, &1))
+    |> Enum.find_value(:error, &window_match(text, words, context, &1))
   end
 
-  defp window_match(text, words, locale, window) do
+  defp window_match(text, words, context, window) do
     text
     |> window_source(words, window)
     |> without_punctuation()
-    |> Enum.find_value(&source_match(&1, locale, window))
-    |> not_a_quantity(text, words, locale)
+    |> Enum.find_value(&source_match(&1, context, window))
+    |> not_years()
+    |> not_on_a_day(text, words, context.locale)
+    |> not_a_quantity(text, words, context.locale)
+    |> not_an_amount(text, context.locale)
+    |> whole_half(text, words, Locales.language(context.locale))
+  end
+
+  defp not_years({:ok, _fields, source, _window} = match) do
+    if not Regex.match?(@years_long, source) do
+      match
+    end
+  end
+
+  defp not_years(no_match) do
+    no_match
+  end
+
+  # The `5 am` of `Tisch für 5 am Freitag` is five people on a day.
+  defp not_on_a_day({:ok, %{hour: _hour}, source, window} = match, text, words, locale) do
+    if Locales.language(locale) == :de and String.ends_with?(source, " am") and
+         match?([_ | _], Enum.drop(words, window)) and String.trim_trailing(text) != source do
+      nil
+    else
+      match
+    end
+  end
+
+  defp not_on_a_day(match, _text, _words, _locale) do
+    match
+  end
+
+  # `lunes a las 2:30 p. m.` is longer than a window, and without its last words it
+  # is half past two in the morning. What says so is left to the time's own
+  # window.
+  defp whole_half({:ok, %{hour: _hour}, _source, window} = match, text, words, language)
+       when language in [:en, :es] do
+    next =
+      words
+      |> Enum.drop(window)
+      |> Enum.take(2)
+      |> Enum.map_join(" ", fn {start, length} -> binary_part(text, start, length) end)
+
+    if not Regex.match?(@half_next, next) do
+      match
+    end
+  end
+
+  defp whole_half(match, _text, _words, _language) do
+    match
   end
 
   # `Friday 5` is a day, and the 5 of `Friday 5 km` is how far.
@@ -381,8 +464,89 @@ defmodule Reckon.Temporal.Scanner do
     end
   end
 
-  defp not_a_quantity(match, _text, _words, _locale) do
+  # The 6.5 of `Monday 6.5 hours` is an amount and no day in June, and the 7 of
+  # `June 5 7 hours` no year.
+  defp not_a_quantity(
+         {:ok, %{month: _month, day: _day}, source, window} = match,
+         text,
+         words,
+         locale
+       )
+       when window > 1 do
+    last = List.last(String.split(source))
+
+    if Regex.match?(@amount_after_day, last) and Regex.match?(@day_and_number, source) and
+         measured?(Enum.at(words, window), text, locale) do
+      nil
+    else
+      not_a_price(match, text, words, locale)
+    end
+  end
+
+  defp not_a_quantity(match, text, words, locale) do
+    not_a_price(match, text, words, locale)
+  end
+
+  # `rent June 500 €`, whose number is an amount and no year or day. In `June 5
+  # EUR 500` the currency is of the number after it.
+  defp not_a_price({:ok, %{month: _month}, source, window} = match, text, words, locale)
+       when window > 1 do
+    if Regex.match?(@month_and_number, source) and priced?(text, Enum.drop(words, window), locale) do
+      nil
+    else
+      match
+    end
+  end
+
+  defp not_a_price(match, _text, _words, _locale) do
     match
+  end
+
+  # The hour of `June 5, 7 km` and of `le 5 juin, 1 250 €` belongs to what comes
+  # after it.
+  defp not_an_amount({:ok, %{hour: _hour}, source, _window} = match, text, locale) do
+    if Regex.match?(@ends_in_a_number, source) and followed?(text, source, locale) do
+      nil
+    else
+      match
+    end
+  end
+
+  defp not_an_amount(match, _text, _locale) do
+    match
+  end
+
+  defp followed?(text, source, locale) do
+    [_before, rest] = :binary.split(text, source)
+
+    case Regex.run(@next_word, rest) do
+      [_whole, word] -> amount_word?(word, locale)
+      nil -> Regex.match?(@next_digits, rest)
+    end
+  end
+
+  defp amount_word?(word, locale) do
+    Units.named?(word, locale) or Currency.currency?(word, locale) or
+      Lexicon.currency_noun(word, locale) != :error or CalendarNames.in?(word, locale)
+  end
+
+  defp priced?(_text, [], _locale) do
+    false
+  end
+
+  defp priced?(text, [{start, length} | rest], locale) do
+    word = String.trim_trailing(binary_part(text, start, length), ",")
+
+    (Currency.currency?(word, locale) or Lexicon.currency_noun(word, locale) != :error) and
+      not number_first?(text, rest)
+  end
+
+  defp number_first?(_text, []) do
+    false
+  end
+
+  defp number_first?(text, [{start, _length} | _rest]) do
+    :binary.at(text, start) in ?0..?9
   end
 
   defp weekday?(word, locale) do
@@ -430,11 +594,12 @@ defmodule Reckon.Temporal.Scanner do
     end
   end
 
-  defp source_match(source, locale, window) do
-    if not spans_an_operator?(source) and temporal_shape?(source, locale) and
+  defp source_match(source, %{locale: locale} = context, window) do
+    if not spans_an_operator?(source) and not Regex.match?(@bare_day, source) and
+         temporal_shape?(source, locale) and
          not repeats?(source) and not unfinished?(source, locale) do
       source
-      |> parse(locale)
+      |> parse(context.parse)
       |> abbreviated_zone(source, locale)
       |> of_a_day(source)
       |> window_fields(source, window)
@@ -449,7 +614,7 @@ defmodule Reckon.Temporal.Scanner do
       |> String.split()
       |> List.last()
 
-    [last] in Lexicon.at(locale)
+    [last] in Lexicon.at(locale) or Regex.match?(@closing_article, source)
   end
 
   # `June 15 at` is a day and not three in the afternoon, Atlantic Time, and
@@ -459,6 +624,28 @@ defmodule Reckon.Temporal.Scanner do
        when not is_map_key(fields, :day) and
               (is_map_key(fields, :month) or is_map_key(fields, :year)) do
     :error
+  end
+
+  # `7.5 at 19:45` has a seven and a half in it. Only German writes a day and a
+  # month so, and with a full stop after each.
+  defp of_a_day({:ok, %{hour: _hour, month: _month} = fields} = parsed, source)
+       when not is_map_key(fields, :year) do
+    if Regex.match?(@decimal_first, source) do
+      :error
+    else
+      parsed
+    end
+  end
+
+  # The 5 of `Tisch für 5 um 18 Uhr` is a table for five, where `15日15時` says
+  # that it is a day.
+  defp of_a_day({:ok, %{hour: _hour, day: _day} = fields} = parsed, source)
+       when not is_map_key(fields, :month) do
+    if String.contains?(source, "日") do
+      parsed
+    else
+      :error
+    end
   end
 
   # `10-2-3` is a sum, though it can be read as a day of the year 3. Nobody
@@ -516,10 +703,10 @@ defmodule Reckon.Temporal.Scanner do
   # `as: :map` is what makes a partial date usable — `May 5` has no year, and
   # deciding which year it means is a policy question for the evaluator, not
   # something to have guessed here.
-  defp parse(source, locale) do
-    case Calendrical.parse(source, locale: locale, as: :map) do
+  defp parse(source, options) do
+    case Calendrical.parse(source, options) do
       {:ok, fields} -> {:ok, fields}
-      {:error, reason} -> parse_era(source, locale, reason)
+      {:error, reason} -> parse_era(source, options, reason)
     end
   rescue
     # The parser is not supposed to raise, but this sits on the render path of
@@ -538,9 +725,9 @@ defmodule Reckon.Temporal.Scanner do
   # such call with `UnknownCalendarError`, so no era date had ever parsed: the
   # second attempt failed as surely as the first and `令和8年7月3日` reached the
   # reader as the number 8.
-  defp parse_era(source, locale, reason) do
+  defp parse_era(source, options, reason) do
     if Regex.match?(@era_year, source) do
-      case Calendrical.parse(source, locale: locale, calendar: Japanese, as: :map) do
+      case Calendrical.parse(source, [{:calendar, Japanese} | options]) do
         {:ok, fields} -> {:ok, fields}
         _still_not_a_date -> {:error, reason}
       end
@@ -636,7 +823,7 @@ defmodule Reckon.Temporal.Scanner do
     dates =
       @date_cjk_span
       |> Regex.scan(text, return: :index)
-      |> Enum.map(fn [span] -> span end)
+      |> Enum.map(fn [span | _separators] -> span end)
 
     dates
     |> gaps(byte_size(text))

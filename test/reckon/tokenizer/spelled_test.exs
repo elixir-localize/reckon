@@ -1,6 +1,8 @@
 defmodule Reckon.Tokenizer.SpelledTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Highlight, Sheet, Tokenizer}
 
   defp answer(source, locale \\ :en) do
@@ -162,7 +164,7 @@ defmodule Reckon.Tokenizer.SpelledTest do
   end
 
   test "the tokens are where the words were" do
-    {:ok, [number, unit]} = Tokenizer.tokenize("two hundred hours", locale: :en)
+    {:ok, [number, unit]} = Tokenizer.tokenize("two hundred hours", locale: tag(:en))
     assert {number.value, number.start, number.length} == {200, 0, 11}
     assert {unit.start, unit.length} == {12, 5}
 

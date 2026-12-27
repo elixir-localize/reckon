@@ -1,0 +1,9308 @@
+# Grammar
+
+This is what Reckon reads, as rules that hold in every language. Each rule is one thing that can be asked. It has the ways each language says it and the tree it makes, which is a [`Reckon.Tree`](https://hexdocs.pm/reckon/Reckon.Tree.html) and the same whatever the language. The guide is written from `Reckon.Grammar`, and the tests read every phrase that the rules make, in every language, and check both the tree and the answer.
+
+## Notation
+
+* **`{day}`** — a slot, whose values are listed with the rule. A form of it is written after a point, `{day.many}`.
+
+* **`[the]`** — can be left out.
+
+* **`(of|in)`** — one of these has to be there.
+
+* **`⏎`** — begins another line of the sheet.
+
+* **`\(`** — a bracket that is part of the phrase.
+
+In a tree, a slot is written `{:slot, :day}` and stands for the tree of its value.
+
+## What is around a phrase
+
+A line may have a label, `Lunch: $20`, words around the phrase, `$20 with Ana`, a tag, `$20 #food`, and a comment, `$20 // cash`. It may begin with a capital and end in a mark. None of them changes the tree.
+
+## Slots
+
+Each kind of slot is written as the language writes it. This is one value of each.
+
+| Kind | English | German | French | Spanish | Japanese |
+|---|---|---|---|---|---|
+| `conversion` | `5 kilometers`, `5 km` | `5 Kilometer`, `5 km` | `5 kilomètres`, `5 km` | `5 kilómetros`, `5 km` | `5キロメートル`, `5 km` |
+| `date` | `June 5, 2027`, `5 June 2027`, `June 5th, 2027`, `2027-06-05` | `5. Juni 2027`, `05.06.2027`, `2027-06-05` | `5 juin 2027`, `05/06/2027`, `2027-06-05` | `5 de junio de 2027`, `05/06/2027`, `2027-06-05` | `2027年6月5日`, `2027/06/05`, `2027-06-05` |
+| `length` | `1 minute`, `a minute` | `1 Minute`, `eine Minute` | `1 minute`, `une minute` | `1 minuto`, `un minuto` | `1分`, `一分` |
+| `measure` | `1 meter`, `1 m` | `1 Meter`, `1 m` | `1 mètre`, `1 m` | `1 metro`, `1 m` | `1メートル`, `1 m` |
+| `money` | `€300`, `300 EUR`, `300 euros` | `300 €`, `300 EUR`, `300 Euro` | `300 €`, `300 EUR`, `300 euros` | `300 €`, `300 EUR`, `300 euros` | `€300`, `300 EUR`, `300ユーロ` |
+| `month` | `January` | `Januar` | `janvier` | `enero` | `1月` |
+| `name` | `price` | `Preis` | `prix` | `precio` | `価格` |
+| `number` | `2`, `two` | `2`, `zwei` | `2`, `deux` | `2`, `dos` | `2`, `二` |
+| `percent` | `5%` | `5 %`, `5%` | `5 %`, `5%` | `5 %`, `5%` | `5%` |
+| `period` | `week` | `Woche` | `semaine` | `semana` | `週間` |
+| `place` | `Tokyo` | `Tokio` | `Tokyo` | `Tokio` | `東京` |
+| `position` | `1st` | `1.` | `1er` | `1.er` | `第1` |
+| `time` | `1 am`, `1am`, `1:00 am`, `1:00` | `1 Uhr`, `1:00`, `1:00 Uhr`, `1.00 Uhr` | `1:00`, `1h00`, `1 h 00`, `1 heures`, `1h`, `1 h` | `1:00`, `1:00 h`, `1:00 a. m.` | `1時`, `1:00`, `午前1時` |
+| `unit` | `hour` | `Stunde` | `heure` | `hora` | `時間` |
+| `weekday` | `Monday` | `Montag` | `lundi` | `lunes` | `月曜日` |
+| `year` | `1984` | `1984` | `1984` | `1984` | `1984` |
+
+## Amounts
+
+Numbers, units, percentages and money.
+
+### `number`
+
+A number, in digits or in words.
+
+* `{number}` is a `number`: `[2, 3, 5, 10, 12, 21, 100, 250, 1000, 1234, 1234567, 1234.5]`.
+
+* **English** — `{number}`.
+
+* **German** — `{number}`.
+
+* **French** — `{number}`.
+
+* **Spanish** — `{number}`.
+
+* **Japanese** — `{number}`.
+
+```elixir
+{:slot, :number}
+```
+
+### `negative`
+
+A number less than nothing.
+
+* `{number}` is a `choice`: `[-5]`.
+
+* **English** — `(-|−)5`; `(minus|negative) 5`.
+
+* **German** — `(-|−)5`; `(minus|negativ) 5`.
+
+* **French** — `(-|−)5`; `moins 5`.
+
+* **Spanish** — `(-|−)5`; `menos 5`.
+
+* **Japanese** — `(-|−)5`; `マイナス5`.
+
+```elixir
+{:number, {:slot, :number}}
+```
+
+### `negative_measure`
+
+A measurement or an amount of money less than nothing.
+
+* `{what}` is a `choice`: `[:length, :money]`.
+
+* **English** — where `what` is `:length`, `(minus|negative) 5 km`, `-5 km`; where `what` is `:money`, `(minus|negative) €5`, `-€5`.
+
+* **German** — where `what` is `:length`, `minus 5 km`, `-5 km`; where `what` is `:money`, `minus €5`, `-€5`.
+
+* **French** — where `what` is `:length`, `moins 5 km`, `-5 km`; where `what` is `:money`, `moins €5`, `-€5`.
+
+* **Spanish** — where `what` is `:length`, `menos 5 km`, `-5 km`; where `what` is `:money`, `menos €5`, `-€5`.
+
+* **Japanese** — where `what` is `:length`, `マイナス5 km`, `-5 km`; where `what` is `:money`, `マイナス€5`, `-€5`.
+
+```elixir
+# where what is :length
+{:quantity, -5, "kilometer"}
+
+# where what is :money
+{:neg, {:money, :EUR, 5}}
+```
+
+### `less_a_negative`
+
+A sum whose second number is less than nothing.
+
+* `{operator}` is a `choice`: `[:add, :mul]`.
+
+* **English** — where `operator` is `:add`, `8 + -5`, `8 + minus 5`; where `operator` is `:mul`, `8 * -5`, `8 times minus 5`.
+
+* **German** — where `operator` is `:add`, `8 + -5`, `8 plus minus 5`; where `operator` is `:mul`, `8 * -5`, `8 mal minus 5`.
+
+* **French** — where `operator` is `:add`, `8 + -5`, `8 + moins 5`; where `operator` is `:mul`, `8 * -5`, `8 fois moins 5`.
+
+* **Spanish** — where `operator` is `:add`, `8 + -5`, `8 + menos 5`; where `operator` is `:mul`, `8 * -5`, `8 * menos 5`.
+
+* **Japanese** — where `operator` is `:add`, `8 + -5`, `8 + マイナス5`; where `operator` is `:mul`, `8 * -5`, `8 * マイナス5`.
+
+```elixir
+{{:slot, :operator}, {:number, 8}, {:number, -5}}
+```
+
+### `scale`
+
+A number of thousands, millions or more.
+
+* `{power}` is a `choice`: `[3, 6, 9]`.
+
+* **English** — where `power` is `3`, `(2|two) thousand`; where `power` is `6`, `(2|two) million`; where `power` is `9`, `(2|two) billion`.
+
+* **German** — where `power` is `3`, `2 Tausend`, `zweitausend`; where `power` is `6`, `(2|zwei) Millionen`, `2 Mio.`; where `power` is `9`, `(2|zwei) Milliarden`, `2 Mrd.`.
+
+* **French** — where `power` is `3`, `(2|deux) mille`; where `power` is `6`, `(2|deux) millions`; where `power` is `9`, `(2|deux) milliards`.
+
+* **Spanish** — where `power` is `3`, `(2|dos) mil`; where `power` is `6`, `(2|dos) millones`; where `power` is `9`, `(2|dos) mil millones`.
+
+* **Japanese** — where `power` is `3`, `2千`, `二千`; where `power` is `6`, `200万`, `二百万`; where `power` is `9`, `20億`, `二十億`.
+
+```elixir
+# where power is 3
+{:number, 2000}
+
+# where power is 6
+{:number, 2_000_000}
+
+# where power is 9
+{:number, 2_000_000_000}
+```
+
+### `sum`
+
+Two numbers joined by a sign.
+
+* `{operator}` is a `choice`: `[:add, :sub, :mul, :div, :pow]`.
+
+* `{left}` is a `number`: `[12]`.
+
+* `{right}` is a `number`: `[5]`.
+
+* **English** — where `operator` is `:add`, `{left} + {right}`, `{left.digits}+{right.digits}`; where `operator` is `:sub`, `{left} (-|−|–) {right}`; where `operator` is `:mul`, `{left} (*|×|x) {right}`; where `operator` is `:div`, `{left} (/|÷) {right}`; where `operator` is `:pow`, `{left.digits}[ ]^[ ]{right.digits}`.
+
+* **German** — where `operator` is `:add`, `{left} + {right}`, `{left.digits}+{right.digits}`; where `operator` is `:sub`, `{left} (-|−|–) {right}`; where `operator` is `:mul`, `{left} (*|×|x) {right}`; where `operator` is `:div`, `{left} (/|÷) {right}`; where `operator` is `:pow`, `{left.digits}[ ]^[ ]{right.digits}`.
+
+* **French** — where `operator` is `:add`, `{left} + {right}`, `{left.digits}+{right.digits}`; where `operator` is `:sub`, `{left} (-|−|–) {right}`; where `operator` is `:mul`, `{left} (*|×|x) {right}`; where `operator` is `:div`, `{left} (/|÷) {right}`; where `operator` is `:pow`, `{left.digits}[ ]^[ ]{right.digits}`.
+
+* **Spanish** — where `operator` is `:add`, `{left} + {right}`, `{left.digits}+{right.digits}`; where `operator` is `:sub`, `{left} (-|−|–) {right}`; where `operator` is `:mul`, `{left} (*|×|x) {right}`; where `operator` is `:div`, `{left} (/|÷) {right}`; where `operator` is `:pow`, `{left.digits}[ ]^[ ]{right.digits}`.
+
+* **Japanese** — where `operator` is `:add`, `{left} + {right}`, `{left.digits}+{right.digits}`; where `operator` is `:sub`, `{left} (-|−|–) {right}`; where `operator` is `:mul`, `{left} (*|×|x) {right}`; where `operator` is `:div`, `{left} (/|÷) {right}`; where `operator` is `:pow`, `{left.digits}[ ]^[ ]{right.digits}`.
+
+```elixir
+{{:slot, :operator}, {:slot, :left}, {:slot, :right}}
+```
+
+### `sum_in_words`
+
+Two numbers joined by a word.
+
+* `{operator}` is a `choice`: `[:add, :sub, :mul, :div]`.
+
+* `{left}` is a `number`: `[12]`.
+
+* `{right}` is a `number`: `[5]`.
+
+* **English** — where `operator` is `:add`, `{left} plus {right}`; where `operator` is `:sub`, `{left} minus {right}`; where `operator` is `:mul`, `{left} times {right}`, `{left} multiplied by {right}`; where `operator` is `:div`, `{left} divided by {right}`.
+
+* **German** — where `operator` is `:add`, `{left} plus {right}`; where `operator` is `:sub`, `{left} minus {right}`; where `operator` is `:mul`, `{left} mal {right}`; where `operator` is `:div`, `{left} (geteilt durch|durch) {right}`.
+
+* **French** — where `operator` is `:add`, `{left} plus {right}`; where `operator` is `:sub`, `{left} moins {right}`; where `operator` is `:mul`, `{left} fois {right}`; where `operator` is `:div`, `{left} divisé par {right}`.
+
+* **Spanish** — where `operator` is `:add`, `{left} más {right}`; where `operator` is `:sub`, `{left} menos {right}`; where `operator` is `:mul`, `{left} por {right}`; where `operator` is `:div`, `{left} (entre|dividido por|dividido entre) {right}`.
+
+* **Japanese** — where `operator` is `:add`, `{left}足す{right}`; where `operator` is `:sub`, `{left}引く{right}`; where `operator` is `:mul`, `{left}(掛ける|かける){right}`; where `operator` is `:div`, `{left}割る{right}`.
+
+```elixir
+{{:slot, :operator}, {:slot, :left}, {:slot, :right}}
+```
+
+### `precedence`
+
+Multiplication before addition, and brackets before both.
+
+* `{brackets}` is a `choice`: `[false, true]`.
+
+* **English** — where `brackets` is `false`, `2 + 3 * 4`; where `brackets` is `true`, `\(2 + 3\) * 4`, `\[2 + 3\] * 4`, `\{2 + 3\} * 4`.
+
+* **German** — where `brackets` is `false`, `2 + 3 * 4`; where `brackets` is `true`, `\(2 + 3\) * 4`, `\[2 + 3\] * 4`, `\{2 + 3\} * 4`.
+
+* **French** — where `brackets` is `false`, `2 + 3 * 4`; where `brackets` is `true`, `\(2 + 3\) * 4`, `\[2 + 3\] * 4`, `\{2 + 3\} * 4`.
+
+* **Spanish** — where `brackets` is `false`, `2 + 3 * 4`; where `brackets` is `true`, `\(2 + 3\) * 4`, `\[2 + 3\] * 4`, `\{2 + 3\} * 4`.
+
+* **Japanese** — where `brackets` is `false`, `2 + 3 * 4`; where `brackets` is `true`, `\(2 + 3\) * 4`, `\[2 + 3\] * 4`, `\{2 + 3\} * 4`.
+
+```elixir
+# where brackets is false
+{:add, {:number, 2}, {:mul, {:number, 3}, {:number, 4}}}
+
+# where brackets is true
+{:mul, {:add, {:number, 2}, {:number, 3}}, {:number, 4}}
+```
+
+### `sign_of_power`
+
+A minus sign before a power, which is taken after it unless in brackets.
+
+* `{brackets}` is a `choice`: `[false, true]`.
+
+* **English** — where `brackets` is `false`, `-3^2`, `-3²`; where `brackets` is `true`, `\(-3\)^2`, `\(-3\)²`.
+
+* **German** — where `brackets` is `false`, `-3^2`, `-3²`; where `brackets` is `true`, `\(-3\)^2`, `\(-3\)²`.
+
+* **French** — where `brackets` is `false`, `-3^2`, `-3²`; where `brackets` is `true`, `\(-3\)^2`, `\(-3\)²`.
+
+* **Spanish** — where `brackets` is `false`, `-3^2`, `-3²`; where `brackets` is `true`, `\(-3\)^2`, `\(-3\)²`.
+
+* **Japanese** — where `brackets` is `false`, `-3^2`, `-3²`; where `brackets` is `true`, `\(-3\)^2`, `\(-3\)²`.
+
+```elixir
+# where brackets is false
+{:neg, {:pow, {:number, 3}, {:number, 2}}}
+
+# where brackets is true
+{:pow, {:number, -3}, {:number, 2}}
+```
+
+### `from_left`
+
+Subtraction and division from the left, and powers from the right.
+
+* `{operator}` is a `choice`: `[:sub, :div, :pow]`.
+
+* **English** — where `operator` is `:sub`, `20 - 5 - 3`; where `operator` is `:div`, `100 / 5 / 2`; where `operator` is `:pow`, `2 ^ 3 ^ 2`.
+
+* **German** — where `operator` is `:sub`, `20 - 5 - 3`; where `operator` is `:div`, `100 / 5 / 2`; where `operator` is `:pow`, `2 ^ 3 ^ 2`.
+
+* **French** — where `operator` is `:sub`, `20 - 5 - 3`; where `operator` is `:div`, `100 / 5 / 2`; where `operator` is `:pow`, `2 ^ 3 ^ 2`.
+
+* **Spanish** — where `operator` is `:sub`, `20 - 5 - 3`; where `operator` is `:div`, `100 / 5 / 2`; where `operator` is `:pow`, `2 ^ 3 ^ 2`.
+
+* **Japanese** — where `operator` is `:sub`, `20 - 5 - 3`; where `operator` is `:div`, `100 / 5 / 2`; where `operator` is `:pow`, `2 ^ 3 ^ 2`.
+
+```elixir
+# where operator is :sub
+{:sub, {:sub, {:number, 20}, {:number, 5}}, {:number, 3}}
+
+# where operator is :div
+{:div, {:div, {:number, 100}, {:number, 5}}, {:number, 2}}
+
+# where operator is :pow
+{:pow, {:number, 2}, {:pow, {:number, 3}, {:number, 2}}}
+```
+
+### `share`
+
+A share of a number, in words.
+
+* `{share}` is a `choice`: `[{1, 2}, {1, 3}, {2, 3}, {1, 4}, ...]`.
+
+* `{number}` is a `number`: `[60]`.
+
+* **English** — where `share` is `{1, 2}`, `[a] half of {number}`; where `share` is `{1, 3}`, `(a|one) third of {number}`; where `share` is `{2, 3}`, `two thirds of {number}`; where `share` is `{1, 4}`, `(a|one) quarter of {number}`; where `share` is `{3, 4}`, `three quarters of {number}`.
+
+* **German** — where `share` is `{1, 2}`, `[die] Hälfte von {number}`; where `share` is `{1, 3}`, `ein Drittel von {number}`; where `share` is `{2, 3}`, `zwei Drittel von {number}`; where `share` is `{1, 4}`, `ein Viertel von {number}`; where `share` is `{3, 4}`, `drei Viertel von {number}`.
+
+* **French** — where `share` is `{1, 2}`, `[la] moitié de {number}`; where `share` is `{1, 3}`, `un tiers de {number}`; where `share` is `{2, 3}`, `deux tiers de {number}`; where `share` is `{1, 4}`, `un quart de {number}`; where `share` is `{3, 4}`, `trois quarts de {number}`.
+
+* **Spanish** — where `share` is `{1, 2}`, `[la] mitad de {number}`; where `share` is `{1, 3}`, `un tercio de {number}`; where `share` is `{2, 3}`, `dos tercios de {number}`; where `share` is `{1, 4}`, `un cuarto de {number}`; where `share` is `{3, 4}`, `tres cuartos de {number}`.
+
+* **Japanese** — where `share` is `{1, 2}`, `{number}の半分`; where `share` is `{1, 3}`, `{number}の3分の1`; where `share` is `{2, 3}`, `{number}の3分の2`; where `share` is `{1, 4}`, `{number}の4分の1`; where `share` is `{3, 4}`, `{number}の4分の3`.
+
+```elixir
+# where share is {1, 2}
+{:of, {:div, {:number, 1}, {:number, 2}}, {:slot, :number}}
+
+# where share is {1, 3}
+{:of, {:div, {:number, 1}, {:number, 3}}, {:slot, :number}}
+
+# where share is {2, 3}
+{:of, {:div, {:number, 2}, {:number, 3}}, {:slot, :number}}
+
+# where share is {1, 4}
+{:of, {:div, {:number, 1}, {:number, 4}}, {:slot, :number}}
+
+# where share is {3, 4}
+{:of, {:div, {:number, 3}, {:number, 4}}, {:slot, :number}}
+```
+
+### `percent`
+
+A percentage.
+
+* `{percent}` is a `percent`: `[5, 20, 12.5]`.
+
+* **English** — `{percent}`.
+
+* **German** — `{percent}`.
+
+* **French** — `{percent}`.
+
+* **Spanish** — `{percent}`.
+
+* **Japanese** — `{percent}`.
+
+```elixir
+{:slot, :percent}
+```
+
+### `percent_of`
+
+A percentage of a number.
+
+* `{percent}` is a `percent`: `[10, 12.5]`.
+
+* `{number}` is a `number`: `[200, 1000]`.
+
+* **English** — `{percent} of {number}`.
+
+* **German** — `{percent} von {number}`.
+
+* **French** — `{percent} de {number}`.
+
+* **Spanish** — `[el] {percent} de {number}`.
+
+* **Japanese** — `{number}の{percent}`.
+
+```elixir
+{:of, {:slot, :percent}, {:slot, :number}}
+```
+
+### `percent_in_words`
+
+A percentage written with a word.
+
+* `{number}` is a `number`: `[200]`.
+
+* **English** — `(20|twenty) percent of {number}`.
+
+* **German** — `(20|zwanzig) Prozent von {number}`.
+
+* **French** — `(20|vingt) pour cent de {number}`.
+
+* **Spanish** — `(20|veinte) por ciento de {number}`.
+
+* **Japanese** — `{number}の20パーセント`.
+
+```elixir
+{:of, {:percent, 20}, {:slot, :number}}
+```
+
+### `percent_plus`
+
+A number with a percentage added or taken away.
+
+* `{number}` is a `number`: `[200]`.
+
+* `{sign}` is a `choice`: `[:add, :sub]`.
+
+* `{percent}` is a `percent`: `[10, 12.5]`.
+
+* **English** — where `sign` is `:add`, `{number} + {percent}`; where `sign` is `:sub`, `{number} - {percent}`.
+
+* **German** — where `sign` is `:add`, `{number} + {percent}`; where `sign` is `:sub`, `{number} - {percent}`.
+
+* **French** — where `sign` is `:add`, `{number} + {percent}`; where `sign` is `:sub`, `{number} - {percent}`.
+
+* **Spanish** — where `sign` is `:add`, `{number} + {percent}`; where `sign` is `:sub`, `{number} - {percent}`.
+
+* **Japanese** — where `sign` is `:add`, `{number} + {percent}`; where `sign` is `:sub`, `{number} - {percent}`.
+
+```elixir
+{{:slot, :sign}, {:slot, :number}, {:slot, :percent}}
+```
+
+### `percent_off`
+
+A percentage left out of an amount, or put on it.
+
+* `{side}` is a `choice`: `[:off, :on]`.
+
+* `{percent}` is a `percent`: `[25]`.
+
+* `{money}` is a `money`: `[EUR: 300]`.
+
+* **English** — where `side` is `:off`, `{percent} off {money}`; where `side` is `:on`, `{percent} on {money}`.
+
+* **German** — where `side` is `:off`, `{percent} Rabatt auf {money}`; where `side` is `:on`, `{percent} auf {money}`.
+
+* **French** — where `side` is `:off`, `{percent} de (réduction|remise) sur {money}`; where `side` is `:on`, `{percent} sur {money}`.
+
+* **Spanish** — where `side` is `:off`, `{percent} de descuento (en|sobre) {money}`; where `side` is `:on`, `{percent} sobre {money}`.
+
+* **Japanese** — where `side` is `:off`, `{money}の{percent}(引き|オフ)`; where `side` is `:on`, `{money}の{percent}増し`.
+
+```elixir
+{{:slot, :side}, {:slot, :percent}, {:slot, :money}}
+```
+
+### `what_percent`
+
+What percentage one number is of another.
+
+* `{part}` is a `number`: `[20]`.
+
+* `{whole}` is a `number`: `[200]`.
+
+* **English** — `{part.digits} is what (%|percent) of {whole.digits}[?]`; `what (%|percent) of {whole.digits} is {part.digits}[?]`.
+
+* **German** — `{part.digits} ist wie viel (%|Prozent) von {whole.digits}[?]`; `wie viel Prozent von {whole.digits} ist {part.digits}[?]`.
+
+* **French** — `{part.digits} est quel (%|pourcentage) de {whole.digits}[?]`.
+
+* **Spanish** — `{part.digits} es qué (%|porcentaje) de {whole.digits}[?]`; `qué porcentaje de {whole.digits} es {part.digits}[?]`.
+
+* **Japanese** — `{part.digits}は{whole.digits}の何(%|パーセント)[?]`.
+
+```elixir
+{:what_percent, :percent_of, {:slot, :part}, {:slot, :whole}}
+```
+
+### `whole_of_percent`
+
+The number a percentage of which is given.
+
+* `{part}` is a `number`: `[20]`.
+
+* `{percent}` is a `percent`: `[10]`.
+
+* **English** — `{part.digits} is {percent} of what[?]`.
+
+* **German** — `{part.digits} ist {percent} von was[?]`; `{part.digits} sind {percent} von wie viel[?]`.
+
+* **French** — `{part.digits} est {percent} de quoi[?]`; `{part.digits} est {percent} de combien[?]`.
+
+* **Spanish** — `{part.digits} es [el] {percent} de qué[?]`; `{part.digits} es el {percent} de cuánto[?]`.
+
+* **Japanese** — `{part.digits}は何の{percent}[?]`; `{part.digits}はいくつの{percent}[?]`.
+
+```elixir
+{:whole, {:slot, :part}, {:slot, :percent}}
+```
+
+### `measure`
+
+A quantity.
+
+* `{measure}` is a `measure`: `[{1, "meter"}, {5, "meter"}, {1, "kilometer"}, {5, "kilometer"}, ...]`.
+
+* **English** — `{measure}`.
+
+* **German** — `{measure}`.
+
+* **French** — `{measure}`.
+
+* **Spanish** — `{measure}`.
+
+* **Japanese** — `{measure}`.
+
+```elixir
+{:slot, :measure}
+```
+
+### `length_of_time`
+
+A length of time.
+
+* `{length}` is a `length`: `[{1, :minute}, {3, :minute}, {1, :hour}, {3, :hour}, ...]`.
+
+* **English** — `{length.alone}`.
+
+* **German** — `{length.alone}`.
+
+* **French** — `{length.alone}`.
+
+* **Spanish** — `{length.alone}`.
+
+* **Japanese** — `{length.alone}`.
+
+```elixir
+{:slot, :length}
+```
+
+### `convert`
+
+A quantity in another unit.
+
+* `{pair}` is a `conversion`: `[{{5, "kilometer"}, "mile"}, {{10, "mile"}, "kilometer"}, {{...}, ...}, ...]`.
+
+* **English** — `{pair.from} (in|to|as) {pair.to}`.
+
+* **German** — `{pair.from} (in|zu) {pair.to}`.
+
+* **French** — `{pair.from} en {pair.to}`.
+
+* **Spanish** — `{pair.from} (en|a) {pair.to}`.
+
+* **Japanese** — `{pair.from}を{pair.to}[(で|に)]`.
+
+```elixir
+{:slot, :pair}
+```
+
+### `add_measures`
+
+Two quantities of one kind added, answered in the unit of the first.
+
+* `{left}` is a `measure`: `[{5, "kilometer"}]`.
+
+* `{right}` is a `measure`: `[{300, "meter"}]`.
+
+* **English** — `{left} + {right}`.
+
+* **German** — `{left} + {right}`.
+
+* **French** — `{left} + {right}`.
+
+* **Spanish** — `{left} + {right}`.
+
+* **Japanese** — `{left} + {right}`.
+
+```elixir
+{:add, {:slot, :left}, {:slot, :right}}
+```
+
+### `add_lengths`
+
+Two lengths of time added.
+
+* `{left}` is a `length`: `[{2, :hour}]`.
+
+* `{right}` is a `length`: `[{30, :minute}]`.
+
+* **English** — `{left} + {right}`.
+
+* **German** — `{left} + {right}`.
+
+* **French** — `{left} + {right}`.
+
+* **Spanish** — `{left} + {right}`.
+
+* **Japanese** — `{left} + {right}`.
+
+```elixir
+{:add, {:slot, :left}, {:slot, :right}}
+```
+
+### `mixed_lengths`
+
+A length of time in two units.
+
+* **English** — `2 hours [and] 30 minutes`; `two and a half hours`; `2h 30m`.
+
+* **German** — `2 Stunden [und] 30 Minuten`; `zweieinhalb Stunden`; `2 Std. 30 Min.`.
+
+* **French** — `2 heures [et] 30 minutes`; `deux heures et demie`; `2 h 30 min`.
+
+* **Spanish** — `2 horas [y] 30 minutos`; `dos horas y media`; `2 h 30 min`.
+
+* **Japanese** — `2時間30分`; `2時間半`.
+
+```elixir
+{:quantity, 2.5, "hour"}
+```
+
+### `scaled_measure`
+
+A quantity multiplied or divided by a number.
+
+* `{operator}` is a `choice`: `[:mul, :div]`.
+
+* `{measure}` is a `measure`: `[{12, "kilogram"}]`.
+
+* `{number}` is a `number`: `[3]`.
+
+* **English** — where `operator` is `:mul`, `{measure} * {number}`; where `operator` is `:div`, `{measure} / {number}`.
+
+* **German** — where `operator` is `:mul`, `{measure} * {number}`; where `operator` is `:div`, `{measure} / {number}`.
+
+* **French** — where `operator` is `:mul`, `{measure} * {number}`; where `operator` is `:div`, `{measure} / {number}`.
+
+* **Spanish** — where `operator` is `:mul`, `{measure} * {number}`; where `operator` is `:div`, `{measure} / {number}`.
+
+* **Japanese** — where `operator` is `:mul`, `{measure} * {number}`; where `operator` is `:div`, `{measure} / {number}`.
+
+```elixir
+{{:slot, :operator}, {:slot, :measure}, {:slot, :number}}
+```
+
+### `local_units`
+
+A quantity in the units of the reader's country.
+
+* `{measure}` is a `measure`: `[{42, "kilometer"}]`.
+
+* **English** — `{measure} in (local|preferred) units`.
+
+* **German** — `{measure} in (lokalen|bevorzugten) Einheiten`.
+
+* **French** — `{measure} en unités (locales|préférées)`.
+
+* **Spanish** — `{measure} en unidades (locales|preferidas)`.
+
+* **Japanese** — `{measure}を(現地|優先)単位で`.
+
+```elixir
+{:convert, {:slot, :measure}, {:preferred, :default}}
+```
+
+### `feet_and_inches`
+
+A height or a length in feet and inches.
+
+* **English** — `5'3" in cm`; `5 ft 3 in in cm`; `5 feet 3 inches in centimeters`.
+
+* **German** — `5'3" in cm`.
+
+* **French** — `5'3" en cm`.
+
+* **Spanish** — `5'3" en cm`.
+
+* **Japanese** — `5'3" をcmで`; `5フィート3インチをセンチで`.
+
+```elixir
+{:convert, {:quantity, 5.25, "foot"}, {:unit, "centimeter"}}
+```
+
+### `money_in_currency`
+
+An amount of money in another currency, which needs a rate of exchange.
+
+* `{money}` is a `money`: `[EUR: 20]`.
+
+* **English** — `{money} (in|to) (USD|dollars)`.
+
+* **German** — `{money} in (USD|Dollar)`.
+
+* **French** — `{money} en (USD|dollars)`.
+
+* **Spanish** — `{money} (en|a) (USD|dólares)`.
+
+* **Japanese** — `{money}を(USD|ドル)で`.
+
+```elixir
+{:convert, {:slot, :money}, {:currency, :USD}}
+```
+
+### `rate`
+
+An amount for each hour, day or other unit.
+
+* `{money}` is a `money`: `[EUR: 20]`.
+
+* `{unit}` is a `unit`: `[:hour, :day, :week, :month, :year]`.
+
+* **English** — `{money}/{unit}`; `{money} per {unit}`; `{money} (a|an) {unit}`.
+
+* **German** — `{money}/{unit}`; `{money} pro {unit}`.
+
+* **French** — `{money}/{unit}`; `{money} par {unit}`.
+
+* **Spanish** — `{money}/{unit}`; `{money} por {unit}`.
+
+* **Japanese** — `{money}/{unit}`.
+
+```elixir
+{:div, {:slot, :money}, {:unit, {:slot, :unit}}}
+```
+
+### `time_at_rate`
+
+A length of time at a price for each unit of it.
+
+* `{length}` is a `length`: `[{8, :hour}]`.
+
+* `{money}` is a `money`: `[EUR: 20]`.
+
+* **English** — `{length} at {money}/hour`; `{length} at {money} (an|per) hour`.
+
+* **German** — `{length} (zu|à) {money}/Stunde`; `{length} zu {money} pro Stunde`.
+
+* **French** — `{length} à {money}/heure`; `{length} à {money} (par heure|l'heure)`.
+
+* **Spanish** — `{length} a {money}/hora`; `{length} a {money} (por hora|la hora)`.
+
+* **Japanese** — `{length}で1時間{money}`; `{length} @ {money}/時間`.
+
+```elixir
+{:at_price, {:slot, :length}, {:div, {:slot, :money}, {:unit, "hour"}}}
+```
+
+### `things_at_price`
+
+A number of things at a price for each.
+
+* `{money}` is a `money`: `[EUR: 12]`.
+
+* **English** — `3 tickets at {money}`; `3 tickets at {money} each`.
+
+* **German** — `3 Tickets (zu|à) {money}`; `3 Tickets zu je {money}`.
+
+* **French** — `3 billets à {money}`; `3 billets à {money} chacun`.
+
+* **Spanish** — `3 entradas a {money}`; `3 entradas a {money} cada una`.
+
+* **Japanese** — `チケット3枚 @ {money}`.
+
+```elixir
+{:at_price, {:number, 3}, {:slot, :money}}
+```
+
+### `rate_times_length`
+
+A rate multiplied by a length of time.
+
+* `{money}` is a `money`: `[EUR: 20]`.
+
+* `{length}` is a `length`: `[{8, :hour}]`.
+
+* **English** — `{money}/hour * {length}`.
+
+* **German** — `{money}/Stunde * {length}`.
+
+* **French** — `{money}/heure * {length}`.
+
+* **Spanish** — `{money}/hora * {length}`.
+
+* **Japanese** — `{money}/時間 * {length}`.
+
+```elixir
+{:mul, {:div, {:slot, :money}, {:unit, "hour"}}, {:slot, :length}}
+```
+
+### `money`
+
+An amount of money.
+
+* `{money}` is a `money`: `[EUR: 20, EUR: 1500, USD: 20, USD: 1500, JPY: 20, JPY: 1500, EUR: 12.5, USD: 1234.5]`.
+
+* **English** — `{money}`.
+
+* **German** — `{money}`.
+
+* **French** — `{money}`.
+
+* **Spanish** — `{money}`.
+
+* **Japanese** — `{money}`.
+
+```elixir
+{:slot, :money}
+```
+
+### `money_sum`
+
+Two amounts of money added or subtracted.
+
+* `{operator}` is a `choice`: `[:add, :sub]`.
+
+* `{left}` is a `money`: `[EUR: 1500]`.
+
+* `{right}` is a `money`: `[EUR: 20]`.
+
+* **English** — where `operator` is `:add`, `{left} + {right}`; where `operator` is `:sub`, `{left} - {right}`.
+
+* **German** — where `operator` is `:add`, `{left} + {right}`; where `operator` is `:sub`, `{left} - {right}`.
+
+* **French** — where `operator` is `:add`, `{left} + {right}`; where `operator` is `:sub`, `{left} - {right}`.
+
+* **Spanish** — where `operator` is `:add`, `{left} + {right}`; where `operator` is `:sub`, `{left} - {right}`.
+
+* **Japanese** — where `operator` is `:add`, `{left} + {right}`; where `operator` is `:sub`, `{left} - {right}`.
+
+```elixir
+{{:slot, :operator}, {:slot, :left}, {:slot, :right}}
+```
+
+### `money_scaled`
+
+An amount of money multiplied or divided.
+
+* `{operator}` is a `choice`: `[:mul, :div]`.
+
+* `{money}` is a `money`: `[EUR: 1500]`.
+
+* `{number}` is a `number`: `[3]`.
+
+* **English** — where `operator` is `:mul`, `{money} * {number}`; where `operator` is `:div`, `{money} / {number}`.
+
+* **German** — where `operator` is `:mul`, `{money} * {number}`; where `operator` is `:div`, `{money} / {number}`.
+
+* **French** — where `operator` is `:mul`, `{money} * {number}`; where `operator` is `:div`, `{money} / {number}`.
+
+* **Spanish** — where `operator` is `:mul`, `{money} * {number}`; where `operator` is `:div`, `{money} / {number}`.
+
+* **Japanese** — where `operator` is `:mul`, `{money} * {number}`; where `operator` is `:div`, `{money} / {number}`.
+
+```elixir
+{{:slot, :operator}, {:slot, :money}, {:slot, :number}}
+```
+
+### `money_and_percent`
+
+An amount of money with a percentage of it, added or taken away.
+
+* `{operator}` is a `choice`: `[:add, :sub]`.
+
+* `{money}` is a `money`: `[EUR: 80]`.
+
+* `{percent}` is a `percent`: `[15]`.
+
+* **English** — where `operator` is `:add`, `{money} + {percent}`; where `operator` is `:sub`, `{money} - {percent}`.
+
+* **German** — where `operator` is `:add`, `{money} + {percent}`; where `operator` is `:sub`, `{money} - {percent}`.
+
+* **French** — where `operator` is `:add`, `{money} + {percent}`; where `operator` is `:sub`, `{money} - {percent}`.
+
+* **Spanish** — where `operator` is `:add`, `{money} + {percent}`; where `operator` is `:sub`, `{money} - {percent}`.
+
+* **Japanese** — where `operator` is `:add`, `{money} + {percent}`; where `operator` is `:sub`, `{money} - {percent}`.
+
+```elixir
+{{:slot, :operator}, {:slot, :money}, {:slot, :percent}}
+```
+
+### `percent_of_money`
+
+A percentage of an amount of money.
+
+* `{percent}` is a `percent`: `[15]`.
+
+* `{money}` is a `money`: `[EUR: 80]`.
+
+* **English** — `{percent} of {money}`.
+
+* **German** — `{percent} von {money}`.
+
+* **French** — `{percent} de {money}`.
+
+* **Spanish** — `[el] {percent} de {money}`.
+
+* **Japanese** — `{money}の{percent}`.
+
+```elixir
+{:of, {:slot, :percent}, {:slot, :money}}
+```
+
+### `interest`
+
+The interest on an amount over some years, compounded yearly.
+
+* `{money}` is a `money`: `[EUR: 1000]`.
+
+* `{length}` is a `length`: `[{3, :year}]`.
+
+* `{percent}` is a `percent`: `[7]`.
+
+* **English** — `interest on {money.main} (for|over|after) {length} (at|@) {percent}`.
+
+* **German** — `Zinsen auf {money.main} für {length} zu {percent}`.
+
+* **French** — `intérêts sur {money.main} pendant {length} à {percent}`.
+
+* **Spanish** — `interés sobre {money.main} durante {length} al {percent}`.
+
+* **Japanese** — `{money.main}の{length}後の利息 {percent}`.
+
+```elixir
+{:finance, :interest,
+ %{
+   compounding: :annually,
+   principal: {:slot, :money},
+   rate: {:slot, :percent},
+   years: {:number, 3}
+ }}
+```
+
+### `future_value`
+
+An amount after some years at a rate, compounded yearly.
+
+* `{money}` is a `money`: `[EUR: 1000]`.
+
+* `{length}` is a `length`: `[{3, :year}]`.
+
+* `{percent}` is a `percent`: `[7]`.
+
+* **English** — `{money.main} (after|for|over) {length} (at|@) {percent}`.
+
+* **German** — `{money.main} nach {length.dative} zu {percent}`.
+
+* **French** — `{money.main} après {length} à {percent}`.
+
+* **Spanish** — `{money.main} después de {length} al {percent}`.
+
+* **Japanese** — `{money.main} {length}後 {percent}`.
+
+```elixir
+{:finance, :future_value,
+ %{
+   compounding: :annually,
+   principal: {:slot, :money},
+   rate: {:slot, :percent},
+   years: {:number, 3}
+ }}
+```
+
+### `repayment`
+
+What is paid back each month on a loan.
+
+* `{money}` is a `money`: `[EUR: 10000]`.
+
+* `{length}` is a `length`: `[{6, :year}]`.
+
+* `{percent}` is a `percent`: `[6]`.
+
+* **English** — `monthly (repayment|payment) on {money.main} over {length} (at|@) {percent}`; `monthly payment on a {money.main} (loan|mortgage) over {length} at {percent}`.
+
+* **German** — `monatliche Rate für {money.main} über {length} zu {percent}`.
+
+* **French** — `mensualité de {money.main} sur {length} à {percent}`.
+
+* **Spanish** — `cuota mensual de {money.main} durante {length} al {percent}`.
+
+* **Japanese** — `{money.main} {length} {percent} 毎月の返済`.
+
+```elixir
+{:finance, :repayment,
+ %{
+   compounding: :annually,
+   frequency: :monthly,
+   principal: {:slot, :money},
+   rate: {:slot, :percent},
+   years: {:number, 6}
+ }}
+```
+
+### `more_after_a_tip`
+
+A sum that goes on after the name of a percentage.
+
+* **English** — `€90 with a 20% tip plus €5`; `€90 + 20% tip plus €5`.
+
+* **German** — `90 € plus 20 % Trinkgeld plus 5 €`.
+
+* **French** — `90 € plus 20 % de pourboire plus 5 €`.
+
+* **Spanish** — `90 € más 20 % de propina más 5 €`.
+
+* **Japanese** — not said: puts the verb last.
+
+```elixir
+{:add, {:add, {:money, :EUR, 90}, {:percent, 20}}, {:money, :EUR, 5}}
+```
+
+### `price_of_so_many`
+
+So many things at a price, with the price first.
+
+* **English** — not said: has the count first.
+
+* **German** — not said: has the count first.
+
+* **French** — not said: has the count first.
+
+* **Spanish** — not said: has the count first.
+
+* **Japanese** — `450円が3個`; `450円で3個`; `りんご450円が3個`.
+
+```elixir
+{:mul, {:money, :JPY, 450}, {:number, 3}}
+```
+
+### `per_thing`
+
+A price for each of something, and how many of it there are.
+
+* **English** — `€10(/| per | a )ticket for 3 tickets`; `€10(/| per )ticket (×|*) 3`.
+
+* **German** — `10 €(/| pro )Karte für 3 Karten`; `10 € pro Karte × 3`.
+
+* **French** — `10 €(/| par )billet pour 3 billets`; `10 € par billet × 3`.
+
+* **Spanish** — `10 €(/| por )entrada para 3 entradas`; `10 € por entrada × 3`.
+
+* **Japanese** — not said: has the count first.
+
+```elixir
+{:mul, {:money, :EUR, 10}, {:number, 3}}
+```
+
+### `article_and_amount`
+
+An amount with an article, taken from another or added to it.
+
+* **English** — `€80 (less|minus) (a|the) €15 voucher`.
+
+* **German** — `80 € (minus|abzüglich) (ein|den) 15 € Gutschein`.
+
+* **French** — `80 € moins (un|le) 15 €`.
+
+* **Spanish** — `80 € menos (un|el) 15 €`.
+
+* **Japanese** — not said: has no articles.
+
+```elixir
+{:sub, {:money, :EUR, 80}, {:money, :EUR, 15}}
+```
+
+### `monthly_for_months`
+
+A price for each of an abbreviated length of time.
+
+* **English** — `€10/mo for 24 months`; `€10 (per|a) mo for 24 mos`.
+
+* **German** — `10 €/(Mon|Mon.|Mt.) für 24 Monate`.
+
+* **French** — not said: writes the whole word.
+
+* **Spanish** — not said: writes the whole word.
+
+* **Japanese** — not said: writes the whole word.
+
+```elixir
+{:mul, {:div, {:money, :EUR, 10}, {:unit, "month"}}, {:quantity, 24, "month"}}
+```
+
+### `hours_each_week`
+
+Hours worked each week for some weeks.
+
+* **English** — `40 hours a week for 6 weeks`.
+
+* **German** — `40 Stunden pro Woche für 6 Wochen`.
+
+* **French** — `40 heures par semaine pendant 6 semaines`.
+
+* **Spanish** — `40 horas a la semana durante 6 semanas`.
+
+* **Japanese** — `週40時間(で|×)6週間`.
+
+```elixir
+{:mul, {:div, {:quantity, 40, "hour"}, {:unit, "week"}}, {:quantity, 6, "week"}}
+```
+
+### `amount_doubled`
+
+Twice an amount.
+
+* **English** — `€45 doubled`.
+
+* **German** — `45 € verdoppelt`.
+
+* **French** — `45 € doublé`.
+
+* **Spanish** — `45 € (duplicado|doblado)`.
+
+* **Japanese** — `45ユーロの倍`.
+
+```elixir
+{:mul, {:money, :EUR, 45}, {:number, 2}}
+```
+
+### `amount_halved`
+
+Half of an amount.
+
+* **English** — `€45 (halved|in half)`.
+
+* **German** — `45 € halbiert`.
+
+* **French** — `45 € en deux`.
+
+* **Spanish** — `45 € a la mitad`.
+
+* **Japanese** — `45ユーロを半分に`.
+
+```elixir
+{:mul, {:money, :EUR, 45}, {:number, 0.5}}
+```
+
+### `shared_in_words`
+
+An amount shared, with how many said in words.
+
+* **English** — `€90 split (into three|three ways|between three people)`.
+
+* **German** — `90 € geteilt durch drei [Personen]`.
+
+* **French** — `90 € partagés en trois`.
+
+* **Spanish** — `90 € repartidos en tres`.
+
+* **Japanese** — `90ユーロを三等分`.
+
+```elixir
+{:div, {:money, :EUR, 90}, {:number, 3}}
+```
+
+### `overtime_rate`
+
+An amount at one and a half times.
+
+* **English** — `time and a half (on|at) €20`.
+
+* **German** — not said: 1,5 × 20 €, as in the rule for products.
+
+* **French** — not said: 1,5 × 20 €, as in the rule for products.
+
+* **Spanish** — not said: 1,5 × 20 €, as in the rule for products.
+
+* **Japanese** — not said: 20ユーロの1.5倍, as in the rule for multiples.
+
+```elixir
+{:mul, {:number, 1.5}, {:money, :EUR, 20}}
+```
+
+### `price_each_for`
+
+A price for each of some people.
+
+* **English** — `€240 each for 4 people`.
+
+* **German** — `je 240 € für 4 Personen`.
+
+* **French** — `240 € chacun pour 4 personnes`.
+
+* **Spanish** — `240 € cada uno para 4 personas`.
+
+* **Japanese** — `1人240ユーロで4人`.
+
+```elixir
+{:mul, {:money, :EUR, 240}, {:number, 4}}
+```
+
+### `money_by_rate`
+
+How long money lasts at so much an hour.
+
+* **English** — `€1000 / €20/hour`; `€1000 / €20 (per|an) hour`.
+
+* **German** — `1000 € / 20 €/Std.`.
+
+* **French** — `1000 € / 20 €/h`.
+
+* **Spanish** — `1000 € / 20 €/h`.
+
+* **Japanese** — `1000ユーロ÷時給20ユーロ`; `€1000 ÷ €20/時間`.
+
+```elixir
+{:div, {:money, :EUR, 1000}, {:div, {:money, :EUR, 20}, {:unit, "hour"}}}
+```
+
+### `distance_by_speed`
+
+How long a distance takes at a speed.
+
+* **English** — `300 km / 100 km/h`; `300 km / 100 km per hour`.
+
+* **German** — `300 km / 100 km/h`.
+
+* **French** — `300 km / 100 km/h`.
+
+* **Spanish** — `300 km / 100 km/h`.
+
+* **Japanese** — `300km÷(100km/h|時速100km)`.
+
+```elixir
+{:div, {:quantity, 300, "kilometer"}, {:div, {:quantity, 100, "kilometer"}, {:unit, "hour"}}}
+```
+
+### `priced_things_counted`
+
+So many of a thing at its price.
+
+* **English** — not said: 3 apples at €2, as in the rule for an amount at a price.
+
+* **German** — not said: 3 Äpfel zu je 2 €, as in the rule for an amount at a price.
+
+* **French** — not said: 3 pommes à 2 €, as in the rule for an amount at a price.
+
+* **Spanish** — not said: 3 manzanas a 2 €, as in the rule for an amount at a price.
+
+* **Japanese** — `2ユーロの(りんご|パン)[を]3個`.
+
+```elixir
+{:mul, {:money, :EUR, 2}, {:number, 3}}
+```
+
+### `price_a_head`
+
+What each of some people pays.
+
+* **English** — `€300 for 12 people per person`.
+
+* **German** — `300 € für 12 Personen pro Person`.
+
+* **French** — `300 € pour 12 personnes par personne`.
+
+* **Spanish** — `300 € para 12 personas por persona`.
+
+* **Japanese** — not said: 300ユーロを12人で割る, as in the rule for sharing.
+
+```elixir
+{:div, {:money, :EUR, 300}, {:number, 12}}
+```
+
+### `times_a_week`
+
+How many times in each week.
+
+* **English** — `(3|three) times a week`.
+
+* **German** — `(3|drei) Mal pro Woche`.
+
+* **French** — `(3|trois) fois par semaine`.
+
+* **Spanish** — `(3|tres) veces (por|a la) semana`.
+
+* **Japanese** — not said: refused, as `週に3回`.
+
+```elixir
+{:div, {:number, 3}, {:unit, "week"}}
+```
+
+### `shared_by_people`
+
+An amount shared by some people.
+
+* **English** — `split €90 between (3|three) [people]`; `€90 split between (3|three) [people]`; `share €90 between (3|three)`.
+
+* **German** — `90 € geteilt durch (3|drei)`.
+
+* **French** — `(partager|diviser) 90 € entre (3|trois)`; `90 € partagés entre (3|trois)`.
+
+* **Spanish** — `dividir 90 € entre (3|tres)`.
+
+* **Japanese** — `90ユーロを3人で割る`.
+
+```elixir
+{:div, {:money, :EUR, 90}, {:number, 3}}
+```
+
+### `priced_notes`
+
+How many of what has its price before it.
+
+* **English** — `(3|three) €20 (notes|tickets)`.
+
+* **German** — not said: as `3 Scheine zu 20 €`.
+
+* **French** — not said: as `3 billets à 20 €`.
+
+* **Spanish** — not said: as `3 billetes a 20 €`.
+
+* **Japanese** — not said: as `20ユーロのチケット3枚`.
+
+```elixir
+{:mul, {:number, 3}, {:money, :EUR, 20}}
+```
+
+### `rate_changed`
+
+A rate with a percentage of it added or taken away.
+
+* **English** — `€20/hour + 20%`.
+
+* **German** — `20 €/Stunde + 20 %`.
+
+* **French** — `20 €/heure + 20 %`.
+
+* **Spanish** — `20 €/hora + 20 %`.
+
+* **Japanese** — `時給20ユーロ+20%`.
+
+```elixir
+{:add, {:div, {:money, :EUR, 20}, {:unit, "hour"}}, {:percent, 20}}
+```
+
+### `rate_part`
+
+A percentage of a rate.
+
+* **English** — `20% of €20/hour`.
+
+* **German** — `20 % von 20 €/Stunde`.
+
+* **French** — `20 % de 20 €/heure`.
+
+* **Spanish** — `20 % de 20 €/hora`.
+
+* **Japanese** — `時給20ユーロの20%`.
+
+```elixir
+{:of, {:percent, 20}, {:div, {:money, :EUR, 20}, {:unit, "hour"}}}
+```
+
+### `rate_divided`
+
+A rate divided by a number.
+
+* **English** — `€20/hour / 2`.
+
+* **German** — `20 €/Stunde / 2`.
+
+* **French** — `20 €/heure / 2`.
+
+* **Spanish** — `20 €/hora / 2`.
+
+* **Japanese** — `時給20ユーロ÷2`.
+
+```elixir
+{:div, {:div, {:money, :EUR, 20}, {:unit, "hour"}}, {:number, 2}}
+```
+
+### `rates_apart`
+
+How far one rate is from another.
+
+* **English** — `€30/hour - €20/hour`.
+
+* **German** — `30 €/Stunde - 20 €/Stunde`.
+
+* **French** — `30 €/heure - 20 €/heure`.
+
+* **Spanish** — `30 €/hora - 20 €/hora`.
+
+* **Japanese** — `時給30ユーロ-時給20ユーロ`.
+
+```elixir
+{:sub, {:div, {:money, :EUR, 30}, {:unit, "hour"}}, {:div, {:money, :EUR, 20}, {:unit, "hour"}}}
+```
+
+### `rates_compared`
+
+How many times one rate is another.
+
+* **English** — `€30/hour / €20/hour`.
+
+* **German** — `30 €/Stunde / 20 €/Stunde`.
+
+* **French** — `30 €/heure / 20 €/heure`.
+
+* **Spanish** — `30 €/hora / 20 €/hora`.
+
+* **Japanese** — `時給30ユーロ÷時給20ユーロ`.
+
+```elixir
+{:div, {:div, {:money, :EUR, 30}, {:unit, "hour"}}, {:div, {:money, :EUR, 20}, {:unit, "hour"}}}
+```
+
+### `noted_amount`
+
+An amount with when, where or what it was for.
+
+* **English** — `[dinner] €45 at 8pm`; `[train] €45 on June 5`; `taxi €45 (from the station|to the airport)`; `€45 (at the bar|for petrol)`; `dinner for 2 €45`; `dinner €45, Paris`.
+
+* **German** — `[Abendessen] 45 € um 20 Uhr`; `[Zug] 45 € am 5. Juni`; `Taxi 45 € (vom Bahnhof|zum Flughafen)`.
+
+* **French** — `dîner 45 € à 20h`; `[train] 45 € le 5 juin`; `taxi 45 € (de la gare|depuis la gare)`.
+
+* **Spanish** — `cena 45 € a las 20:00`; `[tren] 45 € el 5 de junio`; `taxi 45 € (desde la estación|al aeropuerto)`; `cena 45 € sin vino`.
+
+* **Japanese** — `20時に夕食45ユーロ`; `6月5日の電車45ユーロ`; `駅からタクシー45ユーロ`.
+
+```elixir
+{:money, :EUR, 45}
+```
+
+### `noted_length`
+
+How far or how heavy, with when or where.
+
+* **English** — `[run] 5 km at 7pm`; `5 km (run at 7am|before breakfast|on June 5)`.
+
+* **German** — `5 km (um 19 Uhr|am 5. Juni)`.
+
+* **French** — `5 km (le 5 juin|dans le parc)`.
+
+* **Spanish** — `5 km (el 5 de junio|en el parque)`.
+
+* **Japanese** — `6月5日に5km`.
+
+```elixir
+{:quantity, 5, "kilometer"}
+```
+
+### `hours_a_week`
+
+How long in each day or week.
+
+* **English** — `8 hours a week`.
+
+* **German** — `8 Stunden (pro|in der) Woche`.
+
+* **French** — `8 heures par semaine`.
+
+* **Spanish** — `8 horas (a la|por) semana`.
+
+* **Japanese** — `週8時間`.
+
+```elixir
+{:div, {:quantity, 8, "hour"}, {:unit, "week"}}
+```
+
+### `minutes_a_day_for_a_month`
+
+A length of time in each day over a month, by the mean month.
+
+* **English** — `20 minutes a day for (1|a) month`.
+
+* **German** — `20 Minuten am Tag für (1|einen) Monat`.
+
+* **French** — `20 minutes par jour pendant (1|un) mois`.
+
+* **Spanish** — `20 minutos al día durante (1|un) mes`.
+
+* **Japanese** — `1日20分で1か月`.
+
+```elixir
+{:mul, {:div, {:quantity, 20, "minute"}, {:unit, "day"}}, {:quantity, 1, "month"}}
+```
+
+### `liters_a_day_for_days`
+
+An amount in each day over a longer time.
+
+* **English** — `2 liters a day for 10 days`.
+
+* **German** — `2 Liter am Tag für 10 Tage`.
+
+* **French** — `2 litres par jour pendant 10 jours`.
+
+* **Spanish** — `2 litros al día durante 10 días`.
+
+* **Japanese** — `1日2リットルで10日`.
+
+```elixir
+{:mul, {:div, {:quantity, 2, "liter"}, {:unit, "day"}}, {:quantity, 10, "day"}}
+```
+
+### `lengths_of_time_lasting`
+
+A length of time, with the word for lasting that Japanese has.
+
+* **English** — `90 minutes`.
+
+* **German** — `90 Minuten`.
+
+* **French** — `90 minutes`.
+
+* **Spanish** — `90 minutos`.
+
+* **Japanese** — `90分間[の会議]`; `会議は90分間`.
+
+```elixir
+{:quantity, 90, "minute"}
+```
+
+### `months_lasting`
+
+Months, with the word for lasting that Japanese has.
+
+* **English** — `3 months`.
+
+* **German** — `3 Monate`.
+
+* **French** — `3 mois`.
+
+* **Spanish** — `3 meses`.
+
+* **Japanese** — `3(か月間|ヶ月間|カ月間|ヵ月間)`.
+
+```elixir
+{:quantity, 3, "month"}
+```
+
+### `every_month`
+
+An amount every month.
+
+* **English** — `[rent] €30 (every|each) month`; `every month €30`.
+
+* **German** — `[Miete] 30 € (jeden Monat|alle Monate)`; `jeden Monat 30 €`.
+
+* **French** — `[loyer] 30 € (chaque mois|tous les mois)`; `chaque mois 30 €`.
+
+* **Spanish** — `[alquiler] 30 € (cada mes|todos los meses)`; `cada mes 30 €`.
+
+* **Japanese** — `毎月30ユーロ`; `30ユーロ毎月`.
+
+```elixir
+{:div, {:money, :EUR, 30}, {:unit, "month"}}
+```
+
+### `every_month_for_a_year`
+
+An amount every month, over a year.
+
+* **English** — `€45 (every|each) month for a year`.
+
+* **German** — `45 € jeden Monat für ein Jahr`.
+
+* **French** — `45 € chaque mois pendant un an`.
+
+* **Spanish** — `45 € cada mes durante un año`.
+
+* **Japanese** — `毎月45ユーロで1年`.
+
+```elixir
+{:mul, {:div, {:money, :EUR, 45}, {:unit, "month"}}, {:quantity, 1, "year"}}
+```
+
+### `distance_every_day`
+
+A distance every day.
+
+* **English** — `5 km every day`; `every day 5 km`.
+
+* **German** — `5 km jeden Tag`; `jeden Tag 5 km`.
+
+* **French** — `5 km (chaque jour|tous les jours)`.
+
+* **Spanish** — `5 km (cada día|todos los días)`.
+
+* **Japanese** — `毎日5km`.
+
+```elixir
+{:div, {:quantity, 5, "kilometer"}, {:unit, "day"}}
+```
+
+### `rate_asked_by_month`
+
+What an amount a day comes to in a month, in a question.
+
+* **English** — `(what is|how much is) €20/day per month`; `what is €20/day in €/month`.
+
+* **German** — `was sind 20 €/Tag (pro|im) Monat`.
+
+* **French** — `combien font 20 €/jour par mois`.
+
+* **Spanish** — `cuánto son 20 €/día (al|por) mes`.
+
+* **Japanese** — not said: asks it after the rate, as a rate of its own.
+
+```elixir
+{:convert, {:div, {:money, :EUR, 20}, {:unit, "day"}},
+ {:div, {:currency, :EUR}, {:unit, "month"}}}
+```
+
+### `rate_then_by_month`
+
+An amount a day, and what it comes to in a month.
+
+* **English** — `€20/day is how much a month`.
+
+* **German** — not said: asks it before the rate.
+
+* **French** — not said: asks it before the rate.
+
+* **Spanish** — not said: asks it before the rate.
+
+* **Japanese** — `20ユーロ/日は月にいくら`; `1日20ユーロは月(に|で|)いくら`.
+
+```elixir
+{:per, {:div, {:money, :EUR, 20}, {:unit, "day"}}, "month"}
+```
+
+### `numbered_thing`
+
+The price of a thing that has a number.
+
+* **English** — `item #3 €20`.
+
+* **German** — not said: writes the number after `Nr.`.
+
+* **French** — `article n° 3 20 €`.
+
+* **Spanish** — `artículo n.º 3 20 €`.
+
+* **Japanese** — not said: writes the number after `第`.
+
+```elixir
+{:money, :EUR, 20}
+```
+
+### `halved_in_words`
+
+An amount shared by two, with nobody named.
+
+* **English** — `split €90 in (2|two)`; `€90 (between|among) (2|two)`; `cut €90 in two`.
+
+* **German** — `90 € auf (2|zwei) aufteilen`; `90 € durch (2|zwei) teilen`.
+
+* **French** — `90 € entre (2|deux)`; `partager 90 € en (2|deux)`.
+
+* **Spanish** — `90 € entre (2|dos)`; `90 € dividido en (2|dos)`.
+
+* **Japanese** — `90ユーロを(2|二)人で割る`.
+
+```elixir
+{:div, {:money, :EUR, 90}, {:number, 2}}
+```
+
+## Dates
+
+Days, weeks, months, quarters and years, and what is counted from them.
+
+### `after_now`
+
+A length of time counted forward from now.
+
+* `{length}` is a `length`: `[{1, :day}, {2, :day}, {12, :day}, {1, :week}, ...]`.
+
+* **English** — `in {length}`; `{length} from (today|now)`.
+
+* **German** — `in {length.dative}`; `heute in {length.dative}`.
+
+* **French** — `dans {length}`.
+
+* **Spanish** — `(en|dentro de) {length}`.
+
+* **Japanese** — `{length}後[に]`; `今日から{length}後`.
+
+```elixir
+{:add, {:relative, :day, 0}, {:slot, :length}}
+```
+
+### `before_now`
+
+A length of time counted back from now.
+
+* `{length}` is a `length`: `[{1, :day}, {2, :day}, {12, :day}, {1, :week}, ...]`.
+
+* **English** — `{length} ago`.
+
+* **German** — `vor {length.dative}`.
+
+* **French** — `il y a {length}`.
+
+* **Spanish** — `hace {length}`.
+
+* **Japanese** — `{length}前[に]`.
+
+```elixir
+{:sub, {:relative, :day, 0}, {:slot, :length}}
+```
+
+### `near_day`
+
+A day named by how far it is from today.
+
+* `{offset}` is a `choice`: `[-2, -1, 0, 1, 2]`.
+
+* **English** — where `offset` is `-2`, `the day before yesterday`; where `offset` is `-1`, `yesterday`; where `offset` is `0`, `today`; where `offset` is `1`, `tomorrow`; where `offset` is `2`, `the day after tomorrow`.
+
+* **German** — where `offset` is `-2`, `vorgestern`; where `offset` is `-1`, `gestern`; where `offset` is `0`, `heute`; where `offset` is `1`, `morgen`; where `offset` is `2`, `übermorgen`.
+
+* **French** — where `offset` is `-2`, `avant-hier`; where `offset` is `-1`, `hier`; where `offset` is `0`, `aujourd'hui`; where `offset` is `1`, `demain`; where `offset` is `2`, `après-demain`.
+
+* **Spanish** — where `offset` is `-2`, `anteayer`, `antes de ayer`; where `offset` is `-1`, `ayer`; where `offset` is `0`, `hoy`; where `offset` is `1`, `mañana`; where `offset` is `2`, `pasado mañana`.
+
+* **Japanese** — where `offset` is `-2`, `一昨日`, `おととい`; where `offset` is `-1`, `昨日`; where `offset` is `0`, `今日`, `本日`; where `offset` is `1`, `明日`; where `offset` is `2`, `明後日`, `あさって`.
+
+```elixir
+{:relative, :day, {:slot, :offset}}
+```
+
+### `near_period`
+
+A week, a month or a year named by how far it is from this one.
+
+* `{unit}` is a `period`: `[:week, :month, :year]`.
+
+* `{offset}` is a `choice`: `[-2, -1, 0, 1, 2]`.
+
+* **English** — where `offset` is `-2`, `the {unit} before last`; where `offset` is `-1`, `last {unit}`; where `offset` is `0`, `this {unit}`; where `offset` is `1`, `next {unit}`; where `offset` is `2`, `the {unit} after next`.
+
+* **German** — where `unit` is `:week` and `offset` is `-2`, `vorletzte Woche`; where `unit` is `:week` and `offset` is `-1`, `letzte Woche`, `in der letzten Woche`; where `unit` is `:week` and `offset` is `0`, `diese Woche`, `in dieser Woche`; where `unit` is `:week` and `offset` is `1`, `(nächste|kommende) Woche`, `in der nächsten Woche`; where `unit` is `:week` and `offset` is `2`, `übernächste Woche`, `in der übernächsten Woche`; where `unit` is `:month` and `offset` is `-2`, `[im] vorletzten Monat`; where `unit` is `:month` and `offset` is `-1`, `[im] letzten Monat`, `letzter Monat`; where `unit` is `:month` and `offset` is `0`, `diesen Monat`, `in diesem Monat`, `dieser Monat`; where `unit` is `:month` and `offset` is `1`, `[im] (nächsten|kommenden) Monat`, `nächster Monat`; where `unit` is `:month` and `offset` is `2`, `[im] übernächsten Monat`; where `unit` is `:year` and `offset` is `-2`, `vorletztes Jahr`, `im vorletzten Jahr`; where `unit` is `:year` and `offset` is `-1`, `(letztes|voriges) Jahr`, `im letzten Jahr`; where `unit` is `:year` and `offset` is `0`, `dieses Jahr`, `in diesem Jahr`; where `unit` is `:year` and `offset` is `1`, `(nächstes|kommendes) Jahr`, `im nächsten Jahr`; where `unit` is `:year` and `offset` is `2`, `übernächstes Jahr`, `im übernächsten Jahr`.
+
+* **French** — where `offset` is `-2` or `2`, not said: counted from now, as in the rule after_now; where `unit` is `:week` and `offset` is `-1`, `la semaine (dernière|passée)`; where `unit` is `:week` and `offset` is `0`, `cette semaine`; where `unit` is `:week` and `offset` is `1`, `la semaine prochaine`; where `unit` is `:month` and `offset` is `-1`, `le mois (dernier|passé)`; where `unit` is `:month` and `offset` is `0`, `ce mois[-ci]`; where `unit` is `:month` and `offset` is `1`, `le mois prochain`; where `unit` is `:year` and `offset` is `-1`, `l'année (dernière|passée)`, `l'an dernier`; where `unit` is `:year` and `offset` is `0`, `cette année`; where `unit` is `:year` and `offset` is `1`, `l'année prochaine`, `l'an prochain`.
+
+* **Spanish** — where `offset` is `2`, not said: counted from now, as in the rule after_now; where `unit` is `:week` and `offset` is `-2`, `la semana antepasada`; where `unit` is `:week` and `offset` is `-1`, `la semana pasada`; where `unit` is `:week` and `offset` is `0`, `esta semana`; where `unit` is `:week` and `offset` is `1`, `la próxima semana`, `la semana (que viene|próxima)`; where `unit` is `:month` and `offset` is `-2`, `el mes antepasado`; where `unit` is `:month` and `offset` is `-1`, `el mes pasado`; where `unit` is `:month` and `offset` is `0`, `este mes`; where `unit` is `:month` and `offset` is `1`, `el próximo mes`, `el mes (que viene|próximo)`; where `unit` is `:year` and `offset` is `-2`, `el año antepasado`; where `unit` is `:year` and `offset` is `-1`, `el año pasado`; where `unit` is `:year` and `offset` is `0`, `este año`; where `unit` is `:year` and `offset` is `1`, `el próximo año`, `el año (que viene|próximo)`.
+
+* **Japanese** — where `unit` is `:week` and `offset` is `-2`, `先々週`; where `unit` is `:week` and `offset` is `-1`, `先週`; where `unit` is `:week` and `offset` is `0`, `今週`; where `unit` is `:week` and `offset` is `1`, `来週`; where `unit` is `:week` and `offset` is `2`, `再来週`; where `unit` is `:month` and `offset` is `-2`, `先々月`; where `unit` is `:month` and `offset` is `-1`, `先月`; where `unit` is `:month` and `offset` is `0`, `今月`; where `unit` is `:month` and `offset` is `1`, `来月`; where `unit` is `:month` and `offset` is `2`, `再来月`; where `unit` is `:year` and `offset` is `-2`, `一昨年`, `おととし`; where `unit` is `:year` and `offset` is `-1`, `昨年`, `去年`; where `unit` is `:year` and `offset` is `0`, `今年`; where `unit` is `:year` and `offset` is `1`, `来年`; where `unit` is `:year` and `offset` is `2`, `再来年`.
+
+```elixir
+{:relative, {:slot, :unit}, {:slot, :offset}}
+```
+
+### `near_quarter`
+
+A quarter named by how far it is from this one.
+
+* `{offset}` is a `choice`: `[-1, 0, 1]`.
+
+* **English** — where `offset` is `-1`, `last quarter`; where `offset` is `0`, `this quarter`; where `offset` is `1`, `next quarter`.
+
+* **German** — where `offset` is `-1`, `letztes Quartal`, `im letzten Quartal`; where `offset` is `0`, `dieses Quartal`, `in diesem Quartal`; where `offset` is `1`, `nächstes Quartal`, `im nächsten Quartal`.
+
+* **French** — where `offset` is `-1`, `le trimestre dernier`; where `offset` is `0`, `ce trimestre`; where `offset` is `1`, `le trimestre prochain`.
+
+* **Spanish** — where `offset` is `-1`, `el trimestre pasado`; where `offset` is `0`, `este trimestre`; where `offset` is `1`, `el próximo trimestre`.
+
+* **Japanese** — where `offset` is `-1`, `前四半期`; where `offset` is `0`, `今四半期`; where `offset` is `1`, `来四半期`.
+
+```elixir
+{:relative, :quarter, {:slot, :offset}}
+```
+
+### `weekday`
+
+A weekday: the coming one, the next or the last.
+
+* `{day}` is a `weekday`: `[1, 2, 3, 4, 5, 6, 7]`.
+
+* `{side}` is a `choice`: `[:coming, :next, :last]`.
+
+* **English** — where `side` is `:coming`, `[(on|this)] {day}`; where `side` is `:next`, `next {day}`; where `side` is `:last`, `last {day}`.
+
+* **German** — where `side` is `:coming`, `[(am|diesen)] {day}`; where `side` is `:next`, `(nächsten|nächster) {day}`; where `side` is `:last`, `(letzten|letzter) {day}`.
+
+* **French** — where `side` is `:coming`, `[ce] {day}`; where `side` is `:next`, `{day} prochain`; where `side` is `:last`, `{day} dernier`.
+
+* **Spanish** — where `side` is `:coming`, `[(el|este)] {day}`; where `side` is `:next`, `el próximo {day}`, `el {day} (próximo|que viene)`; where `side` is `:last`, `el {day} pasado`, `el pasado {day}`.
+
+* **Japanese** — where `side` is `:coming`, `{day}`; where `side` is `:next`, `次の{day}`; where `side` is `:last`, `前の{day}`.
+
+```elixir
+{:weekday, {:slot, :side}, {:slot, :day}}
+```
+
+### `weekday_of_week`
+
+A weekday of the next week or the last.
+
+* `{day}` is a `weekday`: `[1, 5, 7]`.
+
+* `{offset}` is a `choice`: `[-1, 1]`.
+
+* **English** — where `offset` is `-1`, `{day} [of] last week`; where `offset` is `1`, `{day} [of] next week`.
+
+* **German** — where `offset` is `-1`, `{day} letzter Woche`; where `offset` is `1`, `{day} nächster Woche`.
+
+* **French** — where `offset` is `-1`, `{day} de la semaine dernière`; where `offset` is `1`, `{day} de la semaine prochaine`.
+
+* **Spanish** — where `offset` is `-1`, `{day} de la semana pasada`; where `offset` is `1`, `{day} de la (próxima semana|semana que viene)`.
+
+* **Japanese** — where `offset` is `-1`, `先週[の]{day}`; where `offset` is `1`, `来週[の]{day}`.
+
+```elixir
+{:weekday_in, {:slot, :day}, {:relative, :week, {:slot, :offset}}}
+```
+
+### `named_day`
+
+A date with its weekday, which has to be the right one.
+
+* `{weekday}` is a `weekday`: `[6, 2]`.
+
+* `{date}` is a `date`: `[{2027, 6, 5}, {2027, 1, 12}, {2027, 6, 1}]`.
+
+* **English** — `{weekday}[,] {date.main}`.
+
+* **German** — `{weekday}, [den] {date.main}`.
+
+* **French** — `[le] {weekday} {date.main}`.
+
+* **Spanish** — `[el] {weekday}[,] {date.main}`.
+
+* **Japanese** — `{date.main}{weekday}`; `{date.main}\({weekday.short}\)`.
+
+```elixir
+# where weekday is 6 and date is {2027, 6, 5}
+{:named_day, 6, {:slot, :date}}
+
+# where weekday is 2 and date is [{2027, 1, 12}, {2027, 6, 1}]
+{:named_day, 2, {:slot, :date}}
+
+# where 
+:refused
+```
+
+### `date`
+
+A day of a month, in the year that puts it nearest.
+
+* `{date}` is a `date`: `[{:nearest, 1, 1}, {:nearest, 1, 2}, {:nearest, 1, 23}, ...]`.
+
+* **English** — `[on] {date}`.
+
+* **German** — `[(am|der)] {date}`.
+
+* **French** — `[le] {date}`.
+
+* **Spanish** — `[el] {date}`.
+
+* **Japanese** — `{date}[に]`.
+
+```elixir
+{:slot, :date}
+```
+
+### `date_of_year`
+
+A day of a month of a year.
+
+* `{date}` is a `date`: `[{1984, 1, 1}, {1984, 1, 28}, {1984, 2, 1}, ...]`.
+
+* **English** — `[on] {date}`.
+
+* **German** — `[am] {date}`.
+
+* **French** — `[le] {date}`.
+
+* **Spanish** — `[el] {date}`.
+
+* **Japanese** — `{date}[に]`.
+
+```elixir
+{:slot, :date}
+```
+
+### `impossible_date`
+
+A day that the month does not have, which is refused.
+
+* `{date}` is a `date`: `[{:nearest, 2, 30}, {:nearest, 4, 31}, {:nearest, 6, 31}, ...]`.
+
+* **English** — `{date}`.
+
+* **German** — `{date}`.
+
+* **French** — `{date}`.
+
+* **Spanish** — `{date}`.
+
+* **Japanese** — `{date}`.
+
+```elixir
+:refused
+```
+
+### `month`
+
+A month, in the year that puts it nearest.
+
+* `{month}` is a `month`: `[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]`.
+
+* **English** — `[in] {month}`.
+
+* **German** — `[im] {month}`.
+
+* **French** — `[en] {month}`; `au mois {month.of}`.
+
+* **Spanish** — `[en] {month}`.
+
+* **Japanese** — `{month}[に]`.
+
+```elixir
+{:month, :nearest, {:slot, :month}}
+```
+
+### `month_of_year`
+
+A month of a year.
+
+* `{month}` is a `month`: `[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]`.
+
+* `{year}` is a `year`: `[1984, 2027]`.
+
+* **English** — `[in] {month} {year}`.
+
+* **German** — `[im] {month} {year}`.
+
+* **French** — `[en] {month} {year}`.
+
+* **Spanish** — `[en] {month} de[l] {year}`.
+
+* **Japanese** — `{year}年{month}[に]`.
+
+```elixir
+{:month, {:slot, :year}, {:slot, :month}}
+```
+
+### `near_month`
+
+The next month of a name, or the last.
+
+* `{month}` is a `month`: `[1, 3, 6, 12]`.
+
+* `{side}` is a `choice`: `[:next, :last]`.
+
+* **English** — where `side` is `:next`, `next {month}`; where `side` is `:last`, `last {month}`.
+
+* **German** — where `side` is `:next`, `(nächsten|nächster) {month}`; where `side` is `:last`, `(letzten|letzter) {month}`.
+
+* **French** — where `side` is `:next`, `{month} prochain`; where `side` is `:last`, `{month} dernier`.
+
+* **Spanish** — where `side` is `:next`, `próximo {month}`, `{month} próximo`; where `side` is `:last`, `{month} pasado`, `pasado {month}`.
+
+* **Japanese** — where `side` is `:next`, `次の{month}`; where `side` is `:last`, `前の{month}`.
+
+```elixir
+{:month, {:slot, :side}, {:slot, :month}}
+```
+
+### `month_of_near_year`
+
+A month, or a day of one, of last year or the next.
+
+* `{date}` is a `date`: `[{:nearest, 6, 1}, {:nearest, 10, 23}]`.
+
+* `{offset}` is a `choice`: `[-1, 1]`.
+
+* **English** — where `offset` is `-1`, `{date} last year`; where `offset` is `1`, `{date} next year`.
+
+* **German** — where `offset` is `-1`, `{date} letztes Jahr`, `{date} letzten Jahres`; where `offset` is `1`, `{date} nächstes Jahr`, `{date} nächsten Jahres`.
+
+* **French** — where `offset` is `-1`, `{date} [de] l'année dernière`; where `offset` is `1`, `{date} [de] l'année prochaine`.
+
+* **Spanish** — where `offset` is `-1`, `{date} del año pasado`; where `offset` is `1`, `{date} del (año que viene|próximo año)`.
+
+* **Japanese** — where `offset` is `-1`, `(去年|昨年)[の]{date}`; where `offset` is `1`, `来年[の]{date}`.
+
+```elixir
+# where date is {:nearest, 6, 1}
+{:date, {:relative, {:slot, :offset}}, 6, 1}
+
+# where 
+{:date, {:relative, {:slot, :offset}}, 10, 23}
+```
+
+### `year`
+
+A year, after the word for in.
+
+* `{year}` is a `year`: `[1999, 2027]`.
+
+* **English** — `in {year}`.
+
+* **German** — `in {year}`; `im Jahr {year}`.
+
+* **French** — `en {year}`.
+
+* **Spanish** — `en {year}`.
+
+* **Japanese** — `{year}年[に]`.
+
+```elixir
+{:year, {:slot, :year}}
+```
+
+### `quarter`
+
+A quarter, in the year that puts it nearest.
+
+* `{quarter}` is a `position`: `[1, 2, 3, 4]`.
+
+* **English** — `[in] [the] ({quarter}|{quarter.digits}) quarter`; `Q{quarter.number}`.
+
+* **German** — `{quarter.es} Quartal`; `im {quarter.en} Quartal`; `{quarter.digits} Quartal`; `Q{quarter.number}`.
+
+* **French** — `[(le|au)] {quarter.m} trimestre`; `T{quarter.number}`.
+
+* **Spanish** — `[(el|en el)] {quarter.m} trimestre`; `T{quarter.number}`.
+
+* **Japanese** — `{quarter}四半期`.
+
+```elixir
+{:quarter, :nearest, {:slot, :quarter}}
+```
+
+### `quarter_of_year`
+
+A quarter of a year.
+
+* `{quarter}` is a `position`: `[1, 2, 3, 4]`.
+
+* `{year}` is a `year`: `[1999, 2027]`.
+
+* **English** — `Q{quarter.number} {year}`; `[in the] {quarter} quarter of {year}`.
+
+* **German** — `Q{quarter.number} {year}`; `{quarter.digits} Quartal {year}`; `{quarter.es} Quartal {year}`.
+
+* **French** — `T{quarter.number} {year}`; `[au] {quarter.m} trimestre [de] {year}`.
+
+* **Spanish** — `T{quarter.number} {year}`; `{quarter.m} trimestre de {year}`.
+
+* **Japanese** — `{year}年第{quarter.number}四半期`.
+
+```elixir
+{:quarter, {:slot, :year}, {:slot, :quarter}}
+```
+
+### `weekday_of_period`
+
+A weekday by its place in a year, half or quarter.
+
+* `{position}` is a `position`: `[1, 2, -1]`.
+
+* `{period}` is a `choice`: `[:year, :this_year, :half, :quarter]`.
+
+* **English** — where `period` is `:year`, `[the] {position} Friday (of|in) 2027`; where `period` is `:this_year`, `[the] {position} Friday of (the|this) year`; where `period` is `:half`, `[the] {position} Friday of the first half of 2027`; where `period` is `:quarter`, `[the] {position} Friday (of|in) Q2 2027`.
+
+* **German** — where `period` is `:year`, `[der] {position.er} Freitag im Jahr 2027`; where `period` is `:this_year`, `{position.er} Freitag (des|dieses) Jahres`; where `period` is `:half`, `{position.er} Freitag im ersten Halbjahr 2027`; where `period` is `:quarter`, `{position.er} Freitag im Q2 2027`.
+
+* **French** — where `period` is `:year`, `[le] {position.m} vendredi de 2027`; where `period` is `:this_year`, `[le] {position.m} vendredi de (l'|cette )année`; where `period` is `:half`, `{position.m} vendredi du premier semestre 2027`; where `period` is `:quarter`, `{position.m} vendredi du T2 2027`.
+
+* **Spanish** — where `period` is `:year`, `[el] {position.m} viernes de 2027`; where `period` is `:this_year`, `[el] {position.m} viernes (del|de este) año`; where `period` is `:half`, `{position.m} viernes del primer semestre de 2027`; where `period` is `:quarter`, `{position.m} viernes del T2 2027`.
+
+* **Japanese** — where `period` is `:year` and `position` is `1`, `2027年[の]最初の金曜日`; where `period` is `:year` and `position` is `2`, `2027年の第2金曜日`; where `period` is `:year` and `position` is `-1`, `2027年[の]最後の金曜日`; where `period` is `:this_year` and `position` is `1`, `今年[の]最初の金曜日`; where `period` is `:this_year` and `position` is `2`, `今年の第2金曜日`; where `period` is `:this_year` and `position` is `-1`, `今年[の]最後の金曜日`; where `period` is `:half` and `position` is `1`, `2027年上半期の最初の金曜日`; where `period` is `:half` and `position` is `2`, `2027年上半期の第2金曜日`; where `period` is `:half` and `position` is `-1`, `2027年上半期の最後の金曜日`; where `period` is `:quarter` and `position` is `1`, `Q2 2027の最初の金曜日`; where `period` is `:quarter` and `position` is `2`, `Q2 2027の第2金曜日`; where `period` is `:quarter` and `position` is `-1`, `Q2 2027の最後の金曜日`.
+
+```elixir
+# where period is :year
+{:nth, {:slot, :position}, {:weekday, 5}, {:year, 2027}}
+
+# where period is :this_year
+{:nth, {:slot, :position}, {:weekday, 5}, {:relative, :year, 0}}
+
+# where period is :half
+{:nth, {:slot, :position}, {:weekday, 5}, {:half, 2027, 1}}
+
+# where period is :quarter
+{:nth, {:slot, :position}, {:weekday, 5}, {:quarter, 2027, 2}}
+```
+
+### `week_of_month`
+
+A week by its place in a month.
+
+* `{position}` is a `position`: `[1, 2, 3, 4, -1]`.
+
+* `{month}` is a `month`: `[2, 3, 6, 12]`.
+
+* **English** — `[in] [the] {position} week (of|in) {month}`.
+
+* **German** — `[die] {position.e} Woche im {month}`; `in der {position.en} {month}woche`.
+
+* **French** — `[(la|dans la)] {position.f} semaine {month.of}`.
+
+* **Spanish** — `[(la|en la)] {position.f} semana de {month}`.
+
+* **Japanese** — `{month}[の]{position}週[に]`.
+
+```elixir
+{:nth, {:slot, :position}, :week, {:month, :nearest, {:slot, :month}}}
+```
+
+### `week_of_month_of_year`
+
+A week by its place in a month of a year.
+
+* `{position}` is a `position`: `[1, 3, -1]`.
+
+* `{month}` is a `month`: `[3, 6]`.
+
+* `{year}` is a `year`: `[2027]`.
+
+* **English** — `[in the] {position} week of {month} {year}`.
+
+* **German** — `{position.e} Woche im {month} {year}`.
+
+* **French** — `{position.f} semaine {month.of} {year}`.
+
+* **Spanish** — `{position.f} semana de {month} de {year}`.
+
+* **Japanese** — `{year}年{month}[の]{position}週`.
+
+```elixir
+{:nth, {:slot, :position}, :week, {:month, {:slot, :year}, {:slot, :month}}}
+```
+
+### `week_of_near_month`
+
+A week by its place in this month or the next.
+
+* `{position}` is a `position`: `[1, 2, -1]`.
+
+* `{offset}` is a `choice`: `[0, 1]`.
+
+* **English** — where `offset` is `0`, `[the] {position} week of (the|this) month`; where `offset` is `1`, `[in the] {position} week of next month`.
+
+* **German** — where `offset` is `0`, `{position.e} Woche (des|dieses) Monats`; where `offset` is `1`, `{position.e} Woche [des] nächsten Monats`.
+
+* **French** — where `offset` is `0`, `la {position.f} semaine du mois`; where `offset` is `1`, `la {position.f} semaine du mois prochain`.
+
+* **Spanish** — where `offset` is `0`, `la {position.f} semana (del|de este) mes`; where `offset` is `1`, `la {position.f} semana del (próximo mes|mes que viene)`.
+
+* **Japanese** — where `offset` is `0`, `今月[の]{position}週`; where `offset` is `1`, `来月[の]{position}週`.
+
+```elixir
+{:nth, {:slot, :position}, :week, {:relative, :month, {:slot, :offset}}}
+```
+
+### `week_of_date`
+
+The week a date is in.
+
+* `{date}` is a `date`: `[{2027, 3, 8}, {2027, 1, 1}, {:nearest, 6, 20}]`.
+
+* **English** — `[the] week of {date.main}`.
+
+* **German** — `[die] Woche vom {date.main}`.
+
+* **French** — `[la] semaine du {date.main}`.
+
+* **Spanish** — `[la] semana del {date.main}`.
+
+* **Japanese** — `{date.main}の週`.
+
+```elixir
+{:week_of, {:slot, :date}}
+```
+
+### `day_of_near_period`
+
+The first or the last day of a period named from today.
+
+* `{position}` is a `position`: `[1, -1]`.
+
+* `{unit}` is a `period`: `[:week, :month, :year]`.
+
+* `{offset}` is a `choice`: `[0, 1]`.
+
+* **English** — where `offset` is `0`, `[the] {position} day of (the|this) {unit}`; where `offset` is `1`, `[the] {position} day of next {unit}`.
+
+* **German** — where `unit` is `:week` and `offset` is `0`, `{position.er} Tag (der|dieser) Woche`; where `unit` is `:week` and `offset` is `1`, `{position.er} Tag (nächster|der nächsten) Woche`; where `unit` is `:month` and `offset` is `0`, `{position.er} Tag (des|dieses) Monats`; where `unit` is `:month` and `offset` is `1`, `{position.er} Tag [des] nächsten Monats`; where `unit` is `:year` and `offset` is `0`, `{position.er} Tag (des|dieses) Jahres`; where `unit` is `:year` and `offset` is `1`, `{position.er} Tag [des] nächsten Jahres`.
+
+* **French** — where `unit` is `:week` and `offset` is `0`, `[le] {position.m} jour de la semaine`; where `unit` is `:week` and `offset` is `1`, `[le] {position.m} jour de la semaine prochaine`; where `unit` is `:month` and `offset` is `0`, `[le] {position.m} jour du mois`; where `unit` is `:month` and `offset` is `1`, `[le] {position.m} jour du mois prochain`; where `unit` is `:year` and `offset` is `0`, `[le] {position.m} jour de l'année`; where `unit` is `:year` and `offset` is `1`, `[le] {position.m} jour de l'année prochaine`.
+
+* **Spanish** — where `unit` is `:week` and `offset` is `0`, `[el] {position.m} día de (la|esta) semana`; where `unit` is `:week` and `offset` is `1`, `[el] {position.m} día de la (próxima semana|semana que viene)`; where `unit` is `:month` and `offset` is `0`, `[el] {position.m} día (del|de este) mes`; where `unit` is `:month` and `offset` is `1`, `[el] {position.m} día del (próximo mes|mes que viene)`; where `unit` is `:year` and `offset` is `0`, `[el] {position.m} día (del|de este) año`; where `unit` is `:year` and `offset` is `1`, `[el] {position.m} día del (próximo año|año que viene)`.
+
+* **Japanese** — where `unit` is `:week` and `offset` is `0` and `position` is `1`, `今週の(最初の日|初日)`; where `unit` is `:week` and `offset` is `0` and `position` is `-1`, `今週の(最後の日|最終日)`; where `unit` is `:week` and `offset` is `1` and `position` is `1`, `来週の(最初の日|初日)`; where `unit` is `:week` and `offset` is `1` and `position` is `-1`, `来週の(最後の日|最終日)`; where `unit` is `:month` and `offset` is `0` and `position` is `1`, `今月の(最初の日|初日)`; where `unit` is `:month` and `offset` is `0` and `position` is `-1`, `今月の(最後の日|最終日)`, `[今]月末`; where `unit` is `:month` and `offset` is `1` and `position` is `1`, `来月の(最初の日|初日)`; where `unit` is `:month` and `offset` is `1` and `position` is `-1`, `来月の(最後の日|最終日)`, `来月末`; where `unit` is `:year` and `offset` is `0` and `position` is `1`, `今年の(最初の日|初日)`; where `unit` is `:year` and `offset` is `0` and `position` is `-1`, `今年の(最後の日|最終日)`, `年末`; where `unit` is `:year` and `offset` is `1` and `position` is `1`, `来年の(最初の日|初日)`; where `unit` is `:year` and `offset` is `1` and `position` is `-1`, `来年の(最後の日|最終日)`.
+
+```elixir
+{:nth, {:slot, :position}, :day, {:relative, {:slot, :unit}, {:slot, :offset}}}
+```
+
+### `first_day_of_month`
+
+The first day of a month.
+
+* `{month}` is a `month`: `[2, 4, 12]`.
+
+* `{year}` is a `year`: `[2028]`.
+
+* **English** — `[the] first [day] of {month} {year}`.
+
+* **German** — `erster Tag im {month} {year}`.
+
+* **French** — `[le] premier jour {month.of} {year}`.
+
+* **Spanish** — `[el] primer día de {month} de {year}`.
+
+* **Japanese** — `{year}年{month}の(最初の日|初日)`.
+
+```elixir
+{:date, {:slot, :year}, {:slot, :month}, 1}
+```
+
+### `last_day_of_month`
+
+The last day of a month.
+
+* `{month}` is a `month`: `[2, 4, 12]`.
+
+* `{year}` is a `year`: `[2028]`.
+
+* **English** — `[the] last [day] of {month} {year}`.
+
+* **German** — `letzter Tag im {month} {year}`.
+
+* **French** — `[le] dernier jour {month.of} {year}`.
+
+* **Spanish** — `[el] último día de {month} de {year}`.
+
+* **Japanese** — `{year}年{month}(の最後の日|の最終日|末)`.
+
+```elixir
+{:nth, -1, :day, {:month, {:slot, :year}, {:slot, :month}}}
+```
+
+### `weekday_of_month`
+
+A weekday by its place in a month.
+
+* `{position}` is a `position`: `[1, 2, 3, 4, -1]`.
+
+* `{day}` is a `weekday`: `[1, 5, 7]`.
+
+* `{month}` is a `month`: `[6]`.
+
+* `{year}` is a `year`: `[2027]`.
+
+* **English** — `[the] ({position}|{position.digits}) {day} (of|in) {month} {year}`.
+
+* **German** — `({position.er}|{position.digits}) {day} im {month} {year}`.
+
+* **French** — `({position.m}|{position.digits}) {day} {month.of} {year}`.
+
+* **Spanish** — `({position.m}|{position.digits}) {day} de {month} de {year}`.
+
+* **Japanese** — `{year}年{month}[の]{position}{day}`.
+
+```elixir
+{:repeat, {1, "year"}, [weekdays: [{{:slot, :position}, {:slot, :day}}], months: [slot: :month]],
+ [from: ~D[2027-01-01], until: ~D[2027-12-31]]}
+```
+
+### `after_date`
+
+A length of time after a date.
+
+* `{length}` is a `length`: `[{1, :day}, {2, :day}, {1, :week}, {2, :week}, ...]`.
+
+* `{date}` is a `date`: `[{2027, 3, 8}, {2027, 1, 31}, {2027, 6, 1}]`.
+
+* **English** — `{length} (after|from) {date.main}`.
+
+* **German** — `{length} nach dem {date.main}`.
+
+* **French** — `{length} après le {date.main}`.
+
+* **Spanish** — `{length} después del {date.main}`.
+
+* **Japanese** — `{date.main}(の|から){length}後`.
+
+```elixir
+{:add, {:slot, :date}, {:slot, :length}}
+```
+
+### `before_date`
+
+A length of time before a date.
+
+* `{length}` is a `length`: `[{1, :day}, {2, :day}, {1, :week}, {2, :week}, ...]`.
+
+* `{date}` is a `date`: `[{2027, 3, 8}, {2027, 1, 31}, {2027, 6, 1}]`.
+
+* **English** — `{length} before {date.main}`.
+
+* **German** — `{length} vor dem {date.main}`.
+
+* **French** — `{length} avant le {date.main}`.
+
+* **Spanish** — `{length} antes del {date.main}`.
+
+* **Japanese** — `{date.main}の{length}前`.
+
+```elixir
+{:sub, {:slot, :date}, {:slot, :length}}
+```
+
+### `date_plus_length`
+
+A date with a length of time added or taken away.
+
+* `{date}` is a `date`: `[{2027, 6, 15}, {:nearest, 6, 15}]`.
+
+* `{sign}` is a `choice`: `[:add, :sub]`.
+
+* `{length}` is a `length`: `[{1, :day}, {2, :day}, {1, :week}, {2, :week}, ...]`.
+
+* **English** — where `sign` is `:add`, `{date} + {length}`; where `sign` is `:sub`, `{date} - {length}`.
+
+* **German** — where `sign` is `:add`, `{date} + {length}`; where `sign` is `:sub`, `{date} - {length}`.
+
+* **French** — where `sign` is `:add`, `{date} + {length}`; where `sign` is `:sub`, `{date} - {length}`.
+
+* **Spanish** — where `sign` is `:add`, `{date} + {length}`; where `sign` is `:sub`, `{date} - {length}`.
+
+* **Japanese** — where `sign` is `:add`, `{date} + {length}`; where `sign` is `:sub`, `{date} - {length}`.
+
+```elixir
+{{:slot, :sign}, {:slot, :date}, {:slot, :length}}
+```
+
+### `date_plus_long_unit`
+
+A date moved by a unit that is a number of weeks, months or years.
+
+* `{unit}` is a `choice`: `[:fortnight, :quarter, :decade]`.
+
+* **English** — where `unit` is `:fortnight`, `June 5, 2027 + 1 fortnight`, `a fortnight after June 5, 2027`; where `unit` is `:quarter`, `June 5, 2027 + 1 quarter`; where `unit` is `:decade`, `June 5, 2027 + 1 decade`, `a decade after June 5, 2027`.
+
+* **German** — where `unit` is `:fortnight`, not said: zwei Wochen, as in the rule date_plus_length; where `unit` is `:quarter`, `5. Juni 2027 + 1 Quartal`; where `unit` is `:decade`, `5. Juni 2027 + 1 Jahrzehnt`.
+
+* **French** — where `unit` is `:fortnight`, not said: deux semaines, as in the rule date_plus_length; where `unit` is `:quarter`, `5 juin 2027 + 1 trimestre`; where `unit` is `:decade`, `5 juin 2027 + 1 décennie`.
+
+* **Spanish** — where `unit` is `:fortnight`, not said: dos semanas, as in the rule date_plus_length; where `unit` is `:quarter`, `5 de junio de 2027 + 1 trimestre`; where `unit` is `:decade`, `5 de junio de 2027 + 1 década`.
+
+* **Japanese** — where `unit` is `:fortnight`, not said: 2週間, as in the rule date_plus_length; where `unit` is `:quarter`, `2027年6月5日 + 1四半期`; where `unit` is `:decade`, not said: 10年, as in the rule date_plus_length.
+
+```elixir
+# where unit is :fortnight
+{:add, {:date, 2027, 6, 5}, {:quantity, 1, "fortnight"}}
+
+# where unit is :quarter
+{:add, {:date, 2027, 6, 5}, {:quantity, 1, "quarter"}}
+
+# where unit is :decade
+{:add, {:date, 2027, 6, 5}, {:quantity, 1, "decade"}}
+```
+
+### `fortnight_after_near_day`
+
+A fortnight after a coming weekday or tomorrow.
+
+* `{from}` is a `choice`: `[5, :tomorrow]`.
+
+* **English** — where `from` is `5`, `a fortnight (on|from|after) Friday`; where `from` is `:tomorrow`, `a fortnight [from] tomorrow`.
+
+* **German** — not said: in zwei Wochen, as in the rule after_near_day.
+
+* **French** — not said: en quinze, as in the rule after_near_day.
+
+* **Spanish** — not said: dos semanas, as in the rule after_near_day.
+
+* **Japanese** — not said: 2週間, as in the rule after_near_day.
+
+```elixir
+# where from is 5
+{:add, {:weekday, :coming, 5}, {:quantity, 1, "fortnight"}}
+
+# where from is :tomorrow
+{:add, {:relative, :day, 1}, {:quantity, 1, "fortnight"}}
+```
+
+### `after_near_day`
+
+A length of time after a coming weekday or tomorrow.
+
+* `{length}` is a `length`: `[{1, :week}, {2, :week}, {3, :day}]`.
+
+* `{from}` is a `choice`: `[5, :tomorrow]`.
+
+* **English** — where `from` is `5`, `{length} (from|after) Friday`, `Friday + {length}`; where `from` is `5` and `length` is `{1, :week}`, `Friday week`, `a week on Friday`; where `from` is `:tomorrow` and `length` is `{1, :week}`, `a week tomorrow`; where `from` is `:tomorrow` and `length` is `{2, :week}`, `two weeks tomorrow`; where `from` is `:tomorrow`, `{length} from tomorrow`, `tomorrow + {length}`.
+
+* **German** — where `from` is `5`, `Freitag in {length.dative}`, `Freitag + {length}`; where `from` is `:tomorrow`, `morgen in {length.dative}`, `morgen + {length}`.
+
+* **French** — where `from` is `5`, `{length} après vendredi`, `vendredi + {length}`; where `from` is `5` and `length` is `{1, :week}`, `vendredi en huit`; where `from` is `5` and `length` is `{2, :week}`, `vendredi en quinze`; where `from` is `:tomorrow` and `length` is `{1, :week}`, `demain en huit`; where `from` is `:tomorrow` and `length` is `{2, :week}`, `demain en quinze`; where `from` is `:tomorrow`, `{length} après demain`, `demain + {length}`.
+
+* **Spanish** — where `from` is `5`, `{length} después del viernes`, `viernes + {length}`; where `from` is `:tomorrow`, `{length} después de mañana`, `mañana + {length}`.
+
+* **Japanese** — where `from` is `5`, `金曜日(の|から){length}後`, `金曜日 + {length}`; where `from` is `:tomorrow`, `明日(の|から){length}後`, `明日 + {length}`.
+
+```elixir
+# where from is 5
+{:add, {:weekday, :coming, 5}, {:slot, :length}}
+
+# where 
+{:add, {:relative, :day, 1}, {:slot, :length}}
+```
+
+### `weekday_weeks_on`
+
+A weekday so many weeks after the one that is coming.
+
+* **English** — `2 weeks (on |from |)Friday`; `Friday in 2 weeks`.
+
+* **German** — `Freitag in 2 Wochen`.
+
+* **French** — not said: written with the length first, `2 semaines après vendredi`.
+
+* **Spanish** — `el viernes dentro de 2 semanas`.
+
+* **Japanese** — `金曜日の2週間後`.
+
+```elixir
+{:add, {:weekday, :coming, 5}, {:quantity, 2, "week"}}
+```
+
+### `parts_of_a_year_on`
+
+A year and a half, or half a year, from today.
+
+* **English** — `1.5 years from now`; `in 1.5 years`; `in a year and a half`.
+
+* **German** — `in 1,5 Jahren`; `in eineinhalb Jahren`.
+
+* **French** — `dans 1,5 an`; `dans un an et demi`.
+
+* **Spanish** — `dentro de 1,5 años`; `dentro de un año y medio`.
+
+* **Japanese** — `1年半後`.
+
+```elixir
+{:add, {:relative, :day, 0}, {:quantity, 1.5, "year"}}
+```
+
+### `fortnight_ago`
+
+A fortnight before today.
+
+* **English** — `a fortnight ago`.
+
+* **German** — not said: zwei Wochen, as in the rule date_plus_length.
+
+* **French** — not said: deux semaines, as in the rule date_plus_length.
+
+* **Spanish** — not said: dos semanas, as in the rule date_plus_length.
+
+* **Japanese** — not said: 2週間, as in the rule date_plus_length.
+
+```elixir
+{:sub, {:relative, :day, 0}, {:quantity, 1, "fortnight"}}
+```
+
+### `noted_length_from_today`
+
+A length of time from today after the words that say what it is of.
+
+* **English** — `due in 30 days`; `invoice due in 30 days`; `due 30 days from now`.
+
+* **German** — `fällig in 30 Tagen`.
+
+* **French** — `échéance dans 30 jours`.
+
+* **Spanish** — `vence (en|dentro de) 30 días`.
+
+* **Japanese** — `期限は30日後`.
+
+```elixir
+{:add, {:relative, :day, 0}, {:quantity, 30, "day"}}
+```
+
+### `noted_length_ago`
+
+A length of time before today after the words that say what it was.
+
+* **English** — `paid 3 days ago`.
+
+* **German** — `bezahlt vor 3 Tagen`.
+
+* **French** — `payé il y a 3 jours`.
+
+* **Spanish** — `pagado hace 3 días`.
+
+* **Japanese** — `3日前に支払い`.
+
+```elixir
+{:sub, {:relative, :day, 0}, {:quantity, 3, "day"}}
+```
+
+### `slashed_year_first`
+
+A date in figures with the year first and slashes.
+
+* **English** — `2027/(06/05|6/5)`.
+
+* **German** — `2027/(06/05|6/5)`.
+
+* **French** — `2027/(06/05|6/5)`.
+
+* **Spanish** — `2027/(06/05|6/5)`.
+
+* **Japanese** — `2027/(06/05|6/5)`.
+
+```elixir
+{:date, 2027, 6, 5}
+```
+
+### `weekday_after_next`
+
+The weekday a week after the coming one.
+
+* **English** — `[the ]Monday after next`.
+
+* **German** — `[am ]übernächsten Montag`.
+
+* **French** — not said: said with a length, `lundi en huit`.
+
+* **Spanish** — not said: said with a length, `el lunes en una semana`.
+
+* **Japanese** — not said: said with a week, `再来週の月曜日`.
+
+```elixir
+{:add, {:weekday, :next, 1}, {:quantity, 1, "week"}}
+```
+
+### `weekday_before_last`
+
+The weekday a week before the last one.
+
+* **English** — `[the ]Monday before last`.
+
+* **German** — `[am ]vorletzten Montag`.
+
+* **French** — not said: said with a week.
+
+* **Spanish** — not said: said with a week.
+
+* **Japanese** — not said: said with a week, `先々週の月曜日`.
+
+```elixir
+{:sub, {:weekday, :last, 1}, {:quantity, 1, "week"}}
+```
+
+### `relative_day_at`
+
+A time on a day so many days from today.
+
+* **English** — `in 3 days at 3pm`; `3 days from now at 3pm`.
+
+* **German** — `in 3 Tagen um 15 Uhr`.
+
+* **French** — `dans 3 jours à 15h`.
+
+* **Spanish** — `(en|dentro de) 3 días a las 15:00`.
+
+* **Japanese** — `3日後の15時`.
+
+```elixir
+{:at, {:add, {:relative, :day, 0}, {:quantity, 3, "day"}}, {:time, 15, 0, 0}}
+```
+
+### `relative_day_after_its_time`
+
+A time, and the day it is on counted from today.
+
+* **English** — `call at 3pm in 2 days`; `3pm in 2 days`.
+
+* **German** — `Anruf um 15 Uhr in 2 Tagen`.
+
+* **French** — `appel à 15h dans 2 jours`.
+
+* **Spanish** — `a las 15:00 en 2 días`.
+
+* **Japanese** — not said: has the day first.
+
+```elixir
+{:at, {:add, {:relative, :day, 0}, {:quantity, 2, "day"}}, {:time, 15, 0, 0}}
+```
+
+### `day_of_no_month`
+
+The next day of a month with that number.
+
+* **English** — `[rent due] (the|on the|by the) 15th`.
+
+* **German** — `(der|am|zum|bis zum) 15.`.
+
+* **French** — `[loyer dû] le 15`.
+
+* **Spanish** — `(el|el día) 15`.
+
+* **Japanese** — `15日[(に|まで)]`.
+
+```elixir
+{:day, :coming, 15}
+```
+
+### `day_of_no_month_at_time`
+
+That day at a time.
+
+* **English** — `the 15th at 3pm`.
+
+* **German** — `am 15. um 15 Uhr`.
+
+* **French** — `le 15 à 15h`.
+
+* **Spanish** — `el 15 a las 15:00`.
+
+* **Japanese** — not said: a day and its time have a month too, `1月15日の15時`.
+
+```elixir
+{:at, {:day, :coming, 15}, {:time, 15, 0, 0}}
+```
+
+### `day_of_no_month_moved`
+
+So long after that day.
+
+* **English** — `the 15th + 3 days`.
+
+* **German** — `der 15. + 3 Tage`.
+
+* **French** — `le 15 + 3 jours`.
+
+* **Spanish** — `el 15 + 3 días`.
+
+* **Japanese** — `15日 + 3日間`.
+
+```elixir
+{:add, {:day, :coming, 15}, {:quantity, 3, "day"}}
+```
+
+### `day_after_another`
+
+The day after another, in the words there are for it.
+
+* **English** — `the day following June 1, 2027`.
+
+* **German** — `der Folgetag des 1. Juni 2027`.
+
+* **French** — `le lendemain du 1er juin 2027`.
+
+* **Spanish** — `el día siguiente al 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日の翌日`.
+
+```elixir
+{:add, {:date, 2027, 6, 1}, {:quantity, 1, "day"}}
+```
+
+### `day_before_another`
+
+The day before another, in the words there are for it.
+
+* **English** — `the (day preceding|eve of) June 1, 2027`.
+
+* **German** — `der Vortag des 1. Juni 2027`.
+
+* **French** — `la veille du 1er juin 2027`.
+
+* **Spanish** — `(la víspera del|el día anterior al) 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日の前日`.
+
+```elixir
+{:sub, {:date, 2027, 6, 1}, {:quantity, 1, "day"}}
+```
+
+### `length_counted_from`
+
+So long from a day that it starts on.
+
+* **English** — `90 days (from|starting|starting from|beginning) June 1, 2027`.
+
+* **German** — `90 Tage ab [dem] 1. Juni 2027`.
+
+* **French** — `90 jours à (partir|compter) du 1er juin 2027`.
+
+* **Spanish** — `90 días (desde el|a partir del) 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日から90日`.
+
+```elixir
+{:add, {:date, 2027, 6, 1}, {:quantity, 90, "day"}}
+```
+
+## Edges
+
+The start and the end of a period, which are days, and its early, middle and late parts, which are not.
+
+### `start_of_month`
+
+The first day of a month, said as its start.
+
+* `{month}` is a `month`: `[2, 6, 12]`.
+
+* **English** — `[the] (start|beginning) of {month}`.
+
+* **German** — `(Anfang|Beginn) {month}`.
+
+* **French** — `[le] début {month}`.
+
+* **Spanish** — `[el] (inicio|comienzo|principio) de {month}`.
+
+* **Japanese** — `{month}の(初日|最初の日)`.
+
+```elixir
+{:date, :nearest, {:slot, :month}, 1}
+```
+
+### `end_of_month`
+
+The last day of a month, said as its end.
+
+* `{month}` is a `month`: `[2, 6, 12]`.
+
+* **English** — `[at] [the] end of {month}`.
+
+* **German** — `[bis] Ende {month}`.
+
+* **French** — `[la] fin {month}`.
+
+* **Spanish** — `[el] (fin|final) de {month}`.
+
+* **Japanese** — `{month}末`; `{month}の末日`.
+
+```elixir
+{:nth, -1, :day, {:month, :nearest, {:slot, :month}}}
+```
+
+### `end_of_stated_month`
+
+The last day of a month in a year.
+
+* `{month}` is a `month`: `[2, 6]`.
+
+* `{year}` is a `year`: `[2028]`.
+
+* **English** — `[the] end of {month} {year}`.
+
+* **German** — `Ende {month} {year}`.
+
+* **French** — `[la] fin {month} {year}`.
+
+* **Spanish** — `[el] (fin|final) de {month} de {year}`.
+
+* **Japanese** — `{year}年{month}末`.
+
+```elixir
+{:nth, -1, :day, {:month, {:slot, :year}, {:slot, :month}}}
+```
+
+### `edge_of_year`
+
+The first or the last day of a year.
+
+* `{position}` is a `choice`: `[1, -1]`.
+
+* `{year}` is a `year`: `[2027]`.
+
+* **English** — where `position` is `1`, `[the] (start|beginning|first day) of {year}`; where `position` is `-1`, `[the] (end|last day) of {year}`.
+
+* **German** — where `position` is `1`, `(Anfang|Beginn) {year}`; where `position` is `-1`, `Ende {year}`.
+
+* **French** — where `position` is `1`, `[le] début (de |){year}`; where `position` is `-1`, `[la] fin (de |){year}`.
+
+* **Spanish** — where `position` is `1`, `[el] (inicio|comienzo) de {year}`; where `position` is `-1`, `[el] (fin|final) de {year}`.
+
+* **Japanese** — where `position` is `1`, `{year}年初`; where `position` is `-1`, `{year}年末`.
+
+```elixir
+{:nth, {:slot, :position}, :day, {:year, {:slot, :year}}}
+```
+
+### `edge_of_quarter`
+
+The first or the last day of a quarter.
+
+* `{position}` is a `choice`: `[1, -1]`.
+
+* **English** — where `position` is `1`, `[the] (start|beginning|first day) of Q2 2027`; where `position` is `-1`, `[the] (end|last day) of (Q2|the second quarter of) 2027`.
+
+* **German** — where `position` is `1`, `Anfang Q2 2027`; where `position` is `-1`, `Ende Q2 2027`, `Ende des zweiten Quartals 2027`.
+
+* **French** — where `position` is `1`, `début (T2|Q2) 2027`; where `position` is `-1`, `fin (T2|Q2) 2027`, `fin du deuxième trimestre 2027`.
+
+* **Spanish** — where `position` is `1`, `inicio del (T2|Q2) 2027`; where `position` is `-1`, `fin del (T2|Q2) 2027`, `fin del segundo trimestre de 2027`.
+
+* **Japanese** — not said: a quarter by its first and last month.
+
+```elixir
+{:nth, {:slot, :position}, :day, {:quarter, 2027, 2}}
+```
+
+### `stretch_of_month`
+
+The early, the middle or the late part of a month, answered with the month.
+
+* `{part}` is a `choice`: `[:early, :middle, :late]`.
+
+* `{month}` is a `month`: `[3, 6, 11]`.
+
+* **English** — where `part` is `:early`, `[in] early {month}`; where `part` is `:middle`, `mid(-| ){month}`, `[in the] middle of {month}`; where `part` is `:late`, `[in] late {month}`.
+
+* **German** — where `part` is `:middle`, `Mitte {month}`; where `part` is `:early` or `:late`, not said: Anfang and Ende, which are the edges.
+
+* **French** — where `part` is `:middle`, `[à la] mi-{month}`; where `part` is `:early` or `:late`, not said: début and fin, which are the edges.
+
+* **Spanish** — where `part` is `:early`, `[a] (principios|comienzos) de {month}`; where `part` is `:middle`, `[a] mediados de {month}`; where `part` is `:late`, `[a] (finales|fines) de {month}`.
+
+* **Japanese** — where `part` is `:early`, `{month}[の](上旬|初め)`; where `part` is `:middle`, `{month}[の](中旬|半ば)`; where `part` is `:late`, `{month}[の]下旬`.
+
+```elixir
+{:stretch, {:slot, :part}, {:month, :nearest, {:slot, :month}}}
+```
+
+### `stretch_of_year`
+
+The early, the middle or the late part of a year, answered with the year.
+
+* `{part}` is a `choice`: `[:early, :middle, :late]`.
+
+* `{year}` is a `year`: `[2027]`.
+
+* **English** — where `part` is `:early`, `early {year}`; where `part` is `:middle`, `mid(-| ){year}`, `[the] middle of {year}`; where `part` is `:late`, `late {year}`.
+
+* **German** — where `part` is `:middle`, `Mitte {year}`; where `part` is `:early` or `:late`, not said: Anfang and Ende, which are the edges.
+
+* **French** — where `part` is `:middle`, `mi-{year}`; where `part` is `:early` or `:late`, not said: début and fin, which are the edges.
+
+* **Spanish** — where `part` is `:early`, `[a] principios de {year}`; where `part` is `:middle`, `[a] mediados de {year}`; where `part` is `:late`, `[a] finales de {year}`.
+
+* **Japanese** — where `part` is `:early`, `{year}年初め`; where `part` is `:middle` or `:late`, not said: a month.
+
+```elixir
+{:stretch, {:slot, :part}, {:year, {:slot, :year}}}
+```
+
+### `edge_of_this_period`
+
+The first or the last day of the period it is now.
+
+* `{position}` is a `choice`: `[1, -1]`.
+
+* `{unit}` is a `choice`: `[:week, :month, :quarter, :year]`.
+
+* **English** — where `position` is `1` and `unit` is `:week`, `[the] (start|beginning) of (the|this) week`; where `position` is `-1` and `unit` is `:week`, `[the] end of (the|this) week`; where `position` is `1` and `unit` is `:month`, `[the] (start|beginning) of (the|this) month`; where `position` is `-1` and `unit` is `:month`, `[the] end of (the|this) month`, `end of month`, `month(-| )end`; where `position` is `1` and `unit` is `:quarter`, `[the] (start|beginning) of (the|this) quarter`; where `position` is `-1` and `unit` is `:quarter`, `[the] end of (the|this) quarter`, `quarter(-| )end`; where `position` is `1` and `unit` is `:year`, `[the] (start|beginning) of (the|this) year`; where `position` is `-1` and `unit` is `:year`, `[the] end of (the|this) year`, `year(-| )end`.
+
+* **German** — where `position` is `1` and `unit` is `:week`, `Anfang (der|dieser) Woche`; where `position` is `-1` and `unit` is `:week`, `Ende (der|dieser) Woche`; where `position` is `1` and `unit` is `:month`, `Anfang (des|dieses) Monats`, `Monatsanfang`, `Monatsbeginn`; where `position` is `-1` and `unit` is `:month`, `[am] Ende (des|dieses) Monats`, `Monatsende`; where `position` is `1` and `unit` is `:quarter`, `Anfang des Quartals`, `Quartalsbeginn`; where `position` is `-1` and `unit` is `:quarter`, `Ende des Quartals`, `Quartalsende`; where `position` is `1` and `unit` is `:year`, `Anfang (des|dieses) Jahres`, `Jahresbeginn`; where `position` is `-1` and `unit` is `:year`, `Ende (des|dieses) Jahres`, `Jahresende`.
+
+* **French** — where `position` is `1` and `unit` is `:week`, `[le] début de (la|cette) semaine`; where `position` is `-1` and `unit` is `:week`, `[la] fin de (la|cette) semaine`; where `position` is `1` and `unit` is `:month`, `[le] début (du|de ce) mois`; where `position` is `-1` and `unit` is `:month`, `[la] fin (du|de ce) mois`, `fin de mois`; where `position` is `1` and `unit` is `:quarter`, `[le] début (du|de ce) trimestre`; where `position` is `-1` and `unit` is `:quarter`, `[la] fin (du|de ce) trimestre`; where `position` is `1` and `unit` is `:year`, `[le] début de (l'|cette )année`; where `position` is `-1` and `unit` is `:year`, `[la] fin de (l'|cette )année`, `fin d'année`.
+
+* **Spanish** — where `position` is `1` and `unit` is `:week`, `[el] inicio de (la|esta) semana`; where `position` is `-1` and `unit` is `:week`, `[el] (fin|final) de (la|esta) semana`; where `position` is `1` and `unit` is `:month`, `[el] inicio (del|de este) mes`; where `position` is `-1` and `unit` is `:month`, `[el] fin (del|de este|de) mes`; where `position` is `1` and `unit` is `:quarter`, `[el] inicio (del|de este) trimestre`; where `position` is `-1` and `unit` is `:quarter`, `[el] fin (del|de este) trimestre`; where `position` is `1` and `unit` is `:year`, `[el] inicio (del|de este) año`; where `position` is `-1` and `unit` is `:year`, `[el] fin (del|de este|de) año`.
+
+* **Japanese** — where `position` is `1` and `unit` is `:week`, `今週の初日`; where `position` is `-1` and `unit` is `:week`, `今週の最終日`; where `position` is `1` and `unit` is `:month`, `月初`, `今月の初日`; where `position` is `-1` and `unit` is `:month`, `[今]月末`; where `position` is `1` and `unit` is `:quarter`, `今四半期の初日`; where `position` is `-1` and `unit` is `:quarter`, `今四半期の最終日`; where `position` is `1` and `unit` is `:year`, `年初`, `今年の初日`; where `position` is `-1` and `unit` is `:year`, `年末`, `今年の最終日`.
+
+```elixir
+{:nth, {:slot, :position}, :day, {:relative, {:slot, :unit}, 0}}
+```
+
+### `edge_of_next_period`
+
+The first or the last day of the period after this one.
+
+* `{position}` is a `choice`: `[1, -1]`.
+
+* `{unit}` is a `choice`: `[:week, :month, :year]`.
+
+* **English** — where `position` is `1` and `unit` is `:week`, `[the] (start|beginning) of next week`; where `position` is `-1` and `unit` is `:week`, `[the] end of next week`; where `position` is `1` and `unit` is `:month`, `[the] (start|beginning) of next month`; where `position` is `-1` and `unit` is `:month`, `[the] end of next month`; where `position` is `1` and `unit` is `:year`, `[the] (start|beginning) of next year`; where `position` is `-1` and `unit` is `:year`, `[the] end of next year`.
+
+* **German** — where `position` is `1` and `unit` is `:week`, `Anfang nächster Woche`; where `position` is `-1` and `unit` is `:week`, `Ende (nächster|der nächsten) Woche`; where `position` is `1` and `unit` is `:month`, `Anfang (nächsten|des nächsten) Monats`; where `position` is `-1` and `unit` is `:month`, `Ende (nächsten|des nächsten) Monats`; where `position` is `1` and `unit` is `:year`, `Anfang (nächsten|des nächsten) Jahres`; where `position` is `-1` and `unit` is `:year`, `Ende (nächsten|des nächsten) Jahres`.
+
+* **French** — where `position` is `1` and `unit` is `:week`, `[le] début de la semaine prochaine`; where `position` is `-1` and `unit` is `:week`, `[la] fin de la semaine prochaine`; where `position` is `1` and `unit` is `:month`, `[le] début du mois prochain`; where `position` is `-1` and `unit` is `:month`, `[la] fin du mois prochain`; where `position` is `1` and `unit` is `:year`, `[le] début de l'année prochaine`; where `position` is `-1` and `unit` is `:year`, `[la] fin de l'année prochaine`.
+
+* **Spanish** — where `position` is `1` and `unit` is `:week`, `[el] inicio de la (próxima semana|semana que viene)`; where `position` is `-1` and `unit` is `:week`, `[el] fin de la (próxima semana|semana que viene)`; where `position` is `1` and `unit` is `:month`, `[el] inicio del (próximo mes|mes que viene)`; where `position` is `-1` and `unit` is `:month`, `[el] fin del (próximo mes|mes que viene)`; where `position` is `1` and `unit` is `:year`, `[el] inicio del (próximo año|año que viene)`; where `position` is `-1` and `unit` is `:year`, `[el] fin del (próximo año|año que viene)`.
+
+* **Japanese** — where `position` is `1` and `unit` is `:week`, `来週の初日`; where `position` is `-1` and `unit` is `:week`, `来週の最終日`; where `position` is `1` and `unit` is `:month`, `来月の初日`; where `position` is `-1` and `unit` is `:month`, `来月末`; where `position` is `1` and `unit` is `:year`, `来年の初日`; where `position` is `-1` and `unit` is `:year`, `来年末`.
+
+```elixir
+{:nth, {:slot, :position}, :day, {:relative, {:slot, :unit}, 1}}
+```
+
+### `stretch_of_next_month`
+
+A part of the month after this one, answered with the month.
+
+* `{part}` is a `choice`: `[:early, :middle, :late]`.
+
+* **English** — where `part` is `:early`, `early next month`; where `part` is `:middle`, `mid next month`, `[the] middle of next month`; where `part` is `:late`, `late next month`.
+
+* **German** — where `part` is `:middle`, `Mitte (nächsten|des nächsten) Monats`; where `part` is `:early` or `:late`, not said: Anfang and Ende, which are the edges.
+
+* **French** — where `part` is `:middle`, `[le] milieu du mois prochain`; where `part` is `:early` or `:late`, not said: début and fin, which are the edges.
+
+* **Spanish** — where `part` is `:early`, `[a] principios del (próximo mes|mes que viene)`; where `part` is `:middle`, `[a] mediados del (próximo mes|mes que viene)`; where `part` is `:late`, `[a] finales del (próximo mes|mes que viene)`.
+
+* **Japanese** — where `part` is `:early`, `来月[の](上旬|初め)`; where `part` is `:middle`, `来月[の](中旬|半ば)`; where `part` is `:late`, `来月[の]下旬`.
+
+```elixir
+{:stretch, {:slot, :part}, {:relative, :month, 1}}
+```
+
+### `until_end_of_period`
+
+How many days there are to the end of a period.
+
+* `{unit}` is a `choice`: `[:month, :year]`.
+
+* **English** — where `unit` is `:month`, `[how many] days (until|till|to) the end of the month`; where `unit` is `:year`, `[how many] days (until|till|to) the end of the year`.
+
+* **German** — where `unit` is `:month`, `Tage bis (zum Monatsende|Ende des Monats)`; where `unit` is `:year`, `Tage bis (zum Jahresende|Ende des Jahres)`.
+
+* **French** — where `unit` is `:month`, `[combien de] jours jusqu'à la fin du mois`; where `unit` is `:year`, `[combien de] jours jusqu'à la fin de l'année`.
+
+* **Spanish** — where `unit` is `:month`, `días hasta (el fin del|fin de) mes`; where `unit` is `:year`, `días hasta (el fin del|fin de) año`.
+
+* **Japanese** — where `unit` is `:month`, `月末まで何日`, `月末まであと何日`; where `unit` is `:year`, `年末まで何日`, `年末まであと何日`.
+
+```elixir
+{:until, "day", {:nth, -1, :day, {:relative, {:slot, :unit}, 0}}}
+```
+
+### `until_end_of_month`
+
+How many days there are to the end of a month that is named.
+
+* `{month}` is a `month`: `[3]`.
+
+* **English** — `[how many] days (until|till) the end of {month}`.
+
+* **German** — `Tage bis Ende {month}`.
+
+* **French** — `jours jusqu'à [la] fin {month}`.
+
+* **Spanish** — `días hasta (el fin|fin|final) de {month}`.
+
+* **Japanese** — `{month}末まで何日`.
+
+```elixir
+{:until, "day", {:nth, -1, :day, {:month, :nearest, {:slot, :month}}}}
+```
+
+### `after_end_of_month`
+
+A length of time counted from the end of a month.
+
+* `{length}` is a `length`: `[{10, :day}, {2, :week}]`.
+
+* `{month}` is a `month`: `[3]`.
+
+* **English** — `{length} after the end of {month}`.
+
+* **German** — `{length} nach Ende {month}`.
+
+* **French** — `{length} après [la] fin {month}`.
+
+* **Spanish** — `{length} después del (fin|final) de {month}`.
+
+* **Japanese** — `{month}末の{length}後`.
+
+```elixir
+{:add, {:nth, -1, :day, {:month, :nearest, {:slot, :month}}}, {:slot, :length}}
+```
+
+### `before_end_of_this_month`
+
+A length of time counted back from the end of the month.
+
+* `{length}` is a `length`: `[{3, :day}, {1, :week}]`.
+
+* **English** — `{length} before the end of the month`.
+
+* **German** — `{length} vor (Monatsende|Ende des Monats)`.
+
+* **French** — `{length} avant la fin du mois`.
+
+* **Spanish** — `{length} antes (del fin del|de fin de) mes`.
+
+* **Japanese** — `月末の{length}前`.
+
+```elixir
+{:sub, {:nth, -1, :day, {:relative, :month, 0}}, {:slot, :length}}
+```
+
+### `weekend_of_month`
+
+A weekend by its place in a month, which is where it begins.
+
+* `{position}` is a `position`: `[1, 2, 3, -1]`.
+
+* **English** — `[the] {position} weekend (of|in) June 2027`.
+
+* **German** — `[das] {position.e} Wochenende im Juni 2027`.
+
+* **French** — `[le] {position.m} week-end de juin 2027`.
+
+* **Spanish** — `[el] {position.m} fin de semana de junio de 2027`.
+
+* **Japanese** — where `position` is `1`, `2027年6月[の]最初の週末`; where `position` is `2`, `2027年6月[の]第2週末`; where `position` is `3`, `2027年6月[の]第3週末`; where `position` is `-1`, `2027年6月[の]最後の週末`.
+
+```elixir
+{:nth, {:slot, :position}, :weekend, {:month, 2027, 6}}
+```
+
+### `after_period`
+
+Days after a period, which are counted from its last.
+
+* `{length}` is a `length`: `[{10, :day}]`.
+
+* `{period}` is a `choice`: `[:month, :next_month, :next_year]`.
+
+* **English** — where `period` is `:month`, `{length} after June`; where `period` is `:next_month`, `{length} after next month`; where `period` is `:next_year`, `{length} after next year`.
+
+* **German** — where `period` is `:month`, `{length} nach Juni`; where `period` is `:next_month`, `{length} nach dem nächsten Monat`; where `period` is `:next_year`, `{length} nach dem nächsten Jahr`.
+
+* **French** — where `period` is `:month`, `{length} après juin`; where `period` is `:next_month`, `{length} après le mois prochain`; where `period` is `:next_year`, `{length} après l'année prochaine`.
+
+* **Spanish** — where `period` is `:month`, `{length} después de junio`; where `period` is `:next_month`, `{length} después del próximo mes`; where `period` is `:next_year`, `{length} después del próximo año`.
+
+* **Japanese** — not said: after the end of the period.
+
+```elixir
+# where period is :month
+{:add, {:nth, -1, :day, {:month, :nearest, 6}}, {:slot, :length}}
+
+# where period is :next_month
+{:add, {:nth, -1, :day, {:relative, :month, 1}}, {:slot, :length}}
+
+# where period is :next_year
+{:add, {:nth, -1, :day, {:relative, :year, 1}}, {:slot, :length}}
+```
+
+### `after_weekend`
+
+Days after a weekend, which are counted from its last.
+
+* `{length}` is a `length`: `[{3, :day}]`.
+
+* **English** — `{length} after the weekend`.
+
+* **German** — `{length} nach dem Wochenende`.
+
+* **French** — `{length} après le week-end`.
+
+* **Spanish** — `{length} después del fin de semana`.
+
+* **Japanese** — not said: after the end of the period.
+
+```elixir
+{:add, {:nth, -1, :day, {:relative, :weekend, 0}}, {:slot, :length}}
+```
+
+### `before_period`
+
+Days before a period, which are counted from its first.
+
+* `{length}` is a `length`: `[{10, :day}]`.
+
+* `{period}` is a `choice`: `[:month, :next_month]`.
+
+* **English** — where `period` is `:month`, `{length} before June`; where `period` is `:next_month`, `{length} before next month`.
+
+* **German** — where `period` is `:month`, `{length} vor Juni`; where `period` is `:next_month`, `{length} vor dem nächsten Monat`.
+
+* **French** — where `period` is `:month`, `{length} avant juin`; where `period` is `:next_month`, `{length} avant le mois prochain`.
+
+* **Spanish** — where `period` is `:month`, `{length} antes de junio`; where `period` is `:next_month`, `{length} antes del próximo mes`.
+
+* **Japanese** — where `period` is `:month`, `6月の{length}前`; where `period` is `:next_month`, `来月の{length}前`.
+
+```elixir
+# where period is :month
+{:sub, {:month, :nearest, 6}, {:slot, :length}}
+
+# where period is :next_month
+{:sub, {:relative, :month, 1}, {:slot, :length}}
+```
+
+### `until_period`
+
+How many days there are to the first day of a period.
+
+* `{period}` is a `choice`: `[:month, :quarter, :year, :next_month, :next_year]`.
+
+* **English** — where `period` is `:month`, `[how many] days until June`; where `period` is `:quarter`, `days until Q2 2027`; where `period` is `:year`, `days until 2028`; where `period` is `:next_month`, `days until next month`; where `period` is `:next_year`, `days until next year`.
+
+* **German** — where `period` is `:month`, `Tage bis Juni`; where `period` is `:quarter`, `Tage bis Q2 2027`; where `period` is `:year`, `Tage bis 2028`; where `period` is `:next_month`, `Tage bis (zum nächsten|nächsten) Monat`; where `period` is `:next_year`, `Tage bis nächstes Jahr`.
+
+* **French** — where `period` is `:month`, `jours jusqu'(en|à) juin`; where `period` is `:quarter`, `jours jusqu'au T2 2027`; where `period` is `:year`, `jours jusqu'en 2028`; where `period` is `:next_month`, `jours jusqu'au mois prochain`; where `period` is `:next_year`, `jours jusqu'à l'année prochaine`.
+
+* **Spanish** — where `period` is `:month`, `días hasta junio`; where `period` is `:quarter`, `días hasta (el T2|Q2) 2027`; where `period` is `:year`, `días hasta 2028`; where `period` is `:next_month`, `días hasta (el próximo mes|el mes que viene)`; where `period` is `:next_year`, `días hasta (el próximo año|el año que viene)`.
+
+* **Japanese** — where `period` is `:month`, `6月まで何日`; where `period` is `:quarter`, not said: a quarter by its first month; where `period` is `:year`, `2028年まで何日`; where `period` is `:next_month`, `来月まで何日`; where `period` is `:next_year`, `来年まで何日`.
+
+```elixir
+# where period is :month
+{:until, "day", {:month, :nearest, 6}}
+
+# where period is :quarter
+{:until, "day", {:quarter, 2027, 2}}
+
+# where period is :year
+{:until, "day", {:year, 2028}}
+
+# where period is :next_month
+{:until, "day", {:relative, :month, 1}}
+
+# where period is :next_year
+{:until, "day", {:relative, :year, 1}}
+```
+
+### `since_period`
+
+How many days it has been since the first day of a period.
+
+* `{period}` is a `choice`: `[:month, :year]`.
+
+* **English** — where `period` is `:month`, `days since June`; where `period` is `:year`, `days since 2020`.
+
+* **German** — where `period` is `:month`, `Tage seit Juni`; where `period` is `:year`, `Tage seit 2020`.
+
+* **French** — where `period` is `:month`, `jours depuis juin`; where `period` is `:year`, `jours depuis 2020`.
+
+* **Spanish** — where `period` is `:month`, `días desde junio`; where `period` is `:year`, `días desde 2020`.
+
+* **Japanese** — where `period` is `:month`, `6月から何日`; where `period` is `:year`, `2020年から何日`.
+
+```elixir
+# where period is :month
+{:since, "day", {:month, :nearest, 6}}
+
+# where period is :year
+{:since, "day", {:year, 2020}}
+```
+
+### `quarter_plus_months`
+
+A quarter moved by months, which is a month where they are no whole quarters.
+
+* `{count}` is a `choice`: `[1, 3]`.
+
+* **English** — where `count` is `1`, `Q2 2027 + 1 month`; where `count` is `3`, `Q2 2027 + 3 months`.
+
+* **German** — where `count` is `1`, `Q2 2027 + 1 Monat`; where `count` is `3`, `Q2 2027 + 3 Monate`.
+
+* **French** — where `count` is `1`, `T2 2027 + 1 mois`; where `count` is `3`, `T2 2027 + 3 mois`.
+
+* **Spanish** — where `count` is `1`, `T2 2027 + 1 mes`; where `count` is `3`, `T2 2027 + 3 meses`.
+
+* **Japanese** — where `count` is `1`, `Q2 2027 + 1か月`; where `count` is `3`, `Q2 2027 + 3か月`.
+
+```elixir
+{:add, {:quarter, 2027, 2}, {:quantity, {:slot, :count}, "month"}}
+```
+
+### `period_plus_months`
+
+A month or a year moved by months.
+
+* `{period}` is a `choice`: `[:month, :year]`.
+
+* **English** — where `period` is `:month`, `June 2027 + 1 month`; where `period` is `:year`, `next year + 1 month`.
+
+* **German** — where `period` is `:month`, `Juni 2027 + 1 Monat`; where `period` is `:year`, `nächstes Jahr + 1 Monat`.
+
+* **French** — where `period` is `:month`, `juin 2027 + 1 mois`; where `period` is `:year`, `l'année prochaine + 1 mois`.
+
+* **Spanish** — where `period` is `:month`, `junio de 2027 + 1 mes`; where `period` is `:year`, `próximo año + 1 mes`.
+
+* **Japanese** — where `period` is `:month`, `2027年6月 + 1か月`; where `period` is `:year`, `来年 + 1か月`.
+
+```elixir
+# where period is :month
+{:add, {:month, 2027, 6}, {:quantity, 1, "month"}}
+
+# where period is :year
+{:add, {:relative, :year, 1}, {:quantity, 1, "month"}}
+```
+
+### `edge_of_every_month`
+
+The first or the last day of every month, said as its start or its end.
+
+* `{position}` is a `choice`: `[1, -1]`.
+
+* **English** — where `position` is `1`, `[the] (start|beginning) of (every|each) month`; where `position` is `-1`, `[at] [the] end of (every|each) month`, `every month end`.
+
+* **German** — where `position` is `1`, `[am] Anfang jedes Monats`; where `position` is `-1`, `[am] Ende jedes Monats`, `jedes Monatsende`.
+
+* **French** — where `position` is `1`, `[au] début de chaque mois`; where `position` is `-1`, `[à la] fin de chaque mois`, `chaque fin de mois`.
+
+* **Spanish** — where `position` is `1`, `[al] inicio de cada mes`; where `position` is `-1`, `[al] final de cada mes`, `cada fin de mes`.
+
+* **Japanese** — where `position` is `1`, `毎月[の](初日|最初の日)`; where `position` is `-1`, `毎月末[日]`, `毎月[の](最終日|最後の日)`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [slot: :position]], []}
+```
+
+### `every_weekend`
+
+Saturday and Sunday of every week.
+
+* **English** — `(every|each) weekend`.
+
+* **German** — `jedes Wochenende`.
+
+* **French** — `chaque week-end`; `tous les week-ends`.
+
+* **Spanish** — `cada fin de semana`; `todos los fines de semana`.
+
+* **Japanese** — `毎週末`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 6, nil: 7]], []}
+```
+
+### `every_other_weekend`
+
+Saturday and Sunday of every second week.
+
+* **English** — `every (other|second) weekend`.
+
+* **German** — `jedes zweite Wochenende`.
+
+* **French** — `un week-end sur deux`.
+
+* **Spanish** — `cada dos fines de semana`.
+
+* **Japanese** — `隔週末`.
+
+```elixir
+{:repeat, {2, "week"}, [weekdays: [nil: 6, nil: 7]], []}
+```
+
+### `weekend_of_every_month`
+
+A weekend by its place in every month, given by its first day.
+
+* `{position}` is a `choice`: `[1, -1]`.
+
+* **English** — where `position` is `1`, `[the] first weekend of every month`; where `position` is `-1`, `[the] last weekend of every month`.
+
+* **German** — where `position` is `1`, `jedes erste Wochenende im Monat`; where `position` is `-1`, `jedes letzte Wochenende im Monat`.
+
+* **French** — where `position` is `1`, `[le] premier week-end de chaque mois`; where `position` is `-1`, `[le] dernier week-end de chaque mois`.
+
+* **Spanish** — where `position` is `1`, `[el] primer fin de semana de cada mes`; where `position` is `-1`, `[el] último fin de semana de cada mes`.
+
+* **Japanese** — where `position` is `1`, `毎月最初の週末`; where `position` is `-1`, `毎月最後の週末`.
+
+```elixir
+{:repeat, {1, "month"}, [weekdays: [{{:slot, :position}, 6}]], []}
+```
+
+### `repeat_until_end`
+
+A day that comes round until the last day of a month.
+
+* **English** — `every Monday until [the] end of March 2029`.
+
+* **German** — `jeden Montag bis Ende März 2029`.
+
+* **French** — `chaque lundi jusqu'à [la] fin mars 2029`.
+
+* **Spanish** — `cada lunes hasta (fin|finales) de marzo de 2029`.
+
+* **Japanese** — `2029年3月末まで毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [until: ~D[2029-03-31]]}
+```
+
+### `repeat_in_quarter`
+
+A day that comes round in a quarter.
+
+* **English** — `every Monday in Q2 2029`.
+
+* **German** — `jeden Montag im Q2 2029`.
+
+* **French** — `chaque lundi (du|au) T2 2029`.
+
+* **Spanish** — `cada lunes (del|en el) T2 2029`.
+
+* **Japanese** — `Q2 2029の毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2029-04-01], until: ~D[2029-06-30]]}
+```
+
+## Times
+
+Times of day, the spans between them, and the time in another place.
+
+### `now`
+
+The moment the line is read.
+
+* **English** — `now`.
+
+* **German** — `jetzt`.
+
+* **French** — `maintenant`.
+
+* **Spanish** — `ahora`.
+
+* **Japanese** — `今`.
+
+```elixir
+:now
+```
+
+### `time`
+
+A time of day.
+
+* `{time}` is a `time`: `[{1, 0}, {1, 5}, {1, 30}, {7, 0}, ...]`.
+
+* **English** — `[at] {time}`.
+
+* **German** — `[um] {time}`.
+
+* **French** — `{time.main}`; `à {time}`.
+
+* **Spanish** — `{time}`; `a las {time.main}`.
+
+* **Japanese** — `{time}[に]`.
+
+```elixir
+{:slot, :time}
+```
+
+### `noon`
+
+The middle of the day or of the night.
+
+* `{hour}` is a `choice`: `[0, 12]`.
+
+* **English** — where `hour` is `12`, `[at] noon`, `midday`; where `hour` is `0`, `[at] midnight`.
+
+* **German** — where `hour` is `12`, `12 Uhr mittags`; where `hour` is `0`, `Mitternacht`, `um Mitternacht`.
+
+* **French** — where `hour` is `12`, `[à] midi`; where `hour` is `0`, `[à] minuit`.
+
+* **Spanish** — where `hour` is `12`, `[al] mediodía`; where `hour` is `0`, `[a] medianoche`.
+
+* **Japanese** — where `hour` is `12`, `正午`; where `hour` is `0`, `午前0時`.
+
+```elixir
+{:time, {:slot, :hour}, 0, 0}
+```
+
+### `time_plus_length`
+
+A time of day with a length of time added or taken away.
+
+* `{time}` is a `time`: `[{9, 0}, {14, 30}, {17, 45}, {18, 0}]`.
+
+* `{sign}` is a `choice`: `[:add, :sub]`.
+
+* `{length}` is a `length`: `[{2, :hour}, {1, :hour}, {30, :minute}]`.
+
+* **English** — where `sign` is `:add`, `{time.clock} + {length}`; where `sign` is `:sub`, `{time.clock} - {length}`.
+
+* **German** — where `sign` is `:add`, `{time.clock} + {length}`; where `sign` is `:sub`, `{time.clock} - {length}`.
+
+* **French** — where `sign` is `:add`, `{time.clock} + {length}`; where `sign` is `:sub`, `{time.clock} - {length}`.
+
+* **Spanish** — where `sign` is `:add`, `{time.clock} + {length}`; where `sign` is `:sub`, `{time.clock} - {length}`.
+
+* **Japanese** — where `sign` is `:add`, `{time.clock} + {length}`; where `sign` is `:sub`, `{time.clock} - {length}`.
+
+```elixir
+{{:slot, :sign}, {:slot, :time}, {:slot, :length}}
+```
+
+### `time_on_near_day`
+
+A time on a day named from today.
+
+* `{day}` is a `choice`: `[0, 1]`.
+
+* `{time}` is a `time`: `[{9, 0}, {14, 30}, {17, 45}, {18, 0}]`.
+
+* **English** — where `day` is `0`, `today at {time}`, `{time} today`; where `day` is `1`, `tomorrow [at] {time}`, `{time} tomorrow`.
+
+* **German** — where `day` is `0`, `heute um {time}`; where `day` is `1`, `morgen [um] {time}`.
+
+* **French** — where `day` is `0`, `aujourd'hui à {time}`; where `day` is `1`, `demain à {time}`, `demain {time.clock}`, `{time} demain`.
+
+* **Spanish** — where `day` is `0`, `hoy a las {time}`; where `day` is `1`, `mañana a las {time}`.
+
+* **Japanese** — where `day` is `0`, `今日[の]{time}`; where `day` is `1`, `明日[の]{time}[に]`.
+
+```elixir
+{:at, {:relative, :day, {:slot, :day}}, {:slot, :time}}
+```
+
+### `hour_on_day`
+
+An hour alone, after a day and the word for at.
+
+* `{day}` is a `weekday`: `[1, 5]`.
+
+* **English** — `{day} at 9`.
+
+* **German** — `{day} um 9`.
+
+* **French** — not said: written with an h, as in the rule time_on_weekday.
+
+* **Spanish** — `[el] {day} a las 9`.
+
+* **Japanese** — not said: written with 時, as in the rule time_on_weekday.
+
+```elixir
+{:at, {:weekday, :coming, {:slot, :day}}, {:time, 9, 0, 0}}
+```
+
+### `tonight`
+
+An hour after the evening or the morning it is in.
+
+* `{when}` is a `choice`: `[:tonight, :tomorrow_morning, :tomorrow_evening]`.
+
+* **English** — where `when` is `:tonight`, `tonight at 8[:00]`, `this evening at 8`; where `when` is `:tomorrow_morning`, `tomorrow morning at 9`; where `when` is `:tomorrow_evening`, `tomorrow evening at 7:30`.
+
+* **German** — where `when` is `:tonight`, `heute Abend um 8 [Uhr]`, `heute Abend um 20 Uhr`; where `when` is `:tomorrow_morning`, `morgen (früh|Vormittag) um 9 [Uhr]`; where `when` is `:tomorrow_evening`, `morgen Abend um 7:30 [Uhr]`.
+
+* **French** — where `when` is `:tonight`, `ce soir à 8 h`, `ce soir à 20 h`; where `when` is `:tomorrow_morning`, `demain matin à 9 h`; where `when` is `:tomorrow_evening`, `demain soir à 7 h 30`.
+
+* **Spanish** — where `when` is `:tonight`, `esta noche a las 8[:00]`; where `when` is `:tomorrow_morning`, `mañana por la mañana a las 9`; where `when` is `:tomorrow_evening`, `mañana por la tarde a las 7:30`.
+
+* **Japanese** — where `when` is `:tonight`, `今夜[の]8時`; where `when` is `:tomorrow_morning`, `明日の朝9時`; where `when` is `:tomorrow_evening`, `明日の夜7時半`.
+
+```elixir
+# where when is :tonight
+{:at, {:relative, :day, 0}, {:time, 20, 0, 0}}
+
+# where when is :tomorrow_morning
+{:at, {:relative, :day, 1}, {:time, 9, 0, 0}}
+
+# where when is :tomorrow_evening
+{:at, {:relative, :day, 1}, {:time, 19, 30, 0}}
+```
+
+### `part_hours_from_now`
+
+Hours that are not whole, counted from now.
+
+* `{hours}` is a `choice`: `[0.5, 1.5]`.
+
+* **English** — where `hours` is `0.5`, `in half an hour`; where `hours` is `1.5`, `in 1.5 hours`, `in an hour and a half`.
+
+* **German** — where `hours` is `0.5`, `in einer halben Stunde`; where `hours` is `1.5`, `in 1,5 Stunden`, `in anderthalb Stunden`.
+
+* **French** — where `hours` is `0.5`, `dans une demi-heure`; where `hours` is `1.5`, `dans 1,5 heure`, `dans une heure et demie`.
+
+* **Spanish** — where `hours` is `0.5`, `en media hora`, `dentro de media hora`; where `hours` is `1.5`, `en 1,5 horas`, `en una hora y media`.
+
+* **Japanese** — where `hours` is `0.5`, `0.5時間後`; where `hours` is `1.5`, `1.5時間後`, `1時間半後`.
+
+```elixir
+{:add, :now, {:quantity, {:slot, :hours}, "hour"}}
+```
+
+### `zone_by_offset`
+
+A time by its distance from Universal Time.
+
+* **English** — `9 am (UTC|GMT)+2 in Tokyo`.
+
+* **German** — `9 Uhr (UTC|GMT)+2 in Tokio`.
+
+* **French** — `9:00 (UTC|GMT)+2 à Tokyo`.
+
+* **Spanish** — `9:00 (UTC|GMT)+2 en Tokio`.
+
+* **Japanese** — `9:00 (UTC|GMT)+2 を東京で`.
+
+```elixir
+{:convert, {:in_zone, {:time, 9, 0, 0}, "+02:00"}, {:zone, "Asia/Tokyo"}}
+```
+
+### `time_on_weekday`
+
+A time on a weekday.
+
+* `{day}` is a `weekday`: `[1, 5]`.
+
+* `{time}` is a `time`: `[{9, 0}, {14, 30}, {17, 45}, {18, 0}]`.
+
+* **English** — `{day} [at] {time}`; `{time} on {day}`.
+
+* **German** — `{day} [um] {time}`; `{time} am {day}`.
+
+* **French** — `{day} à {time}`; `{day} {time.clock}`.
+
+* **Spanish** — `[el] {day} a las {time}`.
+
+* **Japanese** — `{day}[の]{time}[に]`.
+
+```elixir
+{:at, {:weekday, :coming, {:slot, :day}}, {:slot, :time}}
+```
+
+### `time_on_date`
+
+A time on a date.
+
+* `{date}` is a `date`: `[{2027, 6, 15}, {:nearest, 6, 15}]`.
+
+* `{time}` is a `time`: `[{9, 0}, {14, 30}, {17, 45}, {18, 0}]`.
+
+* **English** — `{date.main} at {time}`; `{time} on {date.main}`.
+
+* **German** — `[am] {date.main} [um] {time}`; `{time} am {date.main}`.
+
+* **French** — `[le] {date.main} à {time}`.
+
+* **Spanish** — `[el] {date.main} a las {time}`.
+
+* **Japanese** — `{date.main}[の]{time}`.
+
+```elixir
+{:at, {:slot, :date}, {:slot, :time}}
+```
+
+### `time_span`
+
+The time between two times of day.
+
+* `{from}` is a `time`: `[{9, 0}, {8, 30}]`.
+
+* `{to}` is a `time`: `[{17, 0}, {12, 15}]`.
+
+* **English** — `[from] {from} to {to}`; `between {from.main} and {to.main}`; `{from}(-| – |–){to}`.
+
+* **German** — `[von] {from} bis {to}`; `zwischen {from.main} und {to.main}`; `{from}(-| – |–){to}`.
+
+* **French** — `de {from} à {to}`; `entre {from.main} et {to.main}`; `{from}(-| – |–){to}`.
+
+* **Spanish** — `de {from} a {to}`; `entre las {from.main} y las {to.main}`; `{from}(-| – |–){to}`.
+
+* **Japanese** — `{from}から{to}まで`; `{from}(〜|～|-|–){to}`.
+
+```elixir
+{:span, {:slot, :from}, {:slot, :to}}
+```
+
+### `time_difference`
+
+How far apart two times of day are, whichever is first.
+
+* `{from}` is a `time`: `[{9, 0}, {17, 30}]`.
+
+* `{to}` is a `time`: `[{17, 0}, {12, 15}]`.
+
+* **English** — `{from.clock} - {to.clock}`.
+
+* **German** — `{from.clock} - {to.clock}`.
+
+* **French** — `{from.clock} - {to.clock}`.
+
+* **Spanish** — `{from.clock} - {to.clock}`.
+
+* **Japanese** — `{from.clock} - {to.clock}`.
+
+```elixir
+{:sub, {:slot, :from}, {:slot, :to}}
+```
+
+### `overnight`
+
+The time from an evening to the morning after.
+
+* `{from}` is a `time`: `[{22, 0}]`.
+
+* `{to}` is a `time`: `[{6, 0}, {7, 30}]`.
+
+* **English** — `[from] {from} to {to}`.
+
+* **German** — `[von] {from} bis {to}`.
+
+* **French** — `de {from} à {to}`.
+
+* **Spanish** — `de {from} a {to}`.
+
+* **Japanese** — `{from}から{to}まで`.
+
+```elixir
+{:span, {:slot, :from}, {:slot, :to}}
+```
+
+### `span_on_day`
+
+The time between two times of one day.
+
+* `{day}` is a `choice`: `[:tomorrow, :date]`.
+
+* `{from}` is a `time`: `[{9, 0}]`.
+
+* `{to}` is a `time`: `[{17, 30}]`.
+
+* **English** — where `day` is `:tomorrow`, `tomorrow [from] {from} to {to}`; where `day` is `:date`, `June 15, 2027 from {from} to {to}`.
+
+* **German** — where `day` is `:tomorrow`, `morgen von {from} bis {to}`; where `day` is `:date`, `15. Juni 2027 von {from} bis {to}`.
+
+* **French** — where `day` is `:tomorrow`, `demain de {from} à {to}`; where `day` is `:date`, `le 15 juin 2027 de {from} à {to}`.
+
+* **Spanish** — where `day` is `:tomorrow`, `mañana de {from} a {to}`; where `day` is `:date`, `15 de junio de 2027 de {from} a {to}`.
+
+* **Japanese** — where `day` is `:tomorrow`, `明日[の]{from}から{to}まで`; where `day` is `:date`, `2027年6月15日[の]{from}から{to}まで`.
+
+```elixir
+# where day is :tomorrow
+{:span, {:at, {:relative, :day, 1}, {:slot, :from}}, {:slot, :to}}
+
+# where 
+{:span, {:at, {:date, 2027, 6, 15}, {:slot, :from}}, {:slot, :to}}
+```
+
+### `span_less_break`
+
+The time between two times of day, less a break.
+
+* `{from}` is a `time`: `[{9, 0}]`.
+
+* `{to}` is a `time`: `[{17, 30}]`.
+
+* `{length}` is a `length`: `[{30, :minute}, {1, :hour}]`.
+
+* **English** — `{from} to {to} - {length}`.
+
+* **German** — `{from} bis {to} - {length}`.
+
+* **French** — `de {from} à {to} - {length}`.
+
+* **Spanish** — `de {from} a {to} - {length}`.
+
+* **Japanese** — `{from}から{to}まで - {length}`.
+
+```elixir
+{:span, {:slot, :from}, {:sub, {:slot, :to}, {:slot, :length}}}
+```
+
+### `now_elsewhere`
+
+The time it is in another place.
+
+* `{place}` is a `place`: `["Asia/Tokyo", "Europe/London", "America/New_York", "Australia/Sydney"]`.
+
+* **English** — `now in {place}`; `[what] time in {place}`; `what time is it in {place}[?]`; `[current] time in {place}[?]`.
+
+* **German** — `jetzt in {place}`; `Uhrzeit in {place}`; `wie spät ist es in {place}[?]`.
+
+* **French** — `maintenant à {place}`; `heure à {place}`; `quelle heure est-il à {place}[?]`.
+
+* **Spanish** — `ahora en {place}`; `hora en {place}`; `qué hora es en {place}[?]`.
+
+* **Japanese** — `{place}の(今|時刻)`; `{place}は今何時[?]`.
+
+```elixir
+{:convert, :now, {:zone, {:slot, :place}}}
+```
+
+### `time_elsewhere`
+
+A time of one place in another.
+
+* `{time}` is a `time`: `[{9, 0}, {18, 30}]`.
+
+* `{from}` is a `place`: `["America/New_York", "Australia/Sydney"]`.
+
+* `{to}` is a `place`: `["Asia/Tokyo", "Europe/London"]`.
+
+* **English** — `{time} {from} in {to}`; `{time} in {from} to {to}`.
+
+* **German** — `{time} {from} in {to}`.
+
+* **French** — `{time} {from} à {to}`.
+
+* **Spanish** — `{time} {from} en {to}`.
+
+* **Japanese** — `{from}の{time}を{to}で`.
+
+```elixir
+{:convert, {:in_zone, {:slot, :time}, {:slot, :from}}, {:zone, {:slot, :to}}}
+```
+
+### `hours_before_an_hour`
+
+A length before or after an hour.
+
+* **English** — `8 hours before 6am`.
+
+* **German** — `8 Stunden vor 6 Uhr`.
+
+* **French** — `8 heures avant 6h`.
+
+* **Spanish** — `8 horas antes de las 6`.
+
+* **Japanese** — `6時の8時間前`.
+
+```elixir
+{:sub, {:time, 6, 0, 0}, {:quantity, 8, "hour"}}
+```
+
+### `time_booked_for`
+
+The time that a table or a room is booked.
+
+* **English** — `table for 5 at 6pm`; `room 5 at 6pm`.
+
+* **German** — `(Tisch für|Zimmer) 5 um 18 Uhr`.
+
+* **French** — `table pour 5 à 18h`.
+
+* **Spanish** — `mesa para 5 a las 18:00`.
+
+* **Japanese** — `18時に5人`.
+
+```elixir
+{:time, 18, 0, 0}
+```
+
+### `day_and_time_booked_for`
+
+The day and the time that a table is booked.
+
+* **English** — `dinner for 4 tomorrow at 6pm`.
+
+* **German** — `Tisch für 4 morgen um 18 Uhr`.
+
+* **French** — `table pour 4 demain à 18h`.
+
+* **Spanish** — `mesa para 4 mañana a las 18:00`.
+
+* **Japanese** — `明日18時に4人`.
+
+```elixir
+{:at, {:relative, :day, 1}, {:time, 18, 0, 0}}
+```
+
+### `moment_from_now`
+
+Hours or minutes counted from now.
+
+* `{length}` is a `length`: `[{1, :hour}, {2, :hour}, {1, :minute}, {5, :minute}]`.
+
+* `{sign}` is a `choice`: `[:add, :sub]`.
+
+* **English** — where `sign` is `:add`, `in {length}`, `{length} from now`; where `sign` is `:sub`, `{length} ago`.
+
+* **German** — where `sign` is `:add`, `in {length.dative}`; where `sign` is `:sub`, `vor {length.dative}`.
+
+* **French** — where `sign` is `:add`, `dans {length}`; where `sign` is `:sub`, `il y a {length}`.
+
+* **Spanish** — where `sign` is `:add`, `(en|dentro de) {length}`; where `sign` is `:sub`, `hace {length}`.
+
+* **Japanese** — where `sign` is `:add`, `{length}後[に]`; where `sign` is `:sub`, `{length}前[に]`.
+
+```elixir
+{{:slot, :sign}, :now, {:slot, :length}}
+```
+
+## Counting
+
+How long it is between two days, and working days.
+
+### `date_span`
+
+The time between two dates.
+
+* `{from}` is a `date`: `[{2027, 6, 1}]`.
+
+* `{to}` is a `date`: `[{2027, 6, 5}, {2027, 9, 12}, {2028, 6, 1}]`.
+
+* **English** — `[from] {from} to {to.main}`; `{from}[ ]–[ ]{to.main}`.
+
+* **German** — `[vom] {from} bis [zum] {to.main}`; `{from}[ ]–[ ]{to.main}`.
+
+* **French** — `du {from} au {to.main}`; `{from}[ ]–[ ]{to.main}`.
+
+* **Spanish** — `del {from} al {to.main}`; `{from}[ ]–[ ]{to.main}`.
+
+* **Japanese** — `{from}から{to.main}[まで]`; `{from}(〜|–){to.main}`.
+
+```elixir
+{:span, {:slot, :from}, {:slot, :to}}
+```
+
+### `date_difference`
+
+How far apart two dates are, whichever is first.
+
+* `{from}` is a `date`: `[{2027, 6, 1}, {2028, 6, 1}]`.
+
+* `{to}` is a `date`: `[{2027, 6, 5}, {2027, 9, 12}]`.
+
+* **English** — `{from} - {to.main}`.
+
+* **German** — `{from} - {to.main}`.
+
+* **French** — `{from} - {to.main}`.
+
+* **Spanish** — `{from} - {to.main}`.
+
+* **Japanese** — `{from} - {to.main}`.
+
+```elixir
+{:sub, {:slot, :from}, {:slot, :to}}
+```
+
+### `units_between`
+
+How many days, weeks, months or years are between two dates.
+
+* `{unit}` is a `unit`: `[:day, :week, :month, :year]`.
+
+* `{from}` is a `date`: `[{2027, 6, 1}]`.
+
+* `{to}` is a `date`: `[{2027, 6, 15}, {2029, 6, 1}]`.
+
+* **English** — `[how many] {unit.many} (from {from.main} to|between {from.main} and) {to.main}`.
+
+* **German** — `[wie viele] {unit.many} (vom {from.main} bis zum|zwischen {from.main} und) {to.main}`.
+
+* **French** — `[combien de] {unit.many} (du {from.main} au|entre le {from.main} et le) {to.main}`.
+
+* **Spanish** — `[cuántos] {unit.many} (del {from.main} al|entre el {from.main} y el) {to.main}`.
+
+* **Japanese** — where `unit` is `:day`, `{from.main}から{to.main}まで何日`, `{from.main}から{to.main}までの日数`; where `unit` is `:week`, `{from.main}から{to.main}まで何週間`; where `unit` is `:month`, `{from.main}から{to.main}まで何か月`; where `unit` is `:year`, `{from.main}から{to.main}まで何年`.
+
+```elixir
+{:convert, {:span, {:slot, :from}, {:slot, :to}}, {:unit, {:slot, :unit}}}
+```
+
+### `until_date`
+
+How many days, weeks or months there are until a date.
+
+* `{unit}` is a `unit`: `[:day, :week, :month]`.
+
+* `{date}` is a `date`: `[{2029, 6, 1}, {:nearest, 12, 31}]`.
+
+* **English** — `[how many] {unit.many} (until|till|to) {date.main}`.
+
+* **German** — `[wie viele] {unit.many} bis [zum] {date.main}`.
+
+* **French** — `[combien de] {unit.many} jusqu'au {date.main}`; `{unit.many} avant le {date.main}`.
+
+* **Spanish** — `[cuántos] {unit.many} hasta el {date.main}`; `{unit.many} para el {date.main}`.
+
+* **Japanese** — where `unit` is `:day`, `{date.main}まで(何日|あと何日)`, `{date.main}までの日数`; where `unit` is `:week`, `{date.main}まで何週間`; where `unit` is `:month`, `{date.main}まで何か月`.
+
+```elixir
+{:until, {:slot, :unit}, {:slot, :date}}
+```
+
+### `until_weekday`
+
+How many days there are until a weekday.
+
+* `{day}` is a `weekday`: `[1, 2, 3, 4, 5, 6, 7]`.
+
+* **English** — `[how many] days until {day}`.
+
+* **German** — `[wie viele] Tage bis {day}`.
+
+* **French** — `[combien de] jours jusqu'à {day}`.
+
+* **Spanish** — `[cuántos] días hasta el {day}`.
+
+* **Japanese** — `{day}まで何日`.
+
+```elixir
+{:until, "day", {:weekday, :coming, {:slot, :day}}}
+```
+
+### `since_date`
+
+How many days, weeks or years there are since a date.
+
+* `{unit}` is a `unit`: `[:day, :week, :year]`.
+
+* `{date}` is a `date`: `[{2020, 6, 1}, {1984, 1, 24}]`.
+
+* **English** — `[how many] {unit.many} since {date.main}`.
+
+* **German** — `[wie viele] {unit.many} seit [dem] {date.main}`.
+
+* **French** — `[combien de] {unit.many} depuis le {date.main}`.
+
+* **Spanish** — `[cuántos] {unit.many} desde el {date.main}`.
+
+* **Japanese** — where `unit` is `:day`, `{date.main}から何日`; where `unit` is `:week`, `{date.main}から何週間`; where `unit` is `:year`, `{date.main}から何年`.
+
+```elixir
+{:since, {:slot, :unit}, {:slot, :date}}
+```
+
+### `workdays_after`
+
+The day so many working days after a date, or before it.
+
+* `{count}` is a `number`: `[1, 3, 10]`.
+
+* `{sign}` is a `choice`: `[1, -1]`.
+
+* `{date}` is a `date`: `[{2027, 6, 4}, {2027, 3, 1}]`.
+
+* **English** — where `sign` is `1` and `count` is `1`, `{count.digits} (workday|working day|business day) after {date.main}`; where `sign` is `-1` and `count` is `1`, `{count.digits} (workday|working day|business day) before {date.main}`; where `sign` is `1` and `count` is `3` or `10`, `{count} (workdays|working days|business days) (after|from) {date.main}`, `{date.main} + {count.digits} workdays`; where `sign` is `-1` and `count` is `3` or `10`, `{count} (workdays|working days|business days) before {date.main}`, `{date.main} - {count.digits} workdays`.
+
+* **German** — where `sign` is `1` and `count` is `1`, `{count.digits} (Werktag|Arbeitstag) nach dem {date.main}`; where `sign` is `-1` and `count` is `1`, `{count.digits} (Werktag|Arbeitstag) vor dem {date.main}`; where `sign` is `1` and `count` is `3` or `10`, `{count} (Werktage|Arbeitstage) nach dem {date.main}`; where `sign` is `-1` and `count` is `3` or `10`, `{count} (Werktage|Arbeitstage) vor dem {date.main}`.
+
+* **French** — where `sign` is `1` and `count` is `1`, `{count.digits} jour (ouvrable|ouvré) après le {date.main}`; where `sign` is `-1` and `count` is `1`, `{count.digits} jour (ouvrable|ouvré) avant le {date.main}`; where `sign` is `1` and `count` is `3` or `10`, `{count} jours (ouvrables|ouvrés) après le {date.main}`; where `sign` is `-1` and `count` is `3` or `10`, `{count} jours (ouvrables|ouvrés) avant le {date.main}`.
+
+* **Spanish** — where `sign` is `1` and `count` is `1`, `{count.digits} día (laborable|hábil) después del {date.main}`; where `sign` is `-1` and `count` is `1`, `{count.digits} día (laborable|hábil) antes del {date.main}`; where `sign` is `1` and `count` is `3` or `10`, `{count} días (laborables|hábiles) después del {date.main}`; where `sign` is `-1` and `count` is `3` or `10`, `{count} días (laborables|hábiles) antes del {date.main}`.
+
+* **Japanese** — where `sign` is `1`, `{date.main}の{count}営業日後`; where `sign` is `-1`, `{date.main}の{count}営業日前`.
+
+```elixir
+# where sign is 1 and count is 1
+{:workdays, 1, {:slot, :date}}
+
+# where sign is 1 and count is 3
+{:workdays, 3, {:slot, :date}}
+
+# where sign is 1 and count is 10
+{:workdays, 10, {:slot, :date}}
+
+# where sign is -1 and count is 1
+{:workdays, -1, {:slot, :date}}
+
+# where sign is -1 and count is 3
+{:workdays, -3, {:slot, :date}}
+
+# where sign is -1 and count is 10
+{:workdays, -10, {:slot, :date}}
+```
+
+### `workdays_from_now`
+
+The day so many working days from today.
+
+* `{count}` is a `choice`: `[5, -5]`.
+
+* **English** — where `count` is `5`, `in (5|five) (workdays|working days|business days)`, `5 workdays from (today|now)`; where `count` is `-5`, `(5|five) (workdays|working days|business days) ago`.
+
+* **German** — where `count` is `5`, `in (5|fünf) (Werktagen|Arbeitstagen)`; where `count` is `-5`, `vor (5|fünf) (Werktagen|Arbeitstagen)`.
+
+* **French** — where `count` is `5`, `dans (5|cinq) jours (ouvrables|ouvrés)`; where `count` is `-5`, `il y a (5|cinq) jours (ouvrables|ouvrés)`.
+
+* **Spanish** — where `count` is `5`, `(en|dentro de) (5|cinco) días (laborables|hábiles)`; where `count` is `-5`, `hace (5|cinco) días (laborables|hábiles)`.
+
+* **Japanese** — where `count` is `5`, `(5|五)営業日後`; where `count` is `-5`, `(5|五)営業日前`.
+
+```elixir
+{:workdays, {:slot, :count}, {:relative, :day, 0}}
+```
+
+### `workdays_between`
+
+How many working days there are between two dates.
+
+* `{from}` is a `date`: `[{2027, 6, 1}]`.
+
+* `{to}` is a `date`: `[{2027, 6, 5}, {2027, 7, 1}]`.
+
+* **English** — `[how many] (workdays|working days|business days) (from {from.main} to|between {from.main} and) {to.main}`.
+
+* **German** — `[wie viele] (Werktage|Arbeitstage) (vom {from.main} bis [zum]|zwischen {from.main} und) {to.main}`.
+
+* **French** — `[combien de] jours (ouvrables|ouvrés) (du {from.main} au|entre le {from.main} et le) {to.main}`.
+
+* **Spanish** — `[cuántos] días (laborables|hábiles) (del {from.main} al|entre el {from.main} y el) {to.main}`.
+
+* **Japanese** — `{from.main}から{to.main}までの営業日[数]`.
+
+```elixir
+{:workdays_between, {:slot, :from}, {:slot, :to}}
+```
+
+### `workdays_in_month`
+
+How many working days a month has.
+
+* `{month}` is a `month`: `[2, 6]`.
+
+* `{year}` is a `year`: `[2027]`.
+
+* **English** — `[how many] (workdays|working days|business days) in {month} {year}`.
+
+* **German** — `[wie viele] (Werktage|Arbeitstage) im {month} {year}`.
+
+* **French** — `[combien de] jours (ouvrables|ouvrés) en {month} {year}`.
+
+* **Spanish** — `[cuántos] días (laborables|hábiles) en {month} de {year}`.
+
+* **Japanese** — `{year}年{month}の営業日[数]`.
+
+```elixir
+{:workdays_between, {:month, {:slot, :year}, {:slot, :month}},
+ {:month, {:slot, :year}, {:slot, :month}}}
+```
+
+### `is_workday`
+
+Whether a day is a working day.
+
+* `{date}` is a `date`: `[{2027, 7, 3}, {2027, 7, 5}]`.
+
+* **English** — `is {date.main} a (workday|working day|business day)[?]`.
+
+* **German** — `ist der {date.main} ein (Werktag|Arbeitstag)[?]`.
+
+* **French** — `le {date.main} est-il un jour (ouvrable|ouvré)[?]`.
+
+* **Spanish** — `es el {date.main} un día (laborable|hábil)[?]`.
+
+* **Japanese** — `{date.main}は(平日|営業日)[?]`.
+
+```elixir
+{:workday?, {:slot, :date}}
+```
+
+### `weekday_of_date`
+
+Which weekday a date is.
+
+* `{date}` is a `date`: `[{1984, 1, 24}, {2027, 7, 4}]`.
+
+* **English** — `[what] day of the week (is|on|was) {date.main}[?]`.
+
+* **German** — `(welcher Wochentag ist|Wochentag am) [der] {date.main}[?]`.
+
+* **French** — `(quel jour de la semaine est|jour de la semaine) le {date.main}[?]`.
+
+* **Spanish** — `(qué día de la semana es|día de la semana) el {date.main}[?]`.
+
+* **Japanese** — `{date.main}は何曜日[?]`.
+
+```elixir
+{:weekday_of, {:slot, :date}}
+```
+
+### `days_of_one_month`
+
+The time between two days whose month is said once.
+
+* **English** — `June 1( to |-|–| - )5, 2027`; `(|the )1st to (|the )5th of June 2027`; `1( to |-|–)5 June 2027`; `between June 1 and 5, 2027`.
+
+* **German** — `[vom ]1. bis [zum ]5. Juni 2027`; `1.(-|–)5. Juni 2027`; `zwischen [dem ]1. und [dem ]5. Juni 2027`.
+
+* **French** — `du 1er au 5 juin 2027`; `1(-|–)5 juin 2027`; `entre le 1er et le 5 juin 2027`.
+
+* **Spanish** — `del 1 al 5 de junio de 2027`; `1(-|–)5 de junio de 2027`; `entre el 1 y el 5 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日から5日まで`; `2027年6月1日(〜|–)5日`.
+
+```elixir
+{:span, {:date, 2027, 6, 1}, {:date, 2027, 6, 5}}
+```
+
+### `nights_between`
+
+How many nights there are between two days.
+
+* **English** — `[how many ]nights from June 1 to June 5, 2027`; `nights between June 1 and June 5, 2027`.
+
+* **German** — `wie viele Nächte vom 1. bis 5. Juni 2027`; `Nächte zwischen [dem ]1. Juni und [dem ]5. Juni 2027`.
+
+* **French** — `combien de nuits du 1er au 5 juin 2027`; `nuits entre le 1er juin et le 5 juin 2027`.
+
+* **Spanish** — `cuántas noches del 1 al 5 de junio de 2027`; `noches entre el 1 de junio y el 5 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日から6月5日まで何泊`.
+
+```elixir
+{:convert, {:span, {:date, 2027, 6, 1}, {:date, 2027, 6, 5}}, {:unit, "day"}}
+```
+
+### `weeks_before_today`
+
+A day so many weeks before this one, with this one first.
+
+* **English** — `3 weeks ago today`.
+
+* **German** — `heute vor (3|drei) Wochen`.
+
+* **French** — `il y a 3 semaines`.
+
+* **Spanish** — `hace 3 semanas`.
+
+* **Japanese** — `3週間前の今日`.
+
+```elixir
+{:sub, {:relative, :day, 0}, {:quantity, 3, "week"}}
+```
+
+## Counts
+
+How many days of a kind a period has, and what is left of one.
+
+### `weekdays_in`
+
+How many of a weekday a period has.
+
+* `{period}` is a `choice`: `[:month, :quarter, :year, :this_year]`.
+
+* **English** — where `period` is `:month`, `(how many|number of) Mondays [are there] in June 2027`; where `period` is `:quarter`, `how many Mondays in Q2 2027`; where `period` is `:year`, `(how many|number of) Mondays [are there] in 2027`; where `period` is `:this_year`, `how many Mondays this year`.
+
+* **German** — where `period` is `:month`, `(wie viele|Anzahl der) Montage [gibt es] im Juni 2027`; where `period` is `:quarter`, `wie viele Montage im Q2 2027`; where `period` is `:year`, `(wie viele|Anzahl der) Montage 2027`; where `period` is `:this_year`, `wie viele Montage dieses Jahr`.
+
+* **French** — where `period` is `:month`, `(combien|nombre) de lundis [y a-t-il] en juin 2027`; where `period` is `:quarter`, `combien de lundis au T2 2027`; where `period` is `:year`, `(combien|nombre) de lundis [y a-t-il] en 2027`; where `period` is `:this_year`, `combien de lundis cette année`.
+
+* **Spanish** — where `period` is `:month`, `(cuántos|número de) lunes [hay] en junio de 2027`; where `period` is `:quarter`, `cuántos lunes hay en el T2 2027`; where `period` is `:year`, `(cuántos|número de) lunes [hay] en 2027`; where `period` is `:this_year`, `cuántos lunes hay este año`.
+
+* **Japanese** — where `period` is `:month`, `2027年6月に月曜日は何回`, `2027年6月の月曜日の数`; where `period` is `:quarter`, `Q2 2027の月曜日の数`; where `period` is `:year`, `2027年に月曜日は何回`, `2027年の月曜日の数`; where `period` is `:this_year`, `今年の月曜日の数`.
+
+```elixir
+# where period is :month
+{:weekdays_between, 1, {:month, 2027, 6}, {:month, 2027, 6}}
+
+# where period is :quarter
+{:weekdays_between, 1, {:quarter, 2027, 2}, {:quarter, 2027, 2}}
+
+# where period is :year
+{:weekdays_between, 1, {:year, 2027}, {:year, 2027}}
+
+# where period is :this_year
+{:weekdays_between, 1, {:relative, :year, 0}, {:relative, :year, 0}}
+```
+
+### `weekdays_until`
+
+How many of a weekday there are before a month begins.
+
+* **English** — `how many Mondays [are there] until June`.
+
+* **German** — `wie viele Montage [gibt es] bis Juni`.
+
+* **French** — `combien de lundis [y a-t-il] jusqu'en juin`.
+
+* **Spanish** — `cuántos lunes [hay] hasta junio`.
+
+* **Japanese** — not said: まで has the month in it.
+
+```elixir
+{:weekdays_between, 1, {:relative, :day, 0}, {:sub, {:month, :nearest, 6}, {:quantity, 1, "day"}}}
+```
+
+### `weekdays_from_to`
+
+How many of a weekday there are between two dates.
+
+* **English** — `how many Mondays (from June 1, 2027 to|between June 1, 2027 and) August 31, 2027`.
+
+* **German** — `wie viele Montage (vom 1. Juni 2027 bis|zwischen 1. Juni 2027 und) 31. August 2027`.
+
+* **French** — `combien de lundis (du 1er juin 2027 au|entre le 1er juin 2027 et le) 31 août 2027`.
+
+* **Spanish** — `cuántos lunes (del 1 de junio de 2027 al|entre el 1 de junio de 2027 y el) 31 de agosto de 2027`.
+
+* **Japanese** — `2027年6月1日から2027年8月31日まで月曜日は何回`.
+
+```elixir
+{:weekdays_between, 1, {:date, 2027, 6, 1}, {:date, 2027, 8, 31}}
+```
+
+### `weekdays_left`
+
+How many of a weekday are left in a year, with today.
+
+* **English** — `how many Mondays [are] left (this year|in the year)`.
+
+* **German** — `wie viele Montage noch dieses Jahr`.
+
+* **French** — `combien de lundis reste-t-il cette année`.
+
+* **Spanish** — `cuántos lunes quedan este año`.
+
+* **Japanese** — `今年の残りの月曜日の数`.
+
+```elixir
+{:weekdays_between, 1, {:relative, :day, 0}, {:relative, :year, 0}}
+```
+
+### `weekends_in`
+
+How many weekends a period has, each counted by its first day.
+
+* `{period}` is a `choice`: `[:month, :this_year]`.
+
+* **English** — where `period` is `:month`, `(how many|number of) weekends [are there] in June 2027`; where `period` is `:this_year`, `how many weekends this year`.
+
+* **German** — where `period` is `:month`, `(wie viele|Anzahl der) Wochenenden [gibt es] im Juni 2027`; where `period` is `:this_year`, `wie viele Wochenenden dieses Jahr`.
+
+* **French** — where `period` is `:month`, `(combien|nombre) de week-ends [y a-t-il] en juin 2027`; where `period` is `:this_year`, `combien de week-ends cette année`.
+
+* **Spanish** — where `period` is `:month`, `(cuántos|número de) fines de semana [hay] en junio de 2027`; where `period` is `:this_year`, `cuántos fines de semana hay este año`.
+
+* **Japanese** — where `period` is `:month`, `2027年6月(に週末は何回|の週末の数)`; where `period` is `:this_year`, `今年の週末の数`.
+
+```elixir
+# where period is :month
+{:weekdays_between, 6, {:month, 2027, 6}, {:month, 2027, 6}}
+
+# where period is :this_year
+{:weekdays_between, 6, {:relative, :year, 0}, {:relative, :year, 0}}
+```
+
+### `workdays_in_period`
+
+How many working days a period has.
+
+* `{period}` is a `choice`: `[:quarter, :half, :this_month, :next_week]`.
+
+* **English** — where `period` is `:quarter`, `[how many] workdays in Q2 2027`; where `period` is `:half`, `workdays in the first half of 2027`; where `period` is `:this_month`, `[how many] working days this month`; where `period` is `:next_week`, `workdays next week`.
+
+* **German** — where `period` is `:quarter`, `[wie viele] Arbeitstage im Q2 2027`; where `period` is `:half`, `Arbeitstage im ersten Halbjahr 2027`; where `period` is `:this_month`, `[wie viele] Arbeitstage diesen Monat`; where `period` is `:next_week`, `Arbeitstage nächste Woche`.
+
+* **French** — where `period` is `:quarter`, `[combien de] jours ouvrés au T2 2027`; where `period` is `:half`, `jours ouvrés au premier semestre 2027`; where `period` is `:this_month`, `[combien de] jours ouvrés ce mois[-ci]`; where `period` is `:next_week`, `jours ouvrés la semaine prochaine`.
+
+* **Spanish** — where `period` is `:quarter`, `[cuántos] días laborables en el T2 2027`; where `period` is `:half`, `días laborables en el primer semestre de 2027`; where `period` is `:this_month`, `[cuántos] días laborables este mes`; where `period` is `:next_week`, `días laborables la próxima semana`.
+
+* **Japanese** — where `period` is `:quarter`, `Q2 2027の営業日[数]`; where `period` is `:half`, `2027年上半期の営業日[数]`; where `period` is `:this_month`, `今月の営業日[数]`; where `period` is `:next_week`, `来週の営業日[数]`.
+
+```elixir
+# where period is :quarter
+{:workdays_between, {:quarter, 2027, 2}, {:quarter, 2027, 2}}
+
+# where period is :half
+{:workdays_between, {:half, 2027, 1}, {:half, 2027, 1}}
+
+# where period is :this_month
+{:workdays_between, {:relative, :month, 0}, {:relative, :month, 0}}
+
+# where period is :next_week
+{:workdays_between, {:relative, :week, 1}, {:relative, :week, 1}}
+```
+
+### `workdays_until_period`
+
+How many working days there are, with today, before a period begins or ends.
+
+* `{end}` is a `choice`: `[:month, :end_of_month]`.
+
+* **English** — where `end` is `:month`, `[how many] workdays until June`; where `end` is `:end_of_month`, `[how many] working days until the end of the month`.
+
+* **German** — where `end` is `:month`, `[wie viele] Arbeitstage bis Juni`; where `end` is `:end_of_month`, `[wie viele] Arbeitstage bis (Monatsende|zum Ende des Monats)`.
+
+* **French** — where `end` is `:month`, `[combien de] jours ouvrés jusqu'en juin`; where `end` is `:end_of_month`, `[combien de] jours ouvrés jusqu'à la fin du mois`.
+
+* **Spanish** — where `end` is `:month`, `[cuántos] días laborables hasta junio`; where `end` is `:end_of_month`, `[cuántos] días laborables hasta (fin de mes|el final del mes)`.
+
+* **Japanese** — where `end` is `:month`, not said: まで has the month in it; where `end` is `:end_of_month`, `月末まで何営業日`, `月末までの営業日[数]`.
+
+```elixir
+# where end is :month
+{:workdays_between, {:relative, :day, 0}, {:sub, {:month, :nearest, 6}, {:quantity, 1, "day"}}}
+
+# where end is :end_of_month
+{:workdays_between, {:relative, :day, 0}, {:nth, -1, :day, {:relative, :month, 0}}}
+```
+
+### `workdays_left`
+
+How many working days are left in a month, with today.
+
+* **English** — `[how many] workdays [are] left this month`; `workdays left in the month`.
+
+* **German** — `[wie viele] Arbeitstage noch diesen Monat`.
+
+* **French** — `jours ouvrés restants ce mois[-ci]`; `combien de jours ouvrés reste-t-il ce mois`.
+
+* **Spanish** — `cuántos días laborables quedan este mes`.
+
+* **Japanese** — `今月の残りの営業日[数]`.
+
+```elixir
+{:workdays_between, {:relative, :day, 0}, {:relative, :month, 0}}
+```
+
+### `days_left`
+
+How many days there are to the last of a period.
+
+* `{period}` is a `choice`: `[:month, :year]`.
+
+* **English** — where `period` is `:month`, `[how many] days [are] left (this month|in the month)`; where `period` is `:year`, `[how many] days [are] left (this year|in the year)`.
+
+* **German** — where `period` is `:month`, `wie viele Tage noch diesen Monat`, `Tage übrig in diesem Monat`; where `period` is `:year`, `wie viele Tage noch dieses Jahr`, `Tage übrig in diesem Jahr`.
+
+* **French** — where `period` is `:month`, `combien de jours reste-t-il ce mois`, `jours restants ce mois`; where `period` is `:year`, `combien de jours reste-t-il cette année`, `jours restants cette année`.
+
+* **Spanish** — where `period` is `:month`, `cuántos días quedan este mes`, `días que quedan este mes`; where `period` is `:year`, `cuántos días quedan este año`, `días restantes este año`.
+
+* **Japanese** — where `period` is `:month`, `今月(はあと何日|の残り日数)`; where `period` is `:year`, `今年(はあと何日|の残り日数)`.
+
+```elixir
+# where period is :month
+{:until, "day", {:nth, -1, :day, {:relative, :month, 0}}}
+
+# where period is :year
+{:until, "day", {:nth, -1, :day, {:relative, :year, 0}}}
+```
+
+### `hours_left`
+
+How many hours there are before a day is over.
+
+* **English** — `[how many] hours [are] left today`.
+
+* **German** — `wie viele Stunden noch heute`; `Stunden übrig heute`.
+
+* **French** — `combien d'heures reste-t-il aujourd'hui`; `heures restantes aujourd'hui`.
+
+* **Spanish** — `cuántas horas quedan hoy`.
+
+* **Japanese** — `今日(はあと何時間|の残り時間)`.
+
+```elixir
+{:until, "hour", {:relative, :day, 1}}
+```
+
+### `days_left_until`
+
+How many days are left before a day.
+
+* **English** — `[how many] days [are] left until June 5`.
+
+* **German** — `wie viele Tage noch bis [zum] 5. Juni`.
+
+* **French** — `(combien de jours reste-t-il|jours restants) jusqu'au 5 juin`.
+
+* **Spanish** — `(cuántos días quedan|días que quedan) hasta el 5 de junio`.
+
+* **Japanese** — `6月5日まであと何日`.
+
+```elixir
+{:until, "day", {:date, :nearest, 6, 5}}
+```
+
+### `number_of_units`
+
+How many days or weeks a period has.
+
+* `{period}` is a `choice`: `[:month, :year]`.
+
+* **English** — where `period` is `:month`, `number of days in June`; where `period` is `:year`, `number of days in 2028`.
+
+* **German** — where `period` is `:month`, `Anzahl der Tage im Juni`; where `period` is `:year`, `Anzahl der Tage in 2028`.
+
+* **French** — where `period` is `:month`, `nombre de jours en juin`; where `period` is `:year`, `nombre de jours en 2028`.
+
+* **Spanish** — where `period` is `:month`, `número de días en junio`; where `period` is `:year`, `número de días en 2028`.
+
+* **Japanese** — where `period` is `:month`, `6月の日数`; where `period` is `:year`, `2028年の日数`.
+
+```elixir
+# where period is :month
+{:convert, {:month, :nearest, 6}, {:unit, "day"}}
+
+# where period is :year
+{:convert, {:year, 2028}, {:unit, "day"}}
+```
+
+## Repeats
+
+Days that come round.
+
+### `every_weekday`
+
+A weekday of every week.
+
+* `{day}` is a `weekday`: `[1, 2, 3, 4, 5, 6, 7]`.
+
+* **English** — `(every|each) {day}`.
+
+* **German** — `jeden {day}`.
+
+* **French** — `chaque {day}`; `tous les {day.many}`.
+
+* **Spanish** — `cada {day}`; `todos los {day.many}`.
+
+* **Japanese** — `毎週{day}`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]], []}
+```
+
+### `every_two_weekdays`
+
+Two weekdays of every week.
+
+* `{first}` is a `weekday`: `[1, 2]`.
+
+* `{second}` is a `weekday`: `[3, 5]`.
+
+* **English** — `every {first} and {second}`.
+
+* **German** — `jeden {first} und {second}`.
+
+* **French** — `chaque {first} et {second}`; `tous les {first.many} et {second.many}`.
+
+* **Spanish** — `cada {first} y {second}`; `todos los {first.many} y {second.many}`.
+
+* **Japanese** — `毎週{first}と{second}`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :first}, nil: {:slot, :second}]], []}
+```
+
+### `every_weekday_range`
+
+Every day from one weekday to another.
+
+* `{first}` is a `weekday`: `[1]`.
+
+* `{second}` is a `weekday`: `[5]`.
+
+* **English** — `every {first} to {second}`.
+
+* **German** — `jeden {first} bis {second}`.
+
+* **French** — `chaque {first} à {second}`.
+
+* **Spanish** — `cada {first} a {second}`.
+
+* **Japanese** — `毎週{first}から{second}[まで]`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]], []}
+```
+
+### `every_workday`
+
+Every working day.
+
+* **English** — `every (workday|weekday|working day|business day)`.
+
+* **German** — `jeden (Werktag|Arbeitstag)`.
+
+* **French** — `chaque jour (ouvrable|ouvré)`; `tous les jours (ouvrables|ouvrés)`.
+
+* **Spanish** — `cada día (laborable|hábil)`; `todos los días (laborables|hábiles)`.
+
+* **Japanese** — `毎営業日`; `平日毎日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]], []}
+```
+
+### `other_weekday`
+
+A weekday of every second week.
+
+* `{day}` is a `weekday`: `[1, 5]`.
+
+* **English** — `every (other|second|2nd) {day}`; `every (two|2) weeks on {day}`.
+
+* **German** — `jeden (zweiten|2.) {day}`; `alle (zwei|2) Wochen am {day}`.
+
+* **French** — `toutes les (deux|2) semaines le {day}`; `un {day} sur deux`.
+
+* **Spanish** — `cada (dos|2) semanas el {day}`.
+
+* **Japanese** — `隔週{day}`.
+
+```elixir
+{:repeat, {2, "week"}, [weekdays: [nil: {:slot, :day}]], []}
+```
+
+### `weekday_of_every_month`
+
+A weekday by its place in every month.
+
+* `{position}` is a `position`: `[1, 2, -1]`.
+
+* `{day}` is a `weekday`: `[1, 5]`.
+
+* **English** — `[the] {position} {day} of (every|each|the) month`; `every {position} {day} of the month`.
+
+* **German** — `{position.er} {day} im Monat`; `jeden {position.en} {day} im Monat`.
+
+* **French** — `[le] {position.m} {day} (du|de chaque) mois`.
+
+* **Spanish** — `[el] {position.m} {day} (del|de cada) mes`.
+
+* **Japanese** — `毎月{position}{day}`.
+
+```elixir
+{:repeat, {1, "month"}, [weekdays: [{{:slot, :position}, {:slot, :day}}]], []}
+```
+
+### `two_weekdays_of_every_month`
+
+Two weekdays by their places in every month.
+
+* `{day}` is a `weekday`: `[1, 2]`.
+
+* **English** — `[every] (first|1st) and (third|3rd) {day} of the month`.
+
+* **German** — `(erster|1.) und (dritter|3.) {day} im Monat`.
+
+* **French** — `(premier|1er) et (troisième|3e) {day} du mois`.
+
+* **Spanish** — `(primer|1.er) y (tercer|3.er) {day} del mes`.
+
+* **Japanese** — `毎月第1[(・|と)]第3{day}`.
+
+```elixir
+{:repeat, {1, "month"}, [weekdays: [{1, {:slot, :day}}, {3, {:slot, :day}}]], []}
+```
+
+### `day_of_every_month`
+
+A day of every month.
+
+* `{day}` is a `choice`: `[1, 15]`.
+
+* **English** — where `day` is `1`, `[on] the 1st of (every|each) month`, `every month on the 1st`; where `day` is `15`, `[on] the 15th of (every|each) month`, `every month on the 15th`.
+
+* **German** — where `day` is `1`, `am 1. jedes Monats`, `jeden Monat am 1.`; where `day` is `15`, `am 15. jedes Monats`, `jeden Monat am 15.`.
+
+* **French** — where `day` is `1`, `le 1er de chaque mois`, `chaque mois le 1er`; where `day` is `15`, `le 15 de chaque mois`, `chaque mois le 15`.
+
+* **Spanish** — where `day` is `1`, `el 1 de cada mes`, `cada mes el 1`; where `day` is `15`, `el 15 de cada mes`, `cada mes el 15`.
+
+* **Japanese** — where `day` is `1`, `毎月1日`; where `day` is `15`, `毎月15日`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [slot: :day]], []}
+```
+
+### `last_day_of_every_month`
+
+The last day of every month.
+
+* **English** — `[the] last day of (every|each) month`; `every month on the last day`; `[the] end of the month every month`; `every month at the end`.
+
+* **German** — `letzter Tag jedes Monats`; `am letzten Tag jedes Monats`; `am Ende des Monats jeden Monat`; `jeden Monat am Ende`.
+
+* **French** — `[le] dernier jour de chaque mois`; `fin du mois tous les mois`; `chaque mois à la fin`.
+
+* **Spanish** — `[el] último día de cada mes`; `a final de mes cada mes`; `cada mes al final`.
+
+* **Japanese** — `毎月(末|最終日)`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [-1]], []}
+```
+
+### `weekdays_in_the_plural`
+
+Every one of a weekday, or of weekends, by its plural.
+
+* `{days}` is a `choice`: `[:one, :two, :weekends]`.
+
+* **English** — where `days` is `:one`, `[on] Mondays`; where `days` is `:two`, `[on] Mondays and Thursdays`; where `days` is `:weekends`, `[on] weekends`.
+
+* **German** — where `days` is `:one`, `montags`; where `days` is `:two`, `montags und donnerstags`; where `days` is `:weekends`, `[an] Wochenenden`, `wochenends`.
+
+* **French** — where `days` is `:one`, `les lundis`; where `days` is `:two`, `les lundis et jeudis`; where `days` is `:weekends`, `les week-ends`.
+
+* **Spanish** — where `days` is `:one`, `los lunes`; where `days` is `:two`, `los lunes y jueves`; where `days` is `:weekends`, `los fines de semana`.
+
+* **Japanese** — not said: with 毎週, as in the rule every_weekday.
+
+```elixir
+# where days is :one
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], []}
+
+# where days is :two
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 4]], []}
+
+# where days is :weekends
+{:repeat, {1, "week"}, [weekdays: [nil: 6, nil: 7]], []}
+```
+
+### `weekday_in_the_plural_bounded`
+
+Every one of a weekday in a month, by its plural.
+
+* **English** — `[on] Mondays in June 2028`.
+
+* **German** — `montags im Juni 2028`.
+
+* **French** — `les lundis de juin 2028`; `les lundis en juin 2028`.
+
+* **Spanish** — `los lunes de junio de 2028`; `los lunes en junio de 2028`.
+
+* **Japanese** — not said: with 毎週, as in the rule every_weekday_in_month.
+
+```elixir
+{:repeat, {1, "year"}, [weekdays: [nil: 1], months: [6]],
+ [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
+```
+
+### `every_day`
+
+Every day.
+
+* **English** — `every day`; `each day`.
+
+* **German** — `jeden Tag`.
+
+* **French** — `chaque jour`; `tous les jours`.
+
+* **Spanish** — `cada día`; `todos los días`.
+
+* **Japanese** — `毎日`.
+
+```elixir
+{:repeat, {1, "day"}, [], []}
+```
+
+### `every_few`
+
+Every so many days or weeks, counted from today.
+
+* `{length}` is a `length`: `[{2, :day}, {3, :day}, {2, :week}, {3, :month}]`.
+
+* **English** — `every {length}`.
+
+* **German** — `alle {length}`.
+
+* **French** — where `length` is `{2, :week}`, `toutes les {length}`; where `length` is `{2, :day}` or `{3, :day}` or `{3, :month}`, `tous les {length}`.
+
+* **Spanish** — `cada {length}`.
+
+* **Japanese** — `{length}ごと[に]`.
+
+```elixir
+# where length is {2, :day}
+{:repeat, {2, "day"}, [], []}
+
+# where length is {3, :day}
+{:repeat, {3, "day"}, [], []}
+
+# where length is {2, :week}
+{:repeat, {2, "week"}, [], []}
+
+# where length is {3, :month}
+{:repeat, {3, "month"}, [], []}
+```
+
+### `every_few_apart`
+
+A day with so many between it and the next, counted from today.
+
+* `{length}` is a `length`: `[{1, :day}, {2, :day}]`.
+
+* **English** — not said: said as every so many days, in the rule every_few.
+
+* **German** — not said: said as every so many days, in the rule every_few.
+
+* **French** — not said: said as every so many days, in the rule every_few.
+
+* **Spanish** — not said: said as every so many days, in the rule every_few.
+
+* **Japanese** — `{length}おき[に]`.
+
+```elixir
+# where length is {1, :day}
+{:repeat, {2, "day"}, [], []}
+
+# where length is {2, :day}
+{:repeat, {3, "day"}, [], []}
+```
+
+### `every_year`
+
+A date of every year.
+
+* `{date}` is a `date`: `[{:nearest, 12, 25}, {:nearest, 6, 1}]`.
+
+* **English** — `every {date.main}`; `every year on {date.main}`.
+
+* **German** — `jedes Jahr am {date.main}`; `jeden {date.main}`.
+
+* **French** — `chaque {date.main}`; `chaque année le {date.main}`; `tous les ans le {date.main}`.
+
+* **Spanish** — `cada {date.main}`; `cada año el {date.main}`.
+
+* **Japanese** — `毎年{date.main}`.
+
+```elixir
+# where date is {:nearest, 12, 25}
+{:repeat, {1, "year"}, [days: [25], months: [12]], []}
+
+# where date is {:nearest, 6, 1}
+{:repeat, {1, "year"}, [days: [1], months: [6]], []}
+```
+
+### `every_day_but`
+
+Every day but one weekday.
+
+* `{day}` is a `weekday`: `[7, 6]`.
+
+* **English** — `every day (except|but|except for|excluding) {day}`.
+
+* **German** — `jeden Tag (außer|ausgenommen) {day}`.
+
+* **French** — `tous les jours (sauf|excepté) le {day}`.
+
+* **Spanish** — `todos los días (excepto|salvo|menos) el {day}`.
+
+* **Japanese** — `{day}以外の毎日`; `毎日\({day}を除く\)`.
+
+```elixir
+# where day is 7
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5, nil: 6]], []}
+
+# where day is 6
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5, nil: 7]], []}
+```
+
+### `every_weekday_until`
+
+A weekday of every week, until a date, which is one of the days.
+
+* `{date}` is a `date`: `[{2028, 12, 15}]`.
+
+* **English** — `every Monday (until|till) {date.main}`.
+
+* **German** — `jeden Montag bis [zum] {date.main}`.
+
+* **French** — `chaque lundi jusqu'au {date.main}`.
+
+* **Spanish** — `cada lunes hasta el {date.main}`.
+
+* **Japanese** — `{date.main}まで毎週月曜日`; `毎週月曜日 {date.main}まで`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [until: ~D[2028-12-15]]}
+```
+
+### `every_weekday_in_month`
+
+A weekday of every week of one month.
+
+* `{month}` is a `month`: `[6, 9]`.
+
+* `{year}` is a `year`: `[2028]`.
+
+* **English** — `every Monday in {month} {year}`.
+
+* **German** — `jeden Montag im {month} {year}`.
+
+* **French** — `chaque lundi en {month} {year}`.
+
+* **Spanish** — `cada lunes en {month} de {year}`.
+
+* **Japanese** — `{year}年{month}の毎週月曜日`.
+
+```elixir
+{:repeat, {1, "year"}, [weekdays: [nil: 1], months: [slot: :month]],
+ [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
+```
+
+### `every_weekday_from`
+
+A weekday of every week, from a date on.
+
+* `{date}` is a `date`: `[{2028, 12, 15}]`.
+
+* **English** — `every Monday (from|starting) {date.main}`.
+
+* **German** — `jeden Montag ab [dem] {date.main}`.
+
+* **French** — `chaque lundi à partir du {date.main}`.
+
+* **Spanish** — `cada lunes (desde el|a partir del) {date.main}`.
+
+* **Japanese** — `{date.main}から毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2028-12-15]]}
+```
+
+### `weekday_after_date`
+
+The first weekday after a date, or the last before it.
+
+* `{side}` is a `choice`: `[:after, :before]`.
+
+* `{date}` is a `date`: `[{2027, 6, 2}]`.
+
+* **English** — where `side` is `:after`, `[the] first Monday after {date.main}`; where `side` is `:before`, `[the] last Monday before {date.main}`.
+
+* **German** — where `side` is `:after`, `erster Montag nach dem {date.main}`; where `side` is `:before`, `letzter Montag vor dem {date.main}`.
+
+* **French** — where `side` is `:after`, `[le] premier lundi après le {date.main}`; where `side` is `:before`, `[le] dernier lundi avant le {date.main}`.
+
+* **Spanish** — where `side` is `:after`, `[el] primer lunes después del {date.main}`; where `side` is `:before`, `[el] último lunes antes del {date.main}`.
+
+* **Japanese** — where `side` is `:after`, `{date.main}[の]後の最初の月曜日`; where `side` is `:before`, `{date.main}[の]前の最後の月曜日`.
+
+```elixir
+# where side is :after
+{:date, 2027, 6, 7}
+
+# where side is :before
+{:date, 2027, 5, 31}
+```
+
+### `quarterly`
+
+Something that comes round each quarter, by its adverb.
+
+* **English** — `quarterly from June 1, 2027`.
+
+* **German** — `vierteljährlich ab 1. Juni 2027`.
+
+* **French** — `trimestriellement à partir du 1er juin 2027`.
+
+* **Spanish** — `trimestralmente desde el 1 de junio de 2027`.
+
+* **Japanese** — not said: said with `ごと`, `6月1日から3か月ごと`.
+
+```elixir
+{:repeat, {3, "month"}, [], [from: ~D[2027-06-01]]}
+```
+
+### `monthly_on`
+
+A day of every month, by an adverb.
+
+* **English** — `monthly on the 15th`.
+
+* **German** — `monatlich am 15.`.
+
+* **French** — `mensuellement le 15`.
+
+* **Spanish** — `mensualmente el 15`.
+
+* **Japanese** — not said: said with `毎月`, `毎月15日`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [15]], []}
+```
+
+### `weekly_on`
+
+A weekday of every week, by an adverb.
+
+* **English** — `weekly on Monday`.
+
+* **German** — `wöchentlich am Montag`.
+
+* **French** — `hebdomadairement le lundi`.
+
+* **Spanish** — `semanalmente el lunes`.
+
+* **Japanese** — not said: said with `毎週`, `毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], []}
+```
+
+### `yearly_on`
+
+A day of every year, by an adverb.
+
+* **English** — `(annually|yearly) on June 1`.
+
+* **German** — `jährlich am 1. Juni`.
+
+* **French** — `annuellement le 1er juin`.
+
+* **Spanish** — `anualmente el 1 de junio`.
+
+* **Japanese** — not said: said with `毎年`, `毎年6月1日`.
+
+```elixir
+{:repeat, {1, "year"}, [days: [1], months: [6]], []}
+```
+
+### `days_apart_from`
+
+Every few days from a day.
+
+* **English** — `every 3 days from June 1, 2027`.
+
+* **German** — `alle 3 Tage ab 1. Juni 2027`.
+
+* **French** — `tous les 3 jours à partir du 1er juin 2027`.
+
+* **Spanish** — `cada 3 días desde el 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日から3日ごと`.
+
+```elixir
+{:repeat, {3, "day"}, [], [from: ~D[2027-06-01]]}
+```
+
+### `weekday_for_length`
+
+A weekday that comes round for a length of time.
+
+* **English** — `every Monday for (3|three) weeks`; `for 3 weeks every Monday`; `Mondays for 3 weeks`; `every Monday over the next 3 weeks`.
+
+* **German** — `jeden Montag für (3|drei) Wochen`; `jeden Montag (3|drei) Wochen lang`; `montags für 3 Wochen`.
+
+* **French** — `tous les lundis pendant (3|trois) semaines`; `chaque lundi pendant 3 semaines`.
+
+* **Spanish** — `(cada lunes|todos los lunes) durante (3|tres) semanas`.
+
+* **Japanese** — `(3|三)週間毎週月曜日`; `毎週月曜日を3週間`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [for: {3, "week"}]}
+```
+
+### `days_for_length_from`
+
+Every day of a length of time that begins on a day.
+
+* **English** — `every day for 3 days from June 1, 2027`; `every day from June 1, 2027 for 3 days`.
+
+* **German** — `jeden Tag für 3 Tage ab 1. Juni 2027`; `jeden Tag ab 1. Juni 2027 für 3 Tage`.
+
+* **French** — `tous les jours pendant 3 jours à partir du 1er juin 2027`.
+
+* **Spanish** — `cada día durante 3 días desde el 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日から3日間毎日`.
+
+```elixir
+{:repeat, {1, "day"}, [], [from: ~D[2027-06-01], for: {3, "day"}]}
+```
+
+### `month_long`
+
+A weekday that comes round for one month.
+
+* **English** — `every Monday for (a|one|1) month`.
+
+* **German** — `jeden Montag für einen Monat`; `jeden Montag einen Monat lang`.
+
+* **French** — `tous les lundis pendant un mois`.
+
+* **Spanish** — `cada lunes durante un mes`.
+
+* **Japanese** — `毎週月曜日を1か月間`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [for: {1, "month"}]}
+```
+
+### `weekday_so_many_times`
+
+A weekday that comes round so many times.
+
+* **English** — `every Monday[,] 4 times`; `every Monday for 4 times`.
+
+* **German** — `jeden Montag 4 Mal`; `jeden Montag viermal`.
+
+* **French** — `tous les lundis[,] 4 fois`.
+
+* **Spanish** — `cada lunes[,] 4 veces`.
+
+* **Japanese** — `毎週月曜日(4|四)回`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [times: 4]}
+```
+
+### `next_weekdays`
+
+So many of a weekday that are coming.
+
+* **English** — `[the ]next (3|three) Mondays`.
+
+* **German** — `[die ]nächsten (3|drei) Montage`.
+
+* **French** — `[les ](3|trois) prochains lundis`.
+
+* **Spanish** — `[los ]próximos (3|tres) lunes`.
+
+* **Japanese** — `次の3回の月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [times: 3]}
+```
+
+### `next_weekdays_from`
+
+So many of a weekday from a day.
+
+* **English** — `next 3 Mondays from June 1, 2027`.
+
+* **German** — `die nächsten 3 Montage ab 1. Juni 2027`.
+
+* **French** — `les 3 prochains lundis à partir du 1er juin 2027`.
+
+* **Spanish** — `los próximos 3 lunes desde el 1 de junio de 2027`.
+
+* **Japanese** — not said: said with 毎週, `2027年6月1日から毎週月曜日3回`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2027-06-01], times: 3]}
+```
+
+### `every_part_of_a_day`
+
+A part of every day.
+
+* **English** — `every (morning|evening|night)[ at 7]`; `daily at 7`.
+
+* **German** — `jeden (Morgen|Abend) um 7`; `täglich um 7`.
+
+* **French** — `chaque (matin|soir)[ à 7h]`; `tous les (matins|soirs)[ à 7h]`.
+
+* **Spanish** — `(cada noche|todas las noches|a diario)[ a las 7]`; `cada mañana a las 7`.
+
+* **Japanese** — `(毎朝|毎晩)[7時]`.
+
+```elixir
+{:repeat, {1, "day"}, [], []}
+```
+
+### `on_working_days`
+
+The days of work as a repeat.
+
+* **English** — `on weekdays`; `weekdays at (8|8am)`.
+
+* **German** — `werktags um 8[ Uhr]`; `wochentags um 8[ Uhr]`.
+
+* **French** — `en semaine à 8h`; `les jours ouvrés à 8h`.
+
+* **Spanish** — `entre semana a las 8`.
+
+* **Japanese** — `平日8時`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]], []}
+```
+
+### `fourteen_days`
+
+A weekday every so many days that are whole weeks.
+
+* **English** — `every 14 days on Monday`.
+
+* **German** — `alle 14 Tage (montags|am Montag)`.
+
+* **French** — `tous les (14|15) jours le lundi`.
+
+* **Spanish** — `cada (14|15) días los lunes`.
+
+* **Japanese** — not said: said in weeks, `2週間ごとに月曜日`.
+
+```elixir
+{:repeat, {2, "week"}, [weekdays: [nil: 1]], []}
+```
+
+### `next_to_last`
+
+The last weekday but one of a month.
+
+* **English** — `(second to last|next to last|penultimate) Friday of June 2027`.
+
+* **German** — `vorletzter Freitag im Juni 2027`.
+
+* **French** — `avant-dernier vendredi de juin 2027`.
+
+* **Spanish** — `penúltimo viernes de junio de 2027`.
+
+* **Japanese** — not said: counted from the start, `第3金曜日`.
+
+```elixir
+{:repeat, {1, "year"}, [weekdays: [{-2, 5}], months: [6]],
+ [from: ~D[2027-01-01], until: ~D[2027-12-31]]}
+```
+
+### `numbered_day_of_months`
+
+A day of every month with the word for a day.
+
+* **English** — `the 15th day of every month`.
+
+* **German** — `am 15. Tag jeden Monats`.
+
+* **French** — `le 15e jour de chaque mois`.
+
+* **Spanish** — `el día 15 de cada mes`.
+
+* **Japanese** — `毎月15日`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [15]], []}
+```
+
+### `weekday_in_a_half`
+
+A weekday through half of a year.
+
+* **English** — `every Monday in (the first half of|H1) 2028`.
+
+* **German** — `jeden Montag im (ersten|1.) Halbjahr 2028`.
+
+* **French** — `tous les lundis (du|au) premier semestre 2028`.
+
+* **Spanish** — `todos los lunes (del|en el) primer semestre de 2028`.
+
+* **Japanese** — `2028年上半期の毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2028-01-01], until: ~D[2028-06-30]]}
+```
+
+### `weekday_in_a_quarter`
+
+A weekday through a quarter of a year.
+
+* **English** — `every Monday in (the second quarter of|Q2) 2028`.
+
+* **German** — `jeden Montag im (zweiten|2.) Quartal 2028`.
+
+* **French** — `tous les lundis du deuxième trimestre 2028`.
+
+* **Spanish** — `todos los lunes del segundo trimestre de 2028`.
+
+* **Japanese** — not said: with the quarter in digits, which is `Q2 2028の毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2028-04-01], until: ~D[2028-06-30]]}
+```
+
+### `weekday_until_a_half`
+
+A weekday that stops where half of a year begins.
+
+* **English** — `every Monday until (the second half of|H2) 2028`.
+
+* **German** — `jeden Montag bis zum zweiten Halbjahr 2028`.
+
+* **French** — `tous les lundis jusqu'au deuxième semestre 2028`.
+
+* **Spanish** — `todos los lunes hasta el segundo semestre de 2028`.
+
+* **Japanese** — not said: まで has all of what it names.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [until: ~D[2028-06-30]]}
+```
+
+### `every_second_quarter`
+
+Every second quarter of a year.
+
+* **English** — `every (second|other) quarter of 2028`.
+
+* **German** — `jedes zweite Quartal 2028`.
+
+* **French** — `un trimestre sur deux en 2028`.
+
+* **Spanish** — `un trimestre de cada dos en 2028`.
+
+* **Japanese** — not said: written as months, `6か月ごと`.
+
+```elixir
+{:repeat, {6, "month"}, [], [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
+```
+
+## Periods
+
+Weekends, weeks and halves of a year, decades and years before the common era.
+
+### `near_weekend`
+
+A weekend: the one it is or the next to come, the one after or the one before.
+
+* `{offset}` is a `choice`: `[-1, 0, 1]`.
+
+* **English** — where `offset` is `-1`, `last weekend`; where `offset` is `0`, `this weekend`; where `offset` is `1`, `next weekend`.
+
+* **German** — where `offset` is `-1`, `letztes Wochenende`, `am letzten Wochenende`; where `offset` is `0`, `dieses Wochenende`, `an diesem Wochenende`; where `offset` is `1`, `nächstes Wochenende`, `am nächsten Wochenende`.
+
+* **French** — where `offset` is `-1`, `[le] week-end dernier`; where `offset` is `0`, `ce (week-end|weekend)`; where `offset` is `1`, `[le] (week-end|weekend) prochain`.
+
+* **Spanish** — where `offset` is `-1`, `[el] fin de semana pasado`; where `offset` is `0`, `este fin de semana`; where `offset` is `1`, `[el] próximo fin de semana`, `fin de semana que viene`.
+
+* **Japanese** — where `offset` is `-1`, `先週末`; where `offset` is `0`, `今週末`, `週末`; where `offset` is `1`, `来週末`.
+
+```elixir
+{:relative, :weekend, {:slot, :offset}}
+```
+
+### `week_of_year`
+
+A week by its number, in the year that puts it nearest.
+
+* **English** — `week 10`.
+
+* **German** — `KW 10`; `Woche 10`; `Kalenderwoche 10`.
+
+* **French** — `semaine 10`.
+
+* **Spanish** — `semana 10`.
+
+* **Japanese** — `第10週`.
+
+```elixir
+{:nth, 10, :week, {:year, :nearest}}
+```
+
+### `week_of_stated_year`
+
+A week by its number in a year.
+
+* `{year}` is a `year`: `[1999, 2027]`.
+
+* **English** — `week 10[,] [of] {year}`; `[the] 10th week of {year}`.
+
+* **German** — `(KW|Woche|Kalenderwoche) 10 {year}`; `KW 10/{year}`.
+
+* **French** — `semaine 10 [de] {year}`.
+
+* **Spanish** — `semana 10 de {year}`.
+
+* **Japanese** — `{year}年第10週`.
+
+```elixir
+{:nth, 10, :week, {:year, {:slot, :year}}}
+```
+
+### `iso_week_of_year`
+
+A week as ISO 8601 writes it, which begins on a Monday.
+
+* `{year}` is a `year`: `[1999, 2027]`.
+
+* **English** — `{year}-W10`.
+
+* **German** — `{year}-W10`.
+
+* **French** — `{year}-W10`.
+
+* **Spanish** — `{year}-W10`.
+
+* **Japanese** — `{year}-W10`.
+
+```elixir
+{:nth, 10, :iso_week, {:year, {:slot, :year}}}
+```
+
+### `half_of_year`
+
+A half of a year.
+
+* `{half}` is a `position`: `[1, 2]`.
+
+* `{year}` is a `year`: `[1999, 2027]`.
+
+* **English** — `[the] {half} half of {year}`; `H{half.number} {year}`.
+
+* **German** — `{half.es} Halbjahr {year}`; `{half.digits} Halbjahr {year}`.
+
+* **French** — `{half.m} semestre [de] {year}`; `S{half.number} {year}`.
+
+* **Spanish** — `{half.m} semestre de {year}`.
+
+* **Japanese** — where `half` is `1`, `{year}年(上半期|前半)`; where `half` is `2`, `{year}年(下半期|後半)`.
+
+```elixir
+{:half, {:slot, :year}, {:slot, :half}}
+```
+
+### `decade`
+
+Ten years by the first of them.
+
+* **English** — `[the] 1990s`.
+
+* **German** — `[die] 1990er [Jahre]`.
+
+* **French** — `[les] années 1990`.
+
+* **Spanish** — `[los] años 1990`; `[la] década de 1990`.
+
+* **Japanese** — `1990年代`.
+
+```elixir
+{:approximate, "199X"}
+```
+
+### `before_common_era`
+
+A year before the common era, which has no year nought.
+
+* `{year}` is a `choice`: `[1, 600]`.
+
+* **English** — where `year` is `1`, `1 (BC|BCE)`; where `year` is `600`, `600 (BC|BCE)`.
+
+* **German** — where `year` is `1`, `1 v. Chr.`; where `year` is `600`, `600 (v. Chr.|v.Chr.)`.
+
+* **French** — where `year` is `1`, `1 av. J.-C.`; where `year` is `600`, `600 av. J.-C.`.
+
+* **Spanish** — where `year` is `1`, `1 a. C.`; where `year` is `600`, `600 (a. C.|a.C.)`.
+
+* **Japanese** — where `year` is `1`, `紀元前1年`; where `year` is `600`, `紀元前600年`.
+
+```elixir
+# where year is 1
+{:approximate, "0000"}
+
+# where year is 600
+{:approximate, "-0599"}
+```
+
+## Questions
+
+Lines that ask something in so many words.
+
+### `units_in_unit`
+
+How many of one unit there are in another.
+
+* `{pair}` is a `choice`: `[{"hour", "week"}, {"minute", "day"}, {"month", "year"}]`.
+
+* **English** — where `pair` is `{"hour", "week"}`, `[how many] hours in a week[?]`; where `pair` is `{"minute", "day"}`, `how many minutes are [there] in a day[?]`, `how many minutes does a day have[?]`; where `pair` is `{"month", "year"}`, `how many months in a year[?]`.
+
+* **German** — where `pair` is `{"hour", "week"}`, `wie viele Stunden hat eine Woche[?]`, `[wie viele] Stunden in einer Woche`; where `pair` is `{"minute", "day"}`, `wie viele Minuten hat ein Tag[?]`; where `pair` is `{"month", "year"}`, `wie viele Monate hat ein Jahr[?]`.
+
+* **French** — where `pair` is `{"hour", "week"}`, `combien d'heures (dans|en) une semaine[ ?]`; where `pair` is `{"minute", "day"}`, `combien de minutes dans un jour`; where `pair` is `{"month", "year"}`, `combien de mois dans un an`.
+
+* **Spanish** — where `pair` is `{"hour", "week"}`, `cuántas horas (hay en|tiene) una semana`, `cuántas horas en una semana`; where `pair` is `{"minute", "day"}`, `cuántos minutos tiene un día`; where `pair` is `{"month", "year"}`, `cuántos meses tiene un año`.
+
+* **Japanese** — where `pair` is `{"hour", "week"}`, `1週間は何時間[ですか][？]`; where `pair` is `{"minute", "day"}`, `1日は何分`; where `pair` is `{"month", "year"}`, `1年は何か月`.
+
+```elixir
+# where pair is {"hour", "week"}
+{:convert, {:quantity, 1, "week"}, {:unit, "hour"}}
+
+# where pair is {"minute", "day"}
+{:convert, {:quantity, 1, "day"}, {:unit, "minute"}}
+
+# where pair is {"month", "year"}
+{:convert, {:quantity, 1, "year"}, {:unit, "month"}}
+```
+
+### `days_in_month`
+
+How many days a month has.
+
+* `{month}` is a `month`: `[2, 6, 12]`.
+
+* **English** — `[how many] days in {month}[?]`; `how many days does {month} have[?]`.
+
+* **German** — `wie viele Tage hat (|der ){month}[?]`; `[wie viele] Tage im {month}`.
+
+* **French** — `[combien de] jours en {month}`.
+
+* **Spanish** — `cuántos días tiene {month}`; `[cuántos] días en {month}`.
+
+* **Japanese** — `{month}は何日`.
+
+```elixir
+{:convert, {:month, :nearest, {:slot, :month}}, {:unit, "day"}}
+```
+
+### `days_in_year`
+
+How many days a year has.
+
+* `{year}` is a `year`: `[2027, 2028]`.
+
+* **English** — `[how many] days in {year}[?]`.
+
+* **German** — `wie viele Tage hat [das Jahr] {year}[?]`.
+
+* **French** — `[combien de] jours en {year}`.
+
+* **Spanish** — `cuántos días tiene {year}`; `[cuántos] días en {year}`.
+
+* **Japanese** — `{year}年は何日`.
+
+```elixir
+{:convert, {:year, {:slot, :year}}, {:unit, "day"}}
+```
+
+### `how_long_until`
+
+How far off a day or a time is.
+
+* `{day}` is a `choice`: `[:day, :time]`.
+
+* **English** — where `day` is `:day`, `how long until June 1[?]`; where `day` is `:time`, `how long until 5 pm[?]`.
+
+* **German** — where `day` is `:day`, `wie lange [noch] bis 1. Juni[?]`, `wie lange bis zum 1. Juni`; where `day` is `:time`, `wie lange [noch] bis 17 Uhr[?]`.
+
+* **French** — where `day` is `:day`, `combien de temps (jusqu'au|avant le) 1er juin`; where `day` is `:time`, `combien de temps jusqu'à 17 h`.
+
+* **Spanish** — where `day` is `:day`, `cuánto [tiempo] falta para el 1 de junio`; where `day` is `:time`, `cuánto [tiempo] falta para las 17:00`.
+
+* **Japanese** — not said: asked in a unit, `6月1日まであと何日`.
+
+```elixir
+# where day is :day
+{:until, :length, {:date, :nearest, 6, 1}}
+
+# where day is :time
+{:until, :length, {:time, 17, 0, 0}}
+```
+
+### `how_long_since`
+
+How long it is since a day, and how old it makes somebody.
+
+* **English** — `how long since June 1, 1980[?]`; `how old if born June 1, 1980[?]`.
+
+* **German** — `wie lange seit 1. Juni 1980`; `wie alt wenn geboren am 1. Juni 1980`.
+
+* **French** — `combien de temps depuis le 1er juin 1980`.
+
+* **Spanish** — `cuánto tiempo desde el 1 de junio de 1980`.
+
+* **Japanese** — not said: asked in a unit, `1980年6月1日から何年`.
+
+```elixir
+{:since, :length, {:date, 1980, 6, 1}}
+```
+
+### `proportion`
+
+The number that is to one as two others are to each other.
+
+* `{hole}` is a `choice`: `[1, 2, 3, 4]`.
+
+* **English** — where `hole` is `1`, `what is to 10 as 3 is to 6[?]`; where `hole` is `2`, `5 is to what as 3 is to 6[?]`; where `hole` is `3`, `5 is to 10 as what is to 6[?]`; where `hole` is `4`, `5 is to 10 as 3 is to what[?]`.
+
+* **German** — where `hole` is `1`, `was verhält sich zu 10 wie 3 zu 6`; where `hole` is `2`, `5 verhält sich zu was wie 3 zu 6`; where `hole` is `3`, `5 verhält sich zu 10 wie was zu 6`; where `hole` is `4`, `5 verhält sich zu 10 wie 3 zu was`.
+
+* **French** — where `hole` is `1`, `quoi est à 10 ce que 3 est à 6`; where `hole` is `2`, `5 est à quoi ce que 3 est à 6`; where `hole` is `3`, `5 est à 10 ce que quoi est à 6`; where `hole` is `4`, `5 est à 10 ce que 3 est à quoi`.
+
+* **Spanish** — where `hole` is `1`, `qué es a 10 como 3 es a 6`; where `hole` is `2`, `5 es a qué como 3 es a 6`; where `hole` is `3`, `5 es a 10 como qué es a 6`; where `hole` is `4`, `5 es a 10 como 3 es a qué`.
+
+* **Japanese** — not said: written as a sum, `10 × 3 ÷ 5`.
+
+```elixir
+# where hole is 1
+{:proportion, {:number, 6}, {:number, 10}, {:number, 3}}
+
+# where hole is 2
+{:proportion, {:number, 3}, {:number, 5}, {:number, 6}}
+
+# where hole is 3
+{:proportion, {:number, 10}, {:number, 5}, {:number, 6}}
+
+# where hole is 4
+{:proportion, {:number, 5}, {:number, 10}, {:number, 3}}
+```
+
+### `day_asked`
+
+Which day it will be or was.
+
+* **English** — `what day is it in 100 days[?]`; `what date will it be in 100 days[?]`.
+
+* **German** — `welcher Tag ist in 100 Tagen[?]`.
+
+* **French** — `quel jour (serons-nous|sera-t-on) dans 100 jours`.
+
+* **Spanish** — `qué (día|fecha) será dentro de 100 días`.
+
+* **Japanese** — `100日後は何日[ですか]`; `100日後は何月何日`.
+
+```elixir
+{:add, {:relative, :day, 0}, {:quantity, 100, "day"}}
+```
+
+### `weekday_asked`
+
+Which weekday it will be or was.
+
+* **English** — `what day of the week is it in 100 days[?]`; `what weekday is it in 100 days`.
+
+* **German** — `welcher Wochentag ist in 100 Tagen[?]`.
+
+* **French** — `quel jour de la semaine (|serons-nous )dans 100 jours`.
+
+* **Spanish** — `qué día de la semana será dentro de 100 días`.
+
+* **Japanese** — `100日後は何曜日[ですか]`.
+
+```elixir
+{:weekday_of, {:add, {:relative, :day, 0}, {:quantity, 100, "day"}}}
+```
+
+### `time_until`
+
+How long it is until a time of day.
+
+* **English** — `time until 5 pm`.
+
+* **German** — `Zeit bis 17 Uhr`.
+
+* **French** — `temps jusqu'à 17 h`.
+
+* **Spanish** — `tiempo hasta las 17:00`.
+
+* **Japanese** — not said: asked in a unit, `17時まで何時間`.
+
+```elixir
+{:until, :length, {:time, 17, 0, 0}}
+```
+
+### `time_since`
+
+How long it is since a time of day.
+
+* **English** — `(time|how long) since 9 am[?]`.
+
+* **German** — `wie lange seit 9 Uhr[?]`.
+
+* **French** — `combien de temps depuis 9 h`.
+
+* **Spanish** — `cuánto tiempo desde las 9:00`.
+
+* **Japanese** — not said: asked in a unit, `9時から何時間`.
+
+```elixir
+{:since, :length, {:time, 9, 0, 0}}
+```
+
+### `one_held_in_another`
+
+How many of one unit there are in one of another.
+
+* **English** — `how many inches (are |)in a foot`; `inches in a foot`.
+
+* **German** — `(wie viele |)Zoll in einem Fuß`.
+
+* **French** — `(combien de |)pouces dans un pied`.
+
+* **Spanish** — `(cuántas |)pulgadas en un pie`.
+
+* **Japanese** — `1フィートは何インチ`.
+
+```elixir
+{:convert, {:quantity, 1, "foot"}, {:unit, "inch"}}
+```
+
+### `age_in_other_words`
+
+The age of someone, in other words than how old they are.
+
+* **English** — `age (born|if born|when born) March 3, 1985`; `age of someone born March 3, 1985`; `born March 3, 1985, how old`.
+
+* **German** — `Alter bei Geburt am 3. März 1985`.
+
+* **French** — `âge si né le 3 mars 1985`.
+
+* **Spanish** — `cuántos años tiene alguien nacido el 3 de marzo de 1985`; `edad si nació el 3 de marzo de 1985`.
+
+* **Japanese** — not said: does not ask this.
+
+```elixir
+{:since, :length, {:date, 1985, 3, 3}}
+```
+
+## Spoken
+
+Sums said in words.
+
+### `told_sum`
+
+A sum told as something to do.
+
+* `{sum}` is a `choice`: `[:add, :sub, :mul, :div]`.
+
+* **English** — where `sum` is `:add`, `add 12 and 4`; where `sum` is `:sub`, `(subtract|take) 4 from 12`; where `sum` is `:mul`, `multiply 12 by 4`; where `sum` is `:div`, `divide 12 by 4`.
+
+* **German** — where `sum` is `:add`, `(addiere|addieren) 12 und 4`; where `sum` is `:sub`, `(subtrahiere|subtrahieren) 4 von 12`, `ziehe 4 von 12 ab`; where `sum` is `:mul`, `(multipliziere|multiplizieren) 12 mit 4`; where `sum` is `:div`, `(teile|dividiere) 12 durch 4`.
+
+* **French** — where `sum` is `:add`, `(additionner|additionnez) 12 et 4`; where `sum` is `:sub`, `(soustraire|retirer) 4 de 12`, `enlever 4 à 12`; where `sum` is `:mul`, `(multiplier|multipliez) 12 par 4`; where `sum` is `:div`, `(diviser|divisez) 12 par 4`.
+
+* **Spanish** — where `sum` is `:add`, `(suma|sumar) 12 y 4`; where `sum` is `:sub`, `(resta|restar) 4 (de|a) 12`; where `sum` is `:mul`, `(multiplica|multiplicar) 12 por 4`; where `sum` is `:div`, `(divide|dividir) 12 (entre|por) 4`.
+
+* **Japanese** — where `sum` is `:add`, `12と4を足す`, `12に4を足す`; where `sum` is `:sub`, `12から4を引く`; where `sum` is `:mul`, `12と4をかける`, `12に4をかける`; where `sum` is `:div`, `12を4で割る`.
+
+```elixir
+{{:slot, :sum}, {:number, 12}, {:number, 4}}
+```
+
+### `told_with_units`
+
+Money, a measurement or days to take away, told as something to do.
+
+* `{what}` is a `choice`: `[:money, :length, :days]`.
+
+* **English** — where `what` is `:money`, `subtract 10% from €50`; where `what` is `:length`, `subtract 3 km from 10 km`; where `what` is `:days`, `subtract 3 days from June 5, 2027`.
+
+* **German** — where `what` is `:money`, `subtrahiere 10 % von €50`; where `what` is `:length`, `subtrahiere 3 km von 10 km`; where `what` is `:days`, `subtrahiere 3 Tage von 5. Juni 2027`.
+
+* **French** — where `what` is `:money`, `soustraire 10 % de €50`; where `what` is `:length`, `soustraire 3 km de 10 km`; where `what` is `:days`, `soustraire 3 jours de 5 juin 2027`.
+
+* **Spanish** — where `what` is `:money`, `restar 10 % de €50`; where `what` is `:length`, `restar 3 km de 10 km`; where `what` is `:days`, `restar 3 días a 5 de junio de 2027`.
+
+* **Japanese** — where `what` is `:money`, `€50から10%を引く`; where `what` is `:length`, `10 kmから3 kmを引く`; where `what` is `:days`, `2027年6月5日から3日を引く`.
+
+```elixir
+# where what is :money
+{:sub, {:money, :EUR, 50}, {:percent, 10}}
+
+# where what is :length
+{:sub, {:quantity, 10, "kilometer"}, {:quantity, 3, "kilometer"}}
+
+# where what is :days
+{:sub, {:date, 2027, 6, 5}, {:quantity, 3, "day"}}
+```
+
+### `double`
+
+Twice a value.
+
+* `{value}` is a `number`: `[40]`.
+
+* **English** — `(double|twice) {value}`.
+
+* **German** — `doppelt {value}`; `das Doppelte von {value}`.
+
+* **French** — `le double de {value}`.
+
+* **Spanish** — `el doble de {value}`.
+
+* **Japanese** — not said: after the value, as in the rule times_as_much.
+
+```elixir
+{:mul, {:number, 2}, {:slot, :value}}
+```
+
+### `times_as_much`
+
+A value a number of times over, with the number last.
+
+* `{value}` is a `number`: `[40]`.
+
+* **English** — not said: before the value, as in the rule double.
+
+* **German** — not said: before the value, as in the rule double.
+
+* **French** — not said: before the value, as in the rule double.
+
+* **Spanish** — not said: before the value, as in the rule double.
+
+* **Japanese** — `{value}の2倍`; `{value}の倍`.
+
+```elixir
+{:mul, {:slot, :value}, {:number, 2}}
+```
+
+### `squared`
+
+A number to the second power.
+
+* `{value}` is a `number`: `[5, 12]`.
+
+* **English** — `{value} squared`; `{value} to the power of 2`; `{value}^2`; `{value}²`.
+
+* **German** — `{value} (zum|im) Quadrat`; `{value} hoch 2`; `{value}^2`; `{value}²`.
+
+* **French** — `{value} au carré`; `{value} puissance 2`; `{value}^2`; `{value}²`.
+
+* **Spanish** — `{value} al cuadrado`; `{value} elevado a 2`; `{value}^2`; `{value}²`.
+
+* **Japanese** — `{value}の2乗`; `{value}^2`; `{value}²`.
+
+```elixir
+{:pow, {:slot, :value}, {:number, 2}}
+```
+
+### `square_root`
+
+The square root of a number.
+
+* `{value}` is a `number`: `[16, 2]`.
+
+* **English** — `[the] square root of {value}`.
+
+* **German** — `[die] Quadratwurzel aus {value}`; `Wurzel aus {value}`.
+
+* **French** — `[la] racine carrée de {value}`.
+
+* **Spanish** — `[la] raíz cuadrada de {value}`.
+
+* **Japanese** — `{value}の平方根`.
+
+```elixir
+{:pow, {:slot, :value}, {:number, 0.5}}
+```
+
+### `split`
+
+An amount shared by a number of people.
+
+* `{money}` is a `money`: `[EUR: 90]`.
+
+* **English** — `split {money} (between|among) 3 people`; `{money} / 3 people`; `split {money} by 3`.
+
+* **German** — `teile {money} durch 3`; `{money} durch 3 Personen`; `{money} / 3 Personen`.
+
+* **French** — `partager {money} entre 3 personnes`; `{money} / 3 personnes`.
+
+* **Spanish** — `dividir {money} entre 3 personas`; `{money} / 3 personas`.
+
+* **Japanese** — `{money}を3人で割る`; `{money} ÷ 3人`.
+
+```elixir
+{:div, {:slot, :money}, {:number, 3}}
+```
+
+### `percent_more`
+
+A value and a percentage more, with the percentage first.
+
+* `{value}` is a `number`: `[100, 80]`.
+
+* **English** — `20% more than {value}`.
+
+* **German** — `20 % mehr als {value}`.
+
+* **French** — `20 % de plus que {value}`.
+
+* **Spanish** — `20 % más que {value}`.
+
+* **Japanese** — `{value}より20%多い`.
+
+```elixir
+{:on, {:percent, 20}, {:slot, :value}}
+```
+
+### `percent_less`
+
+A value and a percentage less, with the percentage first.
+
+* `{value}` is a `number`: `[100, 80]`.
+
+* **English** — `20% less than {value}`.
+
+* **German** — `20 % weniger als {value}`.
+
+* **French** — `20 % de moins que {value}`.
+
+* **Spanish** — `20 % menos que {value}`.
+
+* **Japanese** — `{value}より20%少ない`.
+
+```elixir
+{:off, {:percent, 20}, {:slot, :value}}
+```
+
+### `increase`
+
+A value made larger by a percentage.
+
+* `{value}` is a `number`: `[100, 80]`.
+
+* **English** — `increase {value} by 20%`.
+
+* **German** — `erhöhe {value} um 20 %`.
+
+* **French** — `augmenter {value} de 20 %`.
+
+* **Spanish** — `aumentar {value} un 20 %`.
+
+* **Japanese** — not said: with the verb last, as in the rule increase_verb_last.
+
+```elixir
+{:add, {:slot, :value}, {:percent, 20}}
+```
+
+### `increase_verb_last`
+
+A value made larger by a percentage, with the verb last.
+
+* `{value}` is a `number`: `[100, 80]`.
+
+* **English** — not said: with the verb first, as in the rule increase.
+
+* **German** — not said: with the verb first, as in the rule increase.
+
+* **French** — not said: with the verb first, as in the rule increase.
+
+* **Spanish** — not said: with the verb first, as in the rule increase.
+
+* **Japanese** — `{value}を20%増やす`.
+
+```elixir
+{:on, {:percent, 20}, {:slot, :value}}
+```
+
+### `tenths_off`
+
+An amount less a number of tenths.
+
+* **English** — not said: in percent, as in the rule percent_off.
+
+* **German** — not said: in percent, as in the rule percent_off.
+
+* **French** — not said: in percent, as in the rule percent_off.
+
+* **Spanish** — not said: in percent, as in the rule percent_off.
+
+* **Japanese** — `8000円の(3|三)割引`.
+
+```elixir
+{:off, {:percent, 30}, {:money, :JPY, 8000}}
+```
+
+### `tip`
+
+A tip on an amount, answered with the tip alone.
+
+* `{money}` is a `money`: `[EUR: 45]`.
+
+* **English** — `20% tip on {money}`.
+
+* **German** — `20 % Trinkgeld auf {money}`.
+
+* **French** — `20 % de pourboire sur {money}`.
+
+* **Spanish** — `20 % de propina sobre {money}`.
+
+* **Japanese** — `{money}の20%`.
+
+```elixir
+{:of, {:percent, 20}, {:slot, :money}}
+```
+
+### `dozen`
+
+Twelve of something.
+
+* **English** — `a dozen [eggs]`.
+
+* **German** — `ein Dutzend [Eier]`.
+
+* **French** — `une douzaine [d'œufs]`.
+
+* **Spanish** — `una docena`.
+
+* **Japanese** — `1ダース`.
+
+```elixir
+{:number, 12}
+```
+
+### `decrease`
+
+A value made smaller by a percentage.
+
+* `{value}` is a `number`: `[100, 80]`.
+
+* **English** — `(decrease|reduce) {value} by 20%`; `{value} less 20%`.
+
+* **German** — `(reduziere|verringere) {value} um 20 %`; `{value} abzüglich 20 %`.
+
+* **French** — `réduire {value} de 20 %`.
+
+* **Spanish** — `reducir {value} un 20 %`.
+
+* **Japanese** — not said: with the verb last, `100を20%減らす`.
+
+```elixir
+{:sub, {:slot, :value}, {:percent, 20}}
+```
+
+### `shared_after`
+
+An amount shared by a number of people, with the sharing said after it.
+
+* `{money}` is a `money`: `[EUR: 90]`.
+
+* **English** — `{money} (split|shared|divided) (between|among) 3 [people]`; `{money} (split|shared) equally between 3 [people]`; `{money} split 3 ways`; `{money} (among|between) 3 people`.
+
+* **German** — `{money} (aufgeteilt|verteilt) auf 3 [Personen]`; `{money} (auf|unter) 3 Personen`.
+
+* **French** — `{money} (partagé|partagés|répartis) entre 3 [personnes]`; `{money} entre 3 personnes`.
+
+* **Spanish** — `{money} (repartidos|divididos) entre 3 [personas]`; `{money} entre 3 [personas]`.
+
+* **Japanese** — `{money}を3人で(割り勘|分ける)`; `{money}を3等分`.
+
+```elixir
+{:div, {:slot, :money}, {:number, 3}}
+```
+
+### `sum_shared`
+
+An amount with a tip, the whole of it shared.
+
+* `{money}` is a `money`: `[EUR: 90]`.
+
+* **English** — `{money} (plus|with) 20% tip split 3 ways`; `{money} + 20% split between 3 people`.
+
+* **German** — `{money} plus 20 % Trinkgeld aufgeteilt auf 3 Personen`.
+
+* **French** — `{money} plus 20 % de pourboire partagés entre 3 personnes`.
+
+* **Spanish** — `{money} más 20 % de propina repartidos entre 3 personas`.
+
+* **Japanese** — not said: in two lines, the tip and then the share.
+
+```elixir
+{:div, {:add, {:slot, :money}, {:percent, 20}}, {:number, 3}}
+```
+
+### `amount_each`
+
+An amount for each of a number of people.
+
+* `{money}` is a `money`: `[EUR: 15]`.
+
+* **English** — `{money} (each|per person|a head) for 4 [people]`.
+
+* **German** — `{money} pro (Person|Kopf) für 4 Personen`.
+
+* **French** — `{money} (par personne|chacun) pour 4 personnes`.
+
+* **Spanish** — `{money} (por persona|cada uno) para 4 personas`.
+
+* **Japanese** — `(1|一)人[あたり]{money}で4人`.
+
+```elixir
+{:mul, {:slot, :money}, {:number, 4}}
+```
+
+### `discount_after`
+
+An amount with a percentage taken off, said after it.
+
+* `{money}` is a `money`: `[EUR: 90]`.
+
+* **English** — `{money} (with|at) 20% off`; `{money} with a 20% discount`; `{money} (reduced|decreased|discounted) by 20%`.
+
+* **German** — `{money} (mit|abzüglich) 20 % Rabatt`; `{money} um 20 % (reduziert|billiger)`; `{money} reduziert um 20 %`.
+
+* **French** — `{money} avec 20 % de (réduction|remise)`; `{money} réduit de 20 %`.
+
+* **Spanish** — `{money} con [un] 20 % de descuento`; `{money} (reducido|rebajado) un 20 %`.
+
+* **Japanese** — `{money}から20%(引き|割引)`.
+
+```elixir
+{:sub, {:slot, :money}, {:percent, 20}}
+```
+
+### `rise_after`
+
+An amount with a percentage added, said after it.
+
+* `{money}` is a `money`: `[EUR: 90]`.
+
+* **English** — `{money} with [a] 20% tip`; `{money} plus [a] 20% tip`; `{money} (increased|raised) by 20%`.
+
+* **German** — `{money} (mit|plus) 20 % Trinkgeld`; `{money} um 20 % (erhöht|teurer)`; `{money} erhöht um 20 %`.
+
+* **French** — `{money} (avec|plus) 20 % de pourboire`; `{money} augmenté de 20 %`.
+
+* **Spanish** — `{money} (con|más) [un] 20 % de propina`; `{money} aumentado un 20 %`.
+
+* **Japanese** — `{money}に20%(上乗せ|増し)`.
+
+```elixir
+{:add, {:slot, :money}, {:percent, 20}}
+```
+
+### `half_price`
+
+Half of a price.
+
+* `{money}` is a `money`: `[EUR: 90]`.
+
+* `{said}` is a `choice`: `[:before, :after]`.
+
+* **English** — where `said` is `:before`, `half (off|price) {money}`; where `said` is `:after`, `{money} half (off|price)`, `{money} at half price`.
+
+* **German** — where `said` is `:before`, `halber Preis {money}`; where `said` is `:after`, `{money} zum halben Preis`.
+
+* **French** — where `said` is `:before`, `(moitié prix|demi-tarif) {money}`; where `said` is `:after`, `{money} (à moitié prix|demi-tarif)`.
+
+* **Spanish** — where `said` is `:before`, `[a] mitad de precio {money}`; where `said` is `:after`, `{money} a mitad de precio`.
+
+* **Japanese** — where `said` is `:before`, `半額 {money}`; where `said` is `:after`, `{money}[の]半額`.
+
+```elixir
+# where said is :before
+{:mul, {:number, 0.5}, {:slot, :money}}
+
+# where said is :after
+{:mul, {:slot, :money}, {:number, 0.5}}
+```
+
+### `portion_told`
+
+A tip, asked for before its percentage.
+
+* `{money}` is a `money`: `[EUR: 45]`.
+
+* **English** — `tip 20% on {money}`.
+
+* **German** — `Trinkgeld 20 % auf {money}`.
+
+* **French** — `pourboire 20 % sur {money}`.
+
+* **Spanish** — `propina 20 % sobre {money}`.
+
+* **Japanese** — not said: with the amount first, as in the rule tip.
+
+```elixir
+{:of, {:percent, 20}, {:slot, :money}}
+```
+
+### `in_percent`
+
+A part of a whole, answered in percent.
+
+* **English** — `50 (out of|of|/) 200 (as a percentage|in percent|in %)`.
+
+* **German** — `50 (von|/) 200 (in Prozent|in %)`.
+
+* **French** — `50 (sur|/) 200 (en pourcentage|en %)`.
+
+* **Spanish** — `50 (de|/) 200 (en porcentaje|en %)`.
+
+* **Japanese** — `200のうち50は何(%|パーセント)`.
+
+```elixir
+{:what_percent, :percent_of, {:number, 50}, {:number, 200}}
+```
+
+### `fraction_in_percent`
+
+A number written as a percentage.
+
+* **English** — `0.25 (as a percentage|in percent|in %|to percent)`.
+
+* **German** — `0,25 (in Prozent|in %)`.
+
+* **French** — `0,25 (en pourcentage|en %)`.
+
+* **Spanish** — `0,25 (en porcentaje|en %)`.
+
+* **Japanese** — `0.25を(パーセント|%)で`.
+
+```elixir
+{:what_percent, :percent_of, {:number, 0.25}, {:number, 1}}
+```
+
+### `difference`
+
+How far apart two values are.
+
+* `{pair}` is a `choice`: `[:rising, :falling]`.
+
+* **English** — where `pair` is `:rising`, `[the] difference between 50 and 60`; where `pair` is `:falling`, `[the] difference between 60 and 50`.
+
+* **German** — where `pair` is `:rising`, `(Differenz|Unterschied) zwischen 50 und 60`; where `pair` is `:falling`, `(Differenz|Unterschied) zwischen 60 und 50`.
+
+* **French** — where `pair` is `:rising`, `différence entre 50 et 60`; where `pair` is `:falling`, `différence entre 60 et 50`.
+
+* **Spanish** — where `pair` is `:rising`, `diferencia entre 50 y 60`; where `pair` is `:falling`, `diferencia entre 60 y 50`.
+
+* **Japanese** — where `pair` is `:rising`, `50と60の差`; where `pair` is `:falling`, `60と50の差`.
+
+```elixir
+# where pair is :rising
+{:difference, {:number, 50}, {:number, 60}}
+
+# where pair is :falling
+{:difference, {:number, 60}, {:number, 50}}
+```
+
+### `percent_change`
+
+How much more or less one value is than an earlier one, in percent.
+
+* `{change}` is a `choice`: `[:rise, :fall]`.
+
+* **English** — where `change` is `:rise`, `(percent|percentage) (change|increase) from 50 to 60`; where `change` is `:fall`, `(percent|percentage) decrease from 60 to 50`.
+
+* **German** — where `change` is `:rise`, `prozentuale (Änderung|Steigerung) von 50 auf 60`; where `change` is `:fall`, `prozentualer Rückgang von 60 auf 50`.
+
+* **French** — where `change` is `:rise`, `(augmentation|variation) en pourcentage de 50 à 60`; where `change` is `:fall`, `baisse en pourcentage de 60 à 50`.
+
+* **Spanish** — where `change` is `:rise`, `(aumento|variación) porcentual de 50 a 60`; where `change` is `:fall`, `disminución porcentual de 60 a 50`.
+
+* **Japanese** — where `change` is `:rise`, `50から60への(変化率|増加率)`; where `change` is `:fall`, `60から50への減少率`.
+
+```elixir
+# where change is :rise
+{:what_percent, :percent_more, {:number, 60}, {:number, 50}}
+
+# where change is :fall
+{:what_percent, :percent_off, {:number, 50}, {:number, 60}}
+```
+
+### `small_change`
+
+An amount with its hundredths named.
+
+* `{said}` is a `choice`: `[:both, :alone]`.
+
+* **English** — where `said` is `:both`, `€5 [and] 50 cents`; where `said` is `:alone`, not said: of a currency of the reader's own.
+
+* **German** — where `said` is `:both`, `5 (€|Euro) [und] 50 Cent`, `5 (€|Euro) 50`; where `said` is `:alone`, `50 Cent`.
+
+* **French** — where `said` is `:both`, `5 (€|euros) [et] 50 centimes`, `5 (€|euros) 50`; where `said` is `:alone`, `50 centimes`.
+
+* **Spanish** — where `said` is `:both`, `5 (€|euros) (con|y) 50 céntimos`, `5 euros con 50`; where `said` is `:alone`, `50 céntimos`.
+
+* **Japanese** — not said: of the yen, which has no hundredths in use.
+
+```elixir
+# where said is :both
+{:money, :EUR, Decimal.new("5.5")}
+
+# where said is :alone
+{:money, :EUR, Decimal.new("0.5")}
+```
+
+### `rate_for_length`
+
+A rate paid for a length of time.
+
+* `{money}` is a `money`: `[EUR: 20]`.
+
+* **English** — `{money}/hour for 8 hours`; `{money} (an|per) hour for 8 hours`.
+
+* **German** — `{money}/Stunde für 8 Stunden`; `{money} pro Stunde für 8 Stunden`.
+
+* **French** — `{money}/heure pendant 8 heures`; `{money} par heure pendant 8 heures`.
+
+* **Spanish** — `{money}/hora durante 8 horas`; `{money} por hora durante 8 horas`.
+
+* **Japanese** — `時給{money}で8時間`; `1時間{money}で8時間`.
+
+```elixir
+{:mul, {:div, {:slot, :money}, {:unit, "hour"}}, {:quantity, 8, "hour"}}
+```
+
+### `length_each_day`
+
+A length of time each day, for a number of days.
+
+* **English** — `8 hours (a|per) day for 5 days`.
+
+* **German** — `8 Stunden pro Tag für 5 Tage`.
+
+* **French** — `8 heures par jour pendant 5 jours`.
+
+* **Spanish** — `8 horas (al|por) día durante 5 días`.
+
+* **Japanese** — not said: `5日` is the fifth of a month, so the days are counted first.
+
+```elixir
+{:mul, {:div, {:quantity, 8, "hour"}, {:unit, "day"}}, {:quantity, 5, "day"}}
+```
+
+### `distance_over_speed`
+
+A distance divided by a speed.
+
+* **English** — `100 km / 80 km/h`; `100 km divided by 80 km/h`.
+
+* **German** — `100 km / 80 km/h`; `100 km geteilt durch 80 km/h`.
+
+* **French** — `100 km / 80 km/h`; `100 km divisé par 80 km/h`.
+
+* **Spanish** — `100 km / 80 km/h`; `100 km dividido por 80 km/h`.
+
+* **Japanese** — `100 km / 80 km/h`; `100 km ÷ 80 km/h`.
+
+```elixir
+{:div, {:quantity, 100, "kilometer"}, {:div, {:quantity, 80, "kilometer"}, {:unit, "hour"}}}
+```
+
+### `listed_values`
+
+What several values on one line come to.
+
+* `{wanted}` is a `choice`: `[:sum, :average, :median, :minimum, :maximum]`.
+
+* **English** — where `wanted` is `:sum`, `[the] (sum|total) of 10, 20 and 60`; where `wanted` is `:average`, `[what is] [the] (average|mean) of 10, 20[,] and 60`; where `wanted` is `:median`, `median of 10, 20, 60`; where `wanted` is `:minimum`, `(min|minimum|smallest) of 10, 20 and 60`; where `wanted` is `:maximum`, `(max|maximum|largest) of 10, 20 and 60`.
+
+* **German** — where `wanted` is `:sum`, `[die] Summe (von|aus) 10, 20 und 60`; where `wanted` is `:average`, `[der] (Durchschnitt|Mittelwert) von 10, 20 und 60`; where `wanted` is `:median`, `Median von 10, 20 und 60`; where `wanted` is `:minimum`, `Minimum von 10, 20 und 60`; where `wanted` is `:maximum`, `Maximum von 10, 20 und 60`.
+
+* **French** — where `wanted` is `:sum`, `[la] somme de 10, 20 et 60`; where `wanted` is `:average`, `[la] moyenne de 10, 20 et 60`; where `wanted` is `:median`, `médiane de 10, 20 et 60`; where `wanted` is `:minimum`, `minimum de 10, 20 et 60`; where `wanted` is `:maximum`, `maximum de 10, 20 et 60`.
+
+* **Spanish** — where `wanted` is `:sum`, `[la] suma de 10, 20 y 60`; where `wanted` is `:average`, `[el] promedio de 10, 20 y 60`, `media de 10, 20 y 60`; where `wanted` is `:median`, `mediana de 10, 20 y 60`; where `wanted` is `:minimum`, `mínimo de 10, 20 y 60`; where `wanted` is `:maximum`, `máximo de 10, 20 y 60`.
+
+* **Japanese** — where `wanted` is `:sum`, `10と20と60の合計`; where `wanted` is `:average`, `10と20と60の平均[は]`; where `wanted` is `:median`, `10と20と60の中央値`; where `wanted` is `:minimum`, `10と20と60の最小値`; where `wanted` is `:maximum`, `10と20と60の最大値`.
+
+```elixir
+{:aggregate, {:slot, :wanted}, [number: 10, number: 20, number: 60]}
+```
+
+### `listed_measures`
+
+The average of several measures.
+
+* **English** — `average of 5 km, 10 km and 600 m`.
+
+* **German** — `Durchschnitt von 5 km, 10 km und 600 m`.
+
+* **French** — `moyenne de 5 km, 10 km et 600 m`.
+
+* **Spanish** — `promedio de 5 km, 10 km y 600 m`.
+
+* **Japanese** — `5kmと10kmと600mの平均`.
+
+```elixir
+{:aggregate, :average,
+ [{:quantity, 5, "kilometer"}, {:quantity, 10, "kilometer"}, {:quantity, 600, "meter"}]}
+```
+
+### `product_of`
+
+Two numbers multiplied.
+
+* **English** — `[the] product of 4 and 5`.
+
+* **German** — `[das] Produkt von 4 und 5`.
+
+* **French** — `[le] produit de 4 et 5`.
+
+* **Spanish** — `[el] producto de 4 y 5`.
+
+* **Japanese** — `4と5の積`.
+
+```elixir
+{:mul, {:number, 4}, {:number, 5}}
+```
+
+### `more_than`
+
+A number more or less than another.
+
+* `{way}` is a `choice`: `[:add, :sub]`.
+
+* **English** — where `way` is `:add`, `3 more than 10`; where `way` is `:sub`, `3 (less|fewer) than 10`.
+
+* **German** — where `way` is `:add`, `3 mehr als 10`; where `way` is `:sub`, `3 weniger als 10`.
+
+* **French** — where `way` is `:add`, `3 de plus que 10`; where `way` is `:sub`, `3 de moins que 10`.
+
+* **Spanish** — where `way` is `:add`, `3 más que 10`; where `way` is `:sub`, `3 menos que 10`.
+
+* **Japanese** — where `way` is `:add`, `10より3(多い|大きい)`; where `way` is `:sub`, `10より3(少ない|小さい)`.
+
+```elixir
+# where way is :add
+{:add, {:number, 10}, {:number, 3}}
+
+# where way is :sub
+{:sub, {:number, 10}, {:number, 3}}
+```
+
+### `slashed_share`
+
+A part of a number, written with a slash.
+
+* **English** — `1/3 of 90`.
+
+* **German** — `1/3 von 90`.
+
+* **French** — `1/3 de 90`.
+
+* **Spanish** — `1/3 de 90`.
+
+* **Japanese** — `90の3分の1`.
+
+```elixir
+{:of, {:div, {:number, 1}, {:number, 3}}, {:number, 90}}
+```
+
+### `percentage_asked`
+
+What percentage one number is of another, with the question first.
+
+* **English** — `what (percent|percentage) is 50 of 200[?]`.
+
+* **German** — `wie viel Prozent sind 50 von 200[?]`.
+
+* **French** — `quel pourcentage (est|représente) 50 sur 200`.
+
+* **Spanish** — `qué porcentaje es 50 de 200`.
+
+* **Japanese** — `200のうち50は何%`.
+
+```elixir
+{:what_percent, :percent_of, {:number, 50}, {:number, 200}}
+```
+
+### `sign_in_words`
+
+A negative number in words.
+
+* **English** — `(minus|negative) ten + 5`.
+
+* **German** — `minus zehn + 5`.
+
+* **French** — `moins dix + 5`.
+
+* **Spanish** — `menos diez + 5`.
+
+* **Japanese** — `マイナス10 + 5`.
+
+```elixir
+{:add, {:number, -10}, {:number, 5}}
+```
+
+### `about_a_number`
+
+A number that is about right, which is that number.
+
+* **English** — `(about|around|approximately) 50`.
+
+* **German** — `(etwa|ungefähr) 50`.
+
+* **French** — `environ 50`.
+
+* **Spanish** — `(unos|alrededor de|aproximadamente) 50`.
+
+* **Japanese** — `約50`.
+
+```elixir
+{:number, 50}
+```
+
+### `about_a_measure`
+
+A measure that is about right.
+
+* **English** — `(about|around) 50 km`.
+
+* **German** — `etwa 50 km`.
+
+* **French** — `environ 50 km`.
+
+* **Spanish** — `unos 50 km`.
+
+* **Japanese** — `約50km`.
+
+```elixir
+{:quantity, 50, "kilometer"}
+```
+
+### `remark_in_brackets`
+
+A remark in brackets beside an amount.
+
+* **English** — `€50 \(lunch\)`.
+
+* **German** — `50 € \(Mittagessen\)`.
+
+* **French** — `50 € \(déjeuner\)`.
+
+* **Spanish** — `50 € \(comida\)`.
+
+* **Japanese** — `50ユーロ(\(|（)昼食(\)|）)`.
+
+```elixir
+{:money, :EUR, 50}
+```
+
+### `named_portion`
+
+The part of an amount that is named before its rate.
+
+* **English** — `(tip|commission|fee|discount) [of ]20% on €80`; `a (tip|discount) of 20% on €80`.
+
+* **German** — `(Trinkgeld|Provision|Gebühr|Rabatt) [von ]20 % auf 80 €`.
+
+* **French** — `(pourboire|commission|remise|réduction|frais) de 20 % sur 80 €`.
+
+* **Spanish** — `(propina|comisión|descuento|recargo) (del|de) 20 % sobre 80 €`.
+
+* **Japanese** — not said: after the amount, `80ユーロの20%`.
+
+```elixir
+{:of, {:percent, 20}, {:money, :EUR, 80}}
+```
+
+### `named_fee`
+
+A fee with its rate before it.
+
+* **English** — `20% (fee|commission|royalty) on €80`.
+
+* **German** — `20 % (Gebühr|Provision) auf 80 €`.
+
+* **French** — `20 % de (frais|commission) sur 80 €`.
+
+* **Spanish** — `20 % de comisión sobre 80 €`.
+
+* **Japanese** — not said: after the amount, `80ユーロの20%`.
+
+```elixir
+{:of, {:percent, 20}, {:money, :EUR, 80}}
+```
+
+### `root_sign`
+
+A square root as a calculator writes it.
+
+* **English** — `sqrt\(16\)`; `√16`; `sqrt 16`.
+
+* **German** — `sqrt\(16\)`; `√16`.
+
+* **French** — `sqrt\(16\)`; `√16`.
+
+* **Spanish** — `sqrt\(16\)`; `√16`.
+
+* **Japanese** — `sqrt\(16\)`; `√16`.
+
+```elixir
+{:pow, {:number, 16}, {:number, 0.5}}
+```
+
+### `root_of_a_sum`
+
+The square root of a sum in brackets.
+
+* **English** — `sqrt\(\(2+2\)*4\)`.
+
+* **German** — `sqrt\(\(2+2\)*4\)`.
+
+* **French** — `sqrt\(\(2+2\)*4\)`.
+
+* **Spanish** — `sqrt\(\(2+2\)*4\)`.
+
+* **Japanese** — `sqrt\(\(2+2\)*4\)`.
+
+```elixir
+{:pow, {:mul, {:add, {:number, 2}, {:number, 2}}, {:number, 4}}, {:number, 0.5}}
+```
+
+### `sum_with_equals`
+
+A sum with the sign that ends it on paper.
+
+* **English** — `5 + 6 =`.
+
+* **German** — `5 + 6 =`.
+
+* **French** — `5 + 6 =`.
+
+* **Spanish** — `5 + 6 =`.
+
+* **Japanese** — `5+6=`.
+
+```elixir
+{:add, {:number, 5}, {:number, 6}}
+```
+
+### `so_many_times`
+
+A value so many times over in one word.
+
+* **English** — `thrice 15`.
+
+* **German** — `dreimal 15`.
+
+* **French** — not said: in two words, `trois fois 15`.
+
+* **Spanish** — not said: in two words, `tres veces 15`.
+
+* **Japanese** — not said: after the value, `15の3倍`.
+
+```elixir
+{:mul, {:number, 3}, {:number, 15}}
+```
+
+### `sum_asked_with_wa`
+
+A sum with the particle that asks what it is.
+
+* **English** — not said: asked with words, `what is 5 + 6`.
+
+* **German** — not said: asked with words.
+
+* **French** — not said: asked with words.
+
+* **Spanish** — not said: asked with words.
+
+* **Japanese** — `5+6は`.
+
+```elixir
+{:add, {:number, 5}, {:number, 6}}
+```
+
+### `percentage_of_money`
+
+What percentage one amount of money is of another.
+
+* **English** — `€20 is what (%|percent|percentage) of €80[?]`; `what (percent|percentage) is €20 of €80`; `€20 as a percentage of €80`; `€20 of €80 in percent`.
+
+* **German** — `20 € sind wie viel (%|Prozent) von 80 €[?]`; `wie viel Prozent sind 20 € von 80 €`; `20 € in Prozent von 80 €`.
+
+* **French** — `20 € représentent quel pourcentage de 80 €`; `quel pourcentage de 80 € représentent 20 €`; `20 € en pourcentage de 80 €`.
+
+* **Spanish** — `20 € es qué porcentaje de 80 €`; `qué porcentaje de 80 € es 20 €`; `20 € como porcentaje de 80 €`.
+
+* **Japanese** — `20ユーロは80ユーロの何(%|パーセント)`.
+
+```elixir
+{:what_percent, :percent_of, {:money, :EUR, 20}, {:money, :EUR, 80}}
+```
+
+### `change_of_length`
+
+How much longer one length is than another, in percent.
+
+* **English** — `percent (change|increase) from 50 km to 60 km`.
+
+* **German** — `prozentuale (Änderung|Steigerung) von 50 km auf 60 km`.
+
+* **French** — `(augmentation|variation) en pourcentage de 50 km à 60 km`.
+
+* **Spanish** — `(aumento|variación) porcentual de 50 km a 60 km`.
+
+* **Japanese** — `50 kmから60 kmへの(変化率|増加率)`.
+
+```elixir
+{:what_percent, :percent_more, {:quantity, 60, "kilometer"}, {:quantity, 50, "kilometer"}}
+```
+
+### `power_said_first`
+
+A power said before the number it is of.
+
+* **English** — `[the] square of 5`.
+
+* **German** — `[das] Quadrat von 5`.
+
+* **French** — `[le] carré de 5`.
+
+* **Spanish** — `[el] cuadrado de 5`.
+
+* **Japanese** — not said: as 5の2乗.
+
+```elixir
+{:pow, {:number, 5}, {:number, 2}}
+```
+
+### `power_of_a_length`
+
+A power of a length in words, which may be of its number alone.
+
+* **English** — `3 m (squared|cubed)`; `square root of 16 m²`; `√16 m²`; `12 km ^ 5 km`.
+
+* **German** — `3 m zum Quadrat`; `Quadratwurzel aus 16 m²`; `√16 m²`; `12 km ^ 5 km`.
+
+* **French** — `3 m au (carré|cube)`; `racine carrée de 16 m²`; `√16 m²`; `12 km ^ 5 km`.
+
+* **Spanish** — `3 m al (cuadrado|cubo)`; `raíz cuadrada de 16 m²`; `√16 m²`; `12 km ^ 5 km`.
+
+* **Japanese** — `16平方メートルの平方根`; `√16 m²`; `12 km ^ 5 km`.
+
+```elixir
+:refused
+```
+
+### `sum_in_square_brackets`
+
+A sum of money in square or curly brackets.
+
+* **English** — `\[€2 + €3\] * 4`; `\{€2 + €3\} * 4`.
+
+* **German** — `\[2 € + 3 €\] * 4`.
+
+* **French** — `\[2 € + 3 €\] * 4`.
+
+* **Spanish** — `\[2 € + 3 €\] * 4`.
+
+* **Japanese** — `\[2ユーロ + 3ユーロ\] * 4`.
+
+```elixir
+{:mul, {:add, {:money, :EUR, 2}, {:money, :EUR, 3}}, {:number, 4}}
+```
+
+### `so_many_of_a_measure`
+
+A number of things, each of one size.
+
+* **English** — `6 bottles of 750 ml`.
+
+* **German** — `6 Flaschen (à|zu|von) 750 ml`.
+
+* **French** — `6 bouteilles de 750 ml`.
+
+* **Spanish** — `6 botellas de 750 ml`.
+
+* **Japanese** — not said: as 750 ml × 6.
+
+```elixir
+{:mul, {:number, 6}, {:quantity, 750, "milliliter"}}
+```
+
+### `periods_of_work`
+
+A number of days or weeks, each with so many hours.
+
+* **English** — `5 weeks of 38 hours`.
+
+* **German** — `5 Wochen (à|zu) 38 Stunden`.
+
+* **French** — `5 semaines de 38 heures`.
+
+* **Spanish** — `5 semanas de 38 horas`.
+
+* **Japanese** — not said: as 38時間 × 5.
+
+```elixir
+{:mul, {:number, 5}, {:quantity, 38, "hour"}}
+```
+
+### `heads_at_a_price`
+
+A price a head for a number of people.
+
+* **English** — `12 people at €35 (a|per) head`.
+
+* **German** — `12 Personen zu 35 € pro Kopf`.
+
+* **French** — `12 personnes à 35 € par tête`.
+
+* **Spanish** — `12 personas a 35 € por cabeza`.
+
+* **Japanese** — not said: as 1人35ユーロで12人.
+
+```elixir
+{:at_price, {:number, 12}, {:money, :EUR, 35}}
+```
+
+### `discount_after_a_comma`
+
+A percentage taken off the price before a comma.
+
+* **English** — `€120, 25% off`; `€120, (less|minus) 25%`.
+
+* **German** — `120 €, 25 % Rabatt`; `120 €, minus 25 %`.
+
+* **French** — `120 €, 25 % de (remise|réduction)`; `120 €, moins 25 %`.
+
+* **Spanish** — `120 €, 25 % de descuento`; `120 €, menos 25 %`.
+
+* **Japanese** — not said: with の, as 120ユーロの25%引き.
+
+```elixir
+{:sub, {:money, :EUR, 120}, {:percent, 25}}
+```
+
+### `day_with_a_break`
+
+The hours worked in a day, without its break.
+
+* **English** — `9am to 5pm with a 30 (min|minute) break`; `9:00-17:00, 30 min lunch`.
+
+* **German** — `9 bis 17 Uhr mit 30 Minuten Pause`; `9:00-17:00, 30 Minuten Pause`.
+
+* **French** — `9h à 17h avec 30 minutes de pause`.
+
+* **Spanish** — `de 9:00 a 17:00 con 30 minutos de descanso`.
+
+* **Japanese** — `9時から17時、休憩30分`.
+
+```elixir
+{:span, {:time, 9, 0, 0}, {:sub, {:time, 17, 0, 0}, {:quantity, 30, "minute"}}}
+```
+
+### `length_said_twice`
+
+A length of time from a date to another, which says it twice.
+
+* **English** — `2 weeks from June 1 to June 15`.
+
+* **German** — `2 Wochen vom 1. Juni bis 15. Juni`.
+
+* **French** — `2 semaines du 1er juin au 15 juin`.
+
+* **Spanish** — `2 semanas del 1 de junio al 15 de junio`.
+
+* **Japanese** — `6月1日から6月15日まで2週間`.
+
+```elixir
+:refused
+```
+
+### `people_at_a_time`
+
+A day at a number of people, which is no time of day.
+
+* **English** — `Friday at 20 people`.
+
+* **German** — `Freitag um 20 Personen`.
+
+* **French** — `vendredi à 20 personnes`.
+
+* **Spanish** — `viernes a 20 personas`.
+
+* **Japanese** — not said: 金曜 has no word for at.
+
+```elixir
+:refused
+```
+
+### `nights_at_a_price`
+
+A price a night, for a number of nights.
+
+* **English** — `€80 (a|per) night for 5 nights`.
+
+* **German** — `80 € pro Nacht für 5 Nächte`.
+
+* **French** — `80 € par nuit pour 5 nuits`.
+
+* **Spanish** — `80 € por noche para 5 noches`.
+
+* **Japanese** — `1泊80ユーロで5泊`.
+
+```elixir
+{:mul, {:div, {:money, :EUR, 80}, {:unit, "night"}}, {:quantity, 5, "night"}}
+```
+
+### `rent_for_months`
+
+A price a month, with what it is for and how long.
+
+* **English** — `€900 a month rent for 6 months`.
+
+* **German** — `900 €/Monat Miete für 6 Monate`.
+
+* **French** — `900 €/mois loyer pour 6 mois`.
+
+* **Spanish** — `900 €/mes alquiler para 6 meses`.
+
+* **Japanese** — not said: with what it is for first, as 家賃.
+
+```elixir
+{:mul, {:div, {:money, :EUR, 900}, {:unit, "month"}}, {:quantity, 6, "month"}}
+```
+
+### `price_for_two_counts`
+
+A price for some people for some nights, which may be for each night or for them all.
+
+* **English** — `€45 per person for 3 people for 2 nights`.
+
+* **German** — `45 € pro Person für 3 Personen für 2 Nächte`.
+
+* **French** — `45 € par personne pour 3 personnes pour 2 nuits`.
+
+* **Spanish** — `45 € por persona para 3 personas para 2 noches`.
+
+* **Japanese** — `1人45ユーロで3人で2泊`.
+
+```elixir
+:refused
+```
+
+## Everyday
+
+What is said rather than written: the clock read aloud, sizes and speeds.
+
+### `half_past`
+
+Half an hour after an hour.
+
+* **English** — `[at] half past (3|three)`.
+
+* **German** — `[um] halb (4|vier)`.
+
+* **French** — `à (3|trois) heures et demie`.
+
+* **Spanish** — `[a] las (3|tres) y media`.
+
+* **Japanese** — `3時半`.
+
+```elixir
+{:time, 3, 30, 0}
+```
+
+### `quarter_past`
+
+A quarter of an hour after an hour.
+
+* **English** — `[at] [a] quarter past (5|five)`.
+
+* **German** — `[um] Viertel nach (5|fünf)`.
+
+* **French** — `[à] (5|cinq) heures et quart`.
+
+* **Spanish** — `[a] las (5|cinco) y cuarto`.
+
+* **Japanese** — `5時15分`.
+
+```elixir
+{:time, 5, 15, 0}
+```
+
+### `quarter_to`
+
+A quarter of an hour before an hour.
+
+* **English** — `[at] [a] quarter to (5|five)`.
+
+* **German** — `[um] Viertel vor (5|fünf)`.
+
+* **French** — `[à] (5|cinq) heures moins le quart`.
+
+* **Spanish** — `[a] las (5|cinco) menos cuarto`.
+
+* **Japanese** — `5時15分前`.
+
+```elixir
+{:time, 4, 45, 0}
+```
+
+### `minutes_past`
+
+Some minutes after an hour.
+
+* **English** — `[at] (10|ten) [minutes] past (3|three)`.
+
+* **German** — `[um] (10|zehn) [Minuten] nach (3|drei)`.
+
+* **French** — `à (3|trois) heures dix`.
+
+* **Spanish** — `[a] las (3|tres) y (10|diez)`.
+
+* **Japanese** — `3時10分`.
+
+```elixir
+{:time, 3, 10, 0}
+```
+
+### `minutes_to`
+
+Some minutes before an hour.
+
+* **English** — `(10|ten) minutes to (5|five)`.
+
+* **German** — `[um] (10|zehn) [Minuten] vor (5|fünf)`.
+
+* **French** — `[à] (5|cinq) heures moins dix`.
+
+* **Spanish** — `[a] las (5|cinco) menos (10|diez)`.
+
+* **Japanese** — `5時10分前`.
+
+```elixir
+{:time, 4, 50, 0}
+```
+
+### `minutes_to_half`
+
+Some minutes before the half hour.
+
+* **English** — not said: minutes are counted to and from the hour alone.
+
+* **German** — `[um] (5|fünf) vor halb (3|drei)`.
+
+* **French** — not said: minutes are counted to and from the hour alone.
+
+* **Spanish** — not said: minutes are counted to and from the hour alone.
+
+* **Japanese** — not said: minutes are counted to and from the hour alone.
+
+```elixir
+{:time, 2, 25, 0}
+```
+
+### `in_the_morning`
+
+An hour of the morning.
+
+* **English** — `9 [o'clock] in the morning`; `9:00 in the morning`.
+
+* **German** — `9 Uhr (morgens|vormittags|früh)`.
+
+* **French** — `9 (heures|h) du matin`.
+
+* **Spanish** — `[a] las 9 de la mañana`.
+
+* **Japanese** — `朝[の]9時`; `午前9時`.
+
+```elixir
+{:time, 9, 0, 0}
+```
+
+### `in_the_afternoon`
+
+An hour of the afternoon.
+
+* **English** — `3 [o'clock] in the afternoon`; `3:00 in the afternoon`.
+
+* **German** — `3 Uhr nachmittags`.
+
+* **French** — `3 (heures|h) de l'après-midi`.
+
+* **Spanish** — `[a] las 3 de la tarde`.
+
+* **Japanese** — `午後3時`.
+
+```elixir
+{:time, 15, 0, 0}
+```
+
+### `in_the_evening`
+
+An hour of the evening.
+
+* **English** — `9 [o'clock] in the evening`; `9 at night`.
+
+* **German** — `9 Uhr abends`.
+
+* **French** — `9 (heures|h) du soir`.
+
+* **Spanish** — `[a] las 9 de la noche`.
+
+* **Japanese** — `夜[の]9時`; `午後9時`.
+
+```elixir
+{:time, 21, 0, 0}
+```
+
+### `short_date`
+
+A date with its month shortened.
+
+* **English** — `(Sep|Sept|Sept.|Sep.) 5, 2027`; `5 (Sep|Sept) 2027`.
+
+* **German** — `5. (Sep|Sep.|Sept|Sept.) 2027`.
+
+* **French** — `5 (sept|sept.|sep) 2027`.
+
+* **Spanish** — `5 (sep|sept|sept.) 2027`; `5 de sept. de 2027`.
+
+* **Japanese** — not said: a month is a number.
+
+```elixir
+{:date, 2027, 9, 5}
+```
+
+### `short_date_of_no_year`
+
+A date with its month shortened and no year.
+
+* **English** — `Jun 5`; `5 Jun`.
+
+* **German** — `5. Jun[.]`; `[am] 5.6.`; `[am] 05.06.`.
+
+* **French** — not said: June is short already.
+
+* **Spanish** — `5 jun`.
+
+* **Japanese** — not said: a month is a number.
+
+```elixir
+{:date, :nearest, 6, 5}
+```
+
+### `short_weekday_and_date`
+
+A date with its weekday shortened.
+
+* **English** — `Mon, Jun 7, 2027`; `Mon Jun 7, 2027`.
+
+* **German** — `Mo, 7. Juni 2027`; `Mo., 7. Juni 2027`; `Mo 7. Juni 2027`.
+
+* **French** — `lun. 7 juin 2027`; `lun 7 juin 2027`.
+
+* **Spanish** — `lun 7 de junio de 2027`; `lun, 7 de junio de 2027`.
+
+* **Japanese** — `2027年6月7日\(月\)`.
+
+```elixir
+{:named_day, 1, {:date, 2027, 6, 7}}
+```
+
+### `numeric_date`
+
+A date in figures, in the order of the place.
+
+* **English** — `6/5/2027`; `06/05/2027`; `2027-06-05`.
+
+* **German** — `5.6.2027`; `05.06.2027`.
+
+* **French** — `5/6/2027`; `05/06/2027`.
+
+* **Spanish** — `5/6/2027`; `05/06/2027`.
+
+* **Japanese** — `2027/6/5`; `2027/06/05`.
+
+```elixir
+{:date, 2027, 6, 5}
+```
+
+### `between_times`
+
+The time between two times of day.
+
+* `{from}` is a `time`: `[{9, 0}]`.
+
+* `{to}` is a `time`: `[{17, 0}, {17, 30}]`.
+
+* **English** — `between {from.main} and {to.main}`.
+
+* **German** — `zwischen {from.main} und {to.main}`.
+
+* **French** — `entre {from.main} et {to.main}`.
+
+* **Spanish** — `entre las {from.main} y las {to.main}`.
+
+* **Japanese** — `{from.main}(から|と){to.main}の間`.
+
+```elixir
+{:span, {:slot, :from}, {:slot, :to}}
+```
+
+### `between_dates`
+
+The time between two dates.
+
+* `{from}` is a `date`: `[{2027, 6, 1}]`.
+
+* `{to}` is a `date`: `[{2027, 6, 5}, {2028, 8, 12}]`.
+
+* **English** — `between {from.main} and {to.main}`.
+
+* **German** — `zwischen [dem] {from.main} und [dem] {to.main}`.
+
+* **French** — `entre le {from.main} et le {to.main}`.
+
+* **Spanish** — `entre el {from.main} y el {to.main}`.
+
+* **Japanese** — `{from.main}(から|と){to.main}の間`.
+
+```elixir
+{:span, {:slot, :from}, {:slot, :to}}
+```
+
+### `months_and_days`
+
+A length of time in months and days, which no one unit holds.
+
+* **English** — `1 month [and] 10 days`.
+
+* **German** — `1 Monat [und] 10 Tage`.
+
+* **French** — `1 mois [et] 10 jours`.
+
+* **Spanish** — `1 mes [y] 10 días`.
+
+* **Japanese** — `1か月[と]10日`.
+
+```elixir
+{:length, [month: 1, day: 10]}
+```
+
+### `date_plus_months_and_days`
+
+A date with months and days added to it.
+
+* `{date}` is a `date`: `[{2027, 6, 15}, {2028, 1, 31}]`.
+
+* **English** — `{date.main} + 1 month 10 days`.
+
+* **German** — `{date.main} + 1 Monat 10 Tage`.
+
+* **French** — `{date.main} + 1 mois 10 jours`.
+
+* **Spanish** — `{date.main} + 1 mes 10 días`.
+
+* **Japanese** — `{date.main} + 1か月10日`.
+
+```elixir
+{:add, {:slot, :date}, {:length, [month: 1, day: 10]}}
+```
+
+### `hours_and_minutes`
+
+A length of time in hours and minutes, as they are shortened.
+
+* **English** — `1h 15m`; `1 hr 15 min`; `1h15m`.
+
+* **German** — `1 Std. 15 Min.`; `1 h 15 min`.
+
+* **French** — `1 h 15 min`.
+
+* **Spanish** — `1 h 15 min`.
+
+* **Japanese** — `1時間15分`.
+
+```elixir
+{:quantity, 1.25, "hour"}
+```
+
+### `area`
+
+One side of an area by the other.
+
+* **English** — `10 m (x|×|by) 12 m`.
+
+* **German** — `10 m (x|×|mal) 12 m`.
+
+* **French** — `10 m (x|×|sur|par) 12 m`.
+
+* **Spanish** — `10 m (x|×|por) 12 m`.
+
+* **Japanese** — `10 m (x|×) 12 m`.
+
+```elixir
+{:mul, {:quantity, 10, "meter"}, {:quantity, 12, "meter"}}
+```
+
+### `percent_of_measure`
+
+A percentage of an amount of a unit.
+
+* **English** — `15% of 80 kg`.
+
+* **German** — `15 % von 80 kg`.
+
+* **French** — `15 % de 80 kg`.
+
+* **Spanish** — `[el] 15 % de 80 kg`.
+
+* **Japanese** — `80 kgの15%`.
+
+```elixir
+{:of, {:percent, 15}, {:quantity, 80, "kilogram"}}
+```
+
+### `measure_and_percent`
+
+An amount of a unit with a percentage added or taken away.
+
+* `{sign}` is a `choice`: `[:add, :sub]`.
+
+* **English** — where `sign` is `:add`, `80 kg + 10%`; where `sign` is `:sub`, `80 kg - 10%`.
+
+* **German** — where `sign` is `:add`, `80 kg + 10%`; where `sign` is `:sub`, `80 kg - 10%`.
+
+* **French** — where `sign` is `:add`, `80 kg + 10%`; where `sign` is `:sub`, `80 kg - 10%`.
+
+* **Spanish** — where `sign` is `:add`, `80 kg + 10%`; where `sign` is `:sub`, `80 kg - 10%`.
+
+* **Japanese** — where `sign` is `:add`, `80 kg + 10%`; where `sign` is `:sub`, `80 kg - 10%`.
+
+```elixir
+{{:slot, :sign}, {:quantity, 80, "kilogram"}, {:percent, 10}}
+```
+
+### `measures_by_measures`
+
+How many times one amount goes into another.
+
+* **English** — `5 km / 500 m`.
+
+* **German** — `5 km / 500 m`.
+
+* **French** — `5 km / 500 m`.
+
+* **Spanish** — `5 km / 500 m`.
+
+* **Japanese** — `5 km / 500 m`.
+
+```elixir
+{:div, {:quantity, 5, "kilometer"}, {:quantity, 500, "meter"}}
+```
+
+### `degrees_and_scale`
+
+A temperature whose scale is said after the degrees.
+
+* **English** — `20 degrees (Celsius|C)`; `20°C`.
+
+* **German** — `20 Grad (Celsius|C)`; `20 °C`.
+
+* **French** — `20 degrés (Celsius|C)`; `20 °C`.
+
+* **Spanish** — `20 grados (Celsius|C)`; `20 °C`.
+
+* **Japanese** — `摂氏20度`; `20°C`.
+
+```elixir
+{:quantity, 20, "celsius"}
+```
+
+### `degrees_to_other_scale`
+
+A temperature converted to the other scale.
+
+* **English** — `20 degrees [C] (in|to) Fahrenheit`; `20 degrees Celsius (in|to) Fahrenheit`.
+
+* **German** — `20 Grad [Celsius ]in Fahrenheit`.
+
+* **French** — `20 degrés [Celsius ]en Fahrenheit`.
+
+* **Spanish** — `20 grados [Celsius ]en Fahrenheit`.
+
+* **Japanese** — `[摂氏]20度を華氏[に]`.
+
+```elixir
+{:convert, {:quantity, 20, "celsius"}, {:unit, "fahrenheit"}}
+```
+
+### `amount_and_date`
+
+An amount with a date beside it, which is a remark.
+
+* **English** — `hotel €200 June 5`; `hotel €200 late June`; `€200 end of March`.
+
+* **German** — `Hotel 200 € 5. Juni`; `Hotel 200 € Ende März`.
+
+* **French** — `hôtel 200 € 5 juin`; `hôtel 200 € fin mars`.
+
+* **Spanish** — `hotel 200 € 5 de junio`; `hotel 200 € fin de mes`.
+
+* **Japanese** — `ホテル €200 6月5日`.
+
+```elixir
+{:money, :EUR, 200}
+```
+
+### `bare_degrees`
+
+A temperature by the letters of its scales.
+
+* **English** — `180 (C|°C) (to|in) (F|°F)`.
+
+* **German** — `180 °C in °F`.
+
+* **French** — `180 °C en °F`.
+
+* **Spanish** — `180 °C (en|a) °F`.
+
+* **Japanese** — `180 °Cを°Fで`.
+
+```elixir
+{:convert, {:quantity, 180, "celsius"}, {:unit, "fahrenheit"}}
+```
+
+### `speed`
+
+A speed in another unit.
+
+* **English** — `60 km/h (in|to) m/s`.
+
+* **German** — `60 km/h in m/s`.
+
+* **French** — `60 km/h en m/s`.
+
+* **Spanish** — `60 km/h (en|a) m/s`.
+
+* **Japanese** — `60 km/hをm/sで`.
+
+```elixir
+{:convert, {:div, {:quantity, 60, "kilometer"}, {:unit, "hour"}},
+ {:div, {:unit, "meter"}, {:unit, "second"}}}
+```
+
+### `rate_in_unit`
+
+A price for one length of time as a price for another.
+
+* **English** — `€30/day (in|to) €/week`.
+
+* **German** — `30 €/Tag in €/Woche`.
+
+* **French** — `30 €/jour en €/semaine`.
+
+* **Spanish** — `30 €/día en €/semana`.
+
+* **Japanese** — `€30/日を€/週で`.
+
+```elixir
+{:convert, {:div, {:money, :EUR, 30}, {:unit, "day"}}, {:div, {:currency, :EUR}, {:unit, "week"}}}
+```
+
+### `tagged`
+
+A sum with a tag, which is no part of it.
+
+* **English** — `€20 * 3 #food`.
+
+* **German** — `20 € * 3 #essen`.
+
+* **French** — `20 € * 3 #repas`.
+
+* **Spanish** — `20 € * 3 #comida`.
+
+* **Japanese** — `€20 * 3 #食費`.
+
+```elixir
+{:mul, {:money, :EUR, 20}, {:number, 3}}
+```
+
+### `brackets`
+
+A sum in brackets, which is worked out first.
+
+* **English** — `\(2 + 3\) * 4`; `\(2 + 3\) × 4`.
+
+* **German** — `\(2 + 3\) * 4`; `\(2 + 3\) × 4`.
+
+* **French** — `\(2 + 3\) * 4`; `\(2 + 3\) × 4`.
+
+* **Spanish** — `\(2 + 3\) * 4`; `\(2 + 3\) × 4`.
+
+* **Japanese** — `\(2 + 3\) * 4`; `\(2 + 3\) × 4`.
+
+```elixir
+{:mul, {:add, {:number, 2}, {:number, 3}}, {:number, 4}}
+```
+
+### `negated`
+
+A sum in brackets with its sign turned.
+
+* **English** — `-\(2 + 3\)`.
+
+* **German** — `-\(2 + 3\)`.
+
+* **French** — `-\(2 + 3\)`.
+
+* **Spanish** — `-\(2 + 3\)`.
+
+* **Japanese** — `-\(2 + 3\)`.
+
+```elixir
+{:neg, {:add, {:number, 2}, {:number, 3}}}
+```
+
+### `rate_by_another_unit`
+
+What a price for one length of time comes to for another.
+
+* **English** — `€30/day is (what|how much) per year`.
+
+* **German** — `30 €/Tag (ist|sind) wie viel pro Jahr`.
+
+* **French** — `30 €/jour est combien par an`.
+
+* **Spanish** — `30 €/día es cuánto por año`.
+
+* **Japanese** — `€30/日は年にいくら`.
+
+```elixir
+{:per, {:div, {:money, :EUR, 30}, {:unit, "day"}}, "year"}
+```
+
+### `overlap`
+
+What two spans share.
+
+* **English** — `9:00-17:00 (and|∩) 12:00-20:00`.
+
+* **German** — `9:00-17:00 und 12:00-20:00`.
+
+* **French** — `9:00-17:00 et 12:00-20:00`.
+
+* **Spanish** — `9:00-17:00 y 12:00-20:00`.
+
+* **Japanese** — `9:00-17:00と12:00-20:00`.
+
+```elixir
+{:both, {:span, {:time, 9, 0, 0}, {:time, 17, 0, 0}},
+ {:span, {:time, 12, 0, 0}, {:time, 20, 0, 0}}}
+```
+
+### `power`
+
+A number to the power of another.
+
+* **English** — `2^10`; `2 ** 10`.
+
+* **German** — `2^10`; `2 ** 10`.
+
+* **French** — `2^10`; `2 ** 10`.
+
+* **Spanish** — `2^10`; `2 ** 10`.
+
+* **Japanese** — `2^10`; `2 ** 10`.
+
+```elixir
+{:pow, {:number, 2}, {:number, 10}}
+```
+
+### `zone_by_letters`
+
+A time in a zone named by its letters, in another place.
+
+* **English** — `9am EST (in|to) Tokyo`.
+
+* **German** — `9 Uhr EST in Tokio`.
+
+* **French** — `9 h EST à Tokyo`.
+
+* **Spanish** — `9:00 EST en Tokio`.
+
+* **Japanese** — not said: a time is of a place, as in the rule time_elsewhere.
+
+```elixir
+{:convert, {:in_zone, {:time, 9, 0, 0}, "America/New_York"}, {:zone, "Asia/Tokyo"}}
+```
+
+### `amount_and_period`
+
+An amount with a day or a longer time beside it, which is a remark.
+
+* **English** — `(today|this month|next year) €200`; `June rent €200`; `lunch 12:30 €200`; `rent June 200 €`.
+
+* **German** — `(heute|diesen Monat) 200 €`; `Miete Juni 200 €`.
+
+* **French** — `(aujourd'hui|cette année) 200 €`; `loyer juin 200 €`.
+
+* **Spanish** — `(hoy|este año) 200 €`; `alquiler junio 200 €`.
+
+* **Japanese** — `(今日|今月|来年)200ユーロ`.
+
+```elixir
+{:money, :EUR, 200}
+```
+
+### `stone_and_pounds`
+
+A weight in stone and pounds with one unit.
+
+* **English** — `11 stone 4 in kg`.
+
+* **German** — not said: not weighed so.
+
+* **French** — not said: not weighed so.
+
+* **Spanish** — not said: not weighed so.
+
+* **Japanese** — not said: not weighed so.
+
+```elixir
+{:convert, {:quantity, 11.285714285714286, "stone"}, {:unit, "kilogram"}}
+```
+
+### `list_item`
+
+A line of a list, with what lists begin with.
+
+* **English** — `(-|*|•|1.|2\)|- \[ \]|- \[x\]) milk €4`.
+
+* **German** — `(-|*|•|2\)) Milch 4 €`.
+
+* **French** — `(-|*|•|1.|2\)) lait 4 €`.
+
+* **Spanish** — `(-|*|•|1.|2\)) leche 4 €`.
+
+* **Japanese** — `(-|*|•|・) 牛乳 4ユーロ`.
+
+```elixir
+{:money, :EUR, 4}
+```
+
+### `label_with_a_dash`
+
+A label and its price with a dash between them.
+
+* **English** — `lunch(-| - | – )€4`.
+
+* **German** — `Essen(-| - | – )€4`.
+
+* **French** — `repas(-| - | – )€4`.
+
+* **Spanish** — `comida(-| - | – )€4`.
+
+* **Japanese** — `昼食( - | – )€4`.
+
+```elixir
+{:money, :EUR, 4}
+```
+
+## Measures
+
+Units as they are typed, and speeds, consumption and power.
+
+### `square_unit`
+
+An area with its unit in letters and a digit, or abbreviated.
+
+* **English** — `12 (m2|m²|sqm|sq m|m^2)`; `12m2`.
+
+* **German** — `12 (m2|m²|qm)`; `12m2`.
+
+* **French** — `12 (m2|m²)`; `12m2`.
+
+* **Spanish** — `12 (m2|m²)`; `12m2`.
+
+* **Japanese** — `12(m2|m²|㎡|平米)`.
+
+```elixir
+{:quantity, 12, "square-meter"}
+```
+
+### `cubic_unit`
+
+A volume with a cubic unit, in litres.
+
+* **English** — `3 (m3|m³|cu m) in (liters|litres|l)`.
+
+* **German** — `3 (m3|m³|cbm) in (Liter|l)`.
+
+* **French** — `3 (m3|m³) en (litres|l)`.
+
+* **Spanish** — `3 (m3|m³) en (litros|l)`.
+
+* **Japanese** — `3(m3|m³)をリットルに`.
+
+```elixir
+{:convert, {:quantity, 3, "cubic-meter"}, {:unit, "liter"}}
+```
+
+### `american_area`
+
+An area in square feet, abbreviated.
+
+* **English** — `12 (sq ft|sq. ft|ft2|ft²|sqft)`.
+
+* **German** — `12 (ft2|ft²)`.
+
+* **French** — `12 (ft2|ft²)`.
+
+* **Spanish** — `12 (ft2|ft²)`.
+
+* **Japanese** — `12(ft2|ft²)`.
+
+```elixir
+{:quantity, 12, "square-foot"}
+```
+
+### `temperature_letter`
+
+A temperature with the letter of its scale alone.
+
+* `{scale}` is a `choice`: `[:fahrenheit, :celsius]`.
+
+* **English** — where `scale` is `:fahrenheit`, `100 F`; where `scale` is `:celsius`, `100 C`.
+
+* **German** — where `scale` is `:fahrenheit`, `100 F`; where `scale` is `:celsius`, `100 C`.
+
+* **French** — where `scale` is `:fahrenheit`, `100 F`; where `scale` is `:celsius`, `100 C`.
+
+* **Spanish** — where `scale` is `:fahrenheit`, `100 F`; where `scale` is `:celsius`, `100 C`.
+
+* **Japanese** — where `scale` is `:fahrenheit`, `100 F`; where `scale` is `:celsius`, `100 C`.
+
+```elixir
+# where scale is :fahrenheit
+{:quantity, 100, "fahrenheit"}
+
+# where scale is :celsius
+{:quantity, 100, "celsius"}
+```
+
+### `spoons`
+
+Tablespoons in millilitres.
+
+* **English** — `2 (tablespoons|tbsp) in ml`.
+
+* **German** — `2 (Esslöffel|EL) in ml`.
+
+* **French** — `2 cuillères à soupe en ml`.
+
+* **Spanish** — `2 cucharadas en ml`.
+
+* **Japanese** — not said: of the same spoon, as in the rule japanese_spoons.
+
+```elixir
+{:convert, {:quantity, 2, "tablespoon"}, {:unit, "milliliter"}}
+```
+
+### `japanese_spoons`
+
+Japanese tablespoons, which are said before their number.
+
+* **English** — not said: as in the rule spoons.
+
+* **German** — not said: as in the rule spoons.
+
+* **French** — not said: as in the rule spoons.
+
+* **Spanish** — not said: as in the rule spoons.
+
+* **Japanese** — `大さじ2をmlに`.
+
+```elixir
+{:convert, {:mul, {:unit, "osaji"}, {:number, 2}}, {:unit, "milliliter"}}
+```
+
+### `fluid_ounces`
+
+Fluid ounces, abbreviated.
+
+* **English** — `10 (fl oz|fl. oz|fluid ounces) in ml`.
+
+* **German** — not said: where the unit is not used.
+
+* **French** — not said: where the unit is not used.
+
+* **Spanish** — not said: where the unit is not used.
+
+* **Japanese** — not said: where the unit is not used.
+
+```elixir
+{:convert, {:quantity, 10, "fluid-ounce"}, {:unit, "milliliter"}}
+```
+
+### `part_of_a_mile`
+
+A quarter or a half of a mile.
+
+* `{part}` is a `choice`: `[:quarter, :half]`.
+
+* **English** — where `part` is `:quarter`, `[a] quarter mile in meters`; where `part` is `:half`, `half a mile in meters`.
+
+* **German** — where `part` is `:quarter`, `1/4 Meile in Meter`; where `part` is `:half`, `eine halbe Meile in Meter`.
+
+* **French** — where `part` is `:quarter`, `1/4 mile en mètres`; where `part` is `:half`, `un demi-mile en mètres`.
+
+* **Spanish** — where `part` is `:quarter`, `1/4 milla en metros`; where `part` is `:half`, `media milla en metros`.
+
+* **Japanese** — where `part` is `:quarter`, `1/4マイルをメートルに`; where `part` is `:half`, `0.5マイルをメートルに`.
+
+```elixir
+# where part is :quarter
+{:convert, {:quantity, 0.25, "mile"}, {:unit, "meter"}}
+
+# where part is :half
+{:convert, {:quantity, 0.5, "mile"}, {:unit, "meter"}}
+```
+
+### `two_units_together`
+
+A quantity in two units, the larger first.
+
+* `{kind}` is a `choice`: `[:length, :time]`.
+
+* **English** — where `kind` is `:length`, `180 cm in (feet and inches|ft and in)`; where `kind` is `:time`, `2.5 hours in hours and minutes`.
+
+* **German** — where `kind` is `:length`, `180 cm in Fuß und Zoll`; where `kind` is `:time`, `2,5 Stunden in Stunden und Minuten`.
+
+* **French** — where `kind` is `:length`, `180 cm en pieds et pouces`; where `kind` is `:time`, `2,5 heures en heures et minutes`.
+
+* **Spanish** — where `kind` is `:length`, `180 cm en pies y pulgadas`; where `kind` is `:time`, `2,5 horas en horas y minutos`.
+
+* **Japanese** — where `kind` is `:length`, `180cmをフィートとインチに`; where `kind` is `:time`, `2.5時間を時間と分に`.
+
+```elixir
+# where kind is :length
+{:convert, {:quantity, 180, "centimeter"}, {:unit, "foot-and-inch"}}
+
+# where kind is :time
+{:convert, {:quantity, 2.5, "hour"}, {:unit, "hour-and-minute"}}
+```
+
+### `asked_in_unit`
+
+A conversion written as an equation or a question.
+
+* **English** — `5 km = ? miles`; `5 km (is|are|equals) how many miles[?]`; `how many miles (is|are) 5 km[?]`; `convert 5 km (to|into) miles`.
+
+* **German** — `5 km = ? Meilen`; `5 km sind wie viele Meilen[?]`; `wie viele Meilen sind 5 km[?]`; `wie viel sind 5 km in Meilen[?]`.
+
+* **French** — `5 km = ? miles`; `5 km font combien de miles[?]`; `combien de miles font 5 km[?]`; `convertir 5 km en miles`.
+
+* **Spanish** — `5 km = ? millas`; `5 km son cuántas millas[?]`; `cuántas millas son 5 km[?]`; `convertir 5 km (a|en) millas`.
+
+* **Japanese** — `5 km = ? マイル`; `5kmは何マイル[ですか]`; `5kmをマイルに変換`.
+
+```elixir
+{:convert, {:quantity, 5, "kilometer"}, {:unit, "mile"}}
+```
+
+### `time_at_speed`
+
+How far a time at a speed goes.
+
+* **English** — `2 hours at 60 km/h`.
+
+* **German** — `2 Stunden (bei|mit) 60 km/h`.
+
+* **French** — `2 heures à 60 km/h`.
+
+* **Spanish** — `2 horas a 60 km/h`.
+
+* **Japanese** — not said: with the speed first, as in the rule speed_for_time.
+
+```elixir
+{:at_price, {:quantity, 2, "hour"}, {:div, {:quantity, 60, "kilometer"}, {:unit, "hour"}}}
+```
+
+### `speed_for_time`
+
+How far a speed goes in a time.
+
+* **English** — `60 km/h for 2 hours`; `60 km/h * 2 hours`.
+
+* **German** — `60 km/h für 2 Stunden`; `60 km/h * 2 Stunden`.
+
+* **French** — `60 km/h pendant 2 heures`; `60 km/h * 2 heures`.
+
+* **Spanish** — `60 km/h durante 2 horas`; `60 km/h * 2 horas`.
+
+* **Japanese** — `時速60キロで2時間`; `60 km/h * 2時間`.
+
+```elixir
+{:mul, {:div, {:quantity, 60, "kilometer"}, {:unit, "hour"}}, {:quantity, 2, "hour"}}
+```
+
+### `distance_at_speed`
+
+How long a distance takes at a speed.
+
+* **English** — `[how long is] 90 km at 60 km/h`; `90 kilometers at 60 km/h`.
+
+* **German** — `90 km (bei|mit) 60 km/h`.
+
+* **French** — `90 km à 60 km/h`.
+
+* **Spanish** — `90 km a 60 km/h`.
+
+* **Japanese** — not said: with the speed first, as in the rule speed_over_distance.
+
+```elixir
+{:at_price, {:quantity, 90, "kilometer"}, {:div, {:quantity, 60, "kilometer"}, {:unit, "hour"}}}
+```
+
+### `speed_over_distance`
+
+How long a distance takes, with the speed first.
+
+* **English** — not said: with the distance first, as in the rule distance_at_speed.
+
+* **German** — not said: with the distance first, as in the rule distance_at_speed.
+
+* **French** — not said: with the distance first, as in the rule distance_at_speed.
+
+* **Spanish** — not said: with the distance first, as in the rule distance_at_speed.
+
+* **Japanese** — `時速60キロで90キロ`.
+
+```elixir
+{:at_price, {:div, {:quantity, 60, "kilometer"}, {:unit, "hour"}}, {:quantity, 90, "kilometer"}}
+```
+
+### `distance_in_time`
+
+The speed that goes a distance in a time.
+
+* **English** — `100 km in 2 hours`; `100 km / 2 hours`; `100 km per 2 hours`.
+
+* **German** — `100 km in 2 Stunden`; `100 km / 2 Stunden`.
+
+* **French** — `100 km en 2 heures`; `100 km / 2 heures`.
+
+* **Spanish** — `100 km en 2 horas`; `100 km / 2 horas`.
+
+* **Japanese** — `100kmを2時間で`; `2時間で100km`; `100 km / 2時間`.
+
+```elixir
+{:div, {:quantity, 100, "kilometer"}, {:quantity, 2, "hour"}}
+```
+
+### `fuel_by_the_gallon`
+
+The fuel for a distance, at so many miles to the gallon.
+
+* **English** — `90 miles at 30 (mpg|miles per gallon)`.
+
+* **German** — not said: in litres, for each hundred kilometres.
+
+* **French** — not said: in litres, for each hundred kilometres.
+
+* **Spanish** — not said: in litres, for each hundred kilometres.
+
+* **Japanese** — not said: in litres, for each hundred kilometres.
+
+```elixir
+{:at_price, {:quantity, 90, "mile"}, {:quantity, 30, "mile-per-gallon"}}
+```
+
+### `energy`
+
+The energy that a power uses in a time.
+
+* **English** — `100 W for 5 hours in kWh`; `100 watts * 5 hours in kWh`.
+
+* **German** — `100 W für 5 Stunden in kWh`; `100 Watt * 5 Stunden in kWh`.
+
+* **French** — `100 W pendant 5 heures en kWh`.
+
+* **Spanish** — `100 W durante 5 horas en kWh`.
+
+* **Japanese** — not said: without the conversion, `100Wで5時間`.
+
+```elixir
+{:convert, {:mul, {:quantity, 100, "watt"}, {:quantity, 5, "hour"}}, {:unit, "kilowatt-hour"}}
+```
+
+### `fuel_for_a_distance`
+
+What a distance uses, at so much for each hundred kilometers.
+
+* **English** — `400 km at 7 l/100 km`; `400 km at 7 liters per 100 km`.
+
+* **German** — `400 km bei 7 (l/100 km|Liter pro 100 km)`.
+
+* **French** — `400 km à 7 l/100 km`.
+
+* **Spanish** — `400 km a 7 l/100 km`.
+
+* **Japanese** — not said: puts what is used in the middle of a sentence.
+
+```elixir
+{:at_price, {:quantity, 400, "kilometer"},
+ {:div, {:quantity, 7, "liter"}, {:quantity, 100, "kilometer"}}}
+```
+
+### `fuel_for_each_hundred`
+
+What is used for each kilometer, for each hundred.
+
+* **English** — `0.07 l/km (in|to) l/100 km`.
+
+* **German** — `0,07 l/km in l/100 km`.
+
+* **French** — `0,07 l/km en l/100 km`.
+
+* **Spanish** — `0,07 l/km en l/100 km`.
+
+* **Japanese** — `0.07 l/km を l/100 km で`.
+
+```elixir
+{:convert, {:div, {:quantity, 0.07, "liter"}, {:unit, "kilometer"}},
+ {:unit, "liter-per-100-kilometer"}}
+```
+
+### `hours_and_a_quarter`
+
+Hours and a quarter of one.
+
+* **English** — `2 and a quarter hours`.
+
+* **German** — `2,25 Stunden`.
+
+* **French** — `2,25 heures`.
+
+* **Spanish** — `(2|dos) horas y cuarto`.
+
+* **Japanese** — `2.25時間`.
+
+```elixir
+{:quantity, 2.25, "hour"}
+```
+
+## Finance
+
+Pay, taxes and what they come to.
+
+### `pay_by_length`
+
+An amount for each length of time.
+
+* **English** — `€50 (a|per) week`.
+
+* **German** — `50 € (in der|die|pro) Woche`.
+
+* **French** — `50 € (par|la) semaine`.
+
+* **Spanish** — `50 € (a la|por|la) semana`.
+
+* **Japanese** — `週50ユーロ`; `週給50ユーロ`.
+
+```elixir
+{:div, {:money, :EUR, 50}, {:unit, "week"}}
+```
+
+### `pay_for_length`
+
+What an amount for each month comes to in a year.
+
+* **English** — `€1,000 (a|per) month for (a|1) year`.
+
+* **German** — `1.000 € (im|pro) Monat für (ein|1) Jahr`.
+
+* **French** — `1 000 € par mois pendant (un|1) an`.
+
+* **Spanish** — `1.000 € (al|por) mes durante (un|1) año`.
+
+* **Japanese** — `月1000ユーロで1年`; `月給1000ユーロで1年`.
+
+```elixir
+{:mul, {:div, {:money, :EUR, 1000}, {:unit, "month"}}, {:quantity, 1, "year"}}
+```
+
+### `pay_by_another_length`
+
+An amount for each year as one for each month.
+
+* **English** — `€60,000 a year (per month|in monthly)`.
+
+* **German** — `60.000 € im Jahr pro Monat`.
+
+* **French** — `60 000 € par an par mois`.
+
+* **Spanish** — `60.000 € al año por mes`.
+
+* **Japanese** — not said: written as a conversion, `60000ユーロ/年をユーロ/月で`.
+
+```elixir
+{:convert, {:div, {:money, :EUR, 60000}, {:unit, "year"}},
+ {:div, {:currency, :EUR}, {:unit, "month"}}}
+```
+
+### `hours_for_length`
+
+What so many hours each day come to.
+
+* **English** — `8 hours a day for (a|1) week`.
+
+* **German** — `8 Stunden (am|pro) Tag für (eine|1) Woche`.
+
+* **French** — `8 heures par jour pendant (une|1) semaine`.
+
+* **Spanish** — `8 horas al día durante (una|1) semana`.
+
+* **Japanese** — `1日8時間で1週間`.
+
+```elixir
+{:mul, {:div, {:quantity, 8, "hour"}, {:unit, "day"}}, {:quantity, 1, "week"}}
+```
+
+### `tax_at_rate`
+
+How much a tax is, with its rate on the line.
+
+* **English** — `VAT 20% on €100`.
+
+* **German** — `MwSt 20 % auf 100 €`.
+
+* **French** — `TVA 20 % sur 100 €`.
+
+* **Spanish** — `IVA 20 % sobre 100 €`.
+
+* **Japanese** — `100ユーロの20%の消費税`.
+
+```elixir
+{:of, {:percent, 20}, {:money, :EUR, 100}}
+```
+
+### `tax_added_at_rate`
+
+An amount and the tax on it, with the rate on the line.
+
+* **English** — `€100 (+|plus) VAT 20%`; `€100 (+|plus) 20% VAT`.
+
+* **German** — `100 € (+|plus|zzgl.) 20 % MwSt`.
+
+* **French** — `100 € + TVA 20 %`; `100 € (+|plus) 20 % de TVA`.
+
+* **Spanish** — `100 € + IVA 20 %`; `100 € (+|más) 20 % [de] IVA`.
+
+* **Japanese** — `100ユーロ + (20%消費税|消費税20%)`.
+
+```elixir
+{:add, {:money, :EUR, 100}, {:percent, 20}}
+```
+
+### `tax_on_amount`
+
+A tax put on an amount.
+
+* **English** — `20% VAT on €100`.
+
+* **German** — `20 % MwSt auf 100 €`.
+
+* **French** — `20 % de TVA sur 100 €`.
+
+* **Spanish** — `20 % [de] IVA sobre 100 €`.
+
+* **Japanese** — not said: the amount comes first, `100ユーロ + 20%消費税`.
+
+```elixir
+{:on, {:percent, 20}, {:money, :EUR, 100}}
+```
+
+### `tax_in_price`
+
+A price with the tax in it, which does not say what is wanted.
+
+* **English** — `€120 including 20% VAT`.
+
+* **German** — `120 € inkl. 20 % MwSt`.
+
+* **French** — `120 € TTC TVA 20 %`.
+
+* **Spanish** — `120 € IVA incluido 20 %`.
+
+* **Japanese** — `120ユーロ 税込 20%`.
+
+```elixir
+:refused
+```
+
+### `loan_in_other_words`
+
+What is paid back each month, in other words for it.
+
+* **English** — `(instalment on|installment on|EMI on|repay|borrow) €200,000 at 3.5% over 25 years`.
+
+* **German** — `(Monatsrate|Kreditrate|Ratenkredit) für 200.000 € zu 3,5 % über 25 Jahre`.
+
+* **French** — `(emprunter|rembourser|annuité de) 200 000 € à 3,5 % sur 25 ans`.
+
+* **Spanish** — `(mensualidad|letra) de 200.000 € al 3,5 % en 25 años`.
+
+* **Japanese** — `€200,000を3.5%で25年借りる`.
+
+```elixir
+{:finance, :repayment,
+ %{
+   compounding: :annually,
+   principal: {:money, :EUR, 200_000},
+   rate: {:percent, 3.5},
+   years: {:number, 25}
+ }}
+```
+
+### `stated_interest_rate`
+
+A loan that says what its percentage is.
+
+* **English** — `loan €200,000 interest (rate |)3.5% 25 years`.
+
+* **German** — `Kredit 200.000 € (Zinssatz|Zins) 3,5 % 25 Jahre`.
+
+* **French** — `prêt 200 000 € (taux d'intérêt|intérêt) 3,5 % 25 ans`.
+
+* **Spanish** — `préstamo 200.000 € (tipo de interés|interés) 3,5 % 25 años`.
+
+* **Japanese** — `ローン€200,000 金利3.5% 25年`.
+
+```elixir
+{:finance, :repayment,
+ %{
+   compounding: :annually,
+   principal: {:money, :EUR, 200_000},
+   rate: {:percent, 3.5},
+   years: {:number, 25}
+ }}
+```
+
+### `linked_tax_added`
+
+An amount and a tax whose rate is said after its name.
+
+* **English** — `€100 (+|plus) VAT (of|at) 20%`.
+
+* **German** — `100 € (+|plus|zzgl.) MwSt von 20 %`.
+
+* **French** — `100 € (+|plus) TVA de 20 %`.
+
+* **Spanish** — `100 € (+|más) IVA del 20 %`.
+
+* **Japanese** — `100ユーロに(消費税20%|20%の消費税)[を足す]`.
+
+```elixir
+{:add, {:money, :EUR, 100}, {:percent, 20}}
+```
+
+## World
+
+The clocks of other places, the sun and the moon.
+
+### `zone_difference`
+
+How far apart the clocks of two places are.
+
+* **English** — `time difference between London and Tokyo`; `[how many] hours between London and Tokyo[?]`.
+
+* **German** — `(Zeitunterschied|Zeitverschiebung) zwischen London und Tokio`; `wie viele Stunden zwischen London und Tokio`.
+
+* **French** — `décalage [horaire] entre Londres et Tokyo`.
+
+* **Spanish** — `diferencia horaria entre Londres y Tokio`.
+
+* **Japanese** — `ロンドンと東京の時差[は何時間][？]`.
+
+```elixir
+{:zone_difference, "Europe/London", "Asia/Tokyo"}
+```
+
+### `time_there`
+
+What a time in one place is in another.
+
+* **English** — `3pm in London (is what time in|to|in) Tokyo`; `3pm London [time] (in|to) Tokyo`; `what time is it in Tokyo when it's 3pm in London[?]`; `when it's 3pm in London, what time is it in Tokyo[?]`.
+
+* **German** — `15 Uhr in London ist wie viel Uhr in Tokio[?]`; `15 Uhr Londoner Zeit in Tokio`; `wie viel Uhr ist es in Tokio, wenn es in London 15 Uhr ist[?]`.
+
+* **French** — `15 h à Londres, quelle heure à Tokyo`; `15:00 heure de Londres à Tokyo`; `quelle heure est-il à Tokyo quand il est 15 h à Londres`.
+
+* **Spanish** — `las 15:00 en Londres son qué hora en Tokio`; `15:00 hora de Londres en Tokio`; `qué hora es en Tokio cuando son las 15:00 en Londres`.
+
+* **Japanese** — `ロンドンの15時は東京で何時[ですか]`; `ロンドン時間の15時を東京で`; `ロンドンが15時のとき東京は何時`.
+
+```elixir
+{:convert, {:in_zone, {:time, 15, 0, 0}, "Europe/London"}, {:zone, "Asia/Tokyo"}}
+```
+
+### `time_there_asked`
+
+What the time is now in another place.
+
+* **English** — `[current] time in Tokyo`; `what time is it in Tokyo[?]`; `Tokyo time`.
+
+* **German** — `Uhrzeit in Tokio`; `wie viel Uhr ist es in Tokio[?]`.
+
+* **French** — `heure à Tokyo`; `quelle heure est-il à Tokyo`.
+
+* **Spanish** — `hora en Tokio`; `qué hora es en Tokio`.
+
+* **Japanese** — `東京の時刻`; `東京は[今]何時[ですか][？]`.
+
+```elixir
+{:convert, :now, {:zone, "Asia/Tokyo"}}
+```
+
+### `moon_next`
+
+When the moon is next full or new.
+
+* `{phase}` is a `choice`: `[:full, :new]`.
+
+* **English** — where `phase` is `:full`, `next full moon`, `when is the next full moon[?]`; where `phase` is `:new`, `next new moon`.
+
+* **German** — where `phase` is `:full`, `nächster Vollmond`, `wann ist [der nächste] Vollmond[?]`; where `phase` is `:new`, `nächster Neumond`.
+
+* **French** — where `phase` is `:full`, `prochaine pleine lune`, `quand est la prochaine pleine lune`; where `phase` is `:new`, `prochaine nouvelle lune`.
+
+* **Spanish** — where `phase` is `:full`, `próxima luna llena`, `cuándo es la próxima luna llena`; where `phase` is `:new`, `próxima luna nueva`.
+
+* **Japanese** — where `phase` is `:full`, `次の満月[はいつ][ですか]`; where `phase` is `:new`, `次の新月`.
+
+```elixir
+# where phase is :full
+{:sky, :next_full_moon, nil, nil}
+
+# where phase is :new
+{:sky, :next_new_moon, nil, nil}
+```
+
+### `moon_last`
+
+When the moon was last full or new.
+
+* `{phase}` is a `choice`: `[:full, :new]`.
+
+* **English** — where `phase` is `:full`, `last full moon`; where `phase` is `:new`, `last new moon`, `when was the last new moon[?]`.
+
+* **German** — where `phase` is `:full`, `letzter Vollmond`; where `phase` is `:new`, `letzter Neumond`, `wann war der letzte Neumond[?]`.
+
+* **French** — where `phase` is `:full`, `dernière pleine lune`; where `phase` is `:new`, `dernière nouvelle lune`.
+
+* **Spanish** — where `phase` is `:full`, `última luna llena`; where `phase` is `:new`, `última luna nueva`.
+
+* **Japanese** — where `phase` is `:full`, `前回の満月`; where `phase` is `:new`, `前回の新月[はいつ]`.
+
+```elixir
+# where phase is :full
+{:sky, :last_full_moon, nil, nil}
+
+# where phase is :new
+{:sky, :last_new_moon, nil, nil}
+```
+
+### `moon_in_month`
+
+When the moon is full in a month.
+
+* `{month}` is a `month`: `[2, 6]`.
+
+* **English** — `full moon in {month}`.
+
+* **German** — `Vollmond im {month}`.
+
+* **French** — `pleine lune en {month}`.
+
+* **Spanish** — `luna llena en {month}`.
+
+* **Japanese** — `{month}の満月`.
+
+```elixir
+{:sky, :next_full_moon, {:month, :nearest, {:slot, :month}}, nil}
+```
+
+### `daylight`
+
+How long the sun is up on a day.
+
+* **English** — `(day length|[hours of] daylight) in Tokyo on June 1, 2027`.
+
+* **German** — `Tageslänge in Tokio am 1. Juni 2027`.
+
+* **French** — `durée du jour à Tokyo le 1er juin 2027`.
+
+* **Spanish** — `(duración del día|horas de luz) en Tokio el 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日の東京の(昼の長さ|日の長さ)`.
+
+```elixir
+{:sky, :daylight, {:date, 2027, 6, 1}, "Asia/Tokyo"}
+```
+
+## Sheets
+
+What depends on the lines above, the sky, and other calendars.
+
+### `line_answer`
+
+The answer of another line.
+
+* **English** — `12 ⏎ 5 ⏎ @1 * 3`.
+
+* **German** — `12 ⏎ 5 ⏎ @1 * 3`.
+
+* **French** — `12 ⏎ 5 ⏎ @1 * 3`.
+
+* **Spanish** — `12 ⏎ 5 ⏎ @1 * 3`.
+
+* **Japanese** — `12 ⏎ 5 ⏎ @1 * 3`.
+
+```elixir
+{:mul, {:line, 1}, {:number, 3}}
+```
+
+### `declared_name`
+
+A name that a line has declared.
+
+* `{name}` is a `name`: `[:price]`.
+
+* **English** — `{name} = 12 ⏎ {name} * 3`.
+
+* **German** — `{name} = 12 ⏎ {name} * 3`.
+
+* **French** — `{name} = 12 ⏎ {name} * 3`.
+
+* **Spanish** — `{name} = 12 ⏎ {name} * 3`.
+
+* **Japanese** — `{name} = 12 ⏎ {name} * 3`.
+
+```elixir
+{:mul, {:variable, {:slot, {:name, :price}}}, {:number, 3}}
+```
+
+### `tax`
+
+A sales tax on an amount, once a line has given its rate.
+
+* `{money}` is a `money`: `[EUR: 300]`.
+
+* **English** — `VAT = 20% ⏎ VAT on {money.main}`.
+
+* **German** — `MwSt = 20 % ⏎ MwSt auf {money.main}`.
+
+* **French** — `TVA = 20 % ⏎ TVA sur {money.main}`.
+
+* **Spanish** — `IVA = 20 % ⏎ IVA sobre {money.main}`.
+
+* **Japanese** — `消費税 = 20% ⏎ {money.main}の消費税`.
+
+```elixir
+{:on, {:tax, {:slot, {:name, :tax}}, nil}, {:slot, :money}}
+```
+
+### `total`
+
+The lines above taken together.
+
+* `{kind}` is a `choice`: `[:sum, :average, :median, :count, :minimum, :maximum]`.
+
+* **English** — where `kind` is `:sum`, `10 ⏎ 20 ⏎ 60 ⏎ (total|sum|subtotal)`; where `kind` is `:average`, `10 ⏎ 20 ⏎ 60 ⏎ (average|mean)`; where `kind` is `:median`, `10 ⏎ 20 ⏎ 60 ⏎ median`; where `kind` is `:count`, `10 ⏎ 20 ⏎ 60 ⏎ count`; where `kind` is `:minimum`, `10 ⏎ 20 ⏎ 60 ⏎ (minimum|min|lowest|smallest)`; where `kind` is `:maximum`, `10 ⏎ 20 ⏎ 60 ⏎ (maximum|max|highest|largest)`.
+
+* **German** — where `kind` is `:sum`, `10 ⏎ 20 ⏎ 60 ⏎ (Summe|Gesamt|Zwischensumme|Gesamtsumme)`; where `kind` is `:average`, `10 ⏎ 20 ⏎ 60 ⏎ (Durchschnitt|Mittelwert)`; where `kind` is `:median`, `10 ⏎ 20 ⏎ 60 ⏎ (Median|Zentralwert)`; where `kind` is `:count`, `10 ⏎ 20 ⏎ 60 ⏎ Anzahl`; where `kind` is `:minimum`, `10 ⏎ 20 ⏎ 60 ⏎ (Minimum|kleinster Wert)`; where `kind` is `:maximum`, `10 ⏎ 20 ⏎ 60 ⏎ (Maximum|größter Wert)`.
+
+* **French** — where `kind` is `:sum`, `10 ⏎ 20 ⏎ 60 ⏎ (total|somme|sous-total)`; where `kind` is `:average`, `10 ⏎ 20 ⏎ 60 ⏎ moyenne`; where `kind` is `:median`, `10 ⏎ 20 ⏎ 60 ⏎ médiane`; where `kind` is `:count`, `10 ⏎ 20 ⏎ 60 ⏎ nombre`; where `kind` is `:minimum`, `10 ⏎ 20 ⏎ 60 ⏎ minimum`; where `kind` is `:maximum`, `10 ⏎ 20 ⏎ 60 ⏎ maximum`.
+
+* **Spanish** — where `kind` is `:sum`, `10 ⏎ 20 ⏎ 60 ⏎ (total|suma|subtotal)`; where `kind` is `:average`, `10 ⏎ 20 ⏎ 60 ⏎ (promedio|media)`; where `kind` is `:median`, `10 ⏎ 20 ⏎ 60 ⏎ mediana`; where `kind` is `:count`, `10 ⏎ 20 ⏎ 60 ⏎ recuento`; where `kind` is `:minimum`, `10 ⏎ 20 ⏎ 60 ⏎ mínimo`; where `kind` is `:maximum`, `10 ⏎ 20 ⏎ 60 ⏎ máximo`.
+
+* **Japanese** — where `kind` is `:sum`, `10 ⏎ 20 ⏎ 60 ⏎ (合計|小計)`; where `kind` is `:average`, `10 ⏎ 20 ⏎ 60 ⏎ 平均`; where `kind` is `:median`, `10 ⏎ 20 ⏎ 60 ⏎ 中央値`; where `kind` is `:count`, `10 ⏎ 20 ⏎ 60 ⏎ (件数|個数)`; where `kind` is `:minimum`, `10 ⏎ 20 ⏎ 60 ⏎ (最小|最小値)`; where `kind` is `:maximum`, `10 ⏎ 20 ⏎ 60 ⏎ (最大|最大値)`.
+
+```elixir
+nil
+```
+
+### `sun`
+
+When the sun or the moon rises or sets in a place.
+
+* `{event}` is a `choice`: `[:sunrise, :sunset, :moonrise, :moonset]`.
+
+* `{date}` is a `date`: `[{2027, 6, 21}]`.
+
+* **English** — where `event` is `:sunrise`, `(sunrise|sunup|dawn) in Tokyo on {date.main}`; where `event` is `:sunset`, `(sunset|sundown) in Tokyo on {date.main}`; where `event` is `:moonrise`, `moonrise in Tokyo on {date.main}`; where `event` is `:moonset`, `moonset in Tokyo on {date.main}`.
+
+* **German** — where `event` is `:sunrise`, `Sonnenaufgang in Tokio am {date.main}`; where `event` is `:sunset`, `Sonnenuntergang in Tokio am {date.main}`; where `event` is `:moonrise`, `Mondaufgang in Tokio am {date.main}`; where `event` is `:moonset`, `Monduntergang in Tokio am {date.main}`.
+
+* **French** — where `event` is `:sunrise`, `lever (du|de) soleil à Tokyo le {date.main}`; where `event` is `:sunset`, `coucher (du|de) soleil à Tokyo le {date.main}`; where `event` is `:moonrise`, `lever de [la] lune à Tokyo le {date.main}`; where `event` is `:moonset`, `coucher de [la] lune à Tokyo le {date.main}`.
+
+* **Spanish** — where `event` is `:sunrise`, `(amanecer|salida del sol) en Tokio el {date.main}`; where `event` is `:sunset`, `(atardecer|puesta del sol) en Tokio el {date.main}`; where `event` is `:moonrise`, `salida de la luna en Tokio el {date.main}`; where `event` is `:moonset`, `puesta de la luna en Tokio el {date.main}`.
+
+* **Japanese** — where `event` is `:sunrise`, `{date.main} 東京[の]日の出`; where `event` is `:sunset`, `{date.main} 東京[の](日の入り|日没)`; where `event` is `:moonrise`, `{date.main} 東京[の]月の出`; where `event` is `:moonset`, `{date.main} 東京[の]月の入り`.
+
+```elixir
+{:sky, {:slot, :event}, {:slot, :date}, "Asia/Tokyo"}
+```
+
+### `moon_phase`
+
+What the moon looks like on a date.
+
+* `{date}` is a `date`: `[{2026, 12, 24}]`.
+
+* **English** — `(moon phase|phase of the moon) on {date.main}`.
+
+* **German** — `Mondphase am {date.main}`.
+
+* **French** — `phase (de la lune|lunaire) le {date.main}`.
+
+* **Spanish** — `fase (lunar|de la luna) el {date.main}`.
+
+* **Japanese** — `{date.main}の月相`.
+
+```elixir
+{:sky, :moon_phase, {:slot, :date}, nil}
+```
+
+### `other_calendar`
+
+A date in another calendar.
+
+* `{calendar}` is a `choice`: `[Calendrical.Hebrew]`.
+
+* `{date}` is a `date`: `[{2027, 6, 21}]`.
+
+* **English** — `{date.main} in Hebrew`.
+
+* **German** — `{date.main} (→|in) hebräisch`.
+
+* **French** — `{date.main} en hébreu`.
+
+* **Spanish** — `{date.main} en hebreo`.
+
+* **Japanese** — `{date.main}をユダヤ暦で`.
+
+```elixir
+{:convert, {:slot, :date}, {:calendar, {:slot, :calendar}}}
+```
+
+### `about_year`
+
+A year that is not exact.
+
+* `{year}` is a `year`: `[1955]`.
+
+* **English** — `(circa|around|about) {year}`.
+
+* **German** — `(circa|ca.|etwa|um) {year}`.
+
+* **French** — `(circa|vers|environ) {year}`.
+
+* **Spanish** — `(circa|hacia|alrededor de) {year}`.
+
+* **Japanese** — `{year}年(頃|ごろ)`; `約{year}年`.
+
+```elixir
+{:approximate, "1955~"}
+```
+
+### `part_of_total`
+
+A part of the lines above.
+
+* **English** — `€50 ⏎ €30 ⏎ 10% of (total|the total)`; `€50 ⏎ €30 ⏎ what is 10% of the total`.
+
+* **German** — `50 € ⏎ 30 € ⏎ 10 % (von|der|von der) Summe`.
+
+* **French** — `50 € ⏎ 30 € ⏎ 10 % (de|du) total`.
+
+* **Spanish** — `50 € ⏎ 30 € ⏎ 10 % (de|del) total`.
+
+* **Japanese** — `€50 ⏎ €30 ⏎ 合計の10%`.
+
+```elixir
+{:of, {:percent, 10}, {:variable, {:slot, {:name, :total}}}}
+```
+
+### `total_and_more`
+
+The lines above and a percentage more.
+
+* **English** — `€50 ⏎ €30 ⏎ total (+|plus) 10%`.
+
+* **German** — `50 € ⏎ 30 € ⏎ Summe (+|plus) 10 %`.
+
+* **French** — `50 € ⏎ 30 € ⏎ total (+|plus) 10 %`.
+
+* **Spanish** — `50 € ⏎ 30 € ⏎ total (+|más) 10 %`.
+
+* **Japanese** — `€50 ⏎ €30 ⏎ 合計+10%`.
+
+```elixir
+{:add, {:variable, {:slot, {:name, :total}}}, {:percent, 10}}
+```
+
+### `total_divided`
+
+The lines above divided.
+
+* **English** — `€50 ⏎ €30 ⏎ total (/|divided by) 4`.
+
+* **German** — `50 € ⏎ 30 € ⏎ Summe (/|geteilt durch) 4`.
+
+* **French** — `50 € ⏎ 30 € ⏎ total (/|divisé par) 4`.
+
+* **Spanish** — `50 € ⏎ 30 € ⏎ total (/|dividido entre|entre) 4`.
+
+* **Japanese** — `€50 ⏎ €30 ⏎ 合計/4`; `€50 ⏎ €30 ⏎ 合計を4人で割る`.
+
+```elixir
+{:div, {:variable, {:slot, {:name, :total}}}, {:number, 4}}
+```
+
+### `amount_by_name`
+
+An amount that a line has named, in a phrase for amounts.
+
+* **English** — `budget = €80 ⏎ budget split 4 ways`; `budget = €80 ⏎ split budget (between|among) 4 people`; `budget = €80 ⏎ budget shared by 4 people`.
+
+* **German** — `Budget = 80 € ⏎ Budget auf 4 Personen aufteilen`; `Budget = 80 € ⏎ Budget geteilt durch 4`.
+
+* **French** — `budget = 80 € ⏎ (partager|diviser) budget entre 4 personnes`; `budget = 80 € ⏎ budget partagé entre 4 personnes`.
+
+* **Spanish** — `presupuesto = 80 € ⏎ repartir presupuesto entre 4 personas`; `presupuesto = 80 € ⏎ presupuesto dividido entre 4`.
+
+* **Japanese** — `予算 = €80 ⏎ 予算を4人で割る`.
+
+```elixir
+{:div, {:variable, {:slot, {:name, :budget}}}, {:number, 4}}
+```
+
+### `date_by_name`
+
+A date that a line has named, in a phrase for dates.
+
+* **English** — `launch = June 5, 2027 ⏎ (days until|how many days until) launch`.
+
+* **German** — `Start = 5. Juni 2027 ⏎ (Tage bis|wie viele Tage bis) Start`.
+
+* **French** — `départ = 5 juin 2027 ⏎ (jours jusqu'à|combien de jours avant) départ`.
+
+* **Spanish** — `salida = 5 de junio de 2027 ⏎ (días hasta|cuántos días hasta) salida`.
+
+* **Japanese** — `開始 = 2027年6月5日 ⏎ 開始まで何日`; `開始 = 2027年6月5日 ⏎ 開始まであと何日`.
+
+```elixir
+{:until, "day", {:variable, {:slot, {:name, :launch}}}}
+```
+
+### `name_of_a_unit`
+
+A name that is a unit as well, after a number.
+
+* **English** — `hours = 6.5 ⏎ 3 hours`.
+
+* **German** — `Stunden = 6,5 ⏎ 3 Stunden`.
+
+* **French** — `heures = 6,5 ⏎ 3 heures`.
+
+* **Spanish** — `horas = 6,5 ⏎ 3 horas`.
+
+* **Japanese** — not said: writes its units without a space, and a name needs one.
+
+```elixir
+{:quantity, 3, "hour"}
+```
+
+### `nothing_to_add_to`
+
+A name that no line has declared, with something added.
+
+* **English** — `budget + 5`; `prev + 1`.
+
+* **German** — `Budget + 5`.
+
+* **French** — `budget + 5`.
+
+* **Spanish** — `presupuesto + 5`.
+
+* **Japanese** — `予算 + 5`.
+
+```elixir
+:refused
+```
+
+## Refused
+
+Lines that have a number in them and no answer.
+
+### `other_functions`
+
+A function that is not worked out here.
+
+* **English** — `5!`; `7 factorial`; `cube root of 27`; `10 mod 3`; `0x1F`; `2 pi`; `sine of 30`; `sin 30`; `remainder of 10 divided by 3`; `absolute value of -5`.
+
+* **German** — `5!`; `7 Fakultät`; `Kubikwurzel aus 27`; `10 mod 3`; `Sinus von 30`; `Rest von 10 durch 3`; `Betrag von -5`.
+
+* **French** — `5!`; `factorielle 7`; `racine cubique de 27`; `10 mod 3`; `sinus de 30`; `reste de 10 divisé par 3`; `valeur absolue de -5`.
+
+* **Spanish** — `5!`; `7 factorial`; `raíz cúbica de 27`; `10 mod 3`; `seno de 30`; `resto de 10 dividido por 3`; `valor absoluto de -5`.
+
+* **Japanese** — `5!`; `7の階乗`; `27の立方根`; `10 mod 3`; `sin 30`; `-5の絶対値`.
+
+```elixir
+:refused
+```
+
+### `sums_not_made`
+
+A number that is to be rounded, halved or written another way.
+
+* **English** — `round 3.7`; `3.7 rounded`; `half 9`; `half $9`; `10 over 2`; `3 by 4`; `31 in hex`; `31 in binary`.
+
+* **German** — `runde 3,7`; `3,7 gerundet`; `Hälfte 9`; `10 über 2`; `31 in hex`.
+
+* **French** — `arrondir 3,7`; `3,7 arrondi`; `moitié 9`; `15 sur 20`; `3 par 4`.
+
+* **Spanish** — `redondear 3,7`; `3,7 redondeado`; `mitad 9`; `10 sobre 2`.
+
+* **Japanese** — `四捨五入 3.7`; `半分 9`.
+
+```elixir
+:refused
+```
+
+### `days_after_a_stretch`
+
+Days counted from a part of a period, which is no one day.
+
+* **English** — `10 days after mid-March`; `3 days before early June`; `middle of every month`; `every Monday until mid-June`; `every Monday at the end of the month`.
+
+* **German** — `10 Tage nach Mitte März`; `Mitte jedes Monats`; `jeden Montag bis Mitte Juni`; `jeden Montag am Ende des Monats`.
+
+* **French** — `10 jours après mi-mars`; `chaque lundi jusqu'à mi-juin`; `chaque lundi à la fin du mois`.
+
+* **Spanish** — `10 días después de mediados de marzo`; `a mediados de cada mes`; `cada lunes hasta mediados de junio`.
+
+* **Japanese** — `3月中旬の10日後`; `毎月初め`; `6月中旬まで毎週月曜日`.
+
+```elixir
+:refused
+```
+
+### `how_many_people`
+
+A range of how many there may be.
+
+* **English** — `10(-|–)12 people`.
+
+* **German** — `10(-|–)12 Personen`.
+
+* **French** — `10(-|–)12 personnes`.
+
+* **Spanish** — `10(-|–)12 personas`.
+
+* **Japanese** — `10(-|–)12人`.
+
+```elixir
+:refused
+```
+
+### `unlike_units`
+
+A sum or a conversion of two things that are not alike.
+
+* **English** — `3 meters + 2 kilograms`; `3 meters in kilograms`; `$5 + 3 meters`.
+
+* **German** — `3 Meter + 2 Kilogramm`; `3 Meter in Kilogramm`; `5 € + 3 Meter`.
+
+* **French** — `3 mètres + 2 kilogrammes`; `3 mètres en kilogrammes`; `5 € + 3 mètres`.
+
+* **Spanish** — `3 metros + 2 kilogramos`; `3 metros en kilogramos`; `5 € + 3 metros`.
+
+* **Japanese** — `3メートル + 2キログラム`; `3メートルをキログラムで`; `5ユーロ + 3メートル`.
+
+```elixir
+:refused
+```
+
+### `by_nothing`
+
+A division by nought.
+
+* **English** — `1 / 0`.
+
+* **German** — `1 / 0`.
+
+* **French** — `1 / 0`.
+
+* **Spanish** — `1 / 0`.
+
+* **Japanese** — `1 / 0`.
+
+```elixir
+:refused
+```
+
+### `unknown_currency`
+
+An amount in a currency that is not known.
+
+* **English** — `1 btc in usd`.
+
+* **German** — `1 btc in usd`.
+
+* **French** — `1 btc en usd`.
+
+* **Spanish** — `1 btc en usd`.
+
+* **Japanese** — `1 btc を usd で`.
+
+```elixir
+:refused
+```
+
+### `prose`
+
+Words with no sum in them.
+
+* **English** — `buy milk and eggs`; `call the dentist`; `thinking about the weekend`.
+
+* **German** — `Milch und Eier kaufen`; `den Zahnarzt anrufen`.
+
+* **French** — `acheter du lait et des œufs`; `appeler le dentiste`.
+
+* **Spanish** — `comprar leche y huevos`; `llamar al dentista`.
+
+* **Japanese** — `牛乳と卵を買う`; `歯医者に電話する`.
+
+```elixir
+:refused
+```
+
+### `days_of_work`
+
+Hours as days of work, whose length nobody has said.
+
+* **English** — `500 hours in (work|business|working) days`.
+
+* **German** — `500 Stunden in Arbeitstagen`.
+
+* **French** — `500 heures en jours ouvrés`.
+
+* **Spanish** — `500 horas en días laborables`.
+
+* **Japanese** — `500時間を営業日で`.
+
+```elixir
+:refused
+```
+
+### `unknown_unit`
+
+A unit that neither CLDR nor Unity has.
+
+* **English** — `100 hp in PS`.
+
+* **German** — `100 PS in kW`.
+
+* **French** — `100 ch en kW`.
+
+* **Spanish** — `100 CV en kW`.
+
+* **Japanese** — `6畳を平方メートルで`.
+
+```elixir
+:refused
+```
+
+### `days_in_years`
+
+Days as years, which are not all of one length.
+
+* **English** — `100 days in years`; `2 years in days`.
+
+* **German** — `100 Tage in Jahren`.
+
+* **French** — `100 jours en années`.
+
+* **Spanish** — `100 días en años`.
+
+* **Japanese** — `100日を年で`.
+
+```elixir
+:refused
+```
+
+### `two_clock_times`
+
+Two times of day added up.
+
+* **English** — `1:20 + 0:45`.
+
+* **German** — `1:20 + 0:45`.
+
+* **French** — `1:20 + 0:45`.
+
+* **Spanish** — `1:20 + 0:45`.
+
+* **Japanese** — `1:20 + 0:45`.
+
+```elixir
+:refused
+```
+
+### `holiday`
+
+A day that has a name of its own.
+
+* **English** — `days until Christmas`; `Easter 2027`.
+
+* **German** — `Tage bis Weihnachten`; `Ostern 2027`.
+
+* **French** — `jours avant Noël`; `Pâques 2027`.
+
+* **Spanish** — `días hasta Navidad`; `Pascua 2027`.
+
+* **Japanese** — `クリスマスまで何日`.
+
+```elixir
+:refused
+```
+
+### `place_of_many_clocks`
+
+The time in a place with several.
+
+* **English** — `time in Texas`.
+
+* **German** — `Uhrzeit in Texas`.
+
+* **French** — `heure au Texas`.
+
+* **Spanish** — `hora en Texas`.
+
+* **Japanese** — `テキサスの時刻`.
+
+```elixir
+:refused
+```
+
+### `how_often`
+
+How often something is done, with no day it is done on.
+
+* **English** — `twice a week`.
+
+* **German** — `zweimal pro Woche`.
+
+* **French** — not said: as a rate, `deux fois par semaine`.
+
+* **Spanish** — not said: as a rate, `dos veces por semana`.
+
+* **Japanese** — `週に2回`.
+
+```elixir
+:refused
+```
+
+### `numbers_apart`
+
+Two numbers with a word for how far one goes.
+
+* **English** — `9 (to|till|until) 5`.
+
+* **German** — `9 bis 5`.
+
+* **French** — `9 jusqu'à 5`.
+
+* **Spanish** — `9 hasta 5`.
+
+* **Japanese** — `9から5まで`.
+
+```elixir
+:refused
+```
+
+### `times_in_each`
+
+How often something is done in each length of time.
+
+* **English** — `every week 3 times`; `3 times every Monday`.
+
+* **German** — `jede Woche 3 Mal`.
+
+* **French** — `chaque semaine 3 fois`.
+
+* **Spanish** — `cada semana 3 veces`.
+
+* **Japanese** — `毎週3回`.
+
+```elixir
+:refused
+```
+
+### `length_beside_repeat`
+
+A length of time that no word ties to a repeat.
+
+* **English** — `every Monday 3 weeks`.
+
+* **German** — `jeden Montag 3 Wochen`.
+
+* **French** — `chaque lundi 3 semaines`.
+
+* **Spanish** — `cada lunes 3 semanas`.
+
+* **Japanese** — not said: a length says 間, as in the rule weekday_for_length.
+
+```elixir
+:refused
+```
+
+### `time_by_time`
+
+One length of time by another.
+
+* **English** — `5 days * 8 hours`.
+
+* **German** — `5 Tage * 8 Stunden`.
+
+* **French** — `5 jours * 8 heures`.
+
+* **Spanish** — `5 días * 8 horas`.
+
+* **Japanese** — `5日 * 8時間`.
+
+```elixir
+:refused
+```
+
+### `days_left_told`
+
+So many days left, which says how many and asks nothing.
+
+* **English** — `5 days left until June`.
+
+* **German** — `noch 5 Tage bis Juni`; `5 Tage übrig bis Juni`.
+
+* **French** — `5 jours restants avant juin`; `il reste 5 jours avant juin`.
+
+* **Spanish** — `quedan 5 días hasta junio`.
+
+* **Japanese** — `6月まであと5日`.
+
+```elixir
+:refused
+```
+
+### `day_of_year`
+
+The number of a day in its year.
+
+* **English** — `what day of the year is June 5`.
+
+* **German** — `welcher Tag des Jahres ist der 5. Juni`.
+
+* **French** — `quel jour de l'année est le 5 juin`.
+
+* **Spanish** — `qué día del año es el 5 de junio`.
+
+* **Japanese** — `6月5日は年の何日目`.
+
+```elixir
+:refused
+```
+
+### `week_number`
+
+The number of the week a day is in.
+
+* **English** — `week number of June 5, 2027`; `what week is June 5`.
+
+* **German** — `welche Kalenderwoche ist der 5. Juni`.
+
+* **French** — `numéro de semaine du 5 juin`.
+
+* **Spanish** — `número de semana del 5 de junio`.
+
+* **Japanese** — `6月5日は何週目`.
+
+```elixir
+:refused
+```
+
+### `leap_year`
+
+Whether a year is a leap year.
+
+* **English** — `is 2028 a leap year`.
+
+* **German** — `ist 2028 ein Schaltjahr`.
+
+* **French** — `2028 est-elle bissextile`.
+
+* **Spanish** — `es 2028 bisiesto`.
+
+* **Japanese** — `2028年はうるう年`.
+
+```elixir
+:refused
+```
+
+### `age_by_year`
+
+The age of someone whose year of birth is all that is known.
+
+* **English** — `how old is someone born in 1980`.
+
+* **German** — `wie alt ist jemand geboren 1980`.
+
+* **French** — `quel âge a quelqu'un né en 1980`.
+
+* **Spanish** — `qué edad tiene alguien nacido en 1980`.
+
+* **Japanese** — `1980年生まれは何歳`.
+
+```elixir
+:refused
+```
+
+### `other_bases`
+
+A number of another base.
+
+* **English** — `0xff`; `0x10`; `0b101`.
+
+* **German** — `0xff`.
+
+* **French** — `0xff`.
+
+* **Spanish** — `0xff`.
+
+* **Japanese** — `0xff`.
+
+```elixir
+:refused
+```
+
+### `telephone_number`
+
+A telephone number.
+
+* **English** — `phone 555-123-4567`; `call 555-1234`; `555-123-4567`.
+
+* **German** — `Tel. 030-1234567`.
+
+* **French** — `01 23 45 67 89`.
+
+* **Spanish** — `912 345 678`.
+
+* **Japanese** — `電話03-1234-5678`; `090-1234-5678`.
+
+```elixir
+:refused
+```
+
+### `dotted_range`
+
+Two numbers with points between them.
+
+* **English** — `1..5`.
+
+* **German** — `1..5`.
+
+* **French** — `1..5`.
+
+* **Spanish** — `1..5`.
+
+* **Japanese** — `1..5`.
+
+```elixir
+:refused
+```
+
+### `last_weekdays`
+
+So many of a weekday that are over.
+
+* **English** — `[the ]last 3 Mondays`.
+
+* **German** — `die letzten 3 Montage`.
+
+* **French** — `les 3 derniers lundis`.
+
+* **Spanish** — `los últimos 3 lunes`.
+
+* **Japanese** — `過去3回の月曜日`.
+
+```elixir
+:refused
+```
+
+### `bare_plus_minus`
+
+A margin of nothing.
+
+* **English** — `plus minus 5`.
+
+* **German** — `plus minus 5`.
+
+* **French** — `plus moins 5`.
+
+* **Spanish** — `más menos 5`.
+
+* **Japanese** — not said: written as a sign, `±5`.
+
+```elixir
+:refused
+```
+
+### `two_counts`
+
+Two counts with only words between them.
+
+* **English** — `5 apples 3 pears`; `buy 2 get 1 free`; `2 adults 3 kids`.
+
+* **German** — `5 Äpfel 3 Birnen`; `2 Erwachsene 3 Kinder`.
+
+* **French** — `5 pommes 3 poires`; `2 adultes 3 enfants`.
+
+* **Spanish** — `5 manzanas 3 peras`; `2 adultos 3 niños`.
+
+* **Japanese** — `りんご5個みかん3個`.
+
+```elixir
+:refused
+```
+
+### `reference_number`
+
+A number that is a name.
+
+* **English** — `invoice 2027-001`; `WD-40`; `gate B12`.
+
+* **German** — `Rechnung 2027-001`; `WD-40`.
+
+* **French** — `facture 2027-001`; `WD-40`.
+
+* **Spanish** — `factura 2027-001`; `WD-40`.
+
+* **Japanese** — `請求書2027-001`; `WD-40`.
+
+```elixir
+:refused
+```
+
+### `short_decade`
+
+Ten years by their first.
+
+* **English** — `the 80s`.
+
+* **German** — not said: read as eighty, `die 80er`.
+
+* **French** — not said: read as eighty, `les années 80`.
+
+* **Spanish** — `los años 80`.
+
+* **Japanese** — not said: read as eighty, `80年代`.
+
+```elixir
+:refused
+```
+
+### `range_of_prices`
+
+From one price to another.
+
+* **English** — `10 to €20`; `€10-20`.
+
+* **German** — `10 bis 20 €`; `10-20 €`.
+
+* **French** — `10 à 20 €`; `10-20 €`.
+
+* **Spanish** — `10 a 20 €`; `10-20 €`.
+
+* **Japanese** — `10～20ユーロ`.
+
+```elixir
+:refused
+```
+
+### `sum_after_a_repeat`
+
+A sum done to a repeat.
+
+* **English** — `every Monday * 2`; `every day + 10%`.
+
+* **German** — `jeden Montag * 2`.
+
+* **French** — `chaque lundi * 2`.
+
+* **Spanish** — `cada lunes * 2`.
+
+* **Japanese** — `毎週月曜日×2`.
+
+```elixir
+:refused
+```
+
+### `sum_after_interest`
+
+More than a question about interest asks.
+
+* **English** — `interest on €1,000 for 3 years at 7% * 2`.
+
+* **German** — `Zinsen auf 1.000 € für 3 Jahre bei 7 % * 2`.
+
+* **French** — `intérêts sur 1 000 € pendant 3 ans à 7 % * 2`.
+
+* **Spanish** — `intereses sobre 1.000 € durante 3 años al 7 % * 2`.
+
+* **Japanese** — not said: asked in words that end the line.
+
+```elixir
+:refused
+```
+
+### `sum_after_workdays`
+
+A sum done to a count of working days.
+
+* **English** — `how many workdays from June 1, 2027 to June 5, 2027 * 2`.
+
+* **German** — `wie viele Arbeitstage vom 1. Juni 2027 bis 5. Juni 2027 * 2`.
+
+* **French** — `combien de jours ouvrables du 1er juin 2027 au 5 juin 2027 * 2`.
+
+* **Spanish** — `cuántos días laborables del 1 de junio de 2027 al 5 de junio de 2027 * 2`.
+
+* **Japanese** — not said: asked in words that end the line.
+
+```elixir
+:refused
+```
+
+### `converted_to_so_many`
+
+A value converted to a number of a unit.
+
+* **English** — `3 hours in 10 weeks`; `5 km in 3 miles`.
+
+* **German** — not said: has other words for it.
+
+* **French** — not said: has other words for it.
+
+* **Spanish** — not said: has other words for it.
+
+* **Japanese** — `3時間を10週間に`.
+
+```elixir
+:refused
+```
+
+### `tax_in_the_price`
+
+A price with a tax to be taken out of it, in words that say only which.
+
+* **English** — not said: states it with `including`.
+
+* **German** — not said: states it with `inklusive`.
+
+* **French** — not said: states it with `dont`.
+
+* **Spanish** — not said: states it with `incluido`.
+
+* **Japanese** — `1100円の10%税抜き`; `1000円の税込み10%`.
+
+```elixir
+:refused
+```
+
+### `thing_that_divides`
+
+A price for each of something with another sum after it.
+
+* **English** — `€10 per ticket + €2 fee`; `€10 for a taxi and 3 coffees`; `€80 less a voucher of €15`.
+
+* **German** — `10 € pro Karte + 2 € Gebühr`.
+
+* **French** — `10 € par billet + 2 € de frais`.
+
+* **Spanish** — `10 € por entrada + 2 €`.
+
+* **Japanese** — `10ユーロ/枚 + 2ユーロ`.
+
+```elixir
+:refused
+```
+
+### `amount_on_some_days`
+
+An amount on days that repeat, which a list of dates would leave out.
+
+* **English** — `€50 every Monday`; `rent €800 on the 1st of every month`; `€30 every 2 weeks`; `5 km every Monday`.
+
+* **German** — `50 € jeden Montag`; `30 € alle 2 Wochen`.
+
+* **French** — `50 € chaque lundi`; `30 € toutes les 2 semaines`.
+
+* **Spanish** — `50 € cada lunes`; `30 € cada 2 semanas`.
+
+* **Japanese** — `毎週月曜日50ユーロ`; `50ユーロ毎週月曜日`.
+
+```elixir
+:refused
+```
+
+### `money_in_a_measure`
+
+An amount of money converted to what is no money.
+
+* **English** — `how much is €20 in km`; `€20 in kg`.
+
+* **German** — `wie viel sind 20 € in km`.
+
+* **French** — `combien font 20 € en km`.
+
+* **Spanish** — `cuánto son 20 € en km`.
+
+* **Japanese** — `20ユーロをkmで`.
+
+```elixir
+:refused
+```
+
+### `ratio`
+
+A ratio, which is no time.
+
+* **English** — `(3:1|16:9)`.
+
+* **German** — `(3:1|16:9)`.
+
+* **French** — `(3:1|16:9)`.
+
+* **Spanish** — `(3:1|16:9)`.
+
+* **Japanese** — `(3:1|16:9)`.
+
+```elixir
+:refused
+```
+
+### `percentage_rewritten`
+
+A percentage to be written another way.
+
+* **English** — `15% as a (decimal|fraction)`.
+
+* **German** — `15 % als (Dezimalzahl|Bruch)`.
+
+* **French** — `15 % en (décimal|fraction)`.
+
+* **Spanish** — `15 % (en decimal|como fracción)`.
+
+* **Japanese** — `15%を(小数で|分数で)`.
+
+```elixir
+:refused
+```
+
+### `part_of_a_month`
+
+A part of a month that no value here is.
+
+* **English** — `the (first|second) half of June`; `the first third of June`.
+
+* **German** — `erste Hälfte Juni`.
+
+* **French** — `(première moitié|première quinzaine) de juin`.
+
+* **Spanish** — `primera (mitad|quincena) de junio`.
+
+* **Japanese** — `6月(前半|後半)`.
+
+```elixir
+:refused
+```

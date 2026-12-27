@@ -71,7 +71,7 @@ defmodule Reckon.EverydayWordsTest do
 
     test "is prose where the line multiplies it by something else" do
       assert answer("$4 * 2 cups") == "$8.00"
-      assert answer("price = 4\nprice * 2 cups") == "8"
+      assert answer("price = $4\nprice * 2 cups") == "$8.00"
       assert answer("500 + 300 cups") == "800"
       assert answer("6 / 2 cups") == "3"
     end

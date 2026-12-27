@@ -14,7 +14,7 @@ defmodule Reckon.Tokenizer.WrittenFractions do
   @largest_before 999
 
   @doc false
-  @spec join([Token.t()], Locales.locale()) :: [Token.t()]
+  @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     joined(tokens, nil, locale)
   end
@@ -23,7 +23,7 @@ defmodule Reckon.Tokenizer.WrittenFractions do
          [
            %Token{kind: :number, value: whole} = number,
            %Token{kind: :number, value: above} = top,
-           %Token{value: :divide} = line,
+           %Token{value: :divide, source: "/"} = line,
            %Token{kind: :number, value: below} = bottom | rest
          ],
          previous,
@@ -44,7 +44,7 @@ defmodule Reckon.Tokenizer.WrittenFractions do
   defp joined(
          [
            %Token{kind: :number, value: above} = top,
-           %Token{value: :divide} = line,
+           %Token{value: :divide, source: "/"} = line,
            %Token{kind: :number, value: below} = bottom | rest
          ],
          previous,

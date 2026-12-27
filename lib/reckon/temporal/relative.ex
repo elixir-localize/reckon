@@ -29,10 +29,20 @@ defmodule Reckon.Temporal.Relative do
 
   # Units that can be counted from today. A length or a mass in the same shape
   # is a conversion, not a date.
-  @time_units ~w(second minute hour day week month quarter year decade century)
+  @time_units ~w(second minute hour day week fortnight month quarter year decade century)
+
+  @clock_units ~w(second minute hour)
 
   # The longest such phrase in any locale the lexicon covers: French writes the
   # past as `il y a`.
+  @days_long ["day", "week", "month", "quarter", "year"]
+
+  # Between a day and its time.
+  @at ~w(at um à a las la の)
+
+  # `7pm in 5 days` is a time on a day, and `7pm until 5 days` is nothing.
+  @not_on_a_day ~w(to until till as before from zu bis à a avant antes desde は)
+
   @maximum_words 3
 
   @doc """
@@ -46,7 +56,8 @@ defmodule Reckon.Temporal.Relative do
 
   ### Options
 
-  * `:locale` is the locale whose words to read. Defaults to `:en`.
+  * `:locale` is the locale whose words to read, a
+    `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -56,21 +67,120 @@ defmodule Reckon.Temporal.Relative do
 
   ### Examples
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("in 3 days", locale: :en)
-      iex> Reckon.Temporal.Relative.match(tokens, locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("in 3 days", locale: english)
+      iex> Reckon.Temporal.Relative.match(tokens, locale: english)
       {:ok, {:binary, :add, {:temporal, {:deictic, :today}},
              {:binary, :mul, {:number, 3}, {:unit, "day"}}}}
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("in 3 metres", locale: :en)
-      iex> Reckon.Temporal.Relative.match(tokens, locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("in 3 metres", locale: english)
+      iex> Reckon.Temporal.Relative.match(tokens, locale: english)
       :error
 
   """
   @spec match([Token.t()], keyword()) :: {:ok, tuple()} | :error
   def match(tokens, options) when is_list(tokens) do
-    locale = Keyword.get(options, :locale, :en)
+    locale = Keyword.fetch!(options, :locale)
+    tokens = without_particle(tokens)
 
-    leading(tokens, locale) || trailing(tokens, locale) || :error
+    at_time(tokens, locale) || said(tokens, locale) || :error
+  end
+
+  defp said(tokens, locale) do
+    leading(tokens, locale) || trailing(tokens, locale) || noted(tokens, locale)
+  end
+
+  # `in 3 days at 3pm`, `3日後の15時`, `call at 3pm in 2 days`
+  defp at_time(tokens, locale) do
+    case Enum.split_with(tokens, &time_alone?/1) do
+      {[time], [_, _ | _]} -> on_day(time, tokens, locale)
+      _not_one_time -> nil
+    end
+  end
+
+  defp on_day(time, tokens, locale) do
+    {before, [_time | rest]} = Enum.split_while(tokens, &(&1 != time))
+
+    cond do
+      Enum.empty?(rest) ->
+        before
+        |> without_at()
+        |> without_today()
+        |> said(locale)
+        |> day_at(time.value)
+
+      match?([_ | _], rest) and String.downcase(hd(rest).source) in @not_on_a_day ->
+        nil
+
+      Enum.all?(before, &(&1.kind == :word or without_at([&1]) == [])) ->
+        rest
+        |> said(locale)
+        |> day_at(time.value)
+
+      true ->
+        nil
+    end
+  end
+
+  defp day_at({:ok, {:binary, _way, _today, {:binary, :mul, _count, {:unit, unit}}} = day}, time)
+       when unit in @days_long do
+    {:ok, {:at_time, day, {:temporal, time}}}
+  end
+
+  defp day_at(_no_day, _time) do
+    nil
+  end
+
+  # `3 days from now at 3pm`, where `from now` is the direction.
+  defp without_today(tokens) do
+    if match?([_, _, _ | _], tokens) and
+         match?(%Token{value: {:deictic, :today}}, List.last(tokens)) do
+      Enum.drop(tokens, -1)
+    else
+      tokens
+    end
+  end
+
+  defp time_alone?(%Token{kind: :temporal, value: %{hour: _hour} = time}) do
+    Enum.empty?(Map.keys(time) -- [:hour, :minute, :second, :calendar])
+  end
+
+  defp time_alone?(_token) do
+    false
+  end
+
+  defp without_at(tokens) do
+    tokens
+    |> Enum.reverse()
+    |> Enum.drop_while(&(String.downcase(&1.source) in @at))
+    |> Enum.reverse()
+  end
+
+  # `due in 30 days`, `bezahlt vor 3 Tagen`: words that say what the date is of.
+  # Before any other token, since `5 km in 3 days` is no date.
+  defp noted([%Token{kind: :word} | [_, _ | _] = rest], locale) do
+    leading(rest, locale) || trailing(rest, locale) || noted(rest, locale)
+  end
+
+  # `期限は30日後`
+  defp noted([%Token{source: "は"} | rest], locale) do
+    leading(rest, locale) || trailing(rest, locale)
+  end
+
+  defp noted(_tokens, _locale) do
+    nil
+  end
+
+  # `3日後に`, `3日前に支払い`
+  defp without_particle(tokens) do
+    {date, rest} = Enum.split_while(tokens, &(&1.source != "に"))
+
+    if match?([_ | _], rest) and Enum.all?(rest, &(&1.kind == :word)) do
+      date
+    else
+      tokens
+    end
   end
 
   # `in 3 days`, `vor 3 Tagen`, `hace 2 meses`, `il y a 3 jours`. Longest
@@ -82,14 +192,14 @@ defmodule Reckon.Temporal.Relative do
   defp leading_match(tokens, locale, words) do
     {phrase, rest} = Enum.split(tokens, words)
 
-    counted(direction(phrase, locale, :leading), duration(rest))
+    counted(direction(phrase, locale, :leading), duration(rest, locale))
   end
 
   # `3 days ago`. One word: no locale here writes a trailing phrase.
   defp trailing(tokens, locale) do
     {rest, last} = Enum.split(tokens, -1)
 
-    counted(direction(last, locale, :trailing), duration(rest))
+    counted(direction(last, locale, :trailing), duration(rest, locale))
   end
 
   defp counted(nil, _duration) do
@@ -101,14 +211,19 @@ defmodule Reckon.Temporal.Relative do
   end
 
   defp counted(:add, duration) do
-    {:ok, {:binary, :add, today(), duration}}
+    {:ok, {:binary, :add, start(duration), duration}}
   end
 
   defp counted(:sub, duration) do
-    {:ok, {:binary, :sub, today(), duration}}
+    {:ok, {:binary, :sub, start(duration), duration}}
   end
 
   defp direction([], _locale, _position) do
+    nil
+  end
+
+  # `会議は90分` is how long it lasts, and `期限は30日後` when it is.
+  defp direction([%Token{source: "は"} | _rest], _locale, :leading) do
     nil
   end
 
@@ -138,22 +253,44 @@ defmodule Reckon.Temporal.Relative do
     nil
   end
 
-  defp duration([%Token{kind: :number, value: count}, %Token{kind: :unit, value: unit}])
+  defp duration([%Token{kind: :number, value: count}, %Token{kind: :unit, value: unit}], _locale)
        when is_number(count) and is_binary(unit) do
+    of_time(count, unit)
+  end
+
+  # `in a week`, `vor einem Monat`.
+  defp duration([%Token{source: article}, %Token{kind: :unit, value: unit}], locale)
+       when is_binary(unit) do
+    if Lexicon.article?(String.downcase(article), locale) do
+      of_time(1, unit)
+    end
+  end
+
+  defp duration([%Token{kind: :duration, value: parts}], _locale) do
+    {:duration, parts}
+  end
+
+  defp duration(_tokens, _locale) do
+    nil
+  end
+
+  # No value is half a year, and half a year is six months.
+  defp of_time(0.5, "year") do
+    of_time(6, "month")
+  end
+
+  defp of_time(count, unit) do
     if unit in @time_units do
       {:binary, :mul, {:number, count}, {:unit, unit}}
     end
   end
 
-  defp duration([%Token{kind: :duration, value: parts}]) do
-    {:duration, parts}
+  # `in 2 hours` is two hours from now, and `in 2 days` is a day.
+  defp start({:binary, :mul, _count, {:unit, unit}}) when unit in @clock_units do
+    {:temporal, {:deictic, :now}}
   end
 
-  defp duration(_tokens) do
-    nil
-  end
-
-  defp today do
+  defp start(_duration) do
     {:temporal, {:deictic, :today}}
   end
 end

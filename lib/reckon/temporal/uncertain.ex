@@ -13,7 +13,7 @@ defmodule Reckon.Temporal.Uncertain do
   ## Phrases in, ISO 8601-2 out
 
   As with recurrence, nothing is implemented here. `the 1560s` becomes the
-  masked year `156X`, `circa 600 BCE` becomes `-0600~`, and Tempo does the
+  masked year `156X`, `circa 600 BCE` becomes `-0599~`, and Tempo does the
   rest.
 
   ## They explain themselves
@@ -28,6 +28,19 @@ defmodule Reckon.Temporal.Uncertain do
   alias Reckon.{Lexicon, Locales}
 
   alias Reckon.Token
+
+  # What says that a year is the first of ten, around the year.
+  @decades %{
+    de: ~r/^(?:(?:die|der|den|in den) )?\d{4} er(?: Jahren?)?$/iu,
+    fr: ~r/^(?:(?:les|dans les) )?années \d{4}$/iu,
+    es: ~r/^(?:(?:los|en los) )?años \d{4}$|^(?:(?:la|en la) )?década (?:de|de los) \d{4}$/iu,
+    ja: ~r/^\d{4} 年代$/u
+  }
+
+  # `5 € gegen 1250` has an amount in it and no year.
+  @values [:number, :money, :percentage, :temporal]
+
+  @between_letters ~r/[\s.\-]/u
 
   @doc """
   Recognises an imprecise date.
@@ -44,30 +57,79 @@ defmodule Reckon.Temporal.Uncertain do
 
   ### Examples
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("the 1560s", locale: :en)
-      iex> Reckon.Temporal.Uncertain.match(tokens)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("the 1560s", locale: english)
+      iex> Reckon.Temporal.Uncertain.match(tokens, english)
       {:ok, {:uncertain, "156X"}}
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("circa 600 BCE", locale: :en)
-      iex> Reckon.Temporal.Uncertain.match(tokens)
-      {:ok, {:uncertain, "-0600~"}}
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("circa 600 BCE", locale: english)
+      iex> Reckon.Temporal.Uncertain.match(tokens, english)
+      {:ok, {:uncertain, "-0599~"}}
 
   """
-  @spec match([Token.t()], Locales.locale()) :: {:ok, {:uncertain, String.t()}} | :error
-  def match(tokens, locale \\ :en) when is_list(tokens) do
+  @spec match([Token.t()], Locales.tag()) :: {:ok, {:uncertain, String.t()}} | :error
+  def match(tokens, locale) when is_list(tokens) do
     words = Enum.map(tokens, &String.downcase(&1.source))
     vocabulary = Lexicon.uncertainty(locale)
 
     cond do
-      decade = find_decade(tokens, words) -> {:ok, {:uncertain, decade}}
+      year = named_before_era(tokens) -> {:ok, {:uncertain, era_year(year)}}
+      year = around_year(words, tokens, locale) -> {:ok, {:uncertain, "#{pad(year)}~"}}
+      decade = find_decade(tokens, locale) -> {:ok, {:uncertain, decade}}
       qualified = find_qualified(tokens, words, vocabulary) -> {:ok, {:uncertain, qualified}}
       true -> :error
     end
   end
 
+  # `紀元前600年`, which the date parser reads whole.
+  defp named_before_era([%Token{kind: :temporal, source: "紀元前" <> _, value: %{year: year}}]) do
+    1 - year
+  end
+
+  defp named_before_era(_tokens) do
+    nil
+  end
+
+  defp era_year(year) do
+    {sign, year} = signed(year, true)
+
+    sign <> pad(year)
+  end
+
+  # `um 1955`, whose `um` is a word for a time everywhere else.
+  defp around_year([word, _year], [_word, %Token{} = year], locale) do
+    if word in Lexicon.before_year(locale) and year.value in 1000..2999 do
+      year.value
+    end
+  end
+
+  defp around_year(_words, _tokens, _locale) do
+    nil
+  end
+
   # `the 1560s`. The number scanner takes the digits and leaves a bare `s`,
   # which is the marker.
-  defp find_decade(tokens, _words) do
+  defp find_decade(tokens, locale) do
+    find_marked_decade(tokens) || find_named_decade(tokens, Locales.language(locale))
+  end
+
+  # `die 1990er Jahre`, `les années 1990`, `la década de 1990`, `1990年代`.
+  defp find_named_decade(tokens, language) do
+    decade = Map.get(@decades, language)
+    year = Enum.find(tokens, &decade_year?/1)
+    line = Enum.map_join(tokens, " ", & &1.source)
+
+    if not is_nil(decade) and not is_nil(year) and Regex.match?(decade, line) do
+      "#{div(year.value, 10)}X"
+    end
+  end
+
+  defp decade_year?(%Token{kind: kind, value: year}) do
+    kind == :number and is_integer(year) and year >= 1000 and rem(year, 10) == 0
+  end
+
+  defp find_marked_decade(tokens) do
     tokens
     |> Enum.chunk_every(2, 1, :discard)
     |> Enum.find_value(fn
@@ -87,20 +149,49 @@ defmodule Reckon.Temporal.Uncertain do
   # approximation marker adds ISO 8601-2's `~`.
   defp find_qualified(tokens, words, vocabulary) do
     approximate? = Enum.any?(words, &(&1 in vocabulary.approximate))
-    before_era? = Enum.any?(words, &(&1 in vocabulary.before_era))
+    before_era? = before_era?(tokens, words, vocabulary)
 
     if approximate? or before_era? do
-      qualified_year(find_year(tokens), approximate?, before_era?)
+      tokens
+      |> find_year()
+      |> written_year(tokens, before_era?)
+      |> qualified_year(approximate?, before_era?)
     end
   end
 
+  # `about 50 km` and `around 9` are numbers and no years. A year with fewer than
+  # four digits needs its era.
+  defp written_year(year, _tokens, true) do
+    year
+  end
+
+  defp written_year(year, tokens, false) do
+    if is_integer(year) and year in 1000..2999 and not Enum.any?(tokens, &measure?/1) and
+         Enum.count(tokens, &(&1.kind in @values)) == 1 do
+      year
+    end
+  end
+
+  # `約1955年` has the word for a year after it.
+  defp measure?(%Token{kind: kind, value: value}) do
+    kind == :unit and value != "year"
+  end
+
+  # The marker may be several words, as `v. Chr.` and `av. J.-C.` are, and is
+  # then all there is after the year.
+  defp before_era?(tokens, words, vocabulary) do
+    after_year =
+      tokens
+      |> Enum.drop_while(&(&1.kind != :number))
+      |> Enum.drop(1)
+      |> Enum.map_join(&String.downcase(&1.source))
+      |> String.replace(@between_letters, "")
+
+    Enum.any?(words, &(&1 in vocabulary.before_era)) or after_year in vocabulary.before_era
+  end
+
   defp qualified_year(year, approximate?, before_era?) when is_integer(year) do
-    sign =
-      if before_era? do
-        "-"
-      else
-        ""
-      end
+    {sign, year} = signed(year, before_era?)
 
     qualifier =
       if approximate? do
@@ -116,12 +207,35 @@ defmodule Reckon.Temporal.Uncertain do
     nil
   end
 
+  # There is no year nought: 1 BCE is `0000`, and 600 BCE is `-0599`.
+  defp signed(1, true) do
+    {"", 0}
+  end
+
+  defp signed(year, true) do
+    {"-", year - 1}
+  end
+
+  defp signed(year, false) do
+    {"", year}
+  end
+
   defp find_year(tokens) do
-    Enum.find_value(tokens, fn token ->
-      if token.kind == :number and is_integer(token.value) and token.value > 0 do
-        token.value
-      end
-    end)
+    Enum.find_value(tokens, &year/1)
+  end
+
+  defp year(%Token{kind: :number, value: year}) when is_integer(year) and year > 0 do
+    year
+  end
+
+  # `vers 1955`, which the tokenizer has made a year already.
+  defp year(%Token{kind: :temporal, value: %{year: year} = fields})
+       when not is_map_key(fields, :month) and not is_map_key(fields, :quarter) do
+    year
+  end
+
+  defp year(_token) do
+    nil
   end
 
   # ISO 8601 wants four digits, so a year before 1000 is padded.

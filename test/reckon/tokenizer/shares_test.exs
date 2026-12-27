@@ -65,8 +65,8 @@ defmodule Reckon.Tokenizer.SharesTest do
     end
 
     test "is no share after a position, or without of" do
-      assert answer("first half of 2026", :en) == "2,026"
-      assert answer("half past 2", :en) == "2"
+      assert answer("first half of 2026", :en) == "Jan 1\u2009–\u2009Jun 30, 2026"
+      assert answer("half past 2", :en) == "2:30\u202FAM"
     end
 
     test "is a name where the sheet has declared it" do

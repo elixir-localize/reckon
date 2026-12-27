@@ -47,30 +47,55 @@ defmodule Reckon.Tokenizer do
   """
 
   alias Almanac.Text
-  alias Reckon.{Currency, Lexicon, Locales, Plain, SalesTax, Token, Units}
-  alias Reckon.Temporal.{Scanner, TimeRange, Zones}
+  alias Reckon.{Currency, Lexicon, Locales, NamedValues, Plain, SalesTax, Token, Units}
+  alias Reckon.Temporal.{ClockWords, Scanner, TimeRange, Zones}
 
   alias Reckon.Tokenizer.{
+    AroundAmounts,
+    AskedUnits,
+    BareDays,
+    BesideDays,
+    Bookings,
     BracketedMoney,
+    Brackets,
     CalendarTarget,
     CurrencyNames,
+    DayRanges,
     DeclaredNames,
     Everyday,
+    EverydayUnits,
+    EveryPeriod,
+    FromDay,
+    HalvedMonths,
     ImpossibleDates,
     JapaneseKilos,
     LengthMarks,
+    MoneyPeriods,
     NamedDays,
+    OperatorWords,
     PeriodDays,
+    PeriodEdges,
+    PeriodParts,
+    PerThing,
+    PlacedWeekdays,
     Points,
     Punctuation,
     RelativeMonths,
+    SaidWith,
     Scales,
+    Sentence,
     Shares,
+    ShortDates,
+    SmallChange,
     Spelled,
+    SpokenSums,
+    StatedTax,
+    TakenNumbers,
     TimeOfDay,
     Wages,
     WrittenFractions,
-    WrittenOrdinals
+    WrittenOrdinals,
+    WrittenYears
   }
 
   # Multi-character operators must be tried before their single-character
@@ -88,6 +113,13 @@ defmodule Reckon.Tokenizer do
   # Numbers never reach this test: `Localize.Number.Parser.scan/2` has already
   # read `19-22` as two numbers and `après-demain` as one string, so the only
   # hyphens left to judge are the ones inside text.
+  # What follows an `in` that is a word, on any sheet.
+  # `$`, and not `USD`.
+  @symbol_alone ~r/^\p{Sc}$/u
+
+  @not_inches ~w(the a an my our your his her their this that total all stock
+    der die das den dem einer einem meiner meinem)
+
   @operator_pattern ~r/(->|\*\*|[+*\/^()=,;×÷%]|[¼-¾⅐-⅞↉]|(?<!\p{L})[xX](?=\p{Sc})|(?<!\p{L})-|-(?!\p{L}))/u
 
   # `GMT+2`, `UTC -4`, `UTC+5:30`, and `+02:00` on its own. A space may stand
@@ -123,6 +155,16 @@ defmodule Reckon.Tokenizer do
 
   # The scale of a temperature, `°C`, which a word breaker takes apart.
   @degrees ~r/°\p{Latin}+/u
+
+  # The days that some language names in words that each mean another: `pasado
+  # mañana`, `the day before yesterday`.
+  @days_in_words [:day_before_yesterday, :day_after_tomorrow]
+
+  # The bracket of `[€2 + €3]` and of `3 km]`, and the root of `√€16`.
+  @before_symbol ~r/^[\[{√]+(?=[\p{Sc}\p{L}])|(?<=[\p{L}\p{Sc}])[\]}]+$/u
+
+  # `Tokyo?` is the place, and a question about it.
+  @question_mark ~r/(?<=[\p{L}\p{M}])\?+$/u
 
   @operators %{
     "+" => :plus,
@@ -163,7 +205,7 @@ defmodule Reckon.Tokenizer do
   #
   # Only runs of two and longer are tried: a one-word deictic needs no
   # rejoining, and joining a run of one would let `to day` become `today`.
-  @maximum_deictic_words 4
+  @maximum_deictic_words 5
 
   # The articles and prepositions a locale puts between a position and the
   # period it sits inside: `of the` in English, and one word in every other
@@ -202,13 +244,21 @@ defmodule Reckon.Tokenizer do
   ### Options
 
   * `:locale` is the locale whose number format and operator lexicon apply.
-    Defaults to `Localize.get_locale/0`.
+    It is a `t:Localize.LanguageTag.t/0`.
 
   * `:variables` is a list of the names the sheet has declared. A word in one
     of them is never read as a number. The default is `[]`.
 
-  * `:spelled` is whether numbers written in words are read as numbers. The
-    default is `true`.
+  * `:values` maps a declared name to the kind and the value of the token it is
+    read as, `%{"rent" => {:money, money}}`. A name that is not in it stays a
+    word. The default is `%{}`.
+
+  * `:reference_date` is the reader's day, which the century of `6/5/27` is
+    counted from. The default is today.
+
+  * `:spelled` is which numbers written in words are read as numbers, `:in_place`
+    for those that are plainly one, as in `two hours`, or `:everywhere` for the
+    `two` of `split €90 between two people` as well. The default is `:in_place`.
 
   ### Returns
 
@@ -218,27 +268,28 @@ defmodule Reckon.Tokenizer do
 
   ### Examples
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("3 meters", locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("3 meters", locale: english)
       iex> Enum.map(tokens, &{&1.kind, &1.value})
       [{:number, 3}, {:unit, "meter"}]
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("2 + 2", locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("2 + 2", locale: english)
       iex> Enum.map(tokens, &{&1.kind, &1.value})
       [{:number, 2}, {:operator, :plus}, {:number, 2}]
 
   """
   @spec tokenize(String.t(), keyword()) :: {:ok, [Token.t()]}
-  def tokenize(input, options \\ []) when is_binary(input) do
+  def tokenize(input, options) when is_binary(input) do
     written = Text.scrub(input)
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+    locale = Keyword.fetch!(options, :locale)
 
-    {marked, marks} =
-      written
-      |> Plain.plain()
-      |> LengthMarks.words()
+    {counted, replaced} = before_words(written, locale, options)
 
-    {counted, ordinals} = WrittenOrdinals.digits(marked, locale)
-    {input, spelled} = spelled(counted, locale, options)
+    {worded, spelled} =
+      spelled(counted, locale, options, Keyword.get(options, :spelled, :in_place))
+
+    {input, clocks} = ClockWords.digits(worded, locale)
 
     # Dates and times are claimed from the raw text before the number scanner
     # runs, because a date's digits must not be broken up into arithmetic. See
@@ -246,10 +297,12 @@ defmodule Reckon.Tokenizer do
     # keeps `2026 + 1` a sum rather than a date.
     tokens =
       input
-      |> Scanner.scan(locale: locale)
+      |> Scanner.scan([{:locale, locale} | Keyword.take(options, [:reference_date])])
       |> place_chunks(locale)
       |> DeclaredNames.join(Keyword.get(options, :variables, []), input)
+      |> NamedValues.put(Keyword.get(options, :values, %{}))
       |> ImpossibleDates.join()
+      |> WrittenYears.join(locale)
       |> mark_weeks(locale)
       |> join_fractions()
       |> join_signs()
@@ -260,48 +313,106 @@ defmodule Reckon.Tokenizer do
       |> join_working_days()
       |> join_minutes(locale)
       |> join_units(locale)
+      |> AskedUnits.split(locale)
       |> mark_unit_words(locale)
       |> JapaneseKilos.mark(locale)
+      |> EverydayUnits.join(locale)
+      |> before_yesterday()
       |> mark_prepositions(locale)
+      |> mark_inches()
       |> WrittenOrdinals.join(locale)
+      |> HalvedMonths.mark(locale)
+      |> PeriodParts.join(locale)
+      |> PeriodEdges.join(locale)
       |> join_day_of_month(locale)
       |> RelativeMonths.join(locale)
+      # Again, for the `next January` of `last day of next January`.
+      |> join_day_of_month(locale)
+      |> PlacedWeekdays.join(locale)
       |> NamedDays.join(locale)
       |> mark_spans(locale)
       |> PeriodDays.join(locale)
       # After days, since `a third of the month` is the 3rd.
       |> Shares.join(locale)
+      |> BareDays.join(locale)
+      |> PeriodParts.weeks(locale)
+      |> Bookings.join(locale)
+      |> BesideDays.join(locale)
       |> TimeOfDay.join(input, locale)
+      |> FromDay.join(locale)
       |> join_percentages(locale)
       |> join_money(locale)
       |> CurrencyNames.join(locale)
+      |> TakenNumbers.refuse(locale)
+      |> Bookings.beside_prices(locale)
+      |> SmallChange.join(locale)
+      |> EveryPeriod.join(locale)
+      |> MoneyPeriods.join(locale)
       |> Wages.join(locale)
+      |> MoneyPeriods.asked(locale)
       |> mark_currencies(locale)
       |> BracketedMoney.join(locale)
       # Taxes first: British English also reads `GST` as Gulf Standard Time.
       |> join_taxes(locale)
       |> join_zones(locale)
+      |> SaidWith.join(locale)
+      |> SpokenSums.join(locale)
+      |> AroundAmounts.join(locale)
+      |> PerThing.join(locale, Keyword.get(options, :variables, []))
+      |> Brackets.join(Keyword.get(options, :variables, []))
+      |> OperatorWords.join(locale, MapSet.new(Keyword.get(options, :variables, [])))
+      |> AroundAmounts.portions(locale)
+      |> StatedTax.join()
+      |> SpokenSums.bind()
       |> Punctuation.join()
       |> CalendarTarget.mark(locale)
       |> mark_currency_names(locale)
       |> mark_preferences(locale)
       |> Everyday.mark()
+      |> place_in_original(clocks)
       |> place_in_original(spelled)
-      |> place_in_original(ordinals)
-      |> place_in_original(marks)
-      |> place_in_original(Plain.replaced(written))
+      |> place_in_originals(replaced)
 
     {:ok, tokens}
   end
 
-  # The line was read from a copy whose every space is one byte long.
+  @doc false
+  # Whether the line has a number in words that only `spelled: :everywhere` reads.
+  @spec counts_in_words?(String.t(), keyword()) :: boolean()
+  def counts_in_words?(written, options) when is_binary(written) do
+    locale = Keyword.fetch!(options, :locale)
+    {counted, _replaced} = before_words(Text.scrub(written), locale, options)
+
+    spelled(counted, locale, options, :in_place) !=
+      spelled(counted, locale, options, :everywhere)
+  end
+
+  # The line was read from a copy whose every space is one byte long. What has
+  # been replaced in it is held last first.
+  defp before_words(written, locale, options) do
+    {marked, marks} =
+      written
+      |> Plain.plain()
+      |> LengthMarks.words()
+
+    {said, sentence} = Sentence.digits(marked, locale, Keyword.get(options, :variables, []))
+    {dated, months} = ShortDates.digits(said, locale)
+    {ranged, ranges} = DayRanges.digits(dated, locale)
+    {counted, ordinals} = WrittenOrdinals.digits(ranged, locale)
+
+    {PeriodParts.middle_apart(counted, locale),
+     [ordinals, ranges, months, sentence, marks, Plain.replaced(written)]}
+  end
+
   # `two hours` as `2 hours`, with where each number was written.
-  defp spelled(plain, locale, options) do
-    if Keyword.get(options, :spelled, true) do
-      Spelled.digits(plain, locale, MapSet.new(Keyword.get(options, :variables, [])))
-    else
-      {plain, []}
-    end
+  defp spelled(plain, locale, options, where) do
+    names = MapSet.new(Keyword.get(options, :variables, []))
+
+    Spelled.digits(plain, locale, names, where)
+  end
+
+  defp place_in_originals(tokens, replacements) do
+    Enum.reduce(replacements, tokens, &place_in_original(&2, &1))
   end
 
   defp place_in_original(tokens, []) do
@@ -382,6 +493,74 @@ defmodule Reckon.Tokenizer do
     end
   end
 
+  # `9am until 5pm`, where `until` counts from nothing else.
+  defp mark_spans(
+         [
+           %Token{kind: :temporal} = from,
+           %Token{value: :before, source: source} = word,
+           %Token{kind: :temporal} = to | rest
+         ],
+         locale
+       )
+       when source in ["until", "till"] do
+    [from, %{word | kind: :keyword, value: :to} | mark_spans([to | rest], locale)]
+  end
+
+  # `9時から17時の間` and `6月1日と6月5日の間`
+  defp mark_spans(
+         [
+           %Token{kind: :temporal} = from,
+           %Token{value: joiner} = word,
+           %Token{kind: :temporal} = to,
+           %Token{source: "の"} = particle,
+           %Token{source: "間"} = between | rest
+         ],
+         locale
+       )
+       when joiner in [:to, :intersect] do
+    [
+      from,
+      %{word | kind: :keyword, value: :to},
+      to,
+      %{particle | kind: :word, value: "の"},
+      %{between | kind: :word, value: "間", alternatives: []} | mark_spans(rest, locale)
+    ]
+  end
+
+  # `entre las 9:00 y las 17:00`
+  defp mark_spans(
+         [
+           %Token{} = opening,
+           %Token{kind: :word} = article,
+           %Token{kind: :temporal} = from,
+           %Token{value: :intersect} = word | rest
+         ],
+         locale
+       ) do
+    if String.downcase(opening.source) in Lexicon.counting(:between, locale) and
+         String.downcase(article.source) in Lexicon.counting(:article, locale) do
+      [%{opening | kind: :word}, article, from | far_end(word, rest, locale)]
+    else
+      [opening | mark_spans([article, from, word | rest], locale)]
+    end
+  end
+
+  # `between 9 am and 5 pm`
+  defp mark_spans(
+         [
+           %Token{} = opening,
+           %Token{kind: :temporal} = from,
+           %Token{value: :intersect} = word | rest
+         ],
+         locale
+       ) do
+    if String.downcase(opening.source) in Lexicon.counting(:between, locale) do
+      [%{opening | kind: :word}, from | far_end(word, rest, locale)]
+    else
+      [opening | mark_spans([from, word | rest], locale)]
+    end
+  end
+
   defp mark_spans([token | rest], locale) do
     [token | mark_spans(rest, locale)]
   end
@@ -390,12 +569,32 @@ defmodule Reckon.Tokenizer do
     []
   end
 
+  # The article of `entre las 9:00 y las 17:00` and `entre le 1er juin et le 5`.
+  defp far_end(word, [%Token{kind: :temporal} = to | rest], locale) do
+    [%{word | kind: :keyword, value: :to}, to | mark_spans(rest, locale)]
+  end
+
+  defp far_end(word, [article, %Token{kind: :temporal} = to | rest], locale) do
+    if String.downcase(article.source) in Lexicon.counting(:article, locale) do
+      [%{word | kind: :keyword, value: :to}, article, to | mark_spans(rest, locale)]
+    else
+      [word | mark_spans([article, to | rest], locale)]
+    end
+  end
+
+  defp far_end(word, rest, locale) do
+    [word | mark_spans(rest, locale)]
+  end
+
   # A week begins on the day the reader's locale begins it, so that day goes
   # with the word.
   defp mark_weeks(tokens, locale) do
     Enum.map(tokens, fn
       %Token{kind: :temporal, value: {:deictic, {:week, offset}}} = token ->
         %{token | value: {:week, offset, first_day(locale)}}
+
+      %Token{kind: :temporal, value: {:deictic, {:weekend, offset}}} = token ->
+        %{token | value: {:weekend, offset, PeriodParts.weekend(locale)}}
 
       token ->
         token
@@ -511,7 +710,8 @@ defmodule Reckon.Tokenizer do
 
   # `9時から17時` and `6月1日から6月15日`.
   defp range_dash?(from, %Token{source: "から"}, to) do
-    same_kind?(from.value, to.value, :hour) or same_kind?(from.value, to.value, :day)
+    same_kind?(from.value, to.value, :hour) or same_kind?(from.value, to.value, :day) or
+      (match?(%{day: _day}, from.value) and match?({:deictic, _day}, to.value))
   end
 
   defp range_dash?(from, %Token{source: "-"} = dash, to) do
@@ -910,7 +1110,7 @@ defmodule Reckon.Tokenizer do
   # every sheet as its abbreviations do.
   defp longest_unit([%Token{kind: kind, source: source} | _rest] = tokens, locale)
        when kind in [:word, :unit] do
-    Enum.find_value([locale, :en], :error, fn language ->
+    Enum.find_value([locale, Locales.english()], :error, fn language ->
       if Almanac.Units.opens?(source, language) do
         longest_unit_in(tokens, language)
       end
@@ -1004,6 +1204,29 @@ defmodule Reckon.Tokenizer do
     [token | mark_prepositions(rest, locale)]
   end
 
+  # `31 in total` and `5 in the box` are no inches, where `6 in pipe` may be.
+  # `12 ft + 3 in total` are, since they follow a length.
+  defp mark_inches([%Token{kind: :unit} | _rest] = tokens) do
+    tokens
+  end
+
+  defp mark_inches([%Token{kind: :number} = number, %Token{} = word, %Token{} = next | rest]) do
+    if Token.is?(word, :unit) and String.downcase(word.source) == "in" and
+         String.downcase(next.source) in @not_inches do
+      [number, %{word | kind: :word, value: "in", alternatives: []} | mark_inches([next | rest])]
+    else
+      [number | mark_inches([word, next | rest])]
+    end
+  end
+
+  defp mark_inches([token | rest]) do
+    [token | mark_inches(rest)]
+  end
+
+  defp mark_inches([]) do
+    []
+  end
+
   # The `x` of `5 um x 3` multiplies.
   defp governed?(%Token{kind: kind, source: source}) do
     kind in [:word, :unit, :temporal] and source not in ["x", "X"]
@@ -1040,6 +1263,58 @@ defmodule Reckon.Tokenizer do
     end
   end
 
+  # `2 semanas antes de ayer` is two weeks before yesterday, where `antes de ayer`
+  # is a day by itself.
+  defp before_yesterday([
+         %Token{kind: :unit} = unit,
+         %Token{value: {:deictic, :day_before_yesterday}, source: source, start: start} = day
+         | rest
+       ])
+       when source in ["antes de ayer", "Antes de ayer"] do
+    before = %{Token.new(:keyword, :before, "antes de") | start: start, length: 8}
+
+    ayer = %{
+      day
+      | value: {:deictic, :yesterday},
+        source: "ayer",
+        start: start && start + 9,
+        length: 4
+    }
+
+    [unit, before, ayer | before_yesterday(rest)]
+  end
+
+  defp before_yesterday([token | rest]) do
+    [token | before_yesterday(rest)]
+  end
+
+  defp before_yesterday([]) do
+    []
+  end
+
+  @doc false
+  # The day or the period that the tokens name together, or `nil`. A repeat asks
+  # it of what comes after `until` or `from`, which is one day there too.
+  @spec one_day([Token.t()], Locales.tag()) :: Token.t() | nil
+  def one_day(tokens, locale) do
+    joined =
+      tokens
+      |> PeriodParts.join(locale)
+      |> PeriodEdges.join(locale)
+      |> join_day_of_month(locale)
+      |> RelativeMonths.join(locale)
+      # Again, for the `next January` of `last day of next January`.
+      |> join_day_of_month(locale)
+      |> PlacedWeekdays.join(locale)
+      |> NamedDays.join(locale)
+      |> PeriodDays.join(locale)
+
+    case joined do
+      [%Token{kind: :temporal} = day] -> day
+      _several -> nil
+    end
+  end
+
   defp join_positions([], _locale) do
     []
   end
@@ -1058,21 +1333,35 @@ defmodule Reckon.Tokenizer do
   # piece optional.
   defp day_in_period(%Token{} = position, tokens, locale) do
     with {:ok, day} <- day_of_month(position, locale),
-         {:ok, bridge, period, rest} <- split_bridge(tokens),
-         {:ok, value} <- period_day(period, day, bridge) do
-      source = Enum.map_join([position | bridge] ++ [period], " ", & &1.source)
-      dated = Token.new(:temporal, value, source)
+         {:ok, bridge, period, rest} <- split_bridge(tokens, locale),
+         {:ok, value} <- period_day(period, day, bridge, locale) do
+      {value, year, rest} = of_its_year(value, rest)
+      covered = [position | bridge] ++ [period | year]
+      dated = Token.new(:temporal, value, Enum.map_join(covered, " ", & &1.source))
 
-      {:ok, Token.covering(dated, [position, period]), rest}
+      {:ok, Token.covering(dated, covered), rest}
     end
+  end
+
+  # `dernier jour de l'année 2027`
+  defp of_its_year(
+         {:period_day, {:year, 0}, day},
+         [%Token{kind: :number, value: year} = number | rest]
+       )
+       when year in 1000..2999 do
+    {{:period_day, %{calendar: Calendar.ISO, year: year}, day}, [number], rest}
+  end
+
+  defp of_its_year(value, rest) do
+    {value, [], rest}
   end
 
   # The run between the position and the period. The word `day` is CLDR's unit
   # identifier by the time it reaches here, so `Tag`, `jour` and `día` are one
   # token to this and no locale needs a word of its own.
-  defp split_bridge(tokens) do
+  defp split_bridge(tokens, locale) do
     {day, after_day} = take_day(tokens)
-    {noise, rest} = take_noise(after_day, @maximum_bridge_words, [])
+    {noise, rest} = take_noise(after_day, @maximum_bridge_words, locale)
 
     case rest do
       [%Token{} = period | remaining] -> {:ok, day ++ noise, period, remaining}
@@ -1099,22 +1388,18 @@ defmodule Reckon.Tokenizer do
     {[], tokens}
   end
 
-  # A word the pad has no reading for, or the one keyword that is a genitive.
-  # Every other keyword carries a role and means something where it stands:
-  # `to` bounds a span, `after` and `before` shift a date, `per` divides. One
-  # of those stepped over as noise turned `1st to June` into the first of
-  # June, which is a confident wrong reading of a line that names two ends.
-  defp take_noise([%Token{kind: :word} = token | rest], allowed, taken) when allowed > 0 do
-    take_noise(rest, allowed - 1, [token | taken])
-  end
+  # The articles and prepositions between the two, `of the`. Any other word has a
+  # meaning of its own: `1st to June` is a span, and the first weekend of March
+  # and the first meeting of it are not March 1.
+  defp take_noise(tokens, allowed, locale) do
+    noise =
+      tokens
+      |> Enum.take(allowed)
+      |> Enum.take_while(
+        &(&1.kind in [:word, :keyword] and PeriodParts.bridge?(&1.source, locale))
+      )
 
-  defp take_noise([%Token{kind: :keyword, value: :of} = token | rest], allowed, taken)
-       when allowed > 0 do
-    take_noise(rest, allowed - 1, [token | taken])
-  end
-
-  defp take_noise(tokens, _allowed, taken) do
-    {Enum.reverse(taken), tokens}
+    {noise, Enum.drop(tokens, length(noise))}
   end
 
   # A day written against a month the reader named. Only a day of its own when
@@ -1124,7 +1409,7 @@ defmodule Reckon.Tokenizer do
   # reading it has rather than becoming a day. The adjacent form is the only
   # one German and French have for a numbered day, neither writing `of`, so
   # `einundzwanzigster Juni` and `vingt-et-unième juin` reach here or nowhere.
-  defp period_day(%Token{kind: :temporal, value: %{month: _month} = fields}, day, bridge)
+  defp period_day(%Token{kind: :temporal, value: %{month: _month} = fields}, day, bridge, _locale)
        when not is_map_key(fields, :day) do
     if day > 0 or match?([_ | _], bridge) do
       {:ok, Map.put(fields, :day, day)}
@@ -1137,19 +1422,63 @@ defmodule Reckon.Tokenizer do
   # quarter`, `letztes Jahr` — carries no fields to put a day into, so the
   # period and the day travel together and `Reckon.Temporal.resolve/2`
   # counts the day out once it knows which period is meant.
-  defp period_day(%Token{kind: :temporal, value: {:deictic, {period, offset}}}, day, [_ | _]) do
+  defp period_day(
+         %Token{kind: :temporal, value: {:deictic, {period, offset}}},
+         day,
+         [_ | _],
+         _locale
+       ) do
     {:ok, {:period_day, {period, offset}, day}}
   end
 
-  defp period_day(%Token{kind: :temporal, value: {:week, offset, first}}, day, [_ | _]) do
+  defp period_day(%Token{kind: :temporal, value: {:week, offset, first}}, day, [_ | _], _locale) do
     {:ok, {:period_day, {{:week, first}, offset}, day}}
+  end
+
+  # `last day of Q2 2027`, `last day of the first half of 2027`
+  defp period_day(%Token{kind: :temporal, value: %{} = fields}, day, [_ | _], _locale)
+       when (is_map_key(fields, :quarter) or is_map_key(fields, :half)) and
+              not is_map_key(fields, :day) do
+    {:ok, {:period_day, fields, day}}
+  end
+
+  # `letzter Tag im Jahr 2027`, whose year the scanner reads with its word.
+  defp period_day(
+         %Token{kind: :temporal, value: %{year: _year} = fields},
+         day,
+         [%Token{value: "day"} | _bridge],
+         _locale
+       )
+       when map_size(fields) == 2 and is_map_key(fields, :calendar) do
+    {:ok, {:period_day, fields, day}}
+  end
+
+  # `letzter Tag der KW 10`
+  defp period_day(
+         %Token{kind: :temporal, value: {:week_of, _period, _position, _week} = week},
+         day,
+         [%Token{value: "day"} | _bridge],
+         _locale
+       ) do
+    {:ok, {:period_day, week, day}}
+  end
+
+  # `last day of 2027`, where `the last of 2027` is not said to be a day.
+  defp period_day(
+         %Token{kind: :number, value: year},
+         day,
+         [%Token{value: "day"} | _bridge],
+         _locale
+       )
+       when year in 1000..2999 do
+    {:ok, {:period_day, %{calendar: Calendar.ISO, year: year}, day}}
   end
 
   # The period named on its own, which is the one the reader is in: the last
   # day of the month is this month's. A position is what tells this apart from
   # a bare noun, which is why `first month` is still prose — nothing stands
   # between the two words there.
-  defp period_day(%Token{kind: :unit, value: name}, day, [_ | _]) do
+  defp period_day(%Token{kind: :unit, value: name}, day, [_ | _], _locale) do
     case Map.fetch(@periods, name) do
       {:ok, period} -> {:ok, {:period_day, {period, 0}, day}}
       :error -> :error
@@ -1157,15 +1486,20 @@ defmodule Reckon.Tokenizer do
   end
 
   # `premier jour de l'année`
-  defp period_day(%Token{kind: :word, source: <<"l", mark::utf8, name::binary>>}, day, [_ | _])
+  defp period_day(
+         %Token{kind: :word, source: <<"l", mark::utf8, name::binary>>},
+         day,
+         [_ | _],
+         locale
+       )
        when mark in [?', ?’] do
-    with {:ok, unit} <- Lexicon.unit_word(name, :fr),
+    with {:ok, unit} <- Lexicon.unit_word(name, locale),
          {:ok, period} <- Map.fetch(@periods, unit) do
       {:ok, {:period_day, {period, 0}, day}}
     end
   end
 
-  defp period_day(_token, _day, _bridge) do
+  defp period_day(_token, _day, _bridge, _locale) do
     :error
   end
 
@@ -1278,7 +1612,25 @@ defmodule Reckon.Tokenizer do
     []
   end
 
-  defp join_money([token | rest] = tokens, locale) do
+  # The sign in `2 €20 tickets` is the second number's.
+  defp join_money(
+         [%Token{kind: :number} = number, sign, %Token{kind: :number} = next | rest],
+         locale
+       )
+       when sign.kind != :operator do
+    if Regex.match?(~r/^\p{Sc}$/u, sign.source) and Token.flush?(sign, next) and
+         not Token.flush?(number, sign) do
+      [number | join_money([sign, next | rest], locale)]
+    else
+      join_amount([number, sign, next | rest], locale)
+    end
+  end
+
+  defp join_money(tokens, locale) do
+    join_amount(tokens, locale)
+  end
+
+  defp join_amount([token | rest] = tokens, locale) do
     case written_money(tokens, locale) do
       {:ok, money, consumed} ->
         [
@@ -1306,6 +1658,25 @@ defmodule Reckon.Tokenizer do
        when is_number(amount) do
     with {:ok, code, marker, count} <- leading_marker(rest, position_of(rest, locale), locale) do
       {:ok, money_token(code, amount, "#{amount} #{marker}"), count + 1}
+    end
+  end
+
+  # `$-20`
+  defp written_money(
+         [
+           %Token{source: symbol} = marker,
+           %Token{value: :minus, source: "-"} = minus,
+           %Token{kind: :number, value: amount} = number | _rest
+         ] = tokens,
+         locale
+       )
+       when is_number(amount) do
+    if Token.flush?(marker, minus) and Token.flush?(minus, number) and symbol =~ @symbol_alone do
+      with {:ok, code, _marker, 1} <- leading_marker(tokens, :before, locale) do
+        {:ok, money_token(code, -amount, "#{symbol}-#{amount}"), 3}
+      end
+    else
+      :error
     end
   end
 
@@ -1594,16 +1965,50 @@ defmodule Reckon.Tokenizer do
     |> Enum.count()
     |> countdown()
     |> Enum.find_value(:error, fn length ->
-      source =
-        words
-        |> Enum.take(length)
-        |> Enum.map_join(" ", & &1.source)
-
-      case Zones.resolve(source, locale) do
-        {:ok, zone} -> {:ok, zone, source, length}
-        :error -> nil
-      end
+      words
+      |> Enum.take(length)
+      |> Enum.map(& &1.source)
+      |> named_zone(length, locale)
     end)
+  end
+
+  # Japanese is written with no spaces, and `ニューヨーク` arrives in two pieces.
+  defp named_zone(words, length, locale) do
+    if not Lexicon.never_zone?(words, locale) do
+      Enum.find_value([" ", ""], &joined_zone(words, &1, length, locale))
+    end
+  end
+
+  defp joined_zone(words, joiner, length, locale) do
+    source = Enum.join(words, joiner)
+
+    resolved =
+      with :error <- Zones.resolve(source, locale) do
+        of_city(words, Locales.language(locale), locale)
+      end
+
+    case resolved do
+      {:ok, zone} -> {:ok, zone, source, length}
+      :error -> nil
+    end
+  end
+
+  # `Londoner Zeit` and `New Yorker Zeit`, which German makes of the city.
+  defp of_city([_first, _second | _more] = words, :de, locale) do
+    {city, [last]} = Enum.split(words, -1)
+    city = Enum.join(city, " ")
+
+    if last == "Zeit" and String.ends_with?(city, "er") do
+      city
+      |> String.slice(0..-3//1)
+      |> Zones.resolve(locale)
+    else
+      :error
+    end
+  end
+
+  defp of_city(_words, _language, _locale) do
+    :error
   end
 
   defp countdown(0) do
@@ -1647,22 +2052,31 @@ defmodule Reckon.Tokenizer do
     |> Enum.count()
     |> countdown()
     |> Enum.take_while(&(&1 >= 2))
-    |> Enum.flat_map(&deictic_candidates(run, &1))
+    |> Enum.flat_map(&deictic_candidates(run, &1, Locales.language(locale)))
     |> Enum.find_value(:error, fn {phrase, length} ->
       case Lexicon.deictic(phrase, locale) do
         {:ok, {_period, _offset}} -> {:ok, phrase, length}
+        {:ok, day} when day in @days_in_words -> {:ok, phrase, length}
         _not_a_period -> nil
       end
     end)
   end
 
-  # Joined without a space as well as with one, as a tax name is: 今月 is one
-  # word that the segmenter hands back as 今 and 月.
-  defp deictic_candidates(words, length) do
+  # Joined without a space in Japanese as well: 今月 is one word that the
+  # segmenter hands back as 今 and 月. The `vor gestern` of `2 Wochen vor gestern`
+  # is not `vorgestern`.
+  defp deictic_candidates(words, length, language) do
     taken = Enum.take(words, length)
 
-    for joiner <- [" ", ""] do
-      {Enum.map_join(taken, joiner, & &1), length}
+    joiners =
+      if language == :ja do
+        [" ", ""]
+      else
+        [" "]
+      end
+
+    for joiner <- joiners do
+      {Enum.join(taken, joiner), length}
     end
   end
 
@@ -1701,7 +2115,10 @@ defmodule Reckon.Tokenizer do
         |> Enum.flat_map(&segment(&1, locale))
 
       true ->
-        String.split(piece, ~r/\s+/, trim: true)
+        piece
+        |> String.split(~r/\s+/, trim: true)
+        |> Enum.flat_map(&String.split(&1, @question_mark, include_captures: true, trim: true))
+        |> Enum.flat_map(&String.split(&1, @before_symbol, include_captures: true, trim: true))
     end
   end
 
@@ -1728,7 +2145,9 @@ defmodule Reckon.Tokenizer do
 
     case Unicode.String.split(text, break: :word, locale: language, trim: true) do
       pieces when is_list(pieces) ->
-        Enum.flat_map(pieces, &split_compound(&1, locale))
+        pieces
+        |> whole_particle()
+        |> Enum.flat_map(&split_compound(&1, locale))
 
       # The dictionaries are downloaded rather than vendored, so a checkout
       # that has not run `mix unicode.string.download.dictionaries` gets an
@@ -1737,6 +2156,32 @@ defmodule Reckon.Tokenizer do
       _unavailable ->
         [text]
     end
+  end
+
+  # `5000円から` comes back as `円か` and `ら`, since `円か` is a word.
+  defp whole_particle([before, "ら" | rest]) do
+    if String.ends_with?(before, "か") and before != "か" do
+      [String.trim_trailing(before, "か"), "から" | whole_particle(rest)]
+    else
+      [before, "ら" | whole_particle(rest)]
+    end
+  end
+
+  # `3か月間` comes back as `か月` and `間`, which is also an old unit of length.
+  defp whole_particle([piece, "間" | rest]) do
+    if String.ends_with?(piece, ["月", "四半期"]) do
+      [piece <> "間" | whole_particle(rest)]
+    else
+      [piece, "間" | whole_particle(rest)]
+    end
+  end
+
+  defp whole_particle([piece | rest]) do
+    [piece | whole_particle(rest)]
+  end
+
+  defp whole_particle([]) do
+    []
   end
 
   # Repairs a compound the dictionary keeps whole.

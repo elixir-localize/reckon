@@ -9,6 +9,7 @@ defmodule Reckon.Units do
   """
 
   alias Almanac.Units, as: UnitNames
+  alias Localize.Unit
   alias Reckon.{Lexicon, Locales}
 
   # Real units whose names are also ordinary English words. `cup` is a cooking
@@ -43,6 +44,8 @@ defmodule Reckon.Units do
   # The ones that only measure. The others also count, and a count is a number:
   # `3 nights` is what a room rate is multiplied by.
   @measures ~w(cup cups knot knots stone stones)
+
+  @times ~w(second minute hour day week fortnight month quarter year decade century)
 
   @doc """
   Whether a unit name is also an ordinary English word.
@@ -113,25 +116,71 @@ defmodule Reckon.Units do
 
   ### Examples
 
-      iex> Reckon.Units.named?("Kilometer", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Units.named?("Kilometer", german)
       true
 
-      iex> Reckon.Units.named?("in", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Units.named?("in", english)
       false
 
-      iex> Reckon.Units.named?("ins", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Units.named?("ins", german)
       false
 
-      iex> Reckon.Units.named?("nights", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Units.named?("nights", english)
       false
 
   """
-  @spec named?(String.t(), Locales.locale()) :: boolean()
+  @spec named?(String.t(), Locales.tag()) :: boolean()
   def named?(name, locale) when is_binary(name) do
     Lexicon.role(name, locale) == :error and not everyday?(name) and
       not Lexicon.never_unit?(name, locale) and not Lexicon.unit_preposition?(name, locale) and
       (match?({:ok, _unit}, Lexicon.unit_word(name, locale)) or
          match?({:ok, _unit}, Unity.Aliases.resolve(name)) or
          match?({:ok, _unit}, UnitNames.resolve(name, locale)))
+  end
+
+  @doc """
+  Whether two units measure the same thing.
+
+  Units of time do, whichever they are: `Localize.Unit` converts no month to
+  days, but both are lengths of time.
+
+  ### Arguments
+
+  * `one` and `other` are unit names, such as `"kilometer"`.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  ### Examples
+
+      iex> Reckon.Units.alike?("kilometer", "mile")
+      true
+
+      iex> Reckon.Units.alike?("month", "day")
+      true
+
+      iex> Reckon.Units.alike?("kilometer", "hour")
+      false
+
+  """
+  @spec alike?(String.t(), String.t()) :: boolean()
+  def alike?(name, name) do
+    true
+  end
+
+  def alike?(one, other) when one in @times and other in @times do
+    true
+  end
+
+  def alike?(one, other) do
+    case Unit.new(1, one) do
+      {:ok, unit} -> match?({:ok, _converted}, Unit.convert(unit, other))
+      {:error, _reason} -> false
+    end
   end
 end

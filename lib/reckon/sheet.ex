@@ -28,6 +28,8 @@ defmodule Reckon.Sheet do
 
   A line reading `sum`, `average`, `median`, `count`, `min` or `max` does the
   same over the entries above it, back to the previous such line or heading.
+  A `total` also has in it the subtotals above it and what was added to them, so
+  that the items, `subtotal`, `15% tip on subtotal` and `total` are one bill.
   Several of them may sit one under the other, and each reports on the block
   the run as a whole follows rather than on the line above it — `sum` then
   `average` answers for the same entries twice, which is the point of writing
@@ -73,8 +75,7 @@ defmodule Reckon.Sheet do
   """
 
   alias Almanac.Text
-  alias Localize.Unit
-  alias Reckon.{Evaluator, Line, Locales, Options, Trip, Value}
+  alias Reckon.{Aggregate, Evaluator, Lexicon, Line, Locales, Options, RunningTotal, Trip, Value}
 
   @options [:locale, :prefer_local, :zone, :reference_datetime]
 
@@ -142,10 +143,7 @@ defmodule Reckon.Sheet do
     # failing. See `Almanac.Text`.
     source = Text.scrub(source)
 
-    locale =
-      options
-      |> Keyword.get_lazy(:locale, &Localize.get_locale/0)
-      |> resolve_locale()
+    locale = Locales.from(options)
 
     prefer_local = Keyword.get(options, :prefer_local) == true
     zone = Keyword.get(options, :zone)
@@ -248,8 +246,8 @@ defmodule Reckon.Sheet do
   end
 
   defp evaluate_line(%Line{kind: :aggregate} = line, state) do
-    covered = covered_by(state.lines, line.tags)
-    value = aggregate_of(line.aggregate, covered, state.locale, latest_rates())
+    covered = reported(line, state)
+    value = aggregate_of(line.aggregate, covered, state.locale, Aggregate.latest_rates())
 
     # An aggregate depends on every line it reaches back over, so editing any
     # of them marks the aggregate for re-render. Without this the graph would
@@ -319,12 +317,157 @@ defmodule Reckon.Sheet do
   end
 
   defp evaluate_expression(%Line{} = line, state) do
-    line = Line.evaluate(line, state)
+    line = evaluate_with_total(line, state)
 
     state
     |> Map.update!(:lines, &[line | &1])
     |> Map.update!(:answers, &put_answer(&1, line))
     |> bind_variable(line)
+  end
+
+  # `10% of total`, where the total is what the word alone on a line would be.
+  defp evaluate_with_total(line, state) do
+    case running_total(line, state) do
+      {word, total, covered} ->
+        line = Line.evaluate(line, put_in(state.variables[word], total))
+
+        %{line | depends_on: MapSet.union(line.depends_on, covers(covered))}
+
+      {:none, word} ->
+        without_total(line, word, state)
+
+      :error ->
+        Line.evaluate(line, state)
+    end
+  end
+
+  # `total / 2` with nothing above to add up has no answer, and `€50 of total
+  # budget` has the word in it and no sum.
+  defp without_total(line, word, state) do
+    wanted = Line.evaluate(line, put_in(state.variables[word], 1))
+
+    if named?(wanted.tree, word) do
+      %{line | value: nil, formatted: nil, error: :no_total}
+    else
+      Line.evaluate(line, state)
+    end
+  end
+
+  defp named?({:variable, name}, word) do
+    name == word
+  end
+
+  defp named?(tree, word) when is_tuple(tree) do
+    tree
+    |> Tuple.to_list()
+    |> named?(word)
+  end
+
+  defp named?([first | rest], word) do
+    named?(first, word) or named?(rest, word)
+  end
+
+  defp named?(_tree, _word) do
+    false
+  end
+
+  defp running_total(line, state) do
+    with {:ok, word} <-
+           RunningTotal.word(line.expression || "", state.locale, Map.keys(state.variables)) do
+      covered =
+        word
+        |> totalled(line.tags, state)
+        |> apart(state.locale)
+
+      total = aggregate_of(:sum, covered, state.locale, Aggregate.latest_rates())
+
+      if is_nil(total) do
+        {:none, word}
+      else
+        {word, total, Map.new(covered, &{&1.index, &1})}
+      end
+    end
+  end
+
+  # `10% of total` is worked out from the lines above it, and is no part of the
+  # total that `total / 2` divides below. A tip on the subtotal is.
+  defp apart(covered, locale) do
+    indexes =
+      covered
+      |> Enum.filter(&(&1.kind == :expression))
+      |> MapSet.new(& &1.index)
+
+    Enum.filter(
+      covered,
+      &(MapSet.disjoint?(&1.depends_on, indexes) or on_subtotal?(&1, locale))
+    )
+  end
+
+  # The lines of the last total that was written, or all of them so far. A
+  # subtotal is no total, and a total no subtotal.
+  defp totalled(word, [], %{lines: lines, locale: locale} = state) do
+    subtotal? = Lexicon.subtotal?(word, locale)
+
+    written =
+      lines
+      |> Enum.take_while(&(&1.kind != :heading))
+      |> Enum.drop_while(&(&1.aggregate != :sum or subtotal_line?(&1, locale) != subtotal?))
+
+    case written do
+      [total | above] -> reported(total, %{state | lines: above})
+      [] when subtotal? -> covered_by(lines, [])
+      [] -> with_subtotals(lines, locale)
+    end
+  end
+
+  defp totalled(_word, tags, %{lines: lines}) do
+    covered_by(lines, tags)
+  end
+
+  # What a line that summarises reports on. A total has the subtotals above it in
+  # it, and what was added to them: the items, a subtotal and a tip on that are
+  # one bill.
+  defp reported(%Line{aggregate: :sum, tags: []} = line, %{lines: lines, locale: locale}) do
+    if subtotal_line?(line, locale) do
+      covered_by(lines, [])
+    else
+      with_subtotals(lines, locale)
+    end
+  end
+
+  defp reported(%Line{tags: tags}, %{lines: lines}) do
+    covered_by(lines, tags)
+  end
+
+  defp with_subtotals(lines, locale) do
+    lines
+    |> Enum.drop_while(
+      &(&1.kind in [:aggregate, :blank, :comment] and not subtotal_line?(&1, locale))
+    )
+    |> Enum.take_while(&(&1.kind not in [:aggregate, :heading] or subtotal_line?(&1, locale)))
+    |> Enum.reverse()
+  end
+
+  defp subtotal_line?(%Line{kind: :aggregate, expression: word}, locale) when is_binary(word) do
+    Lexicon.subtotal?(word, locale)
+  end
+
+  defp subtotal_line?(_line, _locale) do
+    false
+  end
+
+  # `15% tip on subtotal` and `VAT on subtotal` are amounts of their own, where
+  # `subtotal * 2` has the subtotal in it again.
+  defp on_subtotal?(%Line{tree: {:of, {:percent, _rate}, {:variable, name}}}, locale) do
+    Lexicon.subtotal?(name, locale)
+  end
+
+  defp on_subtotal?(%Line{tree: {:on, {:tax, _name, _place}, {:variable, name}}}, locale) do
+    Lexicon.subtotal?(name, locale)
+  end
+
+  defp on_subtotal?(_line, _locale) do
+    false
   end
 
   # A stop's answer is the dates it occupies, worked out when the trip was
@@ -453,7 +596,7 @@ defmodule Reckon.Sheet do
   """
   @spec total(t(), Money.ExchangeRates.t() | {:ok, Money.ExchangeRates.t()} | {:error, term()}) ::
           Evaluator.value() | nil
-  def total(sheet, rates \\ latest_rates())
+  def total(sheet, rates \\ Aggregate.latest_rates())
 
   def total(%__MODULE__{lines: lines, locale: locale}, rates) do
     aggregate_of(:sum, lines, locale, rates)
@@ -577,7 +720,7 @@ defmodule Reckon.Sheet do
     title = Keyword.get(options, :title, "Sheet")
     width = column_width(sheet)
 
-    body = Enum.map_join(sheet.lines, "\n", &markdown_line(&1, width))
+    body = Enum.map_join(sheet.lines, "\n", &markdown_line(&1, width, sheet.locale))
 
     [
       "# #{title}",
@@ -686,20 +829,6 @@ defmodule Reckon.Sheet do
     |> String.trim_trailing()
   end
 
-  # A sheet holds a language tag, not a name for one. Callers pass `:en` or
-  # `"en-AU"` and that is fine at the door; past it, every line is evaluated
-  # against a resolved tag so nothing downstream has to guess which English.
-  #
-  # A locale that cannot be resolved falls back to the current one rather than
-  # raising. `new/2` is on the render path, and a bad `:locale` option must not
-  # be able to take a page down.
-  defp resolve_locale(locale) do
-    case Locales.resolve(locale) do
-      {:ok, language_tag} -> language_tag
-      {:error, _reason} -> Localize.get_locale()
-    end
-  end
-
   # The whole tag, so an exported `en-AU` sheet reopens as `en-AU` rather than
   # as some other English. A tag this cannot honour is treated as unstated —
   # the sheet then opens in the reader's own locale, which is visible in the
@@ -726,20 +855,20 @@ defmodule Reckon.Sheet do
     |> Enum.max(fn -> 0 end)
   end
 
-  defp markdown_line(%Line{formatted: nil} = line, _width) do
+  defp markdown_line(%Line{formatted: nil} = line, _width, _locale) do
     String.trim_trailing(line.source)
   end
 
-  defp markdown_line(%Line{} = line, width) do
+  defp markdown_line(%Line{} = line, width, locale) do
     source = String.trim_trailing(line.source)
 
-    String.pad_trailing(source, width) <> "   // " <> exported_answer(line)
+    String.pad_trailing(source, width) <> "   // " <> exported_answer(line, locale)
   end
 
   # The margin truncates a set of dates because it has one line; a file does
   # not, and an export that drops half its answer is not a save.
-  defp exported_answer(%Line{value: value, formatted: formatted}) do
-    case Value.detail(value, locale: Localize.get_locale()) do
+  defp exported_answer(%Line{value: value, formatted: formatted}, locale) do
+    case Value.detail(value, locale: locale) do
       {:ok, parts} -> Enum.join(parts, ", ")
       {:error, _reason} -> formatted
     end
@@ -796,282 +925,12 @@ defmodule Reckon.Sheet do
   defp aggregate_of(function, lines, locale, rates) do
     counted = Enum.filter(lines, &(&1.kind == :expression and not is_nil(&1.value)))
 
-    if independent?(counted, transitive_dependencies(lines)) do
+    if independent?(counted, transitive_dependencies(lines), locale) do
       counted
       |> Enum.map(& &1.value)
       |> Enum.filter(&summable?/1)
-      |> combine(function, locale, rates)
+      |> Aggregate.combine(function, locale, rates)
     end
-  end
-
-  # Three shapes combine: numbers, quantities of one kind, and money. Anything
-  # else is a page of unlike things, and a page of unlike things has no answer
-  # — not a partial one taken over whichever values happened to agree with the
-  # topmost line.
-  defp combine([], _function, _locale, _rates) do
-    nil
-  end
-
-  defp combine(values, :sum, locale, rates) do
-    add_together(values, locale, rates)
-  end
-
-  # The average is the sum shared out, so it is exactly as answerable as the
-  # sum: a page that will not add will not average either, and one that adds
-  # in the reader's currency averages in it too.
-  defp combine(values, :average, locale, rates) do
-    mean(values, locale, rates)
-  end
-
-  # The median needs an order rather than a sum, and an order over money or
-  # quantities means putting them in one currency or one unit first. An even
-  # count has no middle value, so it takes the mean of the two either side —
-  # which is the usual convention and the only one that does not silently
-  # prefer the lower half.
-  defp combine(values, :median, locale, rates) do
-    case ordered(values, locale, rates) do
-      {:ok, sorted} -> middle(sorted, locale, rates)
-      :error -> nil
-    end
-  end
-
-  # The smallest and largest come out of the same ordering, and out of it
-  # already converted — the smallest of a metre and 50 cm is half a metre,
-  # written in the unit the sheet chose, exactly as the sum and the median
-  # are.
-  defp combine(values, :minimum, locale, rates) do
-    end_of(values, locale, rates, &List.first/1)
-  end
-
-  defp combine(values, :maximum, locale, rates) do
-    end_of(values, locale, rates, &List.last/1)
-  end
-
-  # Counting asks nothing of the values but that they be entries, so it
-  # answers where the others refuse: a page of metres and kilograms has no
-  # total and no middle, and still plainly has two things on it.
-  #
-  # What it counts is what the others use, which is what keeps the sum shared
-  # out by the count equal to the average. A date is not an entry here for the
-  # same reason it is not part of the total.
-  defp combine(values, :count, _locale, _rates) do
-    length(values)
-  end
-
-  defp end_of(values, locale, rates, pick) do
-    case ordered(values, locale, rates) do
-      {:ok, sorted} -> pick.(sorted)
-      :error -> nil
-    end
-  end
-
-  defp middle(values, locale, rates) do
-    count = length(values)
-    above = div(count, 2)
-
-    if rem(count, 2) == 1 do
-      Enum.at(values, above)
-    else
-      values
-      |> Enum.slice(above - 1, 2)
-      |> mean(locale, rates)
-    end
-  end
-
-  defp mean(values, locale, rates) do
-    total = add_together(values, locale, rates)
-
-    if not is_nil(total) do
-      divide(total, length(values))
-    end
-  end
-
-  # Dividing is how both an average and an even median are finished, and each
-  # shape has its own arithmetic for it. Money keeps more decimal places than
-  # its currency shows; the formatter rounds, so the sheet reports a currency
-  # amount rather than a repeating fraction.
-  defp divide(value, count) when is_number(value) do
-    value / count
-  end
-
-  defp divide(%Unit{} = unit, count) do
-    unwrap(Unit.Math.div(unit, count))
-  end
-
-  defp divide(%Money{} = money, count) do
-    unwrap(Money.div(money, count))
-  end
-
-  defp unwrap({:ok, value}) do
-    value
-  end
-
-  defp unwrap({:error, _reason}) do
-    nil
-  end
-
-  # Sorting is only defined within a shape, and only once the values are
-  # commensurable: euros and dollars compare after conversion, metres and
-  # centimetres after conversion, and metres and kilograms not at all.
-  defp ordered(values, locale, rates) do
-    cond do
-      Enum.all?(values, &is_number/1) -> {:ok, Enum.sort(values)}
-      Enum.all?(values, &match?(%Unit{}, &1)) -> order_units(values)
-      Enum.all?(values, &match?(%Money{}, &1)) -> order_money(values, locale, rates)
-      true -> :error
-    end
-  end
-
-  # Converted into the first answer's unit, for the same reason the sum is: it
-  # is the sheet's own way of writing this measure. A unit whose value is a
-  # list — `5 foot 10 inch` — has no single number to order by and refuses.
-  defp order_units([first | _rest] = values) do
-    case convert_each(values, &Unit.convert(&1, first.name)) do
-      {:ok, converted} -> ordered_units(converted)
-      _unconvertible -> :error
-    end
-  end
-
-  defp ordered_units(converted) do
-    if Enum.all?(converted, &comparable_amount?/1) do
-      {:ok, Enum.sort_by(converted, &decimal(&1.value), {:asc, Decimal})}
-    else
-      :error
-    end
-  end
-
-  # A page in one currency is ordered in it. A page in several is ordered in
-  # the reader's own, which is the currency its median will be reported in —
-  # ordering in one and answering in another could put the answer out of step
-  # with the values it came from.
-  defp order_money(values, locale, rates) do
-    if one_currency?(values) do
-      {:ok, sort_money(values)}
-    else
-      currency = reporting_currency(values, locale)
-
-      case convert_each(values, &Money.to_currency(&1, currency, rates)) do
-        {:ok, converted} -> {:ok, sort_money(converted)}
-        :error -> :error
-      end
-    end
-  end
-
-  # The reader's own currency, or the topmost value's where the locale names
-  # none — a page still has to be put in some one currency to be ordered.
-  defp reporting_currency([first | _rest], locale) do
-    case Localize.Currency.currency_from_locale(locale) do
-      {:ok, currency} -> currency
-      {:error, _reason} -> first.currency
-    end
-  end
-
-  defp sort_money(values) do
-    Enum.sort_by(values, & &1.amount, {:asc, Decimal})
-  end
-
-  # All or nothing. A median taken over the subset that happened to convert is
-  # the median of a different page.
-  defp convert_each(values, conversion) do
-    Enum.reduce_while(values, {:ok, []}, fn value, {:ok, converted} ->
-      case conversion.(value) do
-        {:ok, value} -> {:cont, {:ok, converted ++ [value]}}
-        {:error, _reason} -> {:halt, :error}
-      end
-    end)
-  end
-
-  defp comparable_amount?(%Unit{value: value}) do
-    is_number(value) or match?(%Decimal{}, value)
-  end
-
-  defp decimal(%Decimal{} = value) do
-    value
-  end
-
-  defp decimal(value) when is_integer(value) do
-    Decimal.new(value)
-  end
-
-  defp decimal(value) when is_float(value) do
-    Decimal.from_float(value)
-  end
-
-  defp add_together(values, locale, rates) do
-    cond do
-      Enum.all?(values, &is_number/1) -> Enum.sum(values)
-      Enum.all?(values, &match?(%Unit{}, &1)) -> add_units(values)
-      Enum.all?(values, &match?(%Money{}, &1)) -> add_money(values, locale, rates)
-      true -> nil
-    end
-  end
-
-  # Same category or no total. `Unit.Math.add/2` is the authority on that, and
-  # it converts as it goes, so metres and centimetres come out as one length
-  # and metres and kilograms come out as nothing.
-  #
-  # The result takes the first answer's unit, which is the sheet's own choice
-  # of how to write this measure rather than one made for it.
-  defp add_units([first | rest]) do
-    Enum.reduce_while(rest, first, fn unit, total ->
-      case Unit.Math.add(total, unit) do
-        {:ok, sum} -> {:cont, sum}
-        {:error, _reason} -> {:halt, nil}
-      end
-    end)
-  end
-
-  # No rates is an empty map rather than an error, because `Money.sum/2` refuses
-  # outright when handed `{:error, _}` — including for a list in one currency,
-  # which needs no rate at all. A sheet of dollars still totals on a machine
-  # that has never fetched a rate; only a sheet of dollars *and* euros cannot.
-  defp latest_rates do
-    case Money.ExchangeRates.latest_rates() do
-      {:ok, rates} -> rates
-      {:error, _reason} -> %{}
-    end
-  end
-
-  # `Money.sum/2` converts each amount into the first one's currency, using the
-  # rates already cached for `EUR 200 in AUD`. With no rate for a currency on
-  # the page it returns an error, and then there is no total.
-  defp add_money(values, locale, rates) do
-    case Money.sum(values, rates) do
-      {:ok, sum} -> in_readers_currency(sum, values, locale, rates)
-      {:error, _reason} -> nil
-    end
-  end
-
-  # Where a sheet used one currency throughout, that is what it is about and
-  # the sum is already in it — converting a page of euros into pounds would be
-  # answering a question nobody asked, and would need a rate to do it.
-  #
-  # Where a sheet mixed them, `Money.sum/2` reports in whichever currency the
-  # topmost line happened to use, and that is an accident of line order. The
-  # reader's own currency is the one non-arbitrary answer.
-  defp in_readers_currency(sum, values, locale, rates) do
-    if one_currency?(values) do
-      sum
-    else
-      convert(sum, Localize.Currency.currency_from_locale(locale), rates)
-    end
-  end
-
-  defp one_currency?(values) do
-    match?([_one], Enum.uniq_by(values, & &1.currency))
-  end
-
-  # A total that cannot be restated in the reader's currency is still a correct
-  # total, so it is reported as it stands rather than withheld.
-  defp convert(sum, {:ok, currency}, rates) do
-    case Money.to_currency(sum, currency, rates) do
-      {:ok, converted} -> converted
-      {:error, _reason} -> sum
-    end
-  end
-
-  defp convert(sum, _no_currency, _rates) do
-    sum
   end
 
   # A total adds up answers that stand on their own, and `@3 + 100` does not:
@@ -1086,10 +945,15 @@ defmodule Reckon.Sheet do
   # Variables count as references. `hotel * 3` reuses line 4's answer exactly
   # as `@4 * 3` does; the graph records both as edges and the double count is
   # identical either way.
-  defp independent?(counted, reaches) do
+  #
+  # A tip on the subtotal is worked out from the lines above and has none of
+  # their answers in it.
+  defp independent?(counted, reaches, locale) do
     indexes = MapSet.new(counted, & &1.index)
 
-    Enum.all?(counted, fn line ->
+    counted
+    |> Enum.reject(&on_subtotal?(&1, locale))
+    |> Enum.all?(fn line ->
       reaches
       |> Map.get(line.index, MapSet.new())
       |> MapSet.disjoint?(indexes)

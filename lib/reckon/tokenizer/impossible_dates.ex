@@ -11,6 +11,7 @@ defmodule Reckon.Tokenizer.ImpossibleDates do
   alias Reckon.Token
 
   @impossible 30..31
+  @impossible_in_year 29..31
   @years 1000..9999
 
   @doc false
@@ -73,6 +74,20 @@ defmodule Reckon.Tokenizer.ImpossibleDates do
     end
   end
 
+  # `30/02/2027`, `2027/02/30` and the American `02/30/2027`.
+  defp written([
+         %Token{kind: :number, value: first} = left,
+         %Token{value: :divide} = slash,
+         %Token{kind: :number, value: second} = middle,
+         %Token{value: :divide} = other_slash,
+         %Token{kind: :number, value: third} = right | _rest
+       ])
+       when first in @years or third in @years do
+    if together?([left, slash, middle, other_slash, right]) do
+      slashed(first, second, third)
+    end
+  end
+
   # `6月31日`
   defp written([
          %Token{kind: :number, value: month},
@@ -94,6 +109,25 @@ defmodule Reckon.Tokenizer.ImpossibleDates do
     {Map.put(date, :year, year), 3}
   end
 
+  # `29 February 2027`
+  defp written([
+         %Token{kind: :temporal, value: %{month: 2, day: 29} = date},
+         %Token{kind: :number, value: year} | _rest
+       ])
+       when year in @years and not is_map_key(date, :year) do
+    {Map.put(date, :year, year), 2}
+  end
+
+  # `February 29 2027`
+  defp written([
+         %Token{kind: :temporal, value: %{month: 2} = month},
+         %Token{kind: :number, value: 29},
+         %Token{kind: :number, value: year} | _rest
+       ])
+       when year in @years and not is_map_key(month, :day) and not is_map_key(month, :year) do
+    {fields(Map.put(month, :year, year), 29), 3}
+  end
+
   # `February 30, 2026`
   defp written([
          %Token{kind: :temporal, value: %{month: _month} = month},
@@ -101,7 +135,7 @@ defmodule Reckon.Tokenizer.ImpossibleDates do
          %Token{value: :comma},
          %Token{kind: :number, value: year} | _rest
        ])
-       when day in @impossible and year in @years and not is_map_key(month, :day) and
+       when day in @impossible_in_year and year in @years and not is_map_key(month, :day) and
               not is_map_key(month, :year) do
     {fields(Map.put(month, :year, year), day), 4}
   end
@@ -138,6 +172,20 @@ defmodule Reckon.Tokenizer.ImpossibleDates do
 
   defp written(_tokens) do
     nil
+  end
+
+  defp slashed(year, month, day) when year in @years do
+    if month in 1..12 and day in 29..31 do
+      {fields(%{month: month, year: year}, day), 5}
+    end
+  end
+
+  defp slashed(first, second, year) do
+    cond do
+      second in 1..12 and first in 29..31 -> {fields(%{month: second, year: year}, first), 5}
+      first in 1..12 and second in 29..31 -> {fields(%{month: first, year: year}, second), 5}
+      true -> nil
+    end
   end
 
   defp fields(date, day) do

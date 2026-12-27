@@ -35,7 +35,7 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
   @doc false
   # `vigésimo primero de junio` as `21.º de junio`, before the date scanner can
   # take `primero de junio` out of it.
-  @spec digits(String.t(), Locales.locale()) :: {String.t(), [Reckon.Plain.replacement()]}
+  @spec digits(String.t(), Locales.tag()) :: {String.t(), [Reckon.Plain.replacement()]}
   def digits(text, locale) do
     if Locales.language(locale) == :es do
       in_digits(text, locale)
@@ -75,7 +75,7 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
   end
 
   @doc false
-  @spec join([Token.t()], Locales.locale()) :: [Token.t()]
+  @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     joined(tokens, Locales.language(locale), locale, Enum.any?(tokens, &every?(&1, locale)))
   end
@@ -174,15 +174,29 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
     joins?(link, locale) and counts?(rest, context)
   end
 
-  defp counts?([%Token{source: source} = next | _rest], {locale, _every?}) do
-    word = String.downcase(source)
+  # `1. und dritter Montag`
+  defp counts?([%Token{} = link, %Token{kind: :word} = next | rest], {locale, _every?} = context) do
+    if joins?(link, locale) do
+      match?({:ok, _position}, Lexicon.ordinal(String.downcase(next.source), locale)) and
+        counts?(rest, context)
+    else
+      counted?(link, locale)
+    end
+  end
 
-    word in @genitives or Lexicon.weekday?(word, locale) or every?(next, locale)
+  defp counts?([%Token{} = next | _rest], {locale, _every?}) do
+    counted?(next, locale) or Lexicon.half_year?(String.downcase(next.source), locale)
   end
 
   # `jeden 15.`
   defp counts?([], {_locale, every?}) do
     every?
+  end
+
+  defp counted?(%Token{source: source} = next, locale) do
+    word = String.downcase(source)
+
+    word in @genitives or Lexicon.weekday?(word, locale) or every?(next, locale)
   end
 
   defp joins?(%Token{source: ","}, _locale) do

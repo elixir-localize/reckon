@@ -1,12 +1,15 @@
 defmodule Reckon.Sky do
   @moduledoc """
-  Sunrise, sunset, moonrise, moonset and the phase of the moon.
+  Sunrise, sunset, moonrise, moonset, the hours of daylight and the phases of the
+  moon.
 
       sunrise                          where you are, today
       sunset tomorrow
       sunrise tomorrow in Chicago
       moonset on December 24, 2026
       moon phase today
+      next full moon
+      day length in Oslo
 
   ## Where the coordinates come from
 
@@ -58,10 +61,26 @@ defmodule Reckon.Sky do
     sigils: [domain: "answers"]
 
   alias Almanac.Cities
+  alias Localize.Duration
   alias Reckon.{Lexicon, Temporal, Token}
+  alias Reckon.Sky.Phases
 
   @typedoc "The events this module answers for."
-  @type event :: :sunrise | :sunset | :moonrise | :moonset | :moon_phase
+  @type event ::
+          :sunrise
+          | :sunset
+          | :moonrise
+          | :moonset
+          | :moon_phase
+          | :daylight
+          | :next_new_moon
+          | :next_first_quarter
+          | :next_full_moon
+          | :next_last_quarter
+          | :last_new_moon
+          | :last_first_quarter
+          | :last_full_moon
+          | :last_last_quarter
 
   @type slots :: %{
           date: term() | nil,
@@ -70,6 +89,8 @@ defmodule Reckon.Sky do
         }
 
   @type node_type :: {:sky, event(), slots()}
+
+  @phases Phases.events()
 
   # The emoji's sectors, so the name and the picture cannot disagree. Astro
   # picks the emoji by 45° sectors centred on the cardinal phases, which is
@@ -111,7 +132,8 @@ defmodule Reckon.Sky do
   ### Returns
 
   * `{:ok, value}` — a `t:DateTime.t/0` on the place's own clock for a rise or
-    a set, and a sentence for a phase.
+    a set, a sentence for a phase, a `t:Reckon.Temporal.Moment.t/0` for when a
+    phase is reached, and a `t:Localize.Duration.t/0` for daylight.
 
   * `{:error, {:no_location, event}}` when the line named no place and the
     reader's zone is unknown.
@@ -127,8 +149,9 @@ defmodule Reckon.Sky do
 
   ### Example
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("moonrise in Tokyo", locale: :en)
-      iex> {:ok, {:sky, event, slots}} = Reckon.Sky.match(tokens, locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("moonrise in Tokyo", locale: english)
+      iex> {:ok, {:sky, event, slots}} = Reckon.Sky.match(tokens, locale: english)
       iex> {:ok, rise} = Reckon.Sky.evaluate(event, slots, reference_datetime: ~U[2026-06-01 02:00:00Z])
       iex> {DateTime.to_date(rise), rise.time_zone}
       {~D[2026-06-01], "Asia/Tokyo"}
@@ -144,6 +167,10 @@ defmodule Reckon.Sky do
     with {:ok, moment} <- instant(slots, options) do
       {:ok, describe_phase(moment, slots.locale)}
     end
+  end
+
+  def evaluate(event, slots, options) when event in @phases do
+    Phases.evaluate(event, slots, options)
   end
 
   def evaluate(_event, %{zone: {:unknown, place}}, _options) do
@@ -179,11 +206,34 @@ defmodule Reckon.Sky do
     Astro.moonset(point, date, time_zone: zone)
   end
 
+  # From sunrise to sunset, to the minute, since the middle of a city is no closer
+  # than that. In a northern midsummer the sun sets after midnight.
+  defp compute(:daylight, point, date, zone) do
+    with {:ok, rise} <- Astro.sunrise(point, date, time_zone: zone),
+         {:ok, set} <- sunset_after(rise, point, date, zone) do
+      {:ok, Duration.new_from_seconds(round(DateTime.diff(set, rise) / 60) * 60)}
+    end
+  end
+
+  defp sunset_after(rise, point, date, zone) do
+    with {:ok, set} <- Astro.sunset(point, date, time_zone: zone) do
+      if DateTime.after?(set, rise) do
+        {:ok, set}
+      else
+        Astro.sunset(point, Date.add(date, 1), time_zone: zone)
+      end
+    end
+  end
+
   # Astro distinguishes a polar night from a moon that stays up all day. The
   # sheet does not: each is the same answer to the reader, which is that the
   # event they asked about does not happen there that day.
-  defp report({:ok, %DateTime{} = date_time}, _event) do
-    {:ok, date_time}
+  defp report({:ok, answer}, _event) do
+    {:ok, answer}
+  end
+
+  defp report({:error, _reason}, :daylight) do
+    {:error, {:no_event, :sunrise}}
   end
 
   defp report({:error, _reason}, event) do
@@ -363,23 +413,27 @@ defmodule Reckon.Sky do
 
   ### Examples
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("sunrise tomorrow in Chicago", locale: :en)
-      iex> {:ok, {:sky, event, slots}} = Reckon.Sky.match(tokens)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("sunrise tomorrow in Chicago", locale: english)
+      iex> {:ok, {:sky, event, slots}} = Reckon.Sky.match(tokens, locale: english)
       iex> {event, slots.zone}
       {:sunrise, "America/Chicago"}
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("19 + 22", locale: :en)
-      iex> Reckon.Sky.match(tokens)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("19 + 22", locale: english)
+      iex> Reckon.Sky.match(tokens, locale: english)
       :error
 
   """
   @spec match([Token.t()], keyword()) :: {:ok, node_type()} | :error
-  def match(tokens, options \\ []) when is_list(tokens) do
+  def match(tokens, options) when is_list(tokens) do
     words = Enum.map(tokens, &String.downcase(String.trim(&1.source)))
 
-    case event(words, Keyword.get_lazy(options, :locale, &Localize.get_locale/0)) do
+    locale = Keyword.fetch!(options, :locale)
+
+    case event(words, locale) do
       {:ok, event} -> {:ok, {:sky, event, slots(tokens, options)}}
-      :error -> :error
+      :error -> Phases.match(tokens, locale)
     end
   end
 
@@ -392,7 +446,7 @@ defmodule Reckon.Sky do
   # The place named on the line wins over the reader's own, which is the whole
   # point of naming one.
   defp slots(tokens, options) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+    locale = Keyword.fetch!(options, :locale)
 
     %{
       date:

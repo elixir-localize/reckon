@@ -1,15 +1,17 @@
 defmodule Reckon.EvaluatorTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Evaluator, Parser, Tokenizer}
 
   doctest Reckon.Evaluator
 
   defp eval(input, environment \\ %{}) do
-    {:ok, tokens} = Tokenizer.tokenize(input, locale: :en)
+    {:ok, tokens} = Tokenizer.tokenize(input, locale: tag(:en))
 
-    with {:ok, ast} <- Parser.parse(tokens, variables: Map.keys(environment)) do
-      Evaluator.eval(ast, environment)
+    with {:ok, ast} <- Parser.parse(tokens, variables: Map.keys(environment), locale: tag(:en)) do
+      Evaluator.eval(ast, environment, locale: tag(:en))
     end
   end
 

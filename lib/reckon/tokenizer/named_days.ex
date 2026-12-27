@@ -21,7 +21,7 @@ defmodule Reckon.Tokenizer.NamedDays do
   @monday ~D[2026-01-05]
 
   @doc false
-  @spec join([Token.t()], Locales.locale()) :: [Token.t()]
+  @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     if PeriodDays.recurring?(tokens, locale) do
       tokens
@@ -46,9 +46,87 @@ defmodule Reckon.Tokenizer.NamedDays do
   end
 
   defp named(tokens, locale) do
-    with :error <- in_week(tokens, locale) do
+    with :error <- dated(tokens, locale),
+         :error <- in_week(tokens, locale) do
       said(tokens, locale)
     end
+  end
+
+  # `Samstag, den 5. Juni 2027` and `2027年6月5日(土)`, whose date is read by the
+  # scanner without its weekday. The two are checked against each other when the
+  # line is read.
+  defp dated([%Token{value: %{month: _, day: _} = date} = first, open, day, close | rest], locale)
+       when open.value == :lparen and close.value == :rparen and
+              not is_map_key(date, :day_of_week) do
+    case weekday_in_brackets(day, locale) do
+      {:ok, weekday} ->
+        {:ok, Map.put(date, :day_of_week, weekday), [first, open, day, close], rest}
+
+      :error ->
+        :error
+    end
+  end
+
+  # `2027年6月5日土曜日`
+  defp dated(
+         [%Token{value: %{month: _, day: _} = date} = first, %Token{kind: :word} = day | rest],
+         locale
+       )
+       when not is_map_key(date, :day_of_week) do
+    if Locales.language(locale) == :ja do
+      with {:ok, weekday} <- Weekdays.resolve(day.source, locale) do
+        {:ok, Map.put(date, :day_of_week, weekday), [first, day], rest}
+      end
+    else
+      :error
+    end
+  end
+
+  defp dated([%Token{value: %{day_of_week: weekday} = fields} = day | rest], locale) do
+    if weekday_only?(fields) and not is_map_key(fields, :hour) do
+      rest
+      |> Enum.split_while(&beside_date?(&1, locale))
+      |> date_of(day, weekday)
+    else
+      :error
+    end
+  end
+
+  defp dated(_tokens, _locale) do
+    :error
+  end
+
+  defp date_of(
+         {[_ | _] = between, [%Token{value: %{month: _, day: _} = date} = dated | rest]},
+         day,
+         weekday
+       )
+       when not is_map_key(date, :day_of_week) do
+    {:ok, Map.put(date, :day_of_week, weekday), [day | between] ++ [dated], rest}
+  end
+
+  defp date_of(_no_date, _day, _weekday) do
+    :error
+  end
+
+  defp beside_date?(%Token{value: :comma}, _locale) do
+    true
+  end
+
+  defp beside_date?(%Token{kind: :word, source: source}, locale) do
+    String.downcase(source) in Lexicon.date_articles(locale)
+  end
+
+  defp beside_date?(_token, _locale) do
+    false
+  end
+
+  defp weekday_in_brackets(%Token{value: %{day_of_week: weekday}}, _locale) do
+    {:ok, weekday}
+  end
+
+  defp weekday_in_brackets(%Token{source: source}, locale) do
+    Weekdays.resolve(source, locale)
   end
 
   # The words around the day are left out of its source, where `last` would be
@@ -101,9 +179,9 @@ defmodule Reckon.Tokenizer.NamedDays do
     case weekday(day, locale) do
       {:ok, fields} ->
         {weekday, time} = Map.pop!(fields, :day_of_week)
-        position = Integer.mod(weekday - first, 7) + 1
+        day = {:period_day, {{:week, first}, offset}, {:weekday, weekday}}
 
-        {:ok, on_day({:period_day, {{:week, first}, offset}, position}, time), covered, rest}
+        {:ok, on_day(day, time), covered, rest}
 
       :error ->
         :error
@@ -130,14 +208,30 @@ defmodule Reckon.Tokenizer.NamedDays do
     end
   end
 
+  # `el lunes que viene`
+  defp said(
+         [%Token{value: %{day_of_week: _}} = day, %Token{} = first, %Token{} = second | rest],
+         locale
+       ) do
+    word = %{first | source: "#{first.source} #{second.source}"}
+
+    with :error <- said(word, day, :after, [day, first, second], rest, locale) do
+      said_beside([day, first, second | rest], locale)
+    end
+  end
+
+  defp said(tokens, locale) do
+    said_beside(tokens, locale)
+  end
+
   # `next Friday`, `vendredi dernier`.
-  defp said([%Token{} = first, %Token{} = second | rest], locale) do
+  defp said_beside([%Token{} = first, %Token{} = second | rest], locale) do
     with :error <- said(first, second, :before, [first, second], rest, locale) do
       said(second, first, :after, [first, second], rest, locale)
     end
   end
 
-  defp said(_tokens, _locale) do
+  defp said_beside(_tokens, _locale) do
     :error
   end
 
@@ -194,6 +288,14 @@ defmodule Reckon.Tokenizer.NamedDays do
       %{token | value: Map.put(token.value, :relative, :this)}
     else
       token
+    end
+  end
+
+  # The date scanner leaves the `月曜日` of `月曜日の9時` a word.
+  defp alone(%Token{kind: :word} = token, _before, _rest, locale) do
+    case Locales.language(locale) == :ja and weekday(token, locale) do
+      {:ok, fields} -> %{token | kind: :temporal, value: Map.put(fields, :relative, :this)}
+      _no_day -> token
     end
   end
 

@@ -4,7 +4,7 @@ defmodule Reckon.Tokenizer.ImpossibleDatesTest do
   # A Sunday.
   @now ~U[2026-12-27 12:00:00Z]
 
-  defp answer(source, locale \\ :en) do
+  defp answer(source, locale) do
     Reckon.calculate(source,
       locale: locale,
       reference_datetime: @now,
@@ -20,6 +20,11 @@ defmodule Reckon.Tokenizer.ImpossibleDatesTest do
           {:en, "31st of June", {:no_such_day, 31}},
           {:en, "31st day of February", {:no_such_day, 31}},
           {:en, "Feb 29, 2027", {:no_such_day, 29}},
+          {:en, "29 February 2027", {:no_such_day, 29}},
+          {:en, "February 29 2027", {:no_such_day, 29}},
+          {:de, "29. Februar 2027", {:no_such_day, 29}},
+          {:fr, "29 février 2027", {:no_such_day, 29}},
+          {:es, "29 de febrero de 2027", {:no_such_day, 29}},
           {:en, "2026-02-30", {:no_such_day, 30}},
           {:de, "31. Juni", {:no_such_day, 31}},
           {:fr, "31 juin", {:no_such_day, 31}},

@@ -1,6 +1,8 @@
 defmodule Reckon.MoneyTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.Sheet
 
   doctest Reckon.Currency
@@ -88,9 +90,9 @@ defmodule Reckon.MoneyTest do
     end
 
     test "the dollar sign follows the reader's locale, where the reader has a dollar" do
-      assert Reckon.Currency.resolve("$", :en) == {:ok, :USD}
-      assert Reckon.Currency.resolve("$", :"en-AU") == {:ok, :AUD}
-      assert Reckon.Currency.resolve("$", :"en-CA") == {:ok, :CAD}
+      assert Reckon.Currency.resolve("$", tag(:en)) == {:ok, :USD}
+      assert Reckon.Currency.resolve("$", tag(:"en-AU")) == {:ok, :AUD}
+      assert Reckon.Currency.resolve("$", tag(:"en-CA")) == {:ok, :CAD}
     end
 
     test "and means a dollar where the reader's money is not one" do
@@ -98,9 +100,9 @@ defmodule Reckon.MoneyTest do
       # money is written `€` and `£`, and they would have typed that. Reading
       # `$` as the local currency there answers a different number, which is
       # worse than answering the wrong dollar.
-      assert Reckon.Currency.resolve("$", :de) == {:ok, :USD}
-      assert Reckon.Currency.resolve("$", :"en-GB") == {:ok, :USD}
-      assert Reckon.Currency.resolve("$", :ja) == {:ok, :USD}
+      assert Reckon.Currency.resolve("$", tag(:de)) == {:ok, :USD}
+      assert Reckon.Currency.resolve("$", tag(:"en-GB")) == {:ok, :USD}
+      assert Reckon.Currency.resolve("$", tag(:ja)) == {:ok, :USD}
     end
   end
 

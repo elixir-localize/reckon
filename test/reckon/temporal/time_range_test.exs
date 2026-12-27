@@ -1,6 +1,8 @@
 defmodule Reckon.Temporal.TimeRangeTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.Sheet
   alias Reckon.Temporal.TimeRange
 
@@ -141,7 +143,7 @@ defmodule Reckon.Temporal.TimeRangeTest do
 
     test "is a day beside a month" do
       for source <- ["June 15-5pm", "9:00-17 June"] do
-        assert TimeRange.find(source, :en).between == [], source
+        assert TimeRange.find(source, tag(:en)).between == [], source
       end
     end
 
@@ -189,7 +191,7 @@ defmodule Reckon.Temporal.TimeRangeTest do
 
   test "numbers are not times" do
     for source <- ["9-17", "2020-2025", "2026-06-15", "3:2-1:4", "2-3h", "٩-5pm", "", "–"] do
-      assert TimeRange.find(source, :en) == %{between: [], hours: [], turned: %{}}, source
+      assert TimeRange.find(source, tag(:en)) == %{between: [], hours: [], turned: %{}}, source
     end
   end
 

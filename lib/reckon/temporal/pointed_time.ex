@@ -70,7 +70,7 @@ defmodule Reckon.Temporal.PointedTime do
   @on_a_day ~r/^\s?am\s+(\p{L}+)/u
 
   @doc false
-  @spec with_colons(String.t(), Locales.locale()) :: String.t()
+  @spec with_colons(String.t(), Locales.tag()) :: String.t()
   def with_colons(text, locale) do
     @pointed
     |> Regex.scan(text, return: :index)

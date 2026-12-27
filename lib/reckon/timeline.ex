@@ -48,6 +48,7 @@ defmodule Reckon.Timeline do
 
   """
 
+  alias Reckon.Locales
   alias Reckon.Temporal.{Moment, Window}
 
   defmodule Mark do
@@ -140,7 +141,7 @@ defmodule Reckon.Timeline do
   """
   @spec build(term(), keyword()) :: {:ok, t()} | :error
   def build(value, options \\ []) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+    locale = Locales.from(options)
 
     case spans(value) do
       {:ok, [_at_least_one | _] = spans} -> {:ok, assemble(spans, locale)}

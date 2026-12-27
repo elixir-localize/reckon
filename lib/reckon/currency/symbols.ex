@@ -51,14 +51,16 @@ defmodule Reckon.Currency.Symbols do
 
   ### Examples
 
-      iex> Reckon.Currency.Symbols.resolve("$US", :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Currency.Symbols.resolve("$US", french)
       {:ok, :USD}
 
-      iex> Reckon.Currency.Symbols.resolve("$US", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.Symbols.resolve("$US", english)
       :error
 
   """
-  @spec resolve(String.t(), Locales.locale()) :: {:ok, atom()} | :error
+  @spec resolve(String.t(), Locales.tag()) :: {:ok, atom()} | :error
   def resolve(symbol, locale) when is_binary(symbol) do
     Table.fetch(__MODULE__, locale, {:symbol, normalize(symbol)})
   end
@@ -70,25 +72,50 @@ defmodule Reckon.Currency.Symbols do
 
   * `code` is an ISO 4217 code as an atom.
 
-  * `locale` is the locale to write it in, or `:und` for the symbol that belongs
-    to no language.
+  * `locale` is the locale to write it in.
 
   ### Returns
 
   * The symbol, which is the code where the locale has no symbol for it.
 
-  ### Examples
+  ### Example
 
-      iex> Reckon.Currency.Symbols.written(:USD, :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Currency.Symbols.written(:USD, french)
       "$US"
 
-      iex> Reckon.Currency.Symbols.written(:USD, :und)
+  """
+  @spec written(atom(), Locales.tag()) :: String.t()
+  def written(code, locale) when is_atom(code) do
+    locale
+    |> Almanac.Locales.id()
+    |> symbol(code)
+  end
+
+  @doc """
+  The symbol of a currency that belongs to no language.
+
+  ### Arguments
+
+  * `code` is an ISO 4217 code as an atom.
+
+  ### Returns
+
+  * The symbol, which is the code where the currency has none.
+
+  ### Example
+
+      iex> Reckon.Currency.Symbols.of_no_language(:USD)
       "US$"
 
   """
-  @spec written(atom(), Locales.locale()) :: String.t()
-  def written(code, locale) when is_atom(code) do
-    case Localize.Locale.get(Almanac.Locales.id(locale), [:currencies, code]) do
+  @spec of_no_language(atom()) :: String.t()
+  def of_no_language(code) when is_atom(code) do
+    symbol(:und, code)
+  end
+
+  defp symbol(locale_id, code) do
+    case Localize.Locale.get(locale_id, [:currencies, code]) do
       {:ok, %{symbol: symbol}} when is_binary(symbol) -> symbol
       _no_symbol -> Atom.to_string(code)
     end
@@ -107,11 +134,12 @@ defmodule Reckon.Currency.Symbols do
 
   ### Example
 
-      iex> Reckon.Currency.Symbols.maximum_length(:en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.Symbols.maximum_length(english)
       5
 
   """
-  @spec maximum_length(Locales.locale()) :: non_neg_integer()
+  @spec maximum_length(Locales.tag()) :: non_neg_integer()
   def maximum_length(locale) do
     case Table.fetch(__MODULE__, locale, :maximum_length) do
       {:ok, length} -> length

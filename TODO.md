@@ -6,19 +6,53 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
+* [ ] **Phrases with no rule yet** — several prices in a sentence, `3 coffees at €4.50 and 2 cakes at €6`, prices for several, `3 for €10`, and the rest listed in [plans/grammar.md](plans/grammar.md). Each is refused, and none is answered wrongly.
+
+## Blocked
+
+* [ ] **Units that do not cancel** — `7 l/100 km in mpg`, `60 mph for 30 minutes` and `8 GB / 100 Mbps`. Blocked on the Localize release after 1.16.4, where they are fixed.
+
+* [ ] **A weekday beside an ordinal** — `Friday 15th` reads `th` as Thursday. Blocked on the same Localize release.
+
+* [ ] **Places that Almanac does not know** — some cities, and the states that have one time zone. Blocked on an Almanac release.
+
+* [ ] **Metric horsepower** — `100 PS in kW`. Blocked on CLDR, which has no such unit.
+
 ## Deferred
 
-* [ ] **A forward relative date in Japanese and beyond a duration** — `in 2 months` and its three siblings now work; `in the second week of March` and other phrases that are not a bare duration do not.
+* [ ] **Prove the grammar with Lynx** — the rules and trees are in the form a proof would start from. Design in [plans/grammar.md](plans/grammar.md).
 
-* [ ] **The parsed tree is not public** — until a second consumer says what it needs from it, since every improvement to the parser would then break somebody.
+* [ ] **Holidays by name** — `days until Christmas` needs a source of holidays, which is a dependency to choose.
+
+* [ ] **Facts about the calendar** — the week number of a date, the days in a year, and whether a year is a leap year. They are questions and not sums, and none is read.
 
 ## Done
+
+* [x] **A period or a day beside any other phrase** — two laws of the grammar put each one in every phrase that takes it, and `is June 15 a workday` and `every day until June 1 next year` are right. 2026-12-27.
+
+* [x] **What is said of numbers is said of money and measures** — `€20 is what percent of €80` is 25%, where it answered €20 a percent; a law of the grammar now holds for every rule. 2026-12-27.
+
+* [x] **The total of a bill** — `total` has the subtotal above it and the tip worked out on it, and `total / 2` works beside declarations. 2026-12-27.
+
+* [x] **Hours worked on a day** — `Monday 6.5 hours` and `June 5 7 hours` are the hours, and `9am to 5pm with a 30 min break` is the day without its break. 2026-12-27.
+
+* [x] **So many of a measure** — `6 bottles of 750 ml`, `5 weeks of 38 hours`, `€35 a head` and `€120, 25% off`. 2026-12-27.
+
+* [x] **What is read is a grammar** — `Reckon.Grammar` has every phrase as a rule in five languages, and each is checked for its tree, its answer and what is around it. 2026-12-27.
+
+* [x] **The tree is public** — `Reckon.parse/2` returns a `Reckon.Tree`, the same in every language. 2026-12-27.
+
+* [x] **A forward date in Japanese and beyond a length of time** — `in the second week of March` and its like are read in all five languages. 2026-12-27.
+
+* [x] **A locale is a tag everywhere below the public API** — names for one, and defaults of English, had zone names and an exported sheet read in the wrong language. 2026-12-27.
+
+* [x] **An amount every month** — `€30 every month` is €30 a month, where it answered a list of dates, and `€50 every Monday` is refused. 2026-12-27.
 
 * [x] **`Monday June 5` is refused where it is no Monday** — Localize 1.16.4 keeps the weekday. 2026-12-27.
 
 * [x] **`18 uhr`, and minutes after a spelled hour** — `18 Uhr 30`, `18時30分`, `18時半` and `9-17 uhr` are times. 2026-12-27.
 
-* [x] **French and Spanish times set apart** — `18 h 30`, `demain à 18 h` and `9 h 30 - 17 h` read as `18h30` and the rest do. `Reckon.Temporal.LetteredTime` stays, since it is what tells a time from a length. 2026-12-27.
+* [x] **French and Spanish times set apart** — `18 h 30`, `demain à 18 h` and `9 h 30 - 17 h` read as `18h30` and the rest do. 2026-12-27.
 
 * [x] **A year said once is both ends'** — `June 1 - June 5, 2026` is 4 days, where the first end took the year nearest today. 2026-12-27.
 

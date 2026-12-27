@@ -18,10 +18,19 @@ defmodule Reckon.Tokenizer.UnknownTargets do
   @near 0.9
   @shortest_slip 6
 
+  # The words that make a day a working one, on either side of it.
+  @working ~w(work working business ouvrables ouvrés ouvrable ouvré laborables laborable
+    hábiles hábil)
+
+  @working_days ~w(Arbeitstagen Arbeitstage Werktagen Werktage workdays weekdays 営業日 平日)
+
+  # A metric horsepower, which no unit here is.
+  @horses ~w(PS ps)
+
   @code ~r/(?:^|[^\p{L}])\p{Lu}{3}(?:$|[^\p{L}])/u
 
   @doc false
-  @spec check([Token.t()], MapSet.t(String.t()), Locales.locale()) ::
+  @spec check([Token.t()], MapSet.t(String.t()), Locales.tag()) ::
           :ok | {:error, {:unknown_target, String.t(), String.t() | nil}}
   def check(tokens, variables, locale) do
     {before, rest} = Enum.split_while(tokens, &(&1.kind != :keyword or &1.value != :to))
@@ -33,7 +42,48 @@ defmodule Reckon.Tokenizer.UnknownTargets do
     end
   end
 
-  defp target([_to, %Token{kind: :word, source: word} | rest], before, variables, locale) do
+  # `500 hours in work days`, which nobody has said the length of.
+  defp target(
+         [_to, %Token{} = first, %Token{} = second | _rest] = tokens,
+         before,
+         variables,
+         locale
+       ) do
+    if working?(first, second) or working?(second, first) do
+      {:error, {:unknown_target, first.source <> " " <> second.source, nil}}
+    else
+      unknown_word(tokens, before, variables, locale)
+    end
+  end
+
+  # `500 Stunden in Arbeitstagen`
+  defp target([_to, %Token{source: word}], _before, _variables, _locale)
+       when word in @working_days do
+    {:error, {:unknown_target, word, nil}}
+  end
+
+  defp target([_to, %Token{source: word}], [_ | _] = before, _variables, _locale)
+       when word in @horses do
+    if match?(%Token{kind: :unit}, List.last(before)) do
+      {:error, {:unknown_target, word, nil}}
+    else
+      :ok
+    end
+  end
+
+  defp target(tokens, before, variables, locale) do
+    unknown_word(tokens, before, variables, locale)
+  end
+
+  defp working?(%Token{source: word}, %Token{kind: :unit, value: "day"}) do
+    String.downcase(word) in @working
+  end
+
+  defp working?(_word, _unit) do
+    false
+  end
+
+  defp unknown_word([_to, %Token{kind: :word, source: word} | rest], before, variables, locale) do
     if ends?(rest) and unknown?(word, variables) do
       refuse(near(word, locale), word, asked?(before, word, locale))
     else
@@ -41,7 +91,7 @@ defmodule Reckon.Tokenizer.UnknownTargets do
     end
   end
 
-  defp target(_tokens, _before, _variables, _locale) do
+  defp unknown_word(_tokens, _before, _variables, _locale) do
     :ok
   end
 

@@ -1,13 +1,15 @@
 defmodule Reckon.TokenizerTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Token, Tokenizer}
 
   doctest Reckon.Token
   doctest Reckon.Tokenizer
 
   defp kinds(input, locale \\ :en) do
-    {:ok, tokens} = Tokenizer.tokenize(input, locale: locale)
+    {:ok, tokens} = Tokenizer.tokenize(input, locale: tag(locale))
     Enum.map(tokens, &{&1.kind, &1.value})
   end
 
@@ -62,12 +64,12 @@ defmodule Reckon.TokenizerTest do
     # `last` is -1, which `Reckon.Temporal` names once the year is known.
     test "the last day joins as a day counted from the end" do
       assert [{:temporal, %{month: 6, day: -1}}] = kinds("last of June")
+      assert [{:temporal, %{month: 6, day: -1}}] = kinds("end of June")
     end
 
     test "a day that is no day leaves the pieces apart" do
       assert [{:ordinal, 32}, {:keyword, :of}, {:temporal, _}] = kinds("32nd of June")
       assert [{:ordinal, 0}, {:keyword, :of}, {:temporal, _}] = kinds("0th of June")
-      assert [{:word, "end"}, {:keyword, :of}, {:temporal, _}] = kinds("end of June")
     end
 
     test "and the other readings of the word are left alone" do
@@ -122,11 +124,9 @@ defmodule Reckon.TokenizerTest do
       assert [{:word, "the"}, {:unit, "month"}] = kinds("the month")
     end
 
-    # A week is the reader's rather than the calendar's, so it is not a period
-    # a day is counted inside. See `@periods` in `Reckon.Tokenizer`.
-    test "and a week is not a period a day sits inside" do
-      assert [{:word, "last"}, {:unit, "day"}, {:keyword, :of}, {:word, "the"}, {:unit, "week"}] =
-               kinds("last day of the week")
+    # A week begins on the day the reader's locale begins it, which goes with it.
+    test "and a week is the reader's own" do
+      assert [{:temporal, {:period_day, {{:week, 7}, 0}, -1}}] = kinds("last day of the week")
     end
 
     # The sheet's own default locale is a regional tag, and every lexicon
@@ -299,7 +299,7 @@ defmodule Reckon.TokenizerTest do
 
   describe "a sign written against its number" do
     defp kinds_and_values(source) do
-      {:ok, tokens} = Tokenizer.tokenize(source, locale: :en)
+      {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(:en))
 
       Enum.map(tokens, &{&1.kind, &1.value})
     end
@@ -367,7 +367,7 @@ defmodule Reckon.TokenizerTest do
 
   describe "ambiguity" do
     test "'in' reports both the conversion keyword and the inch unit" do
-      {:ok, [_number, token]} = Tokenizer.tokenize("3 in", locale: :en)
+      {:ok, [_number, token]} = Tokenizer.tokenize("3 in", locale: tag(:en))
 
       assert token.kind == :keyword
       assert token.value == :to
@@ -376,7 +376,7 @@ defmodule Reckon.TokenizerTest do
     end
 
     test "an unambiguous keyword carries no unit reading" do
-      {:ok, [_number, _unit, token, _target]} = Tokenizer.tokenize("3 m to ft", locale: :en)
+      {:ok, [_number, _unit, token, _target]} = Tokenizer.tokenize("3 m to ft", locale: tag(:en))
 
       assert Token.as(token, :unit) == :error
     end
@@ -414,17 +414,17 @@ defmodule Reckon.TokenizerTest do
     end
 
     test "a line of pure prose tokenizes without error" do
-      assert {:ok, _tokens} = Tokenizer.tokenize("just some thoughts here", locale: :en)
+      assert {:ok, _tokens} = Tokenizer.tokenize("just some thoughts here", locale: tag(:en))
     end
 
     test "an unknown locale does not raise" do
-      assert {:ok, _tokens} = Tokenizer.tokenize("2 + 2", locale: :"zz-nonsense")
+      assert Reckon.calculate("2 + 2", locale: :"zz-nonsense") == {:ok, "4"}
     end
   end
 
   describe "source spans" do
     defp spans(source, locale \\ :en) do
-      {:ok, tokens} = Tokenizer.tokenize(source, locale: locale)
+      {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(locale))
 
       Enum.map(tokens, fn
         %{start: nil} = token -> {token.kind, :unplaced}
@@ -489,7 +489,7 @@ defmodule Reckon.TokenizerTest do
 
     test "spans run forward and never overlap" do
       {:ok, tokens} =
-        Tokenizer.tokenize("$19 for breakfast + 22 EUR at 20% on 3/7/2026", locale: :en)
+        Tokenizer.tokenize("$19 for breakfast + 22 EUR at 20% on 3/7/2026", locale: tag(:en))
 
       placed = Enum.reject(tokens, &is_nil(&1.start))
 
@@ -536,7 +536,7 @@ defmodule Reckon.TokenizerTest do
             {"", :en},
             {"-5 -3 apples", :en}
           ] do
-        {:ok, tokens} = Tokenizer.tokenize(source, locale: locale)
+        {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(locale))
 
         for token <- tokens, is_integer(token.start) do
           assert token.start >= 0
@@ -548,12 +548,9 @@ defmodule Reckon.TokenizerTest do
     end
 
     test "a line of prose places its words too" do
-      # `a` arrives as a keyword rather than a word — it is the CLDR
-      # abbreviation for `year`. It is still placed, which is what matters
-      # here; what stops it becoming a value is the parser, not the span.
       assert spans("just a thought") == [
                {:word, "just"},
-               {:keyword, "a"},
+               {:word, "a"},
                {:word, "thought"}
              ]
     end
@@ -610,7 +607,7 @@ defmodule Reckon.TokenizerTest do
     end
 
     test "is one token that covers all of it" do
-      {:ok, [_three, unit]} = Tokenizer.tokenize("3 square meters", locale: :en)
+      {:ok, [_three, unit]} = Tokenizer.tokenize("3 square meters", locale: tag(:en))
 
       assert {unit.kind, unit.value, unit.source} == {:unit, "square-meter", "square meters"}
       assert {unit.start, unit.length} == {2, 13}
@@ -647,7 +644,7 @@ defmodule Reckon.TokenizerTest do
     end
 
     test "does not begin with an operator word" do
-      {:ok, tokens} = Tokenizer.tokenize("10% of glucose", locale: :en)
+      {:ok, tokens} = Tokenizer.tokenize("10% of glucose", locale: tag(:en))
 
       assert Enum.any?(tokens, &(&1.kind == :keyword and &1.value == :of))
     end
@@ -683,7 +680,7 @@ defmodule Reckon.TokenizerTest do
   end
 
   test "text that is not valid UTF-8 is tokenized and does not raise" do
-    assert {:ok, [_ | _]} = Tokenizer.tokenize(<<"2 + 2 ", 0xFF>>, locale: :en)
+    assert {:ok, [_ | _]} = Tokenizer.tokenize(<<"2 + 2 ", 0xFF>>, locale: tag(:en))
   end
 
   # Unity's aliases have one gallon, and Almanac says which the reader means.
@@ -694,7 +691,7 @@ defmodule Reckon.TokenizerTest do
       changed =
         for name <- Unity.Aliases.all_known_names(),
             {:ok, unit} <- [Unity.Aliases.resolve(name)],
-            Almanac.Units.local(unit, locale) != unit,
+            Almanac.Units.local(unit, tag(locale)) != unit,
             uniq: true,
             do: unit
 

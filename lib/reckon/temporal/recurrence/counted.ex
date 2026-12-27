@@ -1,0 +1,179 @@
+defmodule Reckon.Temporal.Recurrence.Counted do
+  @moduledoc false
+
+  # A repeat that says how far apart it is after the day or the period, put into
+  # the order the rest of the matcher reads: `un lundi sur deux`, `un día de cada
+  # tres`, `2日ごとに`, `1日おきに`.
+
+  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.Temporal.Recurrence.WeekdayList
+
+  @after_day %{fr: ["sur"], es: ["de", "cada"]}
+  @every %{fr: "chaque", es: "cada", ja: "毎"}
+  # `un week-end` is one weekend by the time it is read here.
+  @articles %{fr: ~w(un une 1), es: ~w(un una 1)}
+
+  @doc false
+  @spec arrange([Token.t()], Locales.tag()) :: [Token.t()]
+  def arrange(tokens, locale) do
+    tokens
+    |> whole_weeks(locale)
+    |> arranged(Locales.language(locale), locale)
+  end
+
+  # `alle 14 Tage dienstags`, and `tous les 15 jours le mardi`, which is every
+  # second Tuesday too.
+  defp whole_weeks(tokens, locale) do
+    {before, rest} = Enum.split_while(tokens, &(&1.kind != :number))
+
+    if Enum.any?(before, &every?(&1, locale)) do
+      before ++ in_weeks(rest, locale)
+    else
+      tokens
+    end
+  end
+
+  defp in_weeks([%Token{value: days} = count, %Token{value: "day"} = unit | on], locale) do
+    words = Enum.map(on, &String.downcase(&1.source))
+
+    weekday? = match?({[_ | _], _index}, WeekdayList.find(words, locale))
+
+    case weeks(days, Locales.language(locale)) do
+      {:ok, weeks} when weekday? -> [%{count | value: weeks}, %{unit | value: "week"} | on]
+      _no_weeks -> [count, unit | on]
+    end
+  end
+
+  defp in_weeks(tokens, _locale) do
+    tokens
+  end
+
+  defp weeks(8, language) when language in [:fr, :es] do
+    {:ok, 1}
+  end
+
+  defp weeks(15, language) when language in [:fr, :es] do
+    {:ok, 2}
+  end
+
+  defp weeks(days, _language) do
+    if is_integer(days) and days > 0 and rem(days, 7) == 0 do
+      {:ok, div(days, 7)}
+    else
+      :error
+    end
+  end
+
+  defp every?(%Token{source: source}, locale) do
+    Lexicon.every?(String.downcase(source), locale)
+  end
+
+  defp arranged([%Token{} = article, %Token{} = day | rest] = tokens, language, locale)
+       when language in [:fr, :es] do
+    words = Map.fetch!(@after_day, language)
+    {between, rest} = Enum.split(rest, length(words))
+
+    if String.downcase(article.source) in Map.fetch!(@articles, language) and repeats?(day) and
+         Enum.map(between, &String.downcase(&1.source)) == words do
+      counted(day, rest, tokens, language, locale)
+    else
+      tokens
+    end
+  end
+
+  # `2日ごと`. `1日おき` leaves one day out, so it is every second one.
+  defp arranged(
+         [%Token{kind: :number} = count, %Token{kind: :unit} = unit, %Token{} = apart | rest] =
+           tokens,
+         :ja,
+         _locale
+       ) do
+    rest = Enum.reject(rest, &(&1.source == "に"))
+
+    cond do
+      # `1週間ごと100` is a hundred for each.
+      Enum.any?(rest, &(&1.kind in [:number, :money])) -> tokens
+      apart.source == "ごと" -> [every(:ja), count, unit | rest]
+      apart.source == "おき" and unit.value == "day" -> [every(:ja), one_more(count), unit | rest]
+      true -> tokens
+    end
+  end
+
+  # `次の3回の月曜日`
+  defp arranged(
+         [
+           %Token{source: next},
+           %Token{value: :of_reversed},
+           %Token{kind: :number} = count,
+           %Token{source: "回"} = times,
+           %Token{value: :of_reversed},
+           %Token{kind: :temporal, value: %{day_of_week: _weekday}} = weekday | rest
+         ],
+         :ja,
+         _locale
+       )
+       when next in ["次", "今後"] do
+    [%{every(:ja) | source: "毎週"}, weekday, count, times | rest]
+  end
+
+  # `6月1日から3日ごと`
+  defp arranged(
+         [%Token{kind: :temporal} = from, %Token{source: "から"} = particle | [_ | _] = rest],
+         :ja,
+         locale
+       ) do
+    [from, particle | arranged(rest, :ja, locale)]
+  end
+
+  defp arranged(tokens, _language, _locale) do
+    tokens
+  end
+
+  defp counted(day, [%Token{} = count | rest], tokens, language, locale) do
+    case count(count, locale) do
+      {:ok, number} -> [every(language), %{count | kind: :number, value: number}, day | rest]
+      :error -> tokens
+    end
+  end
+
+  defp counted(_day, [], tokens, _language, _locale) do
+    tokens
+  end
+
+  defp count(%Token{kind: :number, value: count}, _locale) when is_integer(count) and count > 1 do
+    {:ok, count}
+  end
+
+  defp count(%Token{source: source}, locale) do
+    Lexicon.interval(String.downcase(source), locale)
+  end
+
+  defp one_more(%Token{value: count} = token) when is_integer(count) do
+    %{token | value: count + 1}
+  end
+
+  defp one_more(token) do
+    token
+  end
+
+  # `une personne sur deux` is no repeat.
+  defp repeats?(%Token{kind: :temporal, value: %{day_of_week: _weekday}}) do
+    true
+  end
+
+  defp repeats?(%Token{kind: :temporal, value: {:weekend, 0, _days}}) do
+    true
+  end
+
+  defp repeats?(%Token{kind: :word, source: source}) do
+    String.downcase(source) in ["week-end", "weekend"]
+  end
+
+  defp repeats?(%Token{kind: kind, value: value}) do
+    kind == :unit and value in ~w(day week month quarter year)
+  end
+
+  defp every(language) do
+    Token.new(:word, "", Map.fetch!(@every, language))
+  end
+end

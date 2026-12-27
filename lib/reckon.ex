@@ -94,6 +94,63 @@ defmodule Reckon do
     {:error, :not_one_line}
   end
 
+  @doc """
+  The tree that one line is read as.
+
+  ### Arguments
+
+  * `source` is the line, a string.
+
+  * `options` is a keyword list of options, the same as `calculate/2` takes.
+
+  ### Returns
+
+  * `{:ok, tree}` where `tree` is a `t:Reckon.Tree.t/0`, or
+
+  * `{:error, reason}` as `calculate/2` returns it. A line that has no answer has
+    no tree.
+
+  ### Examples
+
+      iex> Reckon.parse("2 + 3", locale: :en)
+      {:ok, {:add, {:number, 2}, {:number, 3}}}
+
+      iex> Reckon.parse("3 Meter in Fuß", locale: :de)
+      {:ok, {:convert, {:quantity, 3, "meter"}, {:unit, "foot"}}}
+
+      iex> Reckon.parse("a note to myself", locale: :en)
+      {:error, :no_expression}
+
+  """
+  @spec parse(String.t(), Keyword.t()) :: {:ok, Reckon.Tree.t()} | {:error, term()}
+  def parse(source, options \\ [])
+
+  def parse(source, options) when is_binary(source) do
+    sheet = Sheet.new(source, Options.take(options, @sheet_options))
+
+    tree(sheet.lines)
+  end
+
+  def parse(_source, _options) do
+    {:error, :not_one_line}
+  end
+
+  defp tree([%Line{tree: nil, error: nil}]) do
+    {:error, :no_expression}
+  end
+
+  defp tree([%Line{tree: nil, error: reason}]) do
+    {:error, reason}
+  end
+
+  defp tree([%Line{tree: tree}]) do
+    {:ok, tree}
+  end
+
+  defp tree(_several_lines) do
+    {:error, :not_one_line}
+  end
+
   defp answer([%Line{formatted: formatted}]) when is_binary(formatted) do
     {:ok, formatted}
   end

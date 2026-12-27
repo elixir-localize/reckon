@@ -41,7 +41,7 @@ defmodule Reckon.Tokenizer.Scales do
   }
 
   @doc false
-  @spec join([Token.t()], Locales.locale(), (String.t() -> Token.t())) :: [Token.t()]
+  @spec join([Token.t()], Locales.tag(), (String.t() -> Token.t())) :: [Token.t()]
   def join(tokens, locale, classify) do
     join(tokens, nil, locale, classify)
   end

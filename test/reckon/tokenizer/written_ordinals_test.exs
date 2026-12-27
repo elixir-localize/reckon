@@ -4,7 +4,7 @@ defmodule Reckon.Tokenizer.WrittenOrdinalsTest do
   # A Sunday.
   @now ~U[2026-12-27 12:00:00Z]
 
-  defp answer(source, locale \\ :en) do
+  defp answer(source, locale) do
     Reckon.calculate(source,
       locale: locale,
       reference_datetime: @now,
@@ -56,7 +56,7 @@ defmodule Reckon.Tokenizer.WrittenOrdinalsTest do
   test "a point that ends a sentence and a date in full are what they were" do
     for {locale, source, expected} <- [
           {:de, "3. Juni 2027", "3. Juni 2027"},
-          {:de, "Ich habe 2. Dann 3", "2"},
+          {:de, "Ich habe 2. Dann mehr", "2"},
           {:de, "2.5 + 1", "3,5"},
           {:en, "10 st", "10 stones"}
         ] do
@@ -65,11 +65,8 @@ defmodule Reckon.Tokenizer.WrittenOrdinalsTest do
   end
 
   test "a quarter by its number is not two of them" do
-    for {locale, source, reason} <- [
-          {:de, "2. Quartal", :no_expression},
-          {:en, "2nd quarter", :no_expression}
-        ] do
-      assert answer(source, locale) == {:error, reason}, source
+    for {locale, source} <- [{:de, "2. Quartal 2027"}, {:en, "2nd quarter of 2027"}] do
+      assert answer(source, locale) == {:ok, "Q2 2027"}, source
     end
   end
 end

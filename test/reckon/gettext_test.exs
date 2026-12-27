@@ -1,6 +1,8 @@
 defmodule Reckon.GettextTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   doctest Reckon.Gettext
 
   defp yes(locale) do
@@ -10,16 +12,14 @@ defmodule Reckon.GettextTest do
   end
 
   test "a message is in the language of the locale, whatever its territory" do
-    {:ok, tag} = Reckon.Locales.resolve("fr-CA")
-
-    assert yes(tag) == "oui"
-    assert yes(:de) == "ja"
-    assert yes("es-MX") == "sí"
+    assert yes(tag("fr-CA")) == "oui"
+    assert yes(tag(:de)) == "ja"
+    assert yes(tag("es-MX")) == "sí"
   end
 
-  test "a language with no messages, and what is not a locale, are in English" do
-    for locale <- ["it", "not a locale", nil, 7] do
-      assert yes(locale) == "yes", inspect(locale)
-    end
+  test "a language with no messages is in English" do
+    {:ok, italian} = Localize.validate_locale("it")
+
+    assert yes(italian) == "yes"
   end
 end

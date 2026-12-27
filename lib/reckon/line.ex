@@ -35,6 +35,12 @@ defmodule Reckon.Line do
   `Durchschnitt` on a German sheet is the same line as `average` on an English
   one. `Reckon.Lexicon.aggregate/2` holds the vocabulary.
 
+  ## The tree
+
+  `:tree` is what an answered line was read as, a `t:Reckon.Tree.t/0`. It is
+  `nil` where a line has no answer, and for a total and the lines of a trip,
+  which are not calculations of their own.
+
   ## Labels
 
   `Cost of the iPhone: $999` evaluates to 999; the label is stripped before
@@ -51,11 +57,14 @@ defmodule Reckon.Line do
     Evaluator,
     Lexicon,
     Locales,
+    NamedValues,
+    Notes,
     Parser,
     Plain,
     Telemetry,
     Token,
     Tokenizer,
+    Tree,
     Trip,
     Value
   }
@@ -83,6 +92,7 @@ defmodule Reckon.Line do
           value: Evaluator.value() | nil,
           formatted: String.t() | nil,
           error: term() | nil,
+          tree: Tree.t() | nil,
           depends_on: MapSet.t(non_neg_integer())
         }
 
@@ -97,6 +107,7 @@ defmodule Reckon.Line do
     :value,
     :formatted,
     :error,
+    :tree,
     tags: [],
     depends_on: MapSet.new()
   ]
@@ -175,8 +186,9 @@ defmodule Reckon.Line do
       {:aggregate, :median}
 
   """
-  @spec classify(non_neg_integer(), String.t(), Locales.locale()) :: t()
-  def classify(index, source, locale \\ :en) when is_integer(index) and is_binary(source) do
+  @spec classify(non_neg_integer(), String.t(), Locales.locale() | nil) :: t()
+  def classify(index, source, locale \\ nil) when is_integer(index) and is_binary(source) do
+    locale = Locales.from(locale: locale)
     source = Text.scrub(source)
     line = %__MODULE__{index: index, source: source}
 
@@ -213,7 +225,7 @@ defmodule Reckon.Line do
   defp classify_body(line, body, locale) do
     cond do
       function = aggregate_function(body, locale) ->
-        %{line | kind: :aggregate, aggregate: function}
+        %{line | kind: :aggregate, aggregate: function, expression: body}
 
       kind = trip_kind(body, locale) ->
         %{line | kind: kind, expression: body}
@@ -306,7 +318,8 @@ defmodule Reckon.Line do
   end
 
   def evaluate(%__MODULE__{expression: expression} = line, context) do
-    locale = Map.fetch!(context, :locale)
+    locale = Locales.from(locale: Map.get(context, :locale))
+    context = Map.put(context, :locale, locale)
     variables = Map.fetch!(context, :variables)
 
     case attempt(expression, context) do
@@ -315,12 +328,13 @@ defmodule Reckon.Line do
           line
           | value: value,
             formatted: format(value, locale, prefer_local(context, ast)),
-            error: nil
+            error: nil,
+            tree: tree(ast, line, context)
         }
         |> put_dependencies(ast, variables, context)
 
       {:error, reason} ->
-        %{line | value: nil, formatted: nil, error: reason}
+        %{line | value: nil, formatted: nil, error: reason, tree: nil}
         |> put_dependencies(nil, variables, context)
     end
   end
@@ -333,24 +347,125 @@ defmodule Reckon.Line do
   #
   # The retry is skipped when there was nothing ambiguous to demote, so an
   # real type error is reported once and not chased.
+  defp today(context) do
+    context
+    |> Map.get(:clock, [])
+    |> Keyword.get_lazy(:reference_date, &Date.utc_today/0)
+  end
+
   defp attempt(expression, context) do
     locale = Map.fetch!(context, :locale)
 
-    names = Map.keys(Map.fetch!(context, :variables))
+    variables = Map.fetch!(context, :variables)
+    options = [locale: locale, variables: Map.keys(variables), reference_date: today(context)]
 
-    with {:ok, tokens} <- Tokenizer.tokenize(expression, locale: locale, variables: names) do
-      tokens
-      |> compute_or_retry(context)
-      |> or_prose(expression, tokens, context)
+    with {:ok, tokens} <- Tokenizer.tokenize(expression, options),
+         {:ok, counted} <- counted(tokens, expression, options) do
+      answer = answer(tokens, expression, options, context)
+
+      answer
+      |> with_counts(counted != tokens and answer(counted, expression, options, context))
       |> report(tokens, locale)
     end
+  end
+
+  defp counted(tokens, expression, options) do
+    if Tokenizer.counts_in_words?(expression, options) do
+      Tokenizer.tokenize(expression, [{:spelled, :everywhere} | options])
+    else
+      {:ok, tokens}
+    end
+  end
+
+  # `split €90 between two people` is €90 with its `two` a word, and €45 with it a
+  # number. An answer that has read more of the line is the line's.
+  # A number alone is a word of prose: `Two Rivers`.
+  defp with_counts(answer, {:ok, _value, {:number, _number}}) do
+    answer
+  end
+
+  defp with_counts(_answer, {:ok, _value, _ast} = counted) do
+    counted
+  end
+
+  defp with_counts(answer, _no_answer) do
+    answer
+  end
+
+  defp answer(tokens, expression, options, context) do
+    values = NamedValues.tokens(Map.fetch!(context, :variables))
+    {:ok, valued} = valued(tokens, expression, values, options)
+
+    tokens
+    |> read(context)
+    |> by_value(valued != tokens and read(valued, context), valued)
+  end
+
+  defp valued(tokens, _expression, values, _options) when map_size(values) == 0 do
+    {:ok, tokens}
+  end
+
+  defp valued(_tokens, expression, values, options) do
+    Tokenizer.tokenize(expression, [{:values, values} | options])
+  end
+
+  defp read(tokens, context) do
+    tokens
+    |> compute_or_retry(context)
+    |> or_noted(tokens, context)
+  end
+
+  # `2 hours at home` with `home = 5` is not two hours, which `2 hours at 5` is.
+  defp by_value({:error, {:unsupported_operation, :at, _of, _rate}} = refusal, _by_value, _valued) do
+    refusal
+  end
+
+  # What a line says with its names is what it says with their values. Where the
+  # two are the same the tree has the names.
+  defp by_value(answer, false, _valued) do
+    answer
+  end
+
+  defp by_value({:ok, value, _ast} = answer, {:ok, value, _valued_ast}, _valued) do
+    answer
+  end
+
+  defp by_value(_answer, {:ok, _value, _ast} = by_value, _valued) do
+    by_value
+  end
+
+  # `3 m` multiplies with `m = 5`, and `3 5` is nothing.
+  defp by_value({:ok, _value, _ast} = answer, refusal, valued) do
+    if Enum.any?(Enum.flat_map(valued, &parts/1), &named_number?/1) do
+      answer
+    else
+      refusal
+    end
+  end
+
+  defp by_value(refusal, _by_value, _valued) do
+    refusal
+  end
+
+  # `2k` is one token until the parser knows that the sheet has a `k`.
+  defp parts(%Token{alternatives: alternatives} = token) do
+    Keyword.get(alternatives, :apart, [token])
+  end
+
+  # A number whose place has a word in it.
+  defp named_number?(%Token{kind: :number, source: source}) when is_binary(source) do
+    Regex.match?(~r/^\p{L}/u, source)
+  end
+
+  defp named_number?(_token) do
+    false
   end
 
   # `Monday 3 hours` is refused for the 3, and is read again with its day a
   # remark.
   defp compute_or_retry(tokens, context) do
     case compute(tokens, context) do
-      {:error, {:unexpected, _word} = reason} ->
+      {:error, reason} when reason == :not_a_day or elem(reason, 0) == :unexpected ->
         again(Token.demote_days(tokens), tokens, context, reason)
 
       {:error, reason} when elem(reason, 0) in @disagreements ->
@@ -361,26 +476,16 @@ defmodule Reckon.Line do
     end
   end
 
-  # `two hours parking $5` has more in it than a sum takes, and is read again
-  # with its number a word. No other refusal is: `two hours * $5/kg` has to say
-  # what is wrong with it and not answer with the money.
-  defp or_prose({:error, {:unexpected, _word}} = refusal, expression, tokens, context) do
-    {:ok, prose} =
-      Tokenizer.tokenize(expression,
-        locale: Map.fetch!(context, :locale),
-        variables: Map.keys(Map.fetch!(context, :variables)),
-        spelled: false
-      )
-
-    if prose == tokens do
-      refusal
-    else
-      or_refusal(compute(prose, context), refusal)
+  # `dinner €45 at 8pm`
+  defp or_noted({:error, reason} = refusal, tokens, context) do
+    case Notes.aside(tokens, reason, Map.keys(Map.fetch!(context, :variables))) do
+      {:ok, noted} -> or_refusal(compute(noted, context), refusal)
+      :error -> refusal
     end
   end
 
-  defp or_prose(result, _expression, _tokens, _context) do
-    result
+  defp or_noted(answer, _tokens, _context) do
+    answer
   end
 
   defp or_refusal({:ok, _value, _ast} = answer, _refusal) do
@@ -419,6 +524,8 @@ defmodule Reckon.Line do
       {:error, reason}
     else
       case compute(demoted, context) do
+        # A repeat without a day that it was refused for is another repeat.
+        {:ok, _value, {:recurrence, _rule, _from, _stated}} -> {:error, reason}
         {:ok, value, ast} -> {:ok, value, ast}
         {:error, _second_reason} -> {:error, reason}
       end
@@ -433,13 +540,27 @@ defmodule Reckon.Line do
     clock = Map.get(context, :clock, [])
 
     options =
-      [variables: Map.keys(variables), locale: locale, zone: Map.get(context, :zone)] ++ clock
+      [
+        variables: Map.keys(variables),
+        locale: locale,
+        zone: Map.get(context, :zone)
+      ] ++ clock
 
     with {:ok, ast} <- Parser.parse(tokens, options),
          {:ok, resolved} <- resolve_line_references(ast, answers),
-         {:ok, value} <- Evaluator.eval(resolved, variables, clock) do
+         {:ok, value} <-
+           Evaluator.eval(whole_stretch(resolved), variables, [{:locale, locale} | clock]) do
       {:ok, value, ast}
     end
+  end
+
+  # `early June` is June where nothing is done to it.
+  defp whole_stretch({:temporal, {:stretch, _part, period}}) do
+    {:temporal, period}
+  end
+
+  defp whole_stretch(ast) do
+    ast
   end
 
   defp format(value, locale, prefer_local) do
@@ -524,8 +645,9 @@ defmodule Reckon.Line do
     %{line | depends_on: MapSet.new()}
   end
 
-  defp put_dependencies(line, ast, _variables, context) do
+  defp put_dependencies(line, ast, variables, context) do
     declared_at = Map.fetch!(context, :declared_at)
+    named = named(line, variables, declared_at)
 
     dependencies =
       ast
@@ -541,7 +663,38 @@ defmodule Reckon.Line do
           end
       end)
 
-    %{line | depends_on: dependencies}
+    %{line | depends_on: MapSet.union(dependencies, named)}
+  end
+
+  # A line that was read by the values of its names has the names in its tree.
+  defp tree(ast, line, context) do
+    today = today(context)
+
+    context
+    |> Map.fetch!(:variables)
+    |> NamedValues.tokens()
+    |> Enum.filter(fn {name, _token} -> mentions?(line.expression, name) end)
+    |> Enum.reduce(Tree.from_ast(ast, today), fn {name, token}, tree ->
+      Tree.put_name(tree, name, Tree.from_ast(token, today))
+    end)
+  end
+
+  # The lines of the names in this one that its tree has as their values.
+  defp named(%__MODULE__{expression: expression}, variables, declared_at) do
+    for name <- Map.keys(NamedValues.tokens(variables)),
+        mentions?(expression, name),
+        {:ok, index} <- [Map.fetch(declared_at, name)],
+        into: MapSet.new() do
+      index
+    end
+  end
+
+  defp mentions?(expression, name) do
+    if name =~ ~r/[\p{Han}\p{Hiragana}\p{Katakana}]/u do
+      String.contains?(expression, name)
+    else
+      Regex.match?(~r/(?<![\p{L}\p{N}_])#{Regex.escape(name)}(?![\p{L}\p{N}_])/u, expression)
+    end
   end
 
   defp references({:binary, _operator, left, right}) do

@@ -1,0 +1,127 @@
+defmodule Reckon.Temporal.Occasions do
+  @moduledoc false
+
+  # How many of a weekday, or of weekends, there are in a period or up to a day:
+  # `how many Mondays in 2027`, `wie viele Wochenenden bis Juni`, `combien de
+  # lundis y a-t-il en juin`, `6月の月曜日の数`.
+  #
+  # A weekend is counted by the day it begins on, so that one which runs over the
+  # end of a month is counted once. What is left of a period begins today.
+
+  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.Temporal.Recurrence.WeekdayList
+  alias Reckon.Temporal.Within
+  alias Reckon.Tokenizer.PeriodParts
+
+  @marks ["?", "？"]
+
+  @doc false
+  @spec match([Token.t()], keyword()) ::
+          {:ok, {:occasions, 1..7, Within.days()}} | {:error, term()} | :error
+  def match(tokens, options) do
+    locale = Keyword.fetch!(options, :locale)
+    today = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    tokens = Enum.reject(tokens, &(&1.source in @marks))
+
+    with {:ok, weekday, rest} <-
+           asked(tokens, %{language: Locales.language(locale), locale: locale}),
+         {:ok, days} <- Within.days(rest, locale, today) do
+      {:ok, {:occasions, weekday, days}}
+    end
+  end
+
+  @doc false
+  @spec count(1..7, Date.t(), Date.t()) :: non_neg_integer()
+  def count(weekday, first, last) do
+    to_first = Integer.mod(weekday - Date.day_of_week(first), 7)
+
+    max(Integer.floor_div(Date.diff(last, first) - to_first, 7) + 1, 0)
+  end
+
+  # `2027年6月に月曜日は何回`, `6月の月曜日の数`: the days are between the period and
+  # the question.
+  defp asked(tokens, %{language: :ja} = context) do
+    text = Enum.map_join(tokens, & &1.source)
+
+    if String.contains?(text, ["何回", "の数"]) do
+      tokens
+      |> Enum.with_index()
+      |> Enum.find_value(:error, &named_at(&1, tokens, context))
+    else
+      :error
+    end
+  end
+
+  defp asked(tokens, context) do
+    with {:ok, rest} <- question(tokens, context.locale),
+         {:ok, weekday, taken} <- weekday(rest, context) do
+      {:ok, weekday, Enum.drop(rest, taken)}
+    end
+  end
+
+  defp named_at({_token, index}, tokens, context) do
+    {before, rest} = Enum.split(tokens, index)
+
+    case weekday(rest, context) do
+      {:ok, weekday, taken} -> {:ok, weekday, before ++ Enum.drop(rest, taken)}
+      :error -> nil
+    end
+  end
+
+  defp question(tokens, locale) do
+    rest = Within.asked(tokens, locale)
+
+    if rest == tokens do
+      :error
+    else
+      {:ok, rest}
+    end
+  end
+
+  defp weekday([token | _rest] = tokens, context) do
+    words = Enum.map(tokens, &word/1)
+
+    case Lexicon.weekend(words, context.locale) do
+      nil -> one_weekday(token, context)
+      taken -> {:ok, elem(PeriodParts.weekend(context.locale), 0), taken}
+    end
+  end
+
+  defp weekday([], _context) do
+    :error
+  end
+
+  defp one_weekday(%Token{kind: :temporal, value: %{day_of_week: weekday} = fields}, _context) do
+    plain = Map.drop(fields, [:calendar, :day_of_week, :relative])
+
+    if Enum.empty?(plain) do
+      {:ok, weekday, 1}
+    else
+      :error
+    end
+  end
+
+  defp one_weekday(%Token{kind: :word} = token, context) do
+    case WeekdayList.find([singular(word(token), context.language)], context.locale) do
+      {[weekday], _position} -> {:ok, weekday, 1}
+      _no_weekday -> :error
+    end
+  end
+
+  defp one_weekday(_token, _context) do
+    :error
+  end
+
+  # `Montage` and `Montagen`.
+  defp singular(word, :de) do
+    String.replace(word, ~r/(?<=tag|woch|abend)en?$/u, "")
+  end
+
+  defp singular(word, _language) do
+    word
+  end
+
+  defp word(%Token{source: source}) do
+    String.downcase(source)
+  end
+end

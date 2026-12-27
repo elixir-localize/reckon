@@ -24,17 +24,32 @@ defmodule Reckon.Evaluator do
 
   alias Localize.Unit
   alias Localize.Unit.Math
-  alias Reckon.{Finance, Inversion, Magnitude, Parser, Percentage, Rate, SalesTax, Sky, Temporal}
+
+  alias Reckon.{
+    Aggregate,
+    Finance,
+    Inversion,
+    Magnitude,
+    Parser,
+    Percentage,
+    Rate,
+    SalesTax,
+    Sky,
+    Temporal
+  }
 
   alias Reckon.Temporal.{
     Calendars,
     Countdown,
+    DayQuestion,
     Moment,
+    Occasions,
     Recurrence,
     Uncertain,
     Week,
     Window,
     Workdays,
+    ZoneQuestion,
     Zones
   }
 
@@ -58,6 +73,11 @@ defmodule Reckon.Evaluator do
 
   # The largest power the CLDR has a name for.
   @largest_unit_power 15
+
+  @times ~w(second minute hour day week)
+
+  # Units whose product means nothing here.
+  @lengths_of_time ~w(second minute hour day week fortnight month quarter year decade century)
 
   @type value ::
           number()
@@ -104,6 +124,10 @@ defmodule Reckon.Evaluator do
 
   ### Options
 
+  * `:locale` is the locale of an answer that is a word, such as a weekday, and
+    the one whose currency a list of amounts in several is totalled in. It is a
+    `t:Localize.LanguageTag.t/0`.
+
   * `:reference_date` is the day `today` names, and the one a bare time or a
     date without a year is read against. Defaults to `Date.utc_today/0`.
 
@@ -120,14 +144,16 @@ defmodule Reckon.Evaluator do
 
   ### Examples
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("2 + 3", locale: :en)
-      iex> {:ok, ast} = Reckon.Parser.parse(tokens)
-      iex> Reckon.Evaluator.eval(ast)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("2 + 3", locale: english)
+      iex> {:ok, ast} = Reckon.Parser.parse(tokens, locale: english)
+      iex> Reckon.Evaluator.eval(ast, %{}, locale: english)
       {:ok, 5}
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("3 meters to feet", locale: :en)
-      iex> {:ok, ast} = Reckon.Parser.parse(tokens)
-      iex> {:ok, result} = Reckon.Evaluator.eval(ast)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("3 meters to feet", locale: english)
+      iex> {:ok, ast} = Reckon.Parser.parse(tokens, locale: english)
+      iex> {:ok, result} = Reckon.Evaluator.eval(ast, %{}, locale: english)
       iex> result.name
       "foot"
 
@@ -196,12 +222,16 @@ defmodule Reckon.Evaluator do
     Finance.evaluate(kind, slots)
   end
 
-  defp value_of({:recurrence, rule, from}, _environment, _options) do
+  defp value_of({:recurrence, rule, from, _stated}, _environment, _options) do
     Recurrence.occurrences(rule, from)
   end
 
   defp value_of({:workdays, kind, slots}, _environment, options) do
     Workdays.evaluate(kind, slots, options)
+  end
+
+  defp value_of({:occasions, weekday, %{first: first, last: last}}, _environment, _options) do
+    {:ok, Occasions.count(weekday, first, last)}
   end
 
   defp value_of({:countdown, kind, slots}, _environment, options) do
@@ -218,6 +248,43 @@ defmodule Reckon.Evaluator do
 
   defp value_of({:inversion, kind, slots}, _environment, _options) do
     Inversion.evaluate(kind, slots)
+  end
+
+  defp value_of({:aggregate, wanted, nodes}, environment, options) do
+    with {:ok, values} <- each_value(nodes, environment, options) do
+      aggregated(wanted, values, Keyword.fetch!(options, :locale))
+    end
+  end
+
+  defp value_of({:weekday_of, day}, environment, options) do
+    with {:ok, day} <- eval(day, environment, options) do
+      DayQuestion.weekday(day, Keyword.fetch!(options, :locale))
+    end
+  end
+
+  # `3 hours in 10 weeks`: a value is converted to a unit and not to so many.
+  defp value_of({:convert, value, {:binary, :mul, {:number, _count}, {:unit, unit}}}, _, _) do
+    {:error, {:cannot_convert, elem(value, 0), unit}}
+  end
+
+  # `20 km/h to 30 km/h`
+  defp value_of({:convert, value, {:binary, :div, {:binary, :mul, {:number, _}, unit}, _}}, _, _) do
+    {:error, {:cannot_convert, elem(value, 0), elem(unit, 1)}}
+  end
+
+  defp value_of({:at_time, day, {:temporal, time}}, environment, options) do
+    with {:ok, day} <- eval(day, environment, options),
+         {:ok, date} <- Tempo.to_date(day) do
+      time
+      |> Map.merge(%{year: date.year, month: date.month, day: date.day})
+      |> Temporal.resolve(options)
+    end
+  end
+
+  defp value_of({:zone_difference, one, other}, _environment, options) do
+    moment = Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0)
+
+    ZoneQuestion.apart(one, other, moment)
   end
 
   defp value_of({:phrase, preposition, left, right}, environment, options) do
@@ -302,6 +369,23 @@ defmodule Reckon.Evaluator do
     end
   end
 
+  # `8 hours a day for 5 days` is forty hours, whose two units of time would
+  # otherwise cancel.
+  defp value_of(
+         {:binary, :mul, {:binary, :div, amount, {:unit, _per} = per} = rate, length},
+         environment,
+         options
+       ) do
+    with {:ok, amount} <- eval(amount, environment, options),
+         {:ok, length} <- eval(length, environment, options) do
+      if time?(amount) and time?(length) do
+        times_as_many(amount, per, length, options)
+      else
+        for_length(eval(rate, environment, options), length, options)
+      end
+    end
+  end
+
   defp value_of({:binary, operator, left, right}, environment, options) do
     with {:ok, left_value} <- eval(left, environment, options),
          {:ok, right_value} <- eval(right, environment, options) do
@@ -367,17 +451,49 @@ defmodule Reckon.Evaluator do
     {:error, {:cannot_evaluate, other}}
   end
 
+  defp time?(%Unit{name: name}) do
+    name in @times
+  end
+
+  defp time?(_value) do
+    false
+  end
+
+  defp for_length({:ok, rate}, length, options) do
+    combine(:mul, rate, length, options)
+  end
+
+  defp for_length({:error, reason}, _length, _options) do
+    {:error, reason}
+  end
+
+  defp times_as_many(amount, {:unit, per}, length, options) do
+    with {:ok, %Unit{value: count}} <- Unit.convert(length, per) do
+      combine(:mul, amount, count, options)
+    end
+  end
+
   # Hours at so much an hour, or at so many kilometres an hour. A distance at a
-  # speed is a time, which multiplying does not give, so it is refused.
+  # speed is a time, and one at so many miles a gallon is fuel, so both divide.
   defp at_rate(%struct{} = quantity, %Rate{} = rate, options) when struct in [Unit, Window] do
     combine(:mul, quantity, rate, options)
   end
 
   defp at_rate(%Unit{} = quantity, %Unit{name: name} = rate, options) do
-    if per?(quantity, String.split(name, "-per-", parts: 2)) do
-      combine(:mul, quantity, rate, options)
-    else
-      {:error, {:unsupported_operation, :at, describe(quantity), describe(rate)}}
+    parts = String.split(name, "-per-", parts: 2)
+
+    cond do
+      per?(quantity, parts) ->
+        combine(:mul, quantity, rate, options)
+
+      of?(quantity, parts) ->
+        combine(:div, quantity, rate, options)
+
+      of?(rate, String.split(quantity.name, "-per-", parts: 2)) ->
+        combine(:div, rate, quantity, options)
+
+      true ->
+        {:error, {:unsupported_operation, :at, describe(quantity), describe(rate)}}
     end
   end
 
@@ -401,6 +517,14 @@ defmodule Reckon.Evaluator do
     {:error, {:unsupported_operation, :at, describe(quantity), describe(rate)}}
   end
 
+  defp of?(quantity, [of, _per]) do
+    match?({:ok, _converted}, Unit.convert(quantity, of))
+  end
+
+  defp of?(_quantity, _no_rate) do
+    false
+  end
+
   defp per?(quantity, [_of, per]) do
     match?({:ok, _converted}, Unit.convert(quantity, per))
   end
@@ -421,6 +545,14 @@ defmodule Reckon.Evaluator do
          {:ok, product} <- Magnitude.check(product) do
       combine(:div, product, divisor, options)
     end
+  end
+
+  defp of_amount(rate, {:ok, %Money{} = amount}) do
+    {:ok, %{rate | amount: amount}}
+  end
+
+  defp of_amount(_rate, {:error, reason}) do
+    {:error, reason}
   end
 
   defp apart(%Tempo{} = left, %Tempo{} = right, options) do
@@ -660,8 +792,27 @@ defmodule Reckon.Evaluator do
     {:error, {:incompatible, :number, right.name}}
   end
 
+  # `5 days * 8 hours` is no number of square days.
+  defp apply_operator(:mul, %Unit{name: left}, %Unit{name: right})
+       when left in @lengths_of_time and right in @lengths_of_time do
+    {:error, {:unsupported_operation, :mul, left, right}}
+  end
+
   defp apply_operator(:mul, %Unit{} = left, %Unit{} = right) do
-    Math.mult(left, right)
+    with {:ok, right} <- Rate.counted_in(right, left),
+         {:ok, left} <- Rate.counted_in(left, right) do
+      Math.mult(left, right)
+    end
+  end
+
+  # `8 hours a week` is that and no fraction of a week, and `2 weeks / 1 day` is 14.
+  defp apply_operator(:div, %Unit{name: name} = left, %Unit{name: per, value: 1} = right)
+       when name in @lengths_of_time and per in @lengths_of_time do
+    if shorter?(name, per) do
+      Unit.new(left.value, "#{name}-per-#{per}")
+    else
+      Math.div(left, right)
+    end
   end
 
   # Multiplication is commutative, but `Math.mult/2` wants the quantity first —
@@ -775,6 +926,13 @@ defmodule Reckon.Evaluator do
     Rate.new(left, right)
   end
 
+  # `€1000 / €20/hour` is how long the money lasts.
+  defp apply_operator(:div, %Money{} = left, %Rate{amount: amount, per: per}) do
+    with {:ok, times} <- apply_operator(:div, left, amount) do
+      apply_operator(:mul, per, times)
+    end
+  end
+
   # `$50/week × 12 weeks` is the whole point of having rates.
   defp apply_operator(:mul, %Rate{} = left, %Unit{} = right) do
     Rate.multiply(left, right)
@@ -788,10 +946,31 @@ defmodule Reckon.Evaluator do
     Rate.add(left, right)
   end
 
-  defp apply_operator(:mul, %Rate{} = left, right) when is_number(right) do
-    with {:ok, amount} <- Money.mult(left.amount, right) do
-      {:ok, %{left | amount: amount}}
+  defp apply_operator(:sub, %Rate{} = left, %Rate{} = right) do
+    with {:ok, taken} <- negate(right) do
+      Rate.add(left, taken)
     end
+  end
+
+  defp apply_operator(:div, %Rate{} = left, %Rate{per: per} = right) do
+    with {:ok, alike} <- Rate.convert(left, per) do
+      apply_operator(:div, alike.amount, right.amount)
+    end
+  end
+
+  # `€20/hour + 20%` and `€20/hour / 2` are done to the amount.
+  defp apply_operator(operator, %Rate{} = left, %Percentage{} = right)
+       when operator in [:add, :sub, :mul] do
+    of_amount(left, apply_operator(operator, left.amount, right))
+  end
+
+  defp apply_operator(:mul, %Percentage{} = left, %Rate{} = right) do
+    of_amount(right, apply_operator(:mul, left, right.amount))
+  end
+
+  defp apply_operator(operator, %Rate{} = left, right)
+       when operator in [:mul, :div] and is_number(right) do
+    of_amount(left, apply_operator(operator, left.amount, right))
   end
 
   # A currency over a unit is not a value but the *shape* of one: the `€/month`
@@ -814,9 +993,9 @@ defmodule Reckon.Evaluator do
   end
 
   # A bare number in the company of a percentage is read as a proportion, so
-  # `30% + 0.4` is 70% rather than 30.4%.
+  # `30% + 0.4` is 70% rather than 30.4%. `20% + 20` is no proportion.
   defp apply_operator(operator, %Percentage{} = left, right)
-       when operator in [:add, :sub] and is_number(right) do
+       when operator in [:add, :sub] and is_number(right) and abs(right) <= 1 do
     apply_operator(operator, left, Percentage.coerce(right))
   end
 
@@ -1012,6 +1191,11 @@ defmodule Reckon.Evaluator do
     {:error, {:unsupported_operation, operator, describe(left), describe(right)}}
   end
 
+  defp shorter?(name, per) do
+    Enum.find_index(@lengths_of_time, &(&1 == name)) <
+      Enum.find_index(@lengths_of_time, &(&1 == per))
+  end
+
   defp together(:add, left, right) do
     Tempo.Duration.add(left, right)
   end
@@ -1049,6 +1233,29 @@ defmodule Reckon.Evaluator do
     :order
   end
 
+  # ── Values listed on one line ───────────────────────────────────────────
+
+  defp each_value([], _environment, _options) do
+    {:ok, []}
+  end
+
+  defp each_value([node | rest], environment, options) do
+    with {:ok, value} <- eval(node, environment, options),
+         {:ok, values} <- each_value(rest, environment, options) do
+      {:ok, [value | values]}
+    end
+  end
+
+  defp aggregated(wanted, [first | rest] = values, locale) do
+    together = Aggregate.combine(values, wanted, locale, Aggregate.latest_rates())
+
+    if is_nil(together) do
+      {:error, {:unsupported_operation, :add, describe(first), describe(List.last(rest))}}
+    else
+      {:ok, together}
+    end
+  end
+
   # ── Prepositional phrases ───────────────────────────────────────────────
   #
   # `of`, `off` and `on` put the operator first and the amount second, the
@@ -1060,6 +1267,11 @@ defmodule Reckon.Evaluator do
   # plus that portion.
   defp apply_phrase(:of, %Percentage{} = percentage, value) do
     apply_operator(:mul, value, percentage)
+  end
+
+  # `20% on 30%` may be 36% or 50%.
+  defp apply_phrase(preposition, %Percentage{}, %Percentage{}) when preposition in [:on, :off] do
+    {:error, {:unsupported_phrase, preposition, :percentage, :percentage}}
   end
 
   defp apply_phrase(:off, %Percentage{} = percentage, value) do
@@ -1120,11 +1332,28 @@ defmodule Reckon.Evaluator do
   end
 
   defp shift(%Tempo{} = tempo, duration, :add) do
-    Tempo.shift(tempo, duration)
+    with {:ok, tempo} <- counted_from(tempo, duration) do
+      Tempo.shift(tempo, duration)
+    end
   end
 
   defp shift(%Tempo{} = tempo, duration, :sub) do
-    Tempo.shift(tempo, Tempo.Duration.negate(duration))
+    shift(tempo, Tempo.Duration.negate(duration), :add)
+  end
+
+  # `Q2 2027 + 1 month` is counted from the quarter's first month, where three
+  # months are the next quarter.
+  defp counted_from(tempo, duration) do
+    if Tempo.resolution(tempo) == :quarter and part_of_quarter?(duration) do
+      Tempo.new(year: Tempo.year(tempo), month: Tempo.quarter_of_year(tempo) * 3 - 2)
+    else
+      {:ok, tempo}
+    end
+  end
+
+  defp part_of_quarter?(%Tempo.Duration{units: units}) do
+    rem(Keyword.get(units, :month, 0), 3) != 0 or
+      Enum.any?(units, fn {unit, _count} -> unit not in [:year, :month] end)
   end
 
   defp plain(:add, left, right) do
@@ -1151,12 +1380,12 @@ defmodule Reckon.Evaluator do
   defp convert(%Tempo{} = from, %DateTime{} = to, options) do
     case Temporal.to_time(from) do
       {:ok, time} -> window(time, DateTime.to_time(to), to.time_zone, options)
-      :error -> Moment.span(from, to)
+      :error -> Moment.span(from, to, options)
     end
   end
 
-  defp convert(from, to, _options) when is_between_zones(from, to) do
-    Moment.span(from, to)
+  defp convert(from, to, options) when is_between_zones(from, to) do
+    Moment.span(from, to, options)
   end
 
   defp convert(source, target, _options) do

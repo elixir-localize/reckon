@@ -1,6 +1,8 @@
 defmodule Reckon.Tokenizer.AtRateTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Answers, only: [assert_answers: 1]
+
   alias Reckon.{Highlight, Sheet}
 
   defp answer(source, locale \\ :en) do
@@ -140,8 +142,13 @@ defmodule Reckon.Tokenizer.AtRateTest do
 
   describe "at" do
     test "is refused where the rate is of something else" do
-      assert {:unsupported_operation, :at, _distance, _speed} = answer("5 km at 10 km/h")
+      assert {:unsupported_operation, :at, _weight, _speed} = answer("5 kg at 10 km/h")
       assert %Localize.UnitConversionError{} = answer("8 hours at $20/kg")
+    end
+
+    test "divides a distance by a speed" do
+      assert answer("5 km at 10 km/h") == "0.5 hours"
+      assert answer("100 miles at 30 mpg") == "3.333333 gallons"
     end
 
     test "does not ignore a name that is no rate" do
@@ -164,5 +171,15 @@ defmodule Reckon.Tokenizer.AtRateTest do
     assert {:keyword, "at"} in Highlight.line("8 hours at $20/hour", locale: :en)
     assert {:keyword, "at"} in Highlight.line("8 hours at wage", locale: :en, variables: ["wage"])
     refute {:keyword, "at"} in Highlight.line("8 hours at work", locale: :en)
+  end
+
+  test "a distance at a consumption is what is used" do
+    assert_answers([
+      {:en, "400 km at 7 l/100 km", "28 liters"},
+      {:de, "400 km bei 7 l/100 km", "28 Liter"},
+      {:fr, "400 km à 7 l/100 km", "28 litres"},
+      {:es, "400 km a 7 l/100 km", "28 litros"},
+      {:en, "60 km/h at 2 hours", :refused}
+    ])
   end
 end

@@ -39,7 +39,7 @@ defmodule Reckon.Gettext do
 
   ### Arguments
 
-  * `locale` is a `t:Localize.LanguageTag.t/0`, a string or an atom.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   * `function` is a function of no arguments that writes the message.
 
@@ -49,13 +49,14 @@ defmodule Reckon.Gettext do
 
   ### Example
 
-      iex> Reckon.Gettext.in_language("de-AT", fn ->
+      iex> {:ok, austrian} = Reckon.Locales.resolve("de-AT")
+      iex> Reckon.Gettext.in_language(austrian, fn ->
       ...>   Gettext.dgettext(Reckon.Gettext, "answers", "yes")
       ...> end)
       "ja"
 
   """
-  @spec in_language(Locales.locale(), (-> result)) :: result when result: term()
+  @spec in_language(Locales.tag(), (-> result)) :: result when result: term()
   def in_language(locale, function) when is_function(function, 0) do
     language = to_string(Locales.language(locale))
 

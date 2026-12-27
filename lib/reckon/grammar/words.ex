@@ -1,0 +1,1007 @@
+defmodule Reckon.Grammar.Words do
+  @moduledoc """
+  What each language calls the things a phrase is about, in the forms its
+  grammar puts them in.
+
+  These are the terminals of `Reckon.Grammar`. They are written by hand and read
+  neither the CLDR nor `Reckon.Lexicon`, so that a word missing or wrong in
+  either is found and not repeated.
+
+  `said/4` gives the ways to write a slot, and `tree/2` its tree. The kinds of
+  slot are:
+
+  * `:number` — a number, in digits and in a word where there is one.
+
+  * `:measure` — a pair of a number and a unit that is no length of time.
+
+  * `:conversion` — a quantity and the unit it is to be in, with the forms `from`
+    and `to`.
+
+  * `:length` — a pair of a number and a unit of time.
+
+  * `:money` — a pair of a currency and an amount.
+
+  * `:percent` — a percentage.
+
+  * `:unit` and `:period` — a unit of time, alone and as a period.
+
+  * `:month` and `:weekday` — a month from 1 to 12, and a weekday from 1 to 7.
+
+  * `:position` — a place in an order, where the last is -1.
+
+  * `:year` — a year.
+
+  * `:date` — a year or `:nearest`, a month and a day.
+
+  * `:time` — an hour and a minute.
+
+  * `:place` — a city, by its time zone.
+
+  * `:name` — what a sheet calls a value of its own.
+
+  * `:choice` — nothing that is written, but what the rule's phrases differ by.
+
+  """
+
+  @months %{
+    en: ~w(January February March April May June July August September October November December),
+    de: ~w(Januar Februar März April Mai Juni Juli August September Oktober November Dezember),
+    fr: ~w(janvier février mars avril mai juin juillet août septembre octobre novembre décembre),
+    es:
+      ~w(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre),
+    ja: ~w(1月 2月 3月 4月 5月 6月 7月 8月 9月 10月 11月 12月)
+  }
+
+  @weekdays %{
+    en: ~w(Monday Tuesday Wednesday Thursday Friday Saturday Sunday),
+    de: ~w(Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag),
+    fr: ~w(lundi mardi mercredi jeudi vendredi samedi dimanche),
+    es: ~w(lunes martes miércoles jueves viernes sábado domingo),
+    ja: ~w(月曜日 火曜日 水曜日 木曜日 金曜日 土曜日 日曜日)
+  }
+
+  # One, several, and what German has after `in`, `vor`, `nach` and `seit`.
+  @units %{
+    en: %{
+      minute: {"minute", "minutes"},
+      hour: {"hour", "hours"},
+      day: {"day", "days"},
+      week: {"week", "weeks"},
+      month: {"month", "months"},
+      year: {"year", "years"}
+    },
+    de: %{
+      minute: {"Minute", "Minuten"},
+      hour: {"Stunde", "Stunden"},
+      day: {"Tag", "Tage"},
+      week: {"Woche", "Wochen"},
+      month: {"Monat", "Monate"},
+      year: {"Jahr", "Jahre"}
+    },
+    fr: %{
+      minute: {"minute", "minutes"},
+      hour: {"heure", "heures"},
+      day: {"jour", "jours"},
+      week: {"semaine", "semaines"},
+      month: {"mois", "mois"},
+      year: {"an", "ans"}
+    },
+    es: %{
+      minute: {"minuto", "minutos"},
+      hour: {"hora", "horas"},
+      day: {"día", "días"},
+      week: {"semana", "semanas"},
+      month: {"mes", "meses"},
+      year: {"año", "años"}
+    },
+    ja: %{
+      minute: {"分", "分"},
+      hour: {"時間", "時間"},
+      day: {"日", "日"},
+      week: {"週間", "週間"},
+      month: {"か月", "か月"},
+      year: {"年", "年"}
+    }
+  }
+
+  @dative_plurals %{day: "Tagen", month: "Monaten", year: "Jahren"}
+
+  @numbers %{
+    en: %{
+      1 => "one",
+      2 => "two",
+      3 => "three",
+      5 => "five",
+      10 => "ten",
+      12 => "twelve",
+      21 => "twenty-one",
+      100 => "one hundred",
+      250 => "two hundred and fifty",
+      1000 => "one thousand"
+    },
+    de: %{
+      2 => "zwei",
+      3 => "drei",
+      5 => "fünf",
+      10 => "zehn",
+      12 => "zwölf",
+      21 => "einundzwanzig",
+      100 => "hundert",
+      250 => "zweihundertfünfzig",
+      1000 => "tausend"
+    },
+    fr: %{
+      2 => "deux",
+      3 => "trois",
+      5 => "cinq",
+      10 => "dix",
+      12 => "douze",
+      21 => "vingt et un",
+      100 => "cent",
+      250 => "deux cent cinquante",
+      1000 => "mille"
+    },
+    es: %{
+      2 => "dos",
+      3 => "tres",
+      5 => "cinco",
+      10 => "diez",
+      12 => "doce",
+      21 => "veintiuno",
+      100 => "cien",
+      250 => "doscientos cincuenta",
+      1000 => "mil"
+    },
+    ja: %{
+      1 => "一",
+      2 => "二",
+      3 => "三",
+      5 => "五",
+      10 => "十",
+      12 => "十二",
+      21 => "二十一",
+      100 => "百",
+      250 => "二百五十",
+      1000 => "千"
+    }
+  }
+
+  # The first to the fifth and the last, as they stand before a feminine noun
+  # and a masculine or neuter one.
+  @ordinals %{
+    en: %{1 => "first", 2 => "second", 3 => "third", 4 => "fourth", 5 => "fifth", -1 => "last"},
+    fr: %{
+      "f" => %{
+        1 => "première",
+        2 => "deuxième",
+        3 => "troisième",
+        4 => "quatrième",
+        5 => "cinquième",
+        -1 => "dernière"
+      },
+      "m" => %{
+        1 => "premier",
+        2 => "deuxième",
+        3 => "troisième",
+        4 => "quatrième",
+        5 => "cinquième",
+        -1 => "dernier"
+      }
+    },
+    es: %{
+      "f" => %{
+        1 => "primera",
+        2 => "segunda",
+        3 => "tercera",
+        4 => "cuarta",
+        5 => "quinta",
+        -1 => "última"
+      },
+      "m" => %{
+        1 => "primer",
+        2 => "segundo",
+        3 => "tercer",
+        4 => "cuarto",
+        5 => "quinto",
+        -1 => "último"
+      }
+    },
+    de: %{1 => "erst", 2 => "zweit", 3 => "dritt", 4 => "viert", 5 => "fünft", -1 => "letzt"},
+    ja: %{1 => "第1", 2 => "第2", 3 => "第3", 4 => "第4", 5 => "第5", -1 => "最終"}
+  }
+
+  # One, several and the symbol.
+  @measures %{
+    "meter" => %{
+      en: ["meter", "meters", "m"],
+      de: ["Meter", "Meter", "m"],
+      fr: ["mètre", "mètres", "m"],
+      es: ["metro", "metros", "m"],
+      ja: ["メートル", "メートル", "m"]
+    },
+    "kilometer" => %{
+      en: ["kilometer", "kilometers", "km"],
+      de: ["Kilometer", "Kilometer", "km"],
+      fr: ["kilomètre", "kilomètres", "km"],
+      es: ["kilómetro", "kilómetros", "km"],
+      ja: ["キロメートル", "キロメートル", "km"]
+    },
+    "centimeter" => %{
+      en: ["centimeter", "centimeters", "cm"],
+      de: ["Zentimeter", "Zentimeter", "cm"],
+      fr: ["centimètre", "centimètres", "cm"],
+      es: ["centímetro", "centímetros", "cm"],
+      ja: ["センチメートル", "センチメートル", "cm"]
+    },
+    "mile" => %{
+      en: ["mile", "miles", "mi"],
+      de: ["Meile", "Meilen", "mi"],
+      fr: ["mile", "miles", "mi"],
+      es: ["milla", "millas", "mi"],
+      ja: ["マイル", "マイル", "mi"]
+    },
+    "foot" => %{
+      en: ["foot", "feet", "ft"],
+      de: ["Fuß", "Fuß", "ft"],
+      fr: ["pied", "pieds", "ft"],
+      es: ["pie", "pies", "ft"],
+      ja: ["フィート", "フィート", "ft"]
+    },
+    "inch" => %{
+      en: ["inch", "inches"],
+      de: ["Zoll", "Zoll"],
+      fr: ["pouce", "pouces"],
+      es: ["pulgada", "pulgadas"],
+      ja: ["インチ", "インチ"]
+    },
+    "kilogram" => %{
+      en: ["kilogram", "kilograms", "kg"],
+      de: ["Kilogramm", "Kilogramm", "kg"],
+      fr: ["kilogramme", "kilogrammes", "kg"],
+      es: ["kilogramo", "kilogramos", "kg"],
+      ja: ["キログラム", "キログラム", "kg"]
+    },
+    "gram" => %{
+      en: ["gram", "grams", "g"],
+      de: ["Gramm", "Gramm", "g"],
+      fr: ["gramme", "grammes", "g"],
+      es: ["gramo", "gramos", "g"],
+      ja: ["グラム", "グラム", "g"]
+    },
+    "pound" => %{
+      en: ["pound", "pounds", "lb"],
+      de: ["Pfund", "Pfund", "lb"],
+      fr: ["livre", "livres", "lb"],
+      es: ["libra", "libras", "lb"],
+      ja: ["ポンド", "ポンド", "lb"]
+    },
+    "ounce" => %{
+      en: ["ounce", "ounces", "oz"],
+      de: ["Unze", "Unzen", "oz"],
+      fr: ["once", "onces", "oz"],
+      es: ["onza", "onzas", "oz"],
+      ja: ["オンス", "オンス", "oz"]
+    },
+    "liter" => %{
+      en: ["liter", "liters", "l"],
+      de: ["Liter", "Liter", "l"],
+      fr: ["litre", "litres", "l"],
+      es: ["litro", "litros", "l"],
+      ja: ["リットル", "リットル", "l"]
+    },
+    "milliliter" => %{
+      en: ["milliliter", "milliliters", "ml"],
+      de: ["Milliliter", "Milliliter", "ml"],
+      fr: ["millilitre", "millilitres", "ml"],
+      es: ["mililitro", "mililitros", "ml"],
+      ja: ["ミリリットル", "ミリリットル", "ml"]
+    },
+    "celsius" => %{
+      en: ["degree Celsius", "degrees Celsius", "°C"],
+      de: ["Grad Celsius", "Grad Celsius", "°C"],
+      fr: ["degré Celsius", "degrés Celsius", "°C"],
+      es: ["grado Celsius", "grados Celsius", "°C"],
+      ja: ["°C", "°C"]
+    },
+    "fahrenheit" => %{
+      en: ["degree Fahrenheit", "degrees Fahrenheit", "°F"],
+      de: ["Grad Fahrenheit", "Grad Fahrenheit", "°F"],
+      fr: ["degré Fahrenheit", "degrés Fahrenheit", "°F"],
+      es: ["grado Fahrenheit", "grados Fahrenheit", "°F"],
+      ja: ["°F", "°F"]
+    },
+    "gigabyte" => %{
+      en: ["gigabyte", "gigabytes", "GB"],
+      de: ["Gigabyte", "Gigabyte", "GB"],
+      fr: ["gigaoctet", "gigaoctets", "Go"],
+      es: ["gigabyte", "gigabytes", "GB"],
+      ja: ["ギガバイト", "ギガバイト", "GB"]
+    },
+    "megabyte" => %{
+      en: ["megabyte", "megabytes", "MB"],
+      de: ["Megabyte", "Megabyte", "MB"],
+      fr: ["mégaoctet", "mégaoctets", "Mo"],
+      es: ["megabyte", "megabytes", "MB"],
+      ja: ["メガバイト", "メガバイト", "MB"]
+    },
+    "square-meter" => %{
+      en: ["square meter", "square meters", "m²"],
+      de: ["Quadratmeter", "Quadratmeter", "m²"],
+      fr: ["mètre carré", "mètres carrés", "m²"],
+      es: ["metro cuadrado", "metros cuadrados", "m²"],
+      ja: ["平方メートル", "平方メートル", "m²"]
+    },
+    "square-foot" => %{
+      en: ["square foot", "square feet"],
+      de: ["Quadratfuß", "Quadratfuß"],
+      fr: ["pied carré", "pieds carrés"],
+      es: ["pie cuadrado", "pies cuadrados"],
+      ja: ["平方フィート", "平方フィート"]
+    }
+  }
+
+  # A symbol before the amount, one after it, and the plural name.
+  @currencies %{
+    EUR: %{
+      en: {["€"], [], "euros"},
+      de: {[], ["€"], "Euro"},
+      fr: {[], ["€"], "euros"},
+      es: {[], ["€"], "euros"},
+      ja: {["€"], [], "ユーロ"}
+    },
+    JPY: %{
+      en: {["¥"], [], "yen"},
+      de: {[], ["¥"], "Yen"},
+      fr: {[], [], "yens"},
+      es: {[], [], "yenes"},
+      ja: {["¥", "￥"], ["円"], nil}
+    },
+    USD: %{
+      en: {["$"], [], "dollars"},
+      de: {[], ["$"], "Dollar"},
+      fr: {[], ["$"], "dollars"},
+      es: {[], [], "dólares"},
+      ja: {["$"], [], "ドル"}
+    }
+  }
+
+  @places %{
+    "Asia/Tokyo" => %{en: "Tokyo", de: "Tokio", fr: "Tokyo", es: "Tokio", ja: "東京"},
+    "Europe/London" => %{
+      en: "London",
+      de: "London",
+      fr: "Londres",
+      es: "Londres",
+      ja: "ロンドン"
+    },
+    "America/New_York" => %{
+      en: "New York",
+      de: "New York",
+      fr: "New York",
+      es: "Nueva York",
+      ja: "ニューヨーク"
+    },
+    "Australia/Sydney" => %{
+      en: "Sydney",
+      de: "Sydney",
+      fr: "Sydney",
+      es: "Sídney",
+      ja: "シドニー"
+    }
+  }
+
+  @names %{
+    price: %{en: "price", de: "Preis", fr: "prix", es: "precio", ja: "価格"},
+    total: %{en: "total", de: "Summe", fr: "total", es: "total", ja: "合計"},
+    budget: %{en: "budget", de: "Budget", fr: "budget", es: "presupuesto", ja: "予算"},
+    launch: %{en: "launch", de: "Start", fr: "départ", es: "salida", ja: "開始"},
+    tax: %{en: "VAT", de: "MwSt", fr: "TVA", es: "IVA", ja: "消費税"}
+  }
+
+  # What groups the thousands and what stands before a fraction.
+  @marks %{en: {",", "."}, de: {".", ","}, fr: {" ", ","}, es: {".", ","}, ja: {",", "."}}
+
+  @feminine [:minute, :hour, :week]
+
+  @doc """
+  The ways a language writes a slot.
+
+  ### Arguments
+
+  * `kind` is the kind of slot.
+
+  * `value` is its value.
+
+  * `language` is one of `Reckon.Grammar.languages/0`.
+
+  * `form` is what the grammar of the language asks of it, or `nil`.
+
+  ### Returns
+
+  * A list of strings, with the most usual first.
+
+  ### Examples
+
+      iex> Reckon.Grammar.Words.said(:length, {1, :day}, :en, nil)
+      ["1 day", "a day"]
+
+      iex> Reckon.Grammar.Words.said(:month, 4, :fr, "of")
+      ["d'avril"]
+
+  """
+  @spec said(atom(), term(), atom(), String.t() | nil) :: [String.t()]
+  def said(kind, value, language, "main") do
+    kind
+    |> said(value, language, nil)
+    |> Enum.take(1)
+  end
+
+  def said(:month, month, :fr, "of") do
+    name = name(@months.fr, month)
+
+    if String.first(name) in ["a", "o"] do
+      ["d'" <> name]
+    else
+      ["de " <> name]
+    end
+  end
+
+  def said(:month, month, language, _form) do
+    [name(@months[language], month)]
+  end
+
+  def said(:weekday, day, language, nil) do
+    [name(@weekdays[language], day)]
+  end
+
+  def said(:weekday, day, :ja, "short") do
+    [String.first(name(@weekdays.ja, day))]
+  end
+
+  def said(:weekday, day, :es, "many") do
+    [String.replace(name(@weekdays.es, day), ~r/o$/u, "os")]
+  end
+
+  def said(:weekday, day, language, "many") when language in [:en, :fr] do
+    [name(@weekdays[language], day) <> "s"]
+  end
+
+  def said(:position, position, language, "digits") do
+    ordinal_digits(language, position)
+  end
+
+  def said(:position, position, _language, "number") do
+    [Integer.to_string(position)]
+  end
+
+  def said(:position, position, :de, ending) do
+    [@ordinals.de[position] <> ending]
+  end
+
+  def said(:position, position, language, gender) when language in [:fr, :es] do
+    [@ordinals[language][gender][position]]
+  end
+
+  def said(:position, position, language, _form) do
+    [@ordinals[language][position]]
+  end
+
+  def said(:year, year, _language, _form) do
+    [Integer.to_string(year)]
+  end
+
+  def said(:number, number, language, "digits") do
+    digits(language, number)
+  end
+
+  def said(:number, number, language, _form) do
+    digits(language, number) ++ word(language, number)
+  end
+
+  def said(:percent, number, language, _form) do
+    [figure | _others] = digits(language, number)
+
+    if language in [:en, :ja] do
+      ["#{figure}%"]
+    else
+      ["#{figure} %", "#{figure}%"]
+    end
+  end
+
+  # Alone, an English article asks nothing, `a week`, and Japanese says that it is
+  # a length and no day of the month.
+  def said(:length, {count, unit}, :en, "alone") do
+    said(:length, {count, unit}, :en, nil) -- ["a #{unit}", "an #{unit}"]
+  end
+
+  def said(:length, {count, :day}, :ja, "alone") do
+    :length
+    |> said({count, :day}, :ja, nil)
+    |> Enum.map(&String.replace_suffix(&1, "日", "日間"))
+    |> Enum.map(&String.replace(&1, "日間間", "日間"))
+  end
+
+  def said(:length, length, language, "alone") do
+    said(:length, length, language, nil)
+  end
+
+  def said(:length, {count, unit}, language, form) do
+    name = unit_name(language, unit, count, form)
+
+    counted(language, digits(language, count), name) ++
+      counted(language, count_word(language, count, unit, form), name)
+  end
+
+  def said(:unit, unit, language, "many") do
+    [unit_name(language, unit, 2, nil)]
+  end
+
+  def said(:unit, unit, language, form) do
+    [unit_name(language, unit, 1, form)]
+  end
+
+  def said(:period, unit, language, form) do
+    said(:unit, unit, language, form)
+  end
+
+  def said(:measure, {count, unit}, language, _form) do
+    [one, many | symbol] = @measures[unit][language]
+
+    name =
+      if count == 1 do
+        one
+      else
+        many
+      end
+
+    counted(language, digits(language, count), name) ++
+      Enum.map(symbol, &(hd(digits(language, count)) <> " " <> &1))
+  end
+
+  def said(:conversion, {measure, _unit}, language, "from") do
+    said(:measure, measure, language, nil)
+  end
+
+  def said(:conversion, {_measure, unit}, language, "to") do
+    [_one, many | symbol] = @measures[unit][language]
+    [many | symbol]
+  end
+
+  def said(:money, {code, amount}, language, _form) do
+    {before, behind, name} = @currencies[code][language]
+    [figure | _others] = digits(language, amount)
+
+    Enum.map(before, &(&1 <> figure)) ++
+      Enum.map(behind, &with_symbol(language, figure, &1)) ++
+      ["#{figure} #{code}"] ++ named_money(language, figure, name)
+  end
+
+  def said(:date, {:nearest, month, day}, language, _form) do
+    date(language, month, day)
+  end
+
+  def said(:date, {year, month, day}, language, _form) do
+    date(language, month, day, year)
+  end
+
+  # As the clock has it, which no language takes for a length of time.
+  def said(:time, {hour, minute}, :en, "clock") do
+    [_twenty_four, twelve | _short] = Enum.reverse(time(:en, hour, minute))
+    [twelve]
+  end
+
+  def said(:time, {hour, minute}, :fr, "clock") do
+    ["#{hour}:#{pad(minute)}", "#{hour}h#{pad(minute)}"]
+  end
+
+  def said(:time, {hour, minute}, _language, "clock") do
+    ["#{hour}:#{pad(minute)}"]
+  end
+
+  def said(:time, {hour, minute}, language, _form) do
+    time(language, hour, minute)
+  end
+
+  def said(:place, zone, language, _form) do
+    [@places[zone][language]]
+  end
+
+  def said(:name, name, language, _form) do
+    [@names[name][language]]
+  end
+
+  defp month(language, month) do
+    name(@months[language], month)
+  end
+
+  defp name(names, number) do
+    Enum.at(names, number - 1)
+  end
+
+  defp with_symbol(:ja, figure, symbol) do
+    figure <> symbol
+  end
+
+  defp with_symbol(_language, figure, symbol) do
+    figure <> " " <> symbol
+  end
+
+  defp named_money(_language, _figure, nil) do
+    []
+  end
+
+  defp named_money(:ja, figure, name) do
+    [figure <> name]
+  end
+
+  defp named_money(_language, figure, name) do
+    [figure <> " " <> name]
+  end
+
+  defp counted(:ja, figures, name) do
+    Enum.map(figures, &(&1 <> name))
+  end
+
+  defp counted(_language, figures, name) do
+    Enum.map(figures, &(&1 <> " " <> name))
+  end
+
+  defp unit_name(:de, unit, count, "dative") when count != 1 do
+    Map.get(@dative_plurals, unit) || elem(@units.de[unit], 1)
+  end
+
+  defp unit_name(language, unit, 1, _form) do
+    elem(@units[language][unit], 0)
+  end
+
+  defp unit_name(language, unit, _several, _form) do
+    elem(@units[language][unit], 1)
+  end
+
+  # `one day` is said as `a day`, in the gender and the case of the unit.
+  defp count_word(:ja, count, _unit, _form) do
+    word(:ja, count)
+  end
+
+  defp count_word(:en, 1, :hour, _form) do
+    ["an"]
+  end
+
+  defp count_word(:en, 1, _unit, _form) do
+    ["a"]
+  end
+
+  defp count_word(:de, 1, unit, form) do
+    case {unit in @feminine, form} do
+      {true, "dative"} -> ["einer"]
+      {true, _nominative} -> ["eine"]
+      {false, "dative"} -> ["einem"]
+      {false, _nominative} -> ["ein"]
+    end
+  end
+
+  defp count_word(:fr, 1, unit, _form) do
+    if unit in @feminine do
+      ["une"]
+    else
+      ["un"]
+    end
+  end
+
+  defp count_word(:es, 1, unit, _form) do
+    if unit in [:hour, :week] do
+      ["una"]
+    else
+      ["un"]
+    end
+  end
+
+  defp count_word(language, count, _unit, _form) do
+    word(language, count)
+  end
+
+  defp word(language, number) do
+    List.wrap(@numbers[language][number])
+  end
+
+  # With and without a mark between the thousands, where there are any.
+  defp digits(language, number) when is_float(number) do
+    {_group, point} = @marks[language]
+    [whole, fraction] = String.split(Float.to_string(number), ".")
+
+    Enum.map(digits(language, String.to_integer(whole)), &(&1 <> point <> fraction))
+  end
+
+  defp digits(language, number) when number >= 1000 do
+    {group, _point} = @marks[language]
+    plain = Integer.to_string(number)
+    grouped = String.replace(plain, ~r/(?<=\d)(?=(\d{3})+$)/, group)
+
+    [grouped, plain]
+  end
+
+  defp digits(_language, number) do
+    [Integer.to_string(number)]
+  end
+
+  defp ordinal_digits(_language, position) when position < 0 do
+    []
+  end
+
+  defp ordinal_digits(:en, position) do
+    ["#{position}#{suffix(position)}"]
+  end
+
+  defp ordinal_digits(:de, position) do
+    ["#{position}."]
+  end
+
+  defp ordinal_digits(:fr, 1) do
+    ["1er"]
+  end
+
+  defp ordinal_digits(:fr, position) do
+    ["#{position}e"]
+  end
+
+  defp ordinal_digits(:es, position) when position in [1, 3] do
+    ["#{position}.er"]
+  end
+
+  defp ordinal_digits(:es, position) do
+    ["#{position}.º"]
+  end
+
+  defp ordinal_digits(:ja, position) do
+    ["第#{position}"]
+  end
+
+  @doc """
+  The tree of a slot.
+
+  ### Arguments
+
+  * `kind` is the kind of slot.
+
+  * `value` is its value.
+
+  ### Returns
+
+  * A `t:Reckon.Tree.t/0`, or the value itself for what is only part of one.
+
+  ### Examples
+
+      iex> Reckon.Grammar.Words.tree(:length, {3, :day})
+      {:quantity, 3, "day"}
+
+  """
+  @spec tree(atom(), term()) :: term()
+  def tree(:number, number) do
+    {:number, number}
+  end
+
+  def tree(:percent, number) do
+    {:percent, number}
+  end
+
+  def tree(:length, {count, unit}) do
+    {:quantity, count, Atom.to_string(unit)}
+  end
+
+  def tree(:measure, {count, unit}) do
+    {:quantity, count, unit}
+  end
+
+  def tree(:money, {code, amount}) when is_float(amount) do
+    {:money, code, Decimal.normalize(Decimal.from_float(amount))}
+  end
+
+  def tree(:money, {code, amount}) do
+    {:money, code, amount}
+  end
+
+  def tree(:conversion, {measure, unit}) do
+    {:convert, tree(:measure, measure), {:unit, unit}}
+  end
+
+  def tree(:unit, unit) do
+    Atom.to_string(unit)
+  end
+
+  def tree(:date, {year, month, day}) do
+    {:date, year, month, day}
+  end
+
+  def tree(:time, {hour, minute}) do
+    {:time, hour, minute, 0}
+  end
+
+  def tree(_kind, value) do
+    value
+  end
+
+  # ── Dates and times ──
+
+  defp date(:en, month, day) do
+    name = month(:en, month)
+
+    [
+      "#{name} #{day}",
+      "#{day} #{name}",
+      "#{name} #{day}#{suffix(day)}",
+      "the #{day}#{suffix(day)} of #{name}"
+    ]
+  end
+
+  defp date(:de, month, day) do
+    ["#{day}. #{month(:de, month)}"]
+  end
+
+  defp date(:fr, month, 1) do
+    ["1er #{month(:fr, month)}", "1 #{month(:fr, month)}"]
+  end
+
+  defp date(:fr, month, day) do
+    ["#{day} #{month(:fr, month)}"]
+  end
+
+  defp date(:es, month, day) do
+    ["#{day} de #{month(:es, month)}"]
+  end
+
+  defp date(:ja, month, day) do
+    ["#{month}月#{day}日"]
+  end
+
+  defp date(:en, month, day, year) do
+    name = month(:en, month)
+
+    [
+      "#{name} #{day}, #{year}",
+      "#{day} #{name} #{year}",
+      "#{name} #{day}#{suffix(day)}, #{year}",
+      iso(year, month, day)
+    ]
+  end
+
+  defp date(:de, month, day, year) do
+    [
+      "#{day}. #{month(:de, month)} #{year}",
+      "#{pad(day)}.#{pad(month)}.#{year}",
+      iso(year, month, day)
+    ]
+  end
+
+  defp date(:fr, month, day, year) do
+    [
+      "#{hd(date(:fr, month, day))} #{year}",
+      "#{pad(day)}/#{pad(month)}/#{year}",
+      iso(year, month, day)
+    ]
+  end
+
+  defp date(:es, month, day, year) do
+    [
+      "#{day} de #{month(:es, month)} de #{year}",
+      "#{pad(day)}/#{pad(month)}/#{year}",
+      iso(year, month, day)
+    ]
+  end
+
+  defp date(:ja, month, day, year) do
+    ["#{year}年#{month}月#{day}日", "#{year}/#{pad(month)}/#{pad(day)}", iso(year, month, day)]
+  end
+
+  defp time(:en, hour, minute) do
+    half =
+      if hour < 12 do
+        "am"
+      else
+        "pm"
+      end
+
+    twelve = Integer.mod(hour - 1, 12) + 1
+
+    short =
+      if minute == 0 do
+        ["#{twelve} #{half}", "#{twelve}#{half}"]
+      else
+        []
+      end
+
+    short ++ ["#{twelve}:#{pad(minute)} #{half}", "#{hour}:#{pad(minute)}"]
+  end
+
+  defp time(:de, hour, 0) do
+    ["#{hour} Uhr", "#{hour}:00", "#{hour}:00 Uhr", "#{hour}.00 Uhr"]
+  end
+
+  defp time(:de, hour, minute) do
+    [
+      "#{hour}:#{pad(minute)}",
+      "#{hour}:#{pad(minute)} Uhr",
+      "#{hour}.#{pad(minute)} Uhr",
+      "#{hour} Uhr #{pad(minute)}"
+    ]
+  end
+
+  defp time(:fr, hour, minute) do
+    [
+      "#{hour}:#{pad(minute)}",
+      "#{hour}h#{pad(minute)}",
+      "#{hour} h #{pad(minute)}",
+      "#{hour} heures#{french_minutes(minute)}"
+    ] ++ french_hour(hour, minute)
+  end
+
+  defp time(:es, hour, minute) do
+    ["#{hour}:#{pad(minute)}", "#{hour}:#{pad(minute)} h", spanish_half(hour, minute)]
+  end
+
+  defp time(:ja, hour, 0) do
+    ["#{hour}時", "#{hour}:00", japanese_half(hour) <> "時"]
+  end
+
+  defp time(:ja, hour, 30) do
+    ["#{hour}時30分", "#{hour}時半", "#{hour}:30", japanese_half(hour) <> "時半"]
+  end
+
+  defp time(:ja, hour, minute) do
+    ["#{hour}時#{minute}分", "#{hour}:#{pad(minute)}", japanese_half(hour) <> "時#{minute}分"]
+  end
+
+  defp french_minutes(0) do
+    ""
+  end
+
+  defp french_minutes(minute) do
+    " #{pad(minute)}"
+  end
+
+  defp french_hour(hour, 0) do
+    ["#{hour}h", "#{hour} h"]
+  end
+
+  defp french_hour(_hour, _minute) do
+    []
+  end
+
+  defp spanish_half(hour, minute) when hour < 12 do
+    "#{hour}:#{pad(minute)} a. m."
+  end
+
+  defp spanish_half(hour, minute) do
+    "#{Integer.mod(hour - 1, 12) + 1}:#{pad(minute)} p. m."
+  end
+
+  defp japanese_half(hour) when hour < 12 do
+    "午前#{hour}"
+  end
+
+  defp japanese_half(hour) do
+    "午後#{hour - 12}"
+  end
+
+  defp iso(year, month, day) do
+    "#{year}-#{pad(month)}-#{pad(day)}"
+  end
+
+  defp pad(number) do
+    number
+    |> Integer.to_string()
+    |> String.pad_leading(2, "0")
+  end
+
+  defp suffix(day) when day in [11, 12, 13] do
+    "th"
+  end
+
+  defp suffix(day) do
+    case rem(day, 10) do
+      1 -> "st"
+      2 -> "nd"
+      3 -> "rd"
+      _other -> "th"
+    end
+  end
+end

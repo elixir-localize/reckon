@@ -1,6 +1,8 @@
 defmodule Reckon.UnitsTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Sheet, Units}
 
   defp answer(source, locale) do
@@ -31,7 +33,7 @@ defmodule Reckon.UnitsTest do
 
     test "is no unit by name" do
       for {word, locale} <- [{"aus", :de}, {"ins", :de}, {"mis", :fr}, {"has", :en}] do
-        refute Units.named?(word, locale), word
+        refute Units.named?(word, tag(locale)), word
       end
     end
 
@@ -59,7 +61,7 @@ defmodule Reckon.UnitsTest do
     end
 
     test "does not answer half of a range" do
-      assert answer("du 3 au 5", :fr) == {:unexpected, "5"}
+      assert answer("du 3 au 5", :fr) == "2\u00A0jours"
     end
   end
 

@@ -27,18 +27,20 @@ defmodule Reckon.Inversion do
   error the phrasing exists to avoid, so each is matched separately and a line
   that names none of them is refused rather than assigned a default.
 
-  ## Word order is English
+  ## Word order
 
-  The vocabulary lives in `Reckon.Lexicon` like every other word this
-  program knows, but the *order* — value, `is`, hole, preposition, value — does
-  not carry across languages, and swapping the vocabulary alone will not make
-  `20 ist 10% von was` work. This is the limit the plan predicted: past a
-  point, a locale needs phrase rules and not just words. It is reached here
-  first, and this is the place it was always going to be reached.
+  What each of these has in every language is the hole, the word that compares and
+  the two values. The value that follows the word is the whole, `what % of 200 is
+  20` as well as `20 is what % of 200`, and Japanese has it before its particle:
+  `20は200の何%`.
 
   """
 
-  alias Reckon.{Lexicon, Percentage, Rate, Token}
+  alias Localize.Unit
+  alias Reckon.{Lexicon, Locales, Percentage, Rate, Token}
+
+  # The word between the two halves of a proportion.
+  @proportions %{en: ["as"], de: ["wie"], fr: ["que"], es: ["como"]}
 
   @type node_type :: {:inversion, atom(), map()}
 
@@ -53,8 +55,8 @@ defmodule Reckon.Inversion do
 
   ### Options
 
-  * `:locale` is the locale whose vocabulary applies. Defaults to
-    `Localize.get_locale/0`.
+  * `:locale` is the locale whose vocabulary applies. It is a
+    `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -66,57 +68,128 @@ defmodule Reckon.Inversion do
 
   ### Example
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("180 is what % off 200", locale: :en)
-      iex> {:ok, {:inversion, kind, _slots}} = Reckon.Inversion.match(tokens, locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("180 is what % off 200", locale: english)
+      iex> {:ok, {:inversion, kind, _slots}} = Reckon.Inversion.match(tokens, locale: english)
       iex> kind
       :percent_off
 
   """
   @spec match([Token.t()], keyword()) :: {:ok, node_type()} | :error
-  def match(tokens, options \\ []) when is_list(tokens) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+  def match(tokens, options) when is_list(tokens) do
+    locale = Keyword.fetch!(options, :locale)
+    tokens = without_question_mark(tokens)
     words = Enum.map(tokens, &String.downcase(&1.source))
+    question = Lexicon.question(locale)
 
-    if Enum.any?(words, &Lexicon.what?(&1, locale)) do
-      solve(tokens, words, locale)
-    else
-      :error
+    case split_at(tokens, words, question.holes) do
+      {:ok, before, after_hole} ->
+        solve(tokens, words, {before, after_hole}, Map.put(question, :locale, locale))
+
+      :error ->
+        expressed(tokens, words, Map.put(question, :locale, locale))
     end
+  end
+
+  # The mark may be a token of its own or the end of the last word.
+  defp without_question_mark(tokens) do
+    tokens
+    |> Enum.map(&%{&1 | source: String.trim_trailing(&1.source, "?")})
+    |> Enum.reject(&(&1.source == ""))
+  end
+
+  # The tokens on either side of the first of some phrases.
+  defp split_at(tokens, words, phrases) do
+    Enum.find_value(0..max(length(words) - 1, 0), :error, fn index ->
+      following = Enum.drop(words, index)
+
+      case Enum.find(phrases, &List.starts_with?(following, &1)) do
+        nil -> nil
+        phrase -> {:ok, Enum.take(tokens, index), Enum.drop(tokens, index + length(phrase))}
+      end
+    end)
   end
 
   # Ordered most specific first. `as` marks a proportion and would otherwise be
   # read as the conversion keyword it also is.
-  defp solve(tokens, words, locale) do
-    with :error <- proportion(tokens, words, locale),
-         :error <- whole(tokens, words, locale),
-         :error <- rate(tokens, words, locale) do
-      percentage(tokens, words, locale)
+  defp solve(tokens, words, sides, question) do
+    with :error <- proportion(tokens, words, sides, question.locale),
+         :error <- whole(tokens, sides, question),
+         :error <- rate(tokens, sides, question) do
+      percentage(sides, question)
+    end
+  end
+
+  # `20 as a percentage of 200`, which has no hole.
+  defp expressed(tokens, words, question) do
+    with {:ok, before, rest} <- split_at(tokens, words, question.expressed),
+         {:ok, part} <- only_value(before),
+         {:ok, whole} <- only_value(rest) do
+      {:ok, {:inversion, :percent_of, %{part: part, whole: whole, locale: question.locale}}}
+    end
+  end
+
+  defp only_value(tokens) do
+    case values(tokens) do
+      [value] -> {:ok, value}
+      _none_or_several -> :error
     end
   end
 
   # `6 is to 60 as 8 is to what` — the fourth term of a proportion.
-  defp proportion(tokens, words, locale) do
+  defp proportion(tokens, words, {before, _after}, locale) do
     numbers = Enum.filter(tokens, &(&1.kind == :number))
+    measured? = Enum.any?(tokens, &(&1.kind in [:unit, :money]))
 
-    if "as" in words and length(numbers) == 3 do
-      [first, second, third] = Enum.map(numbers, & &1.value)
+    if length(numbers) == 3 and not measured? and proportion?(words, Locales.language(locale)) do
+      hole = Enum.count(before, &(&1.kind == :number))
+      {a, b, c} = fourth_last(hole, Enum.map(numbers, & &1.value))
 
-      {:ok, {:inversion, :proportion, %{a: first, b: second, c: third, locale: locale}}}
+      {:ok, {:inversion, :proportion, %{a: a, b: b, c: c, locale: locale}}}
     else
       :error
     end
   end
 
-  # `20 is 10% of what` — the whole a known percentage was taken from.
-  defp whole(tokens, words, locale) do
-    if hole_follows?(tokens, words, locale, :of) do
-      whole_question(values(tokens), find(tokens, :percentage), locale)
+  defp proportion?(words, language) do
+    Enum.any?(Map.get(@proportions, language, []), &(&1 in words))
+  end
+
+  # The same proportion with what is asked for at its end: `5 is to 10 as what is
+  # to 20` is `10 is to 5 as 20 is to what`.
+  defp fourth_last(3, [a, b, c]) do
+    {a, b, c}
+  end
+
+  defp fourth_last(2, [a, b, d]) do
+    {b, a, d}
+  end
+
+  defp fourth_last(1, [a, c, d]) do
+    {c, a, d}
+  end
+
+  defp fourth_last(0, [b, c, d]) do
+    {d, b, c}
+  end
+
+  # `20 is 10% of what` and `10% of what is 20` — the whole a known percentage
+  # was taken from. In Japanese the hole is before the particle: `20は何の10%`.
+  defp whole(tokens, {before, after_hole}, question) do
+    compared? =
+      case question.compared do
+        :before -> match?([%Token{value: :of_reversed} | _rest], after_hole)
+        :after -> match?(%Token{value: :of}, List.last(before))
+      end
+
+    if compared? do
+      whole_question(values(tokens), find(tokens, :percentage), question.locale)
     else
       :error
     end
   end
 
-  defp whole_question([part | _rest], %Percentage{} = percentage, locale) do
+  defp whole_question([part], %Percentage{} = percentage, locale) do
     {:ok, {:inversion, :whole, %{part: part, percentage: percentage, locale: locale}}}
   end
 
@@ -125,8 +198,21 @@ defmodule Reckon.Inversion do
   end
 
   # `$30/day is what per year` — the same amount stated over a different period.
-  defp rate(tokens, _words, locale) do
-    rate_question(find(tokens, :rate_value), last_unit_after_hole(tokens, locale), locale)
+  # Nothing is asked for where the amount comes after the question, as in `what
+  # is €20/day per month` and the `que` of `20 más que 30 €/hora`.
+  defp rate(tokens, {_before, after_hole}, question) do
+    if amount_first?(after_hole) do
+      :error
+    else
+      rate_question(find(tokens, :rate_value), first_unit(after_hole), question.locale)
+    end
+  end
+
+  defp amount_first?(tokens) do
+    case Enum.find(tokens, &(&1.kind in [:money, :number, :unit])) do
+      %Token{kind: kind} when kind in [:money, :number] -> true
+      _unit_or_nothing -> false
+    end
   end
 
   defp rate_question(%Rate{} = value, {:ok, target}, locale) do
@@ -139,62 +225,97 @@ defmodule Reckon.Inversion do
 
   # `180 is what % of 200`, and its two siblings. The preposition is the whole
   # question, so a line with none of them is refused.
-  defp percentage(tokens, words, locale) do
-    percentage_question(comparison(words), values(tokens), locale)
-  end
+  defp percentage({before, [sign | rest]}, question) do
+    if percent?(sign, question.locale) do
+      sides = compared(before, rest, question)
 
-  defp percentage_question({:ok, kind}, [part, whole | _rest], locale) do
-    {:ok, {:inversion, kind, %{part: part, whole: whole, locale: locale}}}
-  end
-
-  defp percentage_question(_comparison, _values, _locale) do
-    :error
-  end
-
-  defp comparison(words) do
-    cond do
-      "off" in words -> {:ok, :percent_off}
-      "more" in words or "above" in words -> {:ok, :percent_more}
-      "less" in words or "below" in words -> {:ok, :percent_less}
-      "of" in words -> {:ok, :percent_of}
-      true -> :error
+      percentage_question(sides, question.locale)
+    else
+      :error
     end
   end
 
-  # Whether the hole sits *after* the named keyword, which is what separates
-  # `20 is 10% of what` from `180 is what % of 200`.
-  defp hole_follows?(tokens, words, locale, role) do
-    hole = Enum.find_index(words, &Lexicon.what?(&1, locale))
+  defp percentage(_no_sign, _question) do
+    :error
+  end
 
-    keyword =
-      Enum.find_index(tokens, fn token ->
-        token.kind == :keyword and token.value == role
-      end)
+  defp percent?(%Token{value: value, source: source}, locale) do
+    value in [:percent, "percent"] or Lexicon.percent?(String.downcase(source), locale)
+  end
 
-    is_integer(hole) and is_integer(keyword) and hole > keyword
+  # `20は200の何%` has the whole before its particle.
+  defp compared(before, rest, %{compared: :before}) do
+    case Enum.split_while(before, &(&1.value != :of_reversed)) do
+      {values, [_of]} -> japanese_ends(values(values), values(rest))
+      _no_particle -> :error
+    end
+  end
+
+  defp compared(before, rest, %{comparisons: comparisons}) do
+    index = Enum.find_index(rest, &is_map_key(comparisons, String.downcase(&1.source)))
+
+    if is_nil(index) do
+      :error
+    else
+      kind = Map.fetch!(comparisons, String.downcase(Enum.at(rest, index).source))
+
+      case values(before) ++ [:of | values(Enum.drop(rest, index + 1))] do
+        [part, :of, whole] -> {:ok, kind, part, whole}
+        [:of, whole, part] -> {:ok, kind, part, whole}
+        _other -> :error
+      end
+    end
+  end
+
+  defp japanese_ends([part, whole], []) do
+    {:ok, :percent_of, part, whole}
+  end
+
+  # `200の何%が20`
+  defp japanese_ends([whole], [part]) do
+    {:ok, :percent_of, part, whole}
+  end
+
+  defp japanese_ends(_before, _after) do
+    :error
+  end
+
+  defp percentage_question({:ok, kind, part, whole}, locale) do
+    {:ok, {:inversion, kind, %{part: part, whole: whole, locale: locale}}}
+  end
+
+  defp percentage_question(:error, _locale) do
+    :error
   end
 
   # The unit named after the hole — the `year` in `is what per year`.
-  defp last_unit_after_hole(tokens, locale) do
-    hole =
-      Enum.find_index(tokens, fn token ->
-        Lexicon.what?(String.downcase(token.source), locale)
-      end)
-
-    following = Enum.drop(tokens, hole || length(tokens))
-
-    case Enum.drop_while(following, &(&1.kind != :unit)) do
+  defp first_unit(tokens) do
+    case Enum.drop_while(tokens, &(&1.kind != :unit)) do
       [%Token{value: unit} | _rest] -> {:ok, unit}
       [] -> :error
     end
   end
 
-  # Money and numbers in the order they were written. Percentages are excluded
-  # because they are the *known* part of these questions, never the operands.
-  defp values(tokens) do
-    tokens
-    |> Enum.filter(&(&1.kind in [:number, :money]))
-    |> Enum.map(& &1.value)
+  # Money, numbers and quantities in the order they were written. Percentages are
+  # excluded because they are the *known* part of these questions, never the
+  # operands.
+  defp values([%Token{kind: :number, value: value}, %Token{kind: :unit, value: unit} | rest]) do
+    case Unit.new(value, unit) do
+      {:ok, quantity} -> [quantity | values(rest)]
+      {:error, _reason} -> [value | values(rest)]
+    end
+  end
+
+  defp values([%Token{kind: kind, value: value} | rest]) when kind in [:number, :money] do
+    [value | values(rest)]
+  end
+
+  defp values([_token | rest]) do
+    values(rest)
+  end
+
+  defp values([]) do
+    []
   end
 
   defp find(tokens, :percentage) do
@@ -207,12 +328,16 @@ defmodule Reckon.Inversion do
 
   # A rate is written as an amount over a unit, so it is assembled here rather
   # than looked up: the tokenizer has no reason to join them when the line is
-  # not yet known to be a rate question.
+  # not yet known to be a rate question. The unit is the one divided by: that of
+  # `€20 is what percent of €80` is what is asked for.
   defp find(tokens, :rate_value) do
-    rate_value(
-      Enum.find(tokens, &(&1.kind == :money)),
-      Enum.find(tokens, &(&1.kind == :unit))
-    )
+    case Enum.drop_while(tokens, &(&1.kind != :money)) do
+      [amount, %Token{value: divided}, unit | _rest] when divided in [:divide, :per] ->
+        rate_value(amount, unit)
+
+      _no_rate ->
+        nil
+    end
   end
 
   defp rate_value(%{kind: :money, value: amount}, %{kind: :unit, value: per}) do
@@ -242,7 +367,8 @@ defmodule Reckon.Inversion do
 
   ### Example
 
-      iex> Reckon.Inversion.evaluate(:percent_off, %{part: 180, whole: 200, locale: :en})
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Inversion.evaluate(:percent_off, %{part: 180, whole: 200, locale: english})
       {:ok, %Reckon.Percentage{value: 10.0}}
 
   """
@@ -267,12 +393,18 @@ defmodule Reckon.Inversion do
     share(part, whole, fn part, whole -> (whole - part) / whole end)
   end
 
+  # `the difference between 50 and 60`, which is never less than nothing.
+  def evaluate(:difference, %{part: a, whole: b}) do
+    difference(a, b)
+  end
+
   # `20 is 10% of what` — the whole that a known share was taken from.
   def evaluate(:whole, %{part: part, percentage: %Percentage{value: share}}) do
     cond do
       share == 0 -> {:error, :indeterminate}
       match?(%Money{}, part) -> {:ok, Money.mult!(part, 100 / share)}
-      is_number(part) -> {:ok, part / (share / 100)}
+      is_number(part) -> {:ok, part * 100 / share}
+      match?(%Unit{}, part) -> Unit.new(part.value * 100 / share, part.name)
       true -> {:error, {:incompatible, :whole, part}}
     end
   end
@@ -298,10 +430,35 @@ defmodule Reckon.Inversion do
     {:error, {:unsupported_question, kind}}
   end
 
+  defp difference(a, b) when is_number(a) and is_number(b) do
+    {:ok, abs(a - b)}
+  end
+
+  defp difference(%Money{} = a, %Money{} = b) do
+    with {:ok, difference} <- Money.sub(a, b) do
+      {:ok, %{difference | amount: Decimal.abs(difference.amount)}}
+    end
+  end
+
+  defp difference(%Unit{} = a, %Unit{} = b) do
+    with {:ok, difference} <- Unit.Math.sub(a, b) do
+      if Unit.compare(a, b) == :lt do
+        Unit.Math.negate(difference)
+      else
+        {:ok, difference}
+      end
+    end
+  end
+
+  defp difference(a, _b) do
+    {:error, {:incompatible, :difference, a}}
+  end
+
   # The three comparisons differ only in the fraction they form, so the
   # arithmetic that turns one into an answer is written once.
   defp share(part, whole, fraction) do
-    with {:ok, part} <- as_number(part),
+    with {:ok, part} <- alike(part, whole),
+         {:ok, part} <- as_number(part),
          {:ok, whole} <- as_number(whole) do
       if whole == 0 do
         {:error, :indeterminate}
@@ -309,6 +466,27 @@ defmodule Reckon.Inversion do
         {:ok, %Percentage{value: fraction.(part, whole) * 100}}
       end
     end
+  end
+
+  # `500 m is what % of 2 km`
+  defp alike(%Unit{} = part, %Unit{} = whole) do
+    Unit.convert(part, whole.name)
+  end
+
+  defp alike(%Money{currency: currency} = part, %Money{currency: currency}) do
+    {:ok, part}
+  end
+
+  defp alike(part, whole) when is_struct(part, Money) or is_struct(whole, Money) do
+    {:error, {:incompatible, :question, part}}
+  end
+
+  defp alike(part, whole) when is_struct(part, Unit) or is_struct(whole, Unit) do
+    {:error, {:incompatible, :question, part}}
+  end
+
+  defp alike(part, _whole) do
+    {:ok, part}
   end
 
   # A percentage of two money amounts is a plain percentage, so the currency
@@ -319,6 +497,10 @@ defmodule Reckon.Inversion do
      money
      |> Money.to_decimal()
      |> Decimal.to_float()}
+  end
+
+  defp as_number(%Unit{value: value}) do
+    as_number(value)
   end
 
   defp as_number(value) when is_number(value) do

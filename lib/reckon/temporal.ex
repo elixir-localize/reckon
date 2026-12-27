@@ -42,9 +42,29 @@ defmodule Reckon.Temporal do
   #
   # A week is absent on purpose, since it is no `Tempo`. See
   # `Reckon.Temporal.Week`.
+  # What a date is moved by, and how many of it are in the unit.
+  @calendar_components %{
+    "second" => {:second, 1},
+    "minute" => {:minute, 1},
+    "hour" => {:hour, 1},
+    "day" => {:day, 1},
+    "week" => {:week, 1},
+    "fortnight" => {:week, 2},
+    "month" => {:month, 1},
+    "quarter" => {:month, 3},
+    "year" => {:year, 1},
+    "decade" => {:year, 10},
+    "century" => {:year, 100}
+  }
+
+  @clock_seconds %{"hour" => 3600, "minute" => 60}
+
   @period_formats %{year: :y, quarter: :yQQQ, month: :yMMMM}
 
   @middle_of_month 15
+
+  # The weeks of ISO 8601: they begin on a Monday, and the first has four days.
+  @iso_weeks {1, 4}
 
   @doc """
   Resolves a partial field map into a `Tempo` value.
@@ -100,8 +120,14 @@ defmodule Reckon.Temporal do
   @spec resolve(
           fields()
           | {:deictic, Reckon.Lexicon.deictic()}
-          | {:period_day, {Reckon.Lexicon.period() | {:week, 1..7}, integer()}, integer()}
+          | {:period_day, period :: tuple() | fields(),
+             integer() | {:weekday, 1..7} | {:weekday, position :: integer(), 1..7}}
           | {:week, offset :: integer(), first_day :: 1..7}
+          | {:week_of, period :: tuple() | fields(), position :: integer(), {1..7, 1..7} | :iso}
+          | {:week_with, day :: fields(), first_day :: 1..7}
+          | {:weekend, offset :: integer(), {first_day :: 1..7, days :: pos_integer()}}
+          | {:weekend_of, period :: tuple() | fields(), position :: integer(),
+             {first_day :: 1..7, days :: pos_integer()}}
           | {:at, day :: tuple(), time :: fields()},
           keyword()
         ) :: {:ok, Tempo.t() | DateTime.t() | Moment.t() | Week.t()} | {:error, term()}
@@ -136,6 +162,32 @@ defmodule Reckon.Temporal do
     end
   end
 
+  # `Monday next week`, wherever in the reader's week a Monday is.
+  def resolve({:period_day, {{:week, first_day}, _offset} = period, {:weekday, day}}, options) do
+    resolve({:period_day, period, Integer.mod(day - first_day, 7) + 1}, options)
+  end
+
+  # `last day of Q2 2027`, `end of week 23`
+  # `last Friday of the year`
+  def resolve({:period_day, period, {:weekday, position, weekday}}, options) do
+    with {:ok, range} <- period_days(period, options),
+         {:ok, day} <- weekday_at(range, position, weekday) do
+      Tempo.from_elixir(day)
+    end
+  end
+
+  def resolve({:period_day, period, day}, options) when is_integer(day) do
+    with {:ok, range} <- period_days(period, options),
+         {:ok, date} <- day_at(range, day) do
+      from_date(date)
+    end
+  end
+
+  # `early June`, which is answered with June where it is all that is asked.
+  def resolve({:stretch, _part, _period}, _options) do
+    {:error, :not_a_day}
+  end
+
   # `this month`, `next year`, `le trimestre dernier`: a period named relative
   # to today, which resolves to a value written to that period rather than to
   # a day. The offset is in periods, so a month shifts by one month and a
@@ -151,6 +203,66 @@ defmodule Reckon.Temporal do
     reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
 
     {:ok, Week.new(reference, offset, first_day)}
+  end
+
+  # `week 10` with no year, which is the nearest one of that number.
+  def resolve({:week_of, :year, position, {first_day, least_days}}, options) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+
+    weeks =
+      for year <- (reference.year - 1)..(reference.year + 1),
+          {:ok, range} <- [bounds(Date.new(year, 1, 1), 12)],
+          {:ok, week} <- [Week.within(range, position, first_day, least_days)] do
+        week
+      end
+
+    case weeks do
+      [] -> {:error, {:no_such_week, position}}
+      [_ | _] -> {:ok, Enum.min_by(weeks, &abs(Date.diff(&1.first, reference)))}
+    end
+  end
+
+  # `2027-W10` is numbered by ISO 8601, wherever it is read.
+  def resolve({:week_of, period, position, :iso}, options) do
+    resolve({:week_of, period, position, @iso_weeks}, options)
+  end
+
+  # `the second week of March`, `the last week of next month`.
+  def resolve({:week_of, period, position, {first_day, least_days}}, options) do
+    with {:ok, range} <- period_days(period, options) do
+      Week.within(range, position, first_day, least_days)
+    end
+  end
+
+  # `the first weekend of June` is the first that begins in it.
+  def resolve({:weekend_of, period, position, {first_day, days}}, options) do
+    with {:ok, range} <- period_days(period, options),
+         {:ok, first} <- weekday_at(range, position, first_day) do
+      {:ok, %Week{first: first, days: days}}
+    end
+  end
+
+  # `this weekend` is the one that today is in, or the next to come.
+  def resolve({:weekend, offset, {first_day, days}}, options) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    into = Integer.mod(Date.day_of_week(reference) - first_day, 7)
+
+    first =
+      if into < days do
+        Date.add(reference, -into)
+      else
+        Date.add(reference, 7 - into)
+      end
+
+    {:ok, %Week{first: Date.add(first, 7 * offset), days: days}}
+  end
+
+  # `the week of March 8`
+  def resolve({:week_with, day, first_day}, options) do
+    with {:ok, tempo} <- resolve(day, options),
+         {:ok, date} <- Tempo.to_date(tempo) do
+      {:ok, Week.new(date, 0, first_day)}
+    end
   end
 
   # `today` and its neighbours are resolved against the reference date rather
@@ -214,12 +326,27 @@ defmodule Reckon.Temporal do
     |> resolve_dated(options)
   end
 
+  # `the 15th`, the next one there is.
+  def resolve(%{day: day} = fields, options)
+      when day in 1..31 and not is_map_key(fields, :month) and not is_map_key(fields, :year) and
+             not is_map_key(fields, :day_of_week) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    date = coming_day(reference, day)
+
+    fields
+    |> Map.merge(%{year: date.year, month: date.month})
+    |> resolve(options)
+  end
+
   def resolve(fields, options) when is_map(fields) do
     reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
 
     cond do
       Map.has_key?(fields, :week) ->
         {:error, {:unsupported_temporal, :week}}
+
+      Map.has_key?(fields, :half) ->
+        half_year(supply_year(fields, reference))
 
       # A weekday is a constraint on the day rather than a field of it, and
       # nothing here honours one: `to_components/1` reads the components of a
@@ -241,6 +368,26 @@ defmodule Reckon.Temporal do
                |> build() do
           apply_parsed_zone(tempo, Map.get(fields, :time_zone), options)
         end
+    end
+  end
+
+  # No two months together are without a 31st.
+  defp coming_day(reference, day) do
+    Enum.find_value(0..2, fn months ->
+      month =
+        reference
+        |> Date.beginning_of_month()
+        |> Date.shift(month: months)
+
+      if day <= Date.days_in_month(month) do
+        not_before(%{month | day: day}, reference)
+      end
+    end)
+  end
+
+  defp not_before(date, reference) do
+    if not Date.before?(date, reference) do
+      date
     end
   end
 
@@ -282,6 +429,57 @@ defmodule Reckon.Temporal do
 
   defp weekday_from(:this, weekday, reference) do
     Date.add(reference, Integer.mod(weekday - Date.day_of_week(reference), 7))
+  end
+
+  # `the first half of 2027`
+  defp half_year(%{year: year, half: half}) do
+    with {:ok, %Date.Range{first: first, last: last}} <-
+           bounds(Date.new(year, half * 6 - 5, 1), 6) do
+      {:ok, %Week{first: first, days: Date.diff(last, first) + 1}}
+    end
+  end
+
+  # The days of a period, whether it is counted from today or named.
+  defp weekday_at(range, position, weekday) do
+    first = Date.add(range.first, Integer.mod(weekday - Date.day_of_week(range.first), 7))
+    last = Date.add(range.last, -Integer.mod(Date.day_of_week(range.last) - weekday, 7))
+
+    day =
+      if position < 0 do
+        Date.add(last, 7 * (position + 1))
+      else
+        Date.add(first, 7 * (position - 1))
+      end
+
+    if position != 0 and day in range do
+      {:ok, day}
+    else
+      {:error, {:no_such_week, position}}
+    end
+  end
+
+  defp period_days({period, offset}, options) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+
+    period_range(period, offset, reference)
+  end
+
+  defp period_days(fields, options) when is_map(fields) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+
+    case supply_year(fields, reference) do
+      %{year: year, month: month} -> bounds(Date.new(year, month, 1), 1)
+      %{year: year, quarter: quarter} -> bounds(Date.new(year, quarter * 3 - 2, 1), 3)
+      %{year: year, half: half} -> bounds(Date.new(year, half * 6 - 5, 1), 6)
+      %{year: year} -> bounds(Date.new(year, 1, 1), 12)
+      _no_year -> {:error, {:unsupported_temporal, :week}}
+    end
+  end
+
+  defp period_days(period, options) when is_tuple(period) do
+    with {:ok, %Week{first: first, days: days}} <- resolve(period, options) do
+      {:ok, Date.range(first, Date.add(first, days - 1))}
+    end
   end
 
   # Counted from the first of the month, where a shift cannot be clamped. The
@@ -338,6 +536,11 @@ defmodule Reckon.Temporal do
     week = Week.new(reference, offset, first_day)
 
     {:ok, Date.range(week.first, Week.last(week))}
+  end
+
+  # A week with nothing that says where it begins.
+  defp period_range(_period, _offset, _reference) do
+    {:error, :not_a_day}
   end
 
   defp bounds({:ok, %Date{} = first}, months) do
@@ -463,7 +666,7 @@ defmodule Reckon.Temporal do
   end
 
   defp apply_parsed_zone(tempo, zone_string, options) do
-    case Zones.resolve(zone_string) do
+    case Zones.resolve(zone_string, Keyword.fetch!(options, :locale)) do
       {:ok, zone} -> in_zone(tempo, zone, options)
       # An unrecognised zone leaves the time as a plain wall-clock value rather
       # than failing the line — the time is still the time.
@@ -512,6 +715,19 @@ defmodule Reckon.Temporal do
       fields
       |> Map.put(:day, @middle_of_month)
       |> supply_year(reference)
+
+    Map.put(fields, :year, year)
+  end
+
+  defp supply_year(%{half: half} = fields, reference) when not is_map_key(fields, :year) do
+    %{year: year} = supply_year(%{month: half * 6 - 3}, reference)
+
+    Map.put(fields, :year, year)
+  end
+
+  # Nor has a quarter, whose middle month says which is nearest.
+  defp supply_year(%{quarter: quarter} = fields, reference) when not is_map_key(fields, :year) do
+    %{year: year} = supply_year(%{month: quarter * 3 - 1}, reference)
 
     Map.put(fields, :year, year)
   end
@@ -639,10 +855,23 @@ defmodule Reckon.Temporal do
   """
   @spec duration(Localize.Unit.t() | Tempo.Duration.t()) ::
           {:ok, Tempo.Duration.t()} | {:error, term()}
+  # `in 1.5 hours` is 5,400 seconds away. A day and a month have no half.
+  def duration(%Localize.Unit{name: name, value: value})
+      when is_float(value) and is_map_key(@clock_seconds, name) do
+    Tempo.Duration.new(second: round(value * Map.fetch!(@clock_seconds, name)))
+  end
+
+  # `1.5 years from now` is 18 months away, where a tenth of a year is no whole
+  # number of them.
+  def duration(%Localize.Unit{name: "year", value: value})
+      when is_float(value) and trunc(value * 12) == value * 12 do
+    Tempo.Duration.new(month: trunc(value * 12))
+  end
+
   def duration(%Localize.Unit{name: name, value: value}) do
-    with {:ok, component} <- calendar_component(name),
+    with {:ok, component, count} <- calendar_component(name),
          {:ok, whole} <- whole_number(value) do
-      Tempo.Duration.new([{component, whole}])
+      Tempo.Duration.new([{component, whole * count}])
     end
   end
 
@@ -654,8 +883,10 @@ defmodule Reckon.Temporal do
     {:error, {:not_a_duration, other}}
   end
 
-  defp calendar_component(name) when name in ~w(year month week day hour minute second) do
-    {:ok, String.to_existing_atom(name)}
+  defp calendar_component(name) when is_map_key(@calendar_components, name) do
+    {component, count} = Map.fetch!(@calendar_components, name)
+
+    {:ok, component, count}
   end
 
   defp calendar_component(name) do
@@ -761,7 +992,8 @@ defmodule Reckon.Temporal do
   ### Example
 
       iex> {:ok, six} = Tempo.from_elixir(~T[18:00:00])
-      iex> {:ok, sydney} = Reckon.Temporal.Zones.resolve("Sydney")
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, sydney} = Reckon.Temporal.Zones.resolve("Sydney", english)
       iex> {:ok, time} = Reckon.Temporal.in_zone(six, sydney, reference_date: ~D[2026-06-01])
       iex> DateTime.to_iso8601(time)
       "2026-06-01T18:00:00+10:00"
@@ -807,8 +1039,9 @@ defmodule Reckon.Temporal do
 
   ### Example
 
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
       iex> {:ok, tempo} = Reckon.Temporal.wall_clock(~U[2026-06-15 18:00:00Z])
-      iex> Reckon.Temporal.format(tempo, locale: :de)
+      iex> Reckon.Temporal.format(tempo, locale: german)
       {:ok, "15.06.2026, 18:00"}
 
   """
@@ -861,7 +1094,7 @@ defmodule Reckon.Temporal do
 
   ### Options
 
-  * `:locale` is the locale to format in. Defaults to `Localize.get_locale/0`.
+  * `:locale` is the locale to format in. It is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -869,12 +1102,14 @@ defmodule Reckon.Temporal do
 
   ### Examples
 
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tempo} = Reckon.Temporal.resolve(%{year: 2026, month: 6, day: 15})
-      iex> Reckon.Temporal.format(tempo, locale: :en)
+      iex> Reckon.Temporal.format(tempo, locale: english)
       {:ok, "June 15, 2026"}
 
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
       iex> {:ok, tempo} = Reckon.Temporal.resolve(%{year: 2026, month: 6, day: 15})
-      iex> Reckon.Temporal.format(tempo, locale: :de)
+      iex> Reckon.Temporal.format(tempo, locale: german)
       {:ok, "15. Juni 2026"}
 
   """
@@ -885,7 +1120,7 @@ defmodule Reckon.Temporal do
   # Localize has no weeks in a duration, so they are days. It has none below
   # nought either, so one of those is written with a minus before it.
   def format(%Tempo.Duration{units: units} = duration, options) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+    locale = Keyword.fetch!(options, :locale)
 
     cond do
       not Enum.all?(units, &countable?/1) -> {:ok, to_string(duration)}
@@ -896,7 +1131,7 @@ defmodule Reckon.Temporal do
   end
 
   def format(%Tempo{} = tempo, options) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+    locale = Keyword.fetch!(options, :locale)
 
     # Render through Localize wherever the value maps onto an Elixir type, so
     # the answer follows the locale's own date and time patterns rather than
@@ -1015,6 +1250,11 @@ defmodule Reckon.Temporal do
       {:ok, date} -> period_to_string(resolution, date, locale)
       :error -> Reckon.Temporal.Uncertain.explain(tempo)
     end
+  end
+
+  # `600 BC`, which is not the year 600.
+  defp period_to_string(:year, %Date{year: year} = date, locale) when year < 1 do
+    Localize.Date.to_string(date, locale: locale, format: :Gy)
   end
 
   defp period_to_string(resolution, %Date{} = date, locale) do

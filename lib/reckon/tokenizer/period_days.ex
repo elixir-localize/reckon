@@ -19,13 +19,13 @@ defmodule Reckon.Tokenizer.PeriodDays do
 
   @doc false
   # A line that says `every` is asking for a series and not for one day.
-  @spec recurring?([Token.t()], Locales.locale()) :: boolean()
+  @spec recurring?([Token.t()], Locales.tag()) :: boolean()
   def recurring?(tokens, locale) do
-    Enum.any?(tokens, &Lexicon.every?(&1.source, locale))
+    Enum.any?(tokens, &Lexicon.every?(String.downcase(&1.source), locale))
   end
 
   @doc false
-  @spec join([Token.t()], Locales.locale()) :: [Token.t()]
+  @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     if Locales.language(locale) == :ja and not recurring?(tokens, locale) do
       dated(tokens, locale)
@@ -132,6 +132,15 @@ defmodule Reckon.Tokenizer.PeriodDays do
     {:ok, Map.put(fields, :day, day)}
   end
 
+  # `1999年第1四半期の最終日` is a day of the quarter, and none of the year.
+  defp within(fields, day) when is_map_key(fields, :quarter) or is_map_key(fields, :half) do
+    {:ok, {:period_day, fields, day}}
+  end
+
+  defp within({kind, _period, _position, _week} = week, day) when kind == :week_of do
+    {:ok, {:period_day, week, day}}
+  end
+
   defp within(%{year: year} = fields, 1) when not is_map_key(fields, :month) do
     {:ok, %{calendar: fields.calendar, year: year, month: 1, day: 1}}
   end
@@ -142,6 +151,10 @@ defmodule Reckon.Tokenizer.PeriodDays do
 
   defp within({:deictic, {period, offset}}, day) when period in @periods do
     {:ok, {:period_day, {period, offset}, day}}
+  end
+
+  defp within({:week, offset, first}, day) when day in 1..7 or day == -1 do
+    {:ok, {:period_day, {{:week, first}, offset}, day}}
   end
 
   defp within(_period, _day) do

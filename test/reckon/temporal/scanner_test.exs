@@ -1,10 +1,14 @@
 defmodule Reckon.Temporal.ScannerTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Answers
+
+  import Reckon.Tags
+
   alias Reckon.Temporal.Scanner
 
   defp dates(source, locale) do
-    for {:temporal, fields, _source} <- Scanner.scan(source, locale: locale) do
+    for {:temporal, fields, _source} <- Scanner.scan(source, locale: tag(locale)) do
       {fields[:year], fields[:month], fields[:day]}
     end
   end
@@ -29,21 +33,21 @@ defmodule Reckon.Temporal.ScannerTest do
   describe "an hour" do
     test "is not found where there is a month or a year and no day" do
       assert [{:temporal, fields, "June 15"}, {:text, " at"}] =
-               Scanner.scan("June 15 at", locale: :en)
+               Scanner.scan("June 15 at", locale: tag(:en))
 
       assert {fields[:month], fields[:day]} == {6, 15}
 
       assert [{:text, "9.00, "}, {:temporal, %{hour: 17} = time, "17:00 Uhr"}] =
-               Scanner.scan("9.00, 17:00 Uhr", locale: :de)
+               Scanner.scan("9.00, 17:00 Uhr", locale: tag(:de))
 
       refute is_map_key(time, :year)
     end
 
     test "is found with the word for one joined to it" do
       assert [{:temporal, %{hour: 14, minute: 30}, "14:30Uhr"}] =
-               Scanner.scan("14:30Uhr", locale: :de)
+               Scanner.scan("14:30Uhr", locale: tag(:de))
 
-      assert Scanner.scan("14:30Uhren", locale: :de) == [{:text, "14:30Uhren"}]
+      assert Scanner.scan("14:30Uhren", locale: tag(:de)) == [{:text, "14:30Uhren"}]
     end
   end
 
@@ -77,5 +81,20 @@ defmodule Reckon.Temporal.ScannerTest do
         assert Reckon.calculate(source, locale: :en) == {:ok, "10:00 AM"}, source
       end
     end
+  end
+
+  test "hours after a day are what was worked on it" do
+    assert_answers([
+      {:en, "Monday 6.5 hours", "6.5 hours"},
+      {:en, "June 5 7 hours", "7 hours"}
+    ])
+  end
+
+  test "a ratio is no time of day" do
+    assert_answers([
+      {:en, "3:1", :refused},
+      {:en, "16:9", :refused},
+      {:en, "10:30 + 45 min", "11:15 AM"}
+    ])
   end
 end

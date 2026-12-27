@@ -1,4 +1,4 @@
-defmodule Reckon.Temporal.LetteredTimeTest do
+defmodule Reckon.Temporal.ClockWordsTest do
   use ExUnit.Case, async: true
 
   # A Sunday.

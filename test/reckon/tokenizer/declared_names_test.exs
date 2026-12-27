@@ -1,17 +1,6 @@
 defmodule Reckon.Tokenizer.DeclaredNamesTest do
   use ExUnit.Case, async: true
 
-  # A Sunday.
-  @now ~U[2026-12-27 12:00:00Z]
-
-  defp answer(source, locale \\ :en) do
-    Reckon.calculate(source,
-      locale: locale,
-      reference_datetime: @now,
-      reference_date: DateTime.to_date(@now)
-    )
-  end
-
   # The answer to the last line of a sheet.
   defp last(source, locale \\ :en) do
     line =

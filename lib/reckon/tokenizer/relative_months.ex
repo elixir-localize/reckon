@@ -9,7 +9,7 @@ defmodule Reckon.Tokenizer.RelativeMonths do
   alias Reckon.Tokenizer.PeriodDays
 
   @doc false
-  @spec join([Token.t()], Locales.locale()) :: [Token.t()]
+  @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     if PeriodDays.recurring?(tokens, locale) or Enum.any?(tokens, &weekday?/1) do
       said_months(tokens, locale)
@@ -96,6 +96,14 @@ defmodule Reckon.Tokenizer.RelativeMonths do
     end
   end
 
+  # `次の1月`
+  defp said_months([word, %Token{value: :of_reversed} = of, %Token{} = month | rest], locale) do
+    case side_before(word, month, locale) do
+      {:ok, month, side} -> [named(month, side, [word, of, month]) | said_months(rest, locale)]
+      :error -> [word | said_months([of, month | rest], locale)]
+    end
+  end
+
   defp said_months([%Token{} = first, %Token{} = second | rest], locale) do
     case side(first, second, locale) do
       {:ok, month, side} -> [named(month, side, [first, second]) | said_months(rest, locale)]
@@ -105,6 +113,14 @@ defmodule Reckon.Tokenizer.RelativeMonths do
 
   defp said_months(tokens, _locale) do
     tokens
+  end
+
+  defp side_before(word, month, locale) do
+    if month?(month) do
+      said(word, month, :before, locale)
+    else
+      :error
+    end
   end
 
   defp side(first, second, locale) do

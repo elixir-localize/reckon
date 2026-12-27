@@ -19,6 +19,7 @@ defmodule Reckon.Value do
     sigils: [domain: "answers"]
 
   alias Localize.Unit
+  alias Reckon.Locales
   alias Reckon.Temporal
   alias Reckon.Temporal.Moment
 
@@ -394,19 +395,16 @@ defmodule Reckon.Value do
     listed = Enum.join(formatted, ", ")
 
     if count > length(formatted) do
-      {:ok, total} = Localize.Number.to_string(count, locale: locale)
-
-      # The count is already formatted for the locale, so it goes in as text.
-      # Passing the integer would let the message format it a second time, in
-      # whatever locale Gettext happened to resolve.
-      with_locale([locale: locale], fn -> ~t"#{count = total} dates · #{listed} …" end)
+      # The count goes in as a number, since the translations choose their plural by
+      # it, and `1,578` is text.
+      with_locale([locale: locale], fn -> ~t"#{count = count} dates · #{listed} …" end)
     else
       listed
     end
   end
 
   defp locale_of(options) do
-    Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+    Locales.from(options)
   end
 
   # Gettext takes its locale from the process rather than from an argument, so

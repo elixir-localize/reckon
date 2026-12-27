@@ -14,7 +14,7 @@ defmodule Reckon.Tokenizer.JapaneseKilos do
   @word "キロ"
 
   @doc false
-  @spec mark([Token.t()], Locales.locale()) :: [Token.t()]
+  @spec mark([Token.t()], Locales.tag()) :: [Token.t()]
   def mark(tokens, locale) do
     if Locales.language(locale) == :ja and Enum.any?(tokens, &kilo?/1) do
       tokens

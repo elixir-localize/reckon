@@ -11,7 +11,7 @@ defmodule Reckon.Temporal.Recurrence.MonthDays do
   @doc false
   # Japanese writes a day of the month as a number and `日`, and the last one as
   # `末` or `最終日`. `日` is Sunday as well, so it is emptied where it is a day.
-  @spec mark([Token.t()], Locales.locale()) :: [Token.t()]
+  @spec mark([Token.t()], Locales.tag()) :: [Token.t()]
   def mark(tokens, locale) do
     if Locales.language(locale) == :ja do
       japanese(tokens, locale)
@@ -55,7 +55,7 @@ defmodule Reckon.Temporal.Recurrence.MonthDays do
 
   @doc false
   # Whether a line is `every 15th` and no more.
-  @spec alone?([Token.t()], Locales.locale()) :: boolean()
+  @spec alone?([Token.t()], Locales.tag()) :: boolean()
   def alone?(tokens, locale) do
     Enum.any?(tokens, &(&1.kind == :ordinal)) and
       Enum.all?(tokens, fn %Token{kind: kind, source: source} ->
@@ -114,7 +114,7 @@ defmodule Reckon.Temporal.Recurrence.MonthDays do
   @doc false
   # Whether the position in the line is a day of the month: one in digits, or
   # one with the word for a day or for `of` after it.
-  @spec named?([Token.t()], Locales.locale()) :: boolean()
+  @spec named?([Token.t()], Locales.tag()) :: boolean()
   def named?(tokens, locale) do
     Enum.any?(tokens, &(&1.kind == :ordinal)) or
       tokens

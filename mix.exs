@@ -42,7 +42,12 @@ defmodule Reckon.MixProject do
     ["lib"]
   end
 
-  defp elixirc_paths(_dev_or_test) do
+  # The answers that the grammar's phrases should have are code the tests share.
+  defp elixirc_paths(:test) do
+    ["lib", "mix", "test/support"]
+  end
+
+  defp elixirc_paths(_dev) do
     ["lib", "mix"]
   end
 
@@ -117,14 +122,14 @@ defmodule Reckon.MixProject do
     [
       source_ref: "v#{@version}",
       main: "readme",
-      extras: ["README.md", "CHANGELOG.md", "LICENSE.md"],
+      extras: ["README.md", "guides/grammar.md", "CHANGELOG.md", "LICENSE.md"],
       formatters: ["html", "markdown"],
       groups_for_modules: groups_for_modules()
     ]
   end
 
-  # The tree a line is parsed into is not a public API, so the modules that make
-  # and read it are under Internals.
+  # The grammar and the tree of a line are public. The parser and its own tree
+  # are not.
   defp groups_for_modules do
     [
       Sheets: [
@@ -139,8 +144,12 @@ defmodule Reckon.MixProject do
         Reckon.Telemetry,
         Reckon.Timeline
       ],
+      Grammar: [
+        Reckon.Grammar,
+        Reckon.Tree
+      ],
       Internals: [
-        ~r/^Reckon\.(?!Line$|Sheet$|Value$|Highlight$|Locales$|Refusal$|Telemetry$|Timeline$)/
+        ~r/^Reckon\.(?!Line$|Sheet$|Value$|Highlight$|Locales$|Refusal$|Telemetry$|Timeline$|Grammar$|Tree$)/
       ]
     ]
   end

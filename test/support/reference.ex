@@ -1,0 +1,1654 @@
+defmodule Reckon.Reference do
+  @moduledoc """
+  What a `t:Reckon.Tree.t/0` means, worked out a second time.
+
+  This is the arithmetic and the calendar of the grammar with nothing in it from
+  Reckon, Localize, Tempo or Unity: `Date`, `DateTime` and numbers alone. A test
+  compares it with the answer of a line, so an answer is checked by something
+  that cannot be wrong in the same way.
+
+  A value is one of:
+
+  * `{:number, number}`, `{:percent, number}` and `{:money, code, number}`.
+
+  * `{:quantity, number, dimensions}`, in the base unit of each dimension.
+
+  * `{:days, first, last}` for a date, a week, a month or any other run of days.
+
+  * `{:clock, seconds}` for a time of day, and `{:moment, naive}` or
+    `{:moment, utc, zone}` for a time on a day.
+
+  * `{:length, months, seconds}` for the time between two others.
+
+  * `{:dates, dates}`, `{:weekday, number}`, `{:rate, money, dimensions}` and
+    `true` or `false`.
+
+  """
+
+  alias Reckon.Grammar.Words
+  alias Reckon.Tags
+
+  @units %{
+    "second" => {1, :time},
+    "minute" => {60, :time},
+    "hour" => {3600, :time},
+    "day" => {86_400, :time},
+    "night" => {1, :night},
+    "week" => {604_800, :time},
+    "fortnight" => {1_209_600, :time},
+    "month" => {1, :months},
+    "quarter" => {3, :months},
+    "decade" => {120, :months},
+    "year" => {12, :months},
+    "meter" => {1, :length},
+    "kilometer" => {1000, :length},
+    "centimeter" => {0.01, :length},
+    "foot" => {0.3048, :length},
+    "inch" => {0.0254, :length},
+    "mile" => {1609.344, :length},
+    "ounce" => {0.028349523125, :mass},
+    "gram" => {0.001, :mass},
+    "kilogram" => {1, :mass},
+    "pound" => {0.45359237, :mass},
+    "stone" => {6.35029318, :mass},
+    "liter" => {1, :volume},
+    "milliliter" => {0.001, :volume},
+    "cubic-meter" => {1000, :volume},
+    "fluid-ounce" => {0.0295735295625, :volume},
+    "tablespoon" => {0.01478676478125, :volume},
+    "osaji" => {0.015, :volume},
+    "kilometer-per-hour" => {1000 / 3600, %{length: 1, time: -1}},
+    "gallon-imperial" => {4.54609, :volume},
+    "mile-per-gallon-imperial" => {1609.344 / 4.54609, %{length: 1, volume: -1}},
+    "fluid-ounce-imperial" => {0.0284130625, :volume},
+    "gallon" => {3.785411784, :volume},
+    "mile-per-gallon" => {1609.344 / 3.785411784, %{length: 1, volume: -1}},
+    "watt" => {1, :power},
+    "watt-hour" => {3600, %{power: 1, time: 1}},
+    "kilowatt-hour" => {3_600_000, %{power: 1, time: 1}},
+    "square-meter" => {1, {:length, 2}},
+    "square-foot" => {0.09290304, {:length, 2}},
+    "meter-per-second" => {1, %{length: 1, time: -1}},
+    "megabyte" => {1, :data},
+    "gigabyte" => {1000, :data}
+  }
+
+  # The first day of the week, and how many of the days of a year its first week
+  # has. From the CLDR charts.
+  @weeks %{
+    en: {7, 1},
+    "en-GB": {1, 4},
+    "en-AU": {1, 1},
+    de: {1, 4},
+    fr: {1, 4},
+    es: {1, 4},
+    ja: {7, 1}
+  }
+
+  @zone_database Tz.TimeZoneDatabase
+
+  @type context :: %{now: DateTime.t(), locale: atom(), names: map(), lines: map()}
+
+  @doc """
+  The value of a tree.
+
+  ### Arguments
+
+  * `tree` is a `t:Reckon.Tree.t/0`.
+
+  * `context` has the moment it is `:now`, the `:locale`, the values of the
+    `:names` a sheet has declared and those of its `:lines`.
+
+  ### Returns
+
+  * A value, as the module describes them.
+
+  """
+  @spec value(Reckon.Tree.t(), context()) :: term()
+  def value({:number, number}, _context) do
+    {:number, number}
+  end
+
+  def value({:percent, number}, _context) do
+    {:percent, number}
+  end
+
+  def value({:money, code, %Decimal{} = number}, _context) do
+    {:money, code, Decimal.to_float(number)}
+  end
+
+  def value({:money, code, number}, _context) do
+    {:money, code, number}
+  end
+
+  # A fluid ounce and a gallon are of another size in Britain and Australia.
+  def value({:quantity, number, unit}, %{locale: locale})
+      when locale in [:"en-GB", :"en-AU"] and unit in ["fluid-ounce", "mile-per-gallon"] do
+    quantity(number, unit <> "-imperial")
+  end
+
+  def value({:quantity, number, unit}, _context) do
+    quantity(number, unit)
+  end
+
+  def value({:length, parts}, _context) do
+    {:length, parts[:month], parts[:day] * 86_400}
+  end
+
+  def value({:unit, unit}, context) do
+    value({:quantity, 1, unit}, context)
+  end
+
+  def value({:variable, name}, context) do
+    Map.fetch!(context.names, name)
+  end
+
+  def value({:line, number}, context) do
+    Map.fetch!(context.lines, number)
+  end
+
+  # ── Arithmetic ──
+
+  def value({:at_price, count, price}, context) do
+    at_price(value(count, context), value(price, context), context)
+  end
+
+  def value({:on, {:tax, name, nil}, base}, context) do
+    {:percent, rate} = Map.fetch!(context.names, name)
+
+    scale(value(base, context), rate / 100)
+  end
+
+  def value({operation, {:percent, rate}, base}, context) when operation in [:of, :on, :off] do
+    share =
+      case operation do
+        :of -> rate / 100
+        :on -> 1 + rate / 100
+        :off -> 1 - rate / 100
+      end
+
+    scale(value(base, context), share)
+  end
+
+  def value({:of, share, base}, context) do
+    {:number, share} = value(share, context)
+
+    scale(value(base, context), share)
+  end
+
+  def value({:what_percent, :percent_of, part, whole}, context) do
+    {part, whole} = alike(value(part, context), value(whole, context))
+
+    {:percent, part / whole * 100}
+  end
+
+  def value({:what_percent, :percent_more, part, whole}, context) do
+    {part, whole} = alike(value(part, context), value(whole, context))
+
+    {:percent, (part - whole) / whole * 100}
+  end
+
+  def value({:what_percent, :percent_off, part, whole}, context) do
+    {part, whole} = alike(value(part, context), value(whole, context))
+
+    {:percent, (whole - part) / whole * 100}
+  end
+
+  def value({:aggregate, wanted, values}, context) do
+    values = Enum.map(values, &value(&1, context))
+    numbers = Enum.map(values, &elem(&1, tuple_size(&1) - 1 - measured(&1)))
+
+    put_amount(hd(values), aggregate(wanted, numbers))
+  end
+
+  def value({:zone_difference, a, b}, context) do
+    [a, b] =
+      Enum.map([a, b], fn zone ->
+        there = DateTime.shift_zone!(context.now, zone, @zone_database)
+
+        there.utc_offset + there.std_offset
+      end)
+
+    {:length, 0, abs(a - b)}
+  end
+
+  def value({:difference, a, b}, context) do
+    {:number, a} = value(a, context)
+    {:number, b} = value(b, context)
+
+    {:number, max(a, b) - min(a, b)}
+  end
+
+  def value({:whole, part, {:percent, rate}}, context) do
+    scale(value(part, context), 100 / rate)
+  end
+
+  # `a` is to `b` as `c` is to the answer.
+  def value({:proportion, {:number, a}, {:number, b}, {:number, c}}, _context) do
+    {:number, b * c / a}
+  end
+
+  def value({operation, left, right}, context) when operation in [:add, :sub, :mul, :div, :pow] do
+    arithmetic(operation, value(left, context), value(right, context), context)
+  end
+
+  def value({:finance, kind, amounts}, _context) do
+    %{principal: {:money, code, principal}, rate: {:percent, rate}, years: {:number, years}} =
+      amounts
+
+    {:money, code, finance(kind, principal, rate / 100, years)}
+  end
+
+  # ── Days ──
+
+  def value({:date, year, month, day}, context) do
+    day(dated(year, context, &Date.new!(&1, month, day)))
+  end
+
+  def value({:day, :coming, number}, context) do
+    context
+    |> today()
+    |> Stream.iterate(&Date.add(&1, 1))
+    |> Enum.find(&(&1.day == number))
+    |> day()
+  end
+
+  def value({:named_day, weekday, date}, context) do
+    {:days, day, day} = value(date, context)
+    ^weekday = Date.day_of_week(day)
+
+    {:days, day, day}
+  end
+
+  def value({:month, side, month}, context) when side in [:next, :last] do
+    today = today(context)
+    years = (today.year - 1)..(today.year + 1)
+    months = Enum.map(years, &Date.new!(&1, month, 1))
+    this = Date.beginning_of_month(today)
+
+    first =
+      if side == :next do
+        Enum.find(months, &Date.after?(&1, this))
+      else
+        months
+        |> Enum.reverse()
+        |> Enum.find(&Date.before?(&1, this))
+      end
+
+    month(first)
+  end
+
+  def value({:month, year, month}, context) do
+    month(dated(year, context, &Date.new!(&1, month, 1)))
+  end
+
+  def value({:quarter, year, quarter}, context) do
+    months(dated(year, context, &Date.new!(&1, quarter * 3 - 2, 1)), 3)
+  end
+
+  def value({:half, year, half}, context) do
+    months(dated(year, context, &Date.new!(&1, half * 6 - 5, 1)), 6)
+  end
+
+  def value({:year, year}, context) do
+    months(Date.new!(year(year, context), 1, 1), 12)
+  end
+
+  # The weekday to come may be today, and the next and the last are not.
+  def value({:weekday, side, weekday}, context) do
+    today = today(context)
+
+    offset =
+      case side do
+        :last -> -(Integer.mod(Date.day_of_week(today) - weekday - 1, 7) + 1)
+        :coming -> Integer.mod(weekday - Date.day_of_week(today), 7)
+        :next -> Integer.mod(weekday - Date.day_of_week(today) - 1, 7) + 1
+      end
+
+    day(Date.add(today, offset))
+  end
+
+  def value({:relative, unit, offset}, context) do
+    today = today(context)
+
+    case unit do
+      :day -> day(Date.add(today, offset))
+      :week -> week(Date.add(today, offset * 7), context)
+      :weekend -> weekend(today, offset)
+      :month -> month(Date.shift(Date.beginning_of_month(today), month: offset))
+      :quarter -> months(Date.shift(quarter(today), month: offset * 3), 3)
+      :year -> months(Date.new!(today.year + offset, 1, 1), 12)
+    end
+  end
+
+  def value({:week_of, day}, context) do
+    {:days, first, _last} = value(day, context)
+
+    week(first, context)
+  end
+
+  def value({:weekday_in, weekday, week}, context) do
+    {:days, first, last} = value(week, context)
+
+    first
+    |> Date.range(last)
+    |> Enum.find(&(Date.day_of_week(&1) == weekday))
+    |> day()
+  end
+
+  # The last day of a month that has no year is the one nearest today.
+  def value({:nth, -1, :day, {:month, :nearest, month}}, context) do
+    day(dated(:nearest, context, &Date.end_of_month(Date.new!(&1, month, 1))))
+  end
+
+  def value({:nth, position, :day, period}, context) do
+    {:days, first, last} = value(period, context)
+
+    if position < 0 do
+      day(Date.add(last, position + 1))
+    else
+      day(Date.add(first, position - 1))
+    end
+  end
+
+  def value({:stretch, _part, period}, context) do
+    value(period, context)
+  end
+
+  def value({:nth, position, {:weekday, weekday}, period}, context) do
+    {:days, first, last} = value(period, context)
+
+    first
+    |> Date.range(last)
+    |> Enum.filter(&(Date.day_of_week(&1) == weekday))
+    |> Enum.at(index(position))
+    |> day()
+  end
+
+  # A weekend is where its Saturday is.
+  def value({:nth, position, :weekend, period}, context) do
+    {:days, saturday, saturday} = value({:nth, position, {:weekday, 6}, period}, context)
+
+    {:days, saturday, Date.add(saturday, 1)}
+  end
+
+  # The first week of a period is the first with enough of its days in it.
+  def value({:nth, position, :iso_week, period}, context) do
+    value({:nth, position, :week, period}, %{context | locale: :de})
+  end
+
+  def value({:nth, position, :week, period}, context) do
+    {first_day, enough} = Map.fetch!(@weeks, context.locale)
+    {:days, first, last} = near_week_period(period, position, context)
+    start = Date.beginning_of_week(first, starting(first_day))
+
+    weeks =
+      start
+      |> Date.range(last, 7)
+      |> Enum.filter(&(days_in(&1, first, last) >= enough))
+
+    index =
+      if position < 0 do
+        position
+      else
+        position - 1
+      end
+
+    monday = Enum.at(weeks, index)
+
+    {:days, monday, Date.add(monday, 6)}
+  end
+
+  def value({:weekday_of, day}, context) do
+    {:days, day, day} = value(day, context)
+
+    {:weekday, Date.day_of_week(day)}
+  end
+
+  # ── Times ──
+
+  def value(:now, context) do
+    {:moment, DateTime.to_naive(context.now)}
+  end
+
+  def value({:time, hour, minute, second}, _context) do
+    {:clock, hour * 3600 + minute * 60 + second}
+  end
+
+  def value({:at, day, time}, context) do
+    {:days, day, day} = value(day, context)
+    {:clock, seconds} = value(time, context)
+
+    {:moment, moment(day, seconds)}
+  end
+
+  def value({:convert, value, {:zone, zone}}, context) do
+    {:moment, DateTime.shift_zone!(instant(value, context), "Etc/UTC"), zone}
+  end
+
+  def value({:convert, day, {:calendar, _calendar}}, context) do
+    value(day, context)
+  end
+
+  def value({:convert, {:span, from, to}, {:unit, unit}}, context) do
+    until(value(from, context), value(to, context), unit)
+  end
+
+  def value({:convert, period, {:unit, "day"}}, context)
+      when elem(period, 0) in [:month, :year] do
+    {:days, first, last} = value(period, context)
+
+    value({:quantity, Date.diff(last, first) + 1, "day"}, context)
+  end
+
+  # An amount a day by the month or the year, which have no number of days.
+  def value(
+        {:convert, {:div, {:money, _, _}, {:unit, length}} = rate,
+         {:div, {:currency, _code}, {:unit, period}}},
+        context
+      )
+      when length in ["hour", "day", "week"] and period in ["month", "year"] do
+    value({:per, rate, period}, context)
+  end
+
+  # The same amount in another unit.
+  def value({:convert, value, target}, context)
+      when elem(target, 0) in [:unit, :preferred, :div] do
+    value(value, context)
+  end
+
+  def value({:span, from, to}, context) do
+    between(value(from, context), value(to, context))
+  end
+
+  # Both spans are of the same day, and share from the later start to the
+  # earlier end.
+  def value({:both, {:span, from, to}, {:span, other_from, other_to}}, context) do
+    [from, to, other_from, other_to] =
+      Enum.map([from, to, other_from, other_to], fn time ->
+        {:clock, seconds} = value(time, context)
+        seconds
+      end)
+
+    {:length, 0, min(to, other_to) - max(from, other_from)}
+  end
+
+  def value({:neg, value}, context) do
+    scale(value(value, context), -1)
+  end
+
+  # A year is 365.2425 days where money is paid by one.
+  def value({:per, rate, period}, context) when period in ["month", "year"] do
+    {:rate, code, amount, %{time: 1}} = value(rate, context)
+
+    {:rate, code, amount * 365.2425 * 86_400 / 12, %{months: 1}}
+  end
+
+  def value({:until, unit, moment}, context) do
+    to = ahead(moment, context)
+    {from, to} = clocked(start_of(to, context), to, unit, context)
+
+    if gone?(from, to) do
+      :refused
+    else
+      until(from, to, unit)
+    end
+  end
+
+  def value({:since, unit, moment}, context) do
+    from = value(past(moment), context)
+
+    until(from, start_of(from, context), unit)
+  end
+
+  # ── Working days, Monday to Friday in every one of these places ──
+
+  def value({:workday?, day}, context) do
+    {:days, day, day} = value(day, context)
+
+    workday?(day)
+  end
+
+  def value({:weekdays_between, weekday, from, to}, context) do
+    {:days, first, _last} = value(from, context)
+    {:days, _first, last} = value(later_than(to, first), context)
+
+    {:number, Enum.count(Date.range(first, last, 1), &(Date.day_of_week(&1) == weekday))}
+  end
+
+  def value({:workdays_between, {:relative, :day, 0} = today, {:sub, period, day}}, context) do
+    {:days, first, first} = value(today, context)
+    {:days, last, last} = value({:sub, future(period), day}, context)
+
+    {:number, Enum.count(Date.range(first, last), &workday?/1)}
+  end
+
+  def value({:workdays_between, from, to}, context) do
+    {:days, first, _last} = value(from, context)
+    {:days, _first, last} = value(to, context)
+
+    {:number, Enum.count(Date.range(first, last), &workday?/1)}
+  end
+
+  def value({:workdays, count, from}, context) do
+    {:days, day, day} = value(from, context)
+    step = div(count, abs(count))
+
+    day
+    |> Stream.iterate(&Date.add(&1, step))
+    |> Stream.drop(1)
+    |> Stream.filter(&workday?/1)
+    |> Enum.at(abs(count) - 1)
+    |> day()
+  end
+
+  # ── Days that come round ──
+
+  def value({:repeat, {interval, unit}, which, bounds}, context) do
+    today = today(context)
+    from = Keyword.get(bounds, :from, today)
+
+    until =
+      case Keyword.get(bounds, :for) do
+        {count, unit} -> Date.add(later(from, count, unit), -1)
+        nil -> Keyword.get(bounds, :until, Date.add(from, 366 * 6))
+      end
+
+    dates =
+      from
+      |> Date.range(until)
+      |> Stream.filter(&(chosen?(&1, which) and placed?(&1, which)))
+      |> Stream.chunk_by(&period(&1, unit))
+      |> Stream.flat_map(& &1)
+      |> spaced(interval, unit, Keyword.has_key?(which, :weekdays))
+
+    if Keyword.has_key?(bounds, :until) or Keyword.has_key?(bounds, :for) do
+      {:dates, Enum.to_list(dates)}
+    else
+      {:dates, Enum.take(dates, Keyword.get(bounds, :times, 5))}
+    end
+  end
+
+  # ── Helpers ──
+
+  # A distance at a speed is a time, and one at so many miles a gallon is fuel.
+  defp at_price({:quantity, _, %{length: 1} = of} = distance, {:quantity, _, per} = rate, context)
+       when map_size(of) == 1 and is_map_key(per, :length) do
+    if per.length == 1 do
+      arithmetic(:div, distance, rate, context)
+    else
+      arithmetic(:mul, distance, rate, context)
+    end
+  end
+
+  defp at_price(
+         {:quantity, _, %{length: 1, time: -1}} = speed,
+         {:quantity, _, of} = distance,
+         context
+       )
+       when is_map_key(of, :length) do
+    arithmetic(:div, distance, speed, context)
+  end
+
+  defp at_price(count, price, context) do
+    arithmetic(:mul, count, price, context)
+  end
+
+  # A temperature is on a scale of its own, with its own zero.
+  defp measured({:quantity, _number, _dimensions}) do
+    1
+  end
+
+  defp measured(_amount) do
+    0
+  end
+
+  defp put_amount({:quantity, _number, dimensions}, number) do
+    {:quantity, number, dimensions}
+  end
+
+  defp put_amount({:money, code, _number}, number) do
+    {:money, code, number}
+  end
+
+  defp put_amount({:number, _number}, number) do
+    {:number, number}
+  end
+
+  defp aggregate(:sum, numbers) do
+    Enum.sum(numbers)
+  end
+
+  defp aggregate(:average, numbers) do
+    Enum.sum(numbers) / length(numbers)
+  end
+
+  # The rules list an odd number of values.
+  defp aggregate(:median, numbers) do
+    Enum.at(Enum.sort(numbers), div(length(numbers), 2))
+  end
+
+  defp aggregate(:minimum, numbers) do
+    Enum.min(numbers)
+  end
+
+  defp aggregate(:maximum, numbers) do
+    Enum.max(numbers)
+  end
+
+  defp quantity(number, "celsius") do
+    {:quantity, number + 273.15, %{temperature: 1}}
+  end
+
+  defp quantity(number, "fahrenheit") do
+    quantity((number - 32) * 5 / 9, "celsius")
+  end
+
+  defp quantity(number, unit) do
+    {factor, dimensions} = measure(unit)
+
+    {:quantity, number * factor, dimensions}
+  end
+
+  # The size of a unit in those of its dimensions.
+  defp measure(unit) do
+    case Map.fetch(@units, unit) do
+      {:ok, {factor, %{} = dimensions}} -> {factor, dimensions}
+      {:ok, {factor, {dimension, power}}} -> {factor, %{dimension => power}}
+      {:ok, {factor, dimension}} -> {factor, %{dimension => 1}}
+      :error -> compound(unit)
+    end
+  end
+
+  # `square-kilometer-per-hour`, `per-kilometer`, `kilometer-hour` and
+  # `liter-per-100-kilometer`
+  defp compound("per-" <> under) do
+    raised(measure(under), -1)
+  end
+
+  defp compound("square-" <> unit) do
+    case String.split(unit, "-per-", parts: 2) do
+      [_unit] -> raised(measure(unit), 2)
+      [over, under] -> product(raised(measure(over), 2), raised(measure(under), -1))
+    end
+  end
+
+  defp compound(unit) do
+    case String.split(unit, "-per-", parts: 2) do
+      [over, "100-" <> under] ->
+        product({0.01, %{}}, measure("#{over}-per-#{under}"))
+
+      [over, under] ->
+        product(measure(over), raised(measure(under), -1))
+
+      [unit] ->
+        [first, second] = String.split(unit, "-", parts: 2)
+        product(measure(first), measure(second))
+    end
+  end
+
+  defp raised({factor, dimensions}, power) do
+    {factor ** power, Map.new(dimensions, fn {name, by} -> {name, by * power} end)}
+  end
+
+  defp product({factor, dimensions}, {by, others}) do
+    {factor * by, combined(dimensions, others)}
+  end
+
+  defp combined(dimensions, others) do
+    dimensions
+    |> Map.merge(others, fn _name, one, other -> one + other end)
+    |> Map.reject(fn {_name, power} -> power == 0 end)
+  end
+
+  # The numbers of two values of one kind.
+  defp alike({:number, a}, {:number, b}) do
+    {a, b}
+  end
+
+  defp alike({:money, code, a}, {:money, code, b}) do
+    {a, b}
+  end
+
+  defp alike({:quantity, a, same}, {:quantity, b, same}) do
+    {a, b}
+  end
+
+  defp scale({:number, number}, by) do
+    {:number, number * by}
+  end
+
+  defp scale({:money, code, number}, by) do
+    {:money, code, number * by}
+  end
+
+  defp scale({:percent, number}, by) do
+    {:percent, number * by}
+  end
+
+  defp scale({:rate, code, number, of}, by) do
+    {:rate, code, number * by, of}
+  end
+
+  defp scale({:quantity, number, dimensions}, by) do
+    {:quantity, number * by, dimensions}
+  end
+
+  # A percentage added to an amount is of the amount.
+  defp arithmetic(operation, {:percent, left}, {:percent, right}, _context)
+       when operation in [:add, :sub] do
+    {:percent, number(operation, left, right)}
+  end
+
+  defp arithmetic(:mul, base, {:percent, rate}, _context) do
+    scale(base, rate / 100)
+  end
+
+  defp arithmetic(:mul, {:percent, rate}, base, _context) do
+    scale(base, rate / 100)
+  end
+
+  defp arithmetic(:div, {:percent, rate}, {:number, by}, _context) do
+    {:percent, rate / by}
+  end
+
+  # `20 hours + 6pm`, a length before what it moves.
+  defp arithmetic(:add, {:quantity, _, %{time: 1}} = length, at, context)
+       when elem(at, 0) in [:clock, :days, :moment] do
+    arithmetic(:add, at, length, context)
+  end
+
+  defp arithmetic(operation, {:rate, code, left, of}, {:rate, code, right, of}, _context)
+       when operation in [:add, :sub] do
+    {:rate, code, number(operation, left, right), of}
+  end
+
+  defp arithmetic(:div, {:rate, code, left, of}, {:rate, code, right, of}, _context) do
+    {:number, left / right}
+  end
+
+  defp arithmetic(operation, {:rate, code, left, of}, {:number, right}, _context)
+       when operation in [:mul, :div] do
+    {:rate, code, number(operation, left, right), of}
+  end
+
+  defp arithmetic(:div, {:money, code, left}, {:money, code, right}, _context) do
+    {:number, left / right}
+  end
+
+  defp arithmetic(:div, {:number, left}, {:quantity, right, per}, _context) do
+    {:quantity, left / right, Map.new(per, fn {name, power} -> {name, -power} end)}
+  end
+
+  defp arithmetic(:add, base, {:percent, rate}, _context) do
+    scale(base, 1 + rate / 100)
+  end
+
+  defp arithmetic(:sub, base, {:percent, rate}, _context) do
+    scale(base, 1 - rate / 100)
+  end
+
+  defp arithmetic(operation, {:number, left}, {:number, right}, _context) do
+    {:number, number(operation, left, right)}
+  end
+
+  defp arithmetic(operation, {:money, code, left}, {:money, code, right}, _context)
+       when operation in [:add, :sub] do
+    {:money, code, number(operation, left, right)}
+  end
+
+  defp arithmetic(operation, {:money, code, left}, {:number, right}, _context)
+       when operation in [:mul, :div] do
+    {:money, code, number(operation, left, right)}
+  end
+
+  defp arithmetic(:mul, {:number, _left} = left, right, context) do
+    arithmetic(:mul, right, left, context)
+  end
+
+  defp arithmetic(:div, {:money, code, amount}, {:quantity, per, dimensions}, _context) do
+    {:rate, code, amount / per, dimensions}
+  end
+
+  defp arithmetic(:div, {:money, code, amount}, {:rate, code, each, of}, _context) do
+    {:quantity, amount / each, of}
+  end
+
+  defp arithmetic(:mul, {:rate, code, amount, of}, {:quantity, length, of}, _context) do
+    {:money, code, amount * length}
+  end
+
+  defp arithmetic(:mul, {:quantity, _length, _of} = length, {:rate, _, _, _} = rate, context) do
+    arithmetic(:mul, rate, length, context)
+  end
+
+  defp arithmetic(operation, {:quantity, left, same}, {:quantity, right, same}, _context)
+       when operation in [:add, :sub] do
+    {:quantity, number(operation, left, right), same}
+  end
+
+  defp arithmetic(operation, {:quantity, left, of}, {:number, right}, _context)
+       when operation in [:mul, :div] do
+    {:quantity, number(operation, left, right), of}
+  end
+
+  # Hours a day are a share of a day, which so many days make hours again.
+  defp arithmetic(:div, {:quantity, left, %{time: 1} = same}, {:quantity, right, same}, _context) do
+    {:share, left / right, same}
+  end
+
+  defp arithmetic(:mul, {:share, share, same}, {:quantity, length, same}, _context) do
+    {:quantity, share * length, same}
+  end
+
+  # What is done each day is done for the days of a mean month.
+  defp arithmetic(
+         :mul,
+         {:share, _, %{time: 1}} = each,
+         {:quantity, months, %{months: 1}},
+         context
+       ) do
+    arithmetic(:mul, each, mean(months), context)
+  end
+
+  defp arithmetic(
+         :mul,
+         {:quantity, _, %{time: -1}} = each,
+         {:quantity, months, %{months: 1}},
+         context
+       ) do
+    arithmetic(:mul, each, mean(months), context)
+  end
+
+  defp arithmetic(:div, {:quantity, left, of}, {:quantity, right, per}, _context) do
+    dimensions =
+      of
+      |> Map.merge(Map.new(per, fn {name, power} -> {name, -power} end), fn _, a, b -> a + b end)
+      |> Map.reject(fn {_name, power} -> power == 0 end)
+
+    # Alike, they leave a number.
+    if dimensions == %{} do
+      {:number, left / right}
+    else
+      {:quantity, left / right, dimensions}
+    end
+  end
+
+  # A length of time forward or back. Months are counted in the calendar, and
+  # what is left of the day after them is the last day of its month.
+  defp arithmetic(operation, at, {:quantity, amount, dimensions}, _context)
+       when operation in [:add, :sub] do
+    amount =
+      if operation == :sub do
+        -amount
+      else
+        amount
+      end
+
+    moved(at, amount, Map.keys(dimensions))
+  end
+
+  defp arithmetic(:mul, {:quantity, left, of}, {:quantity, right, by}, _context) when of != by do
+    dimensions =
+      of
+      |> Map.merge(by, fn _name, a, b -> a + b end)
+      |> Map.reject(fn {_name, power} -> power == 0 end)
+
+    {:quantity, left * right, dimensions}
+  end
+
+  defp arithmetic(:mul, {:quantity, left, same}, {:quantity, right, same}, _context) do
+    {:quantity, left * right, Map.new(same, fn {name, power} -> {name, power * 2} end)}
+  end
+
+  # Months first, and then the days.
+  defp arithmetic(:add, {:days, _, _} = day, {:length, months, seconds}, _context) do
+    day
+    |> moved(months, [:months])
+    |> moved(seconds, [:time])
+  end
+
+  # The time from one day or one time to another, in either order.
+  defp arithmetic(:sub, left, right, _context) do
+    between(earlier(left, right), later(left, right))
+  end
+
+  defp mean(months) do
+    {:quantity, months * 365.2425 * 86_400 / 12, %{time: 1}}
+  end
+
+  defp number(:add, left, right) do
+    left + right
+  end
+
+  defp number(:sub, left, right) do
+    left - right
+  end
+
+  defp number(:mul, left, right) do
+    left * right
+  end
+
+  defp number(:div, left, right) do
+    left / right
+  end
+
+  defp number(:pow, left, right) do
+    :math.pow(left, right)
+  end
+
+  defp index(position) do
+    if position < 0 do
+      position
+    else
+      position - 1
+    end
+  end
+
+  # The end of a count that has no year is the next after its beginning.
+  defp later_than({:sub, period, day}, _first) do
+    {:sub, future(period), day}
+  end
+
+  defp later_than({:month, :nearest, month}, first) do
+    year = Enum.find(first.year..(first.year + 1), &Date.after?(Date.new!(&1, month, 28), first))
+
+    {:month, year, month}
+  end
+
+  defp later_than(moment, _first) do
+    moment
+  end
+
+  # A period moved by as many months as it has is another of its kind, and by any
+  # other number is a month.
+  defp moved({:days, first, last}, months, [:months]) when first != last do
+    {:length, whole, _days} = whole_months(first, Date.add(last, 1), 0)
+    first = Date.shift(first, month: trunc(months))
+
+    if rem(trunc(months), whole) == 0 do
+      months(first, whole)
+    else
+      month(first)
+    end
+  end
+
+  defp moved({:days, first, last}, seconds, [:time]) when first != last do
+    moved({:days, first, first}, seconds, [:time])
+  end
+
+  defp moved({:days, day, day}, months, [:months]) do
+    day(Date.shift(day, month: trunc(months)))
+  end
+
+  defp moved({:days, day, day}, seconds, [:time]) when rem(trunc(seconds), 86_400) != 0 do
+    moved({:moment, NaiveDateTime.new!(day, ~T[00:00:00])}, seconds, [:time])
+  end
+
+  defp moved({:days, day, day}, seconds, [:time]) do
+    day(Date.add(day, div(trunc(seconds), 86_400)))
+  end
+
+  defp moved({:moment, at}, seconds, [:time]) do
+    {:moment, NaiveDateTime.add(at, trunc(seconds), :second)}
+  end
+
+  defp moved({:clock, clock}, seconds, [:time]) do
+    {:clock, Integer.mod(clock + trunc(seconds), 86_400)}
+  end
+
+  defp earlier({:days, left, _} = first, {:days, right, _} = second) do
+    if Date.after?(left, right) do
+      second
+    else
+      first
+    end
+  end
+
+  defp earlier(left, _right) do
+    left
+  end
+
+  defp later({:days, _, _} = left, right) do
+    if earlier(left, right) == left do
+      right
+    else
+      left
+    end
+  end
+
+  defp later(_left, right) do
+    right
+  end
+
+  defp between({:days, from, _}, {:days, to, _}) do
+    whole_months(from, to, 0)
+  end
+
+  # Round the clock where the end comes first, `22:00 to 6:00`.
+  defp between({:clock, from}, {:clock, to}) do
+    if to > from do
+      {:length, 0, to - from}
+    else
+      {:length, 0, to - from + 86_400}
+    end
+  end
+
+  defp between({:moment, from}, {:moment, to}) do
+    {:length, 0, NaiveDateTime.diff(to, from)}
+  end
+
+  defp between({:moment, from}, {:clock, to}) do
+    {clock, _microsecond} = NaiveDateTime.to_gregorian_seconds(from)
+
+    between({:clock, Integer.mod(clock, 86_400)}, {:clock, to})
+  end
+
+  # Whole months first, and then the days that are left.
+  defp whole_months(from, to, months) do
+    next = Date.shift(from, month: months + 1)
+
+    if Date.after?(next, to) do
+      {:length, months, Date.diff(to, Date.shift(from, month: months)) * 86_400}
+    else
+      whole_months(from, to, months + 1)
+    end
+  end
+
+  # A day counts from midnight, and a time from this moment.
+  defp start_of({:days, _first, _last}, context) do
+    day(today(context))
+  end
+
+  defp start_of({:clock, _seconds}, context) do
+    {:clock, clock(DateTime.to_time(context.now))}
+  end
+
+  defp start_of({:moment, _at}, context) do
+    {:moment, DateTime.to_naive(context.now)}
+  end
+
+  defp until(from, to, :length) do
+    between(from, to)
+  end
+
+  defp until(from, to, unit) do
+    counted(between(from, to), {from, to}, unit)
+  end
+
+  # Months and years are counted in the calendar and can leave days over.
+  defp counted({:length, months, 0}, _ends, unit)
+       when unit == "month" or (unit == "year" and rem(months, 12) == 0) do
+    {:quantity, months, %{months: 1}}
+  end
+
+  defp counted(length, _ends, unit) when unit in ["month", "year"] do
+    length
+  end
+
+  defp counted(_length, {{:days, from, _}, {:days, to, _}}, _unit) do
+    {:quantity, Date.diff(to, from) * 86_400, %{time: 1}}
+  end
+
+  defp counted({:length, 0, seconds}, _ends, _unit) do
+    {:quantity, seconds, %{time: 1}}
+  end
+
+  # Hours to a day are counted from this moment to its midnight.
+  defp clocked(_today, {:days, day, _}, unit, context) when unit in ["hour", "minute"] do
+    {{:moment, DateTime.to_naive(context.now)}, {:moment, NaiveDateTime.new!(day, ~T[00:00:00])}}
+  end
+
+  defp clocked(from, to, _unit, _context) do
+    {from, to}
+  end
+
+  defp gone?({:days, from, _}, {:days, to, _}) do
+    Date.before?(to, from)
+  end
+
+  defp gone?(_from, _to) do
+    false
+  end
+
+  # `until the end of March` is to the next one there is.
+  defp ahead({:variable, name}, context) do
+    value(Map.fetch!(context.names, name), context)
+  end
+
+  defp ahead({:nth, -1, :day, {:month, :nearest, month}}, context) do
+    day(dated(:future, context, &Date.end_of_month(Date.new!(&1, month, 1))))
+  end
+
+  defp ahead(moment, context) do
+    value(future(moment), context)
+  end
+
+  # `until March 3` is to the next one, and `since March 3` from the last. A period
+  # is counted to its first day, and from it.
+  defp future({:month, :nearest, month}) do
+    {:date, :future, month, 1}
+  end
+
+  defp future({:quarter, :nearest, quarter}) do
+    {:date, :future, quarter * 3 - 2, 1}
+  end
+
+  defp future({:date, :nearest, month, day}) do
+    {:date, :future, month, day}
+  end
+
+  defp future(moment) do
+    moment
+  end
+
+  defp past({:month, :nearest, month}) do
+    {:date, :past, month, 1}
+  end
+
+  defp past({:quarter, :nearest, quarter}) do
+    {:date, :past, quarter * 3 - 2, 1}
+  end
+
+  defp past({:date, :nearest, month, day}) do
+    {:date, :past, month, day}
+  end
+
+  defp past({:weekday, :coming, weekday}) do
+    {:weekday, :last, weekday}
+  end
+
+  defp past(moment) do
+    moment
+  end
+
+  defp finance(:future_value, principal, rate, years) do
+    principal * :math.pow(1 + rate, years)
+  end
+
+  defp finance(:interest, principal, rate, years) do
+    finance(:future_value, principal, rate, years) - principal
+  end
+
+  # Paid monthly at the nominal yearly rate.
+  defp finance(:repayment, principal, rate, years) do
+    monthly = rate / 12
+
+    principal * monthly / (1 - :math.pow(1 + monthly, -years * 12))
+  end
+
+  defp today(context) do
+    DateTime.to_date(context.now)
+  end
+
+  defp day(%Date{} = day) do
+    {:days, day, day}
+  end
+
+  defp month(first) do
+    months(first, 1)
+  end
+
+  defp months(first, count) do
+    {:days, first, Date.add(Date.shift(first, month: count), -1)}
+  end
+
+  defp quarter(today) do
+    Date.new!(today.year, div(today.month - 1, 3) * 3 + 1, 1)
+  end
+
+  defp week(day, context) do
+    {first_day, _enough} = Map.fetch!(@weeks, context.locale)
+    first = Date.beginning_of_week(day, starting(first_day))
+
+    {:days, first, Date.add(first, 6)}
+  end
+
+  # The Saturday and the Sunday of a week that begins on Monday.
+  defp weekend(today, offset) do
+    saturday = Date.add(Date.beginning_of_week(today), 5 + offset * 7)
+
+    {:days, saturday, Date.add(saturday, 1)}
+  end
+
+  defp starting(1) do
+    :monday
+  end
+
+  defp starting(7) do
+    :sunday
+  end
+
+  defp days_in(monday, first, last) do
+    monday
+    |> Date.range(Date.add(monday, 6))
+    |> Enum.count(&(Date.compare(&1, first) != :lt and Date.compare(&1, last) != :gt))
+  end
+
+  # A week with no year is the one nearest today, whatever year has it.
+  defp near_week_period({:year, :nearest}, position, context) do
+    today = today(context)
+
+    (today.year - 1)..(today.year + 1)
+    |> Enum.min_by(fn year ->
+      {:days, first, _last} = value({:nth, position, :week, {:year, year}}, context)
+
+      abs(Date.diff(first, today))
+    end)
+    |> then(&value({:year, &1}, context))
+  end
+
+  defp near_week_period(period, _position, context) do
+    value(period, context)
+  end
+
+  # The year of a date that has none is the one that puts it nearest today.
+  defp dated(:nearest, context, date) do
+    today = today(context)
+
+    (today.year - 1)..(today.year + 1)
+    |> Enum.map(date)
+    |> Enum.min_by(&abs(Date.diff(&1, today)))
+  end
+
+  defp dated(:past, context, date) do
+    today = today(context)
+
+    today.year..(today.year - 1)//-1
+    |> Enum.map(date)
+    |> Enum.find(&(not Date.after?(&1, today)))
+  end
+
+  defp dated(:future, context, date) do
+    today = today(context)
+
+    today.year..(today.year + 1)
+    |> Enum.map(date)
+    |> Enum.find(&(not Date.before?(&1, today)))
+  end
+
+  defp dated(year, context, date) do
+    date.(year(year, context))
+  end
+
+  defp year({:relative, offset}, context) do
+    today(context).year + offset
+  end
+
+  defp year(year, _context) when is_integer(year) do
+    year
+  end
+
+  defp clock(%Time{} = time) do
+    {seconds, _microsecond} = Time.to_seconds_after_midnight(time)
+
+    seconds
+  end
+
+  defp moment(day, seconds) do
+    day
+    |> NaiveDateTime.new!(~T[00:00:00])
+    |> NaiveDateTime.add(seconds, :second)
+  end
+
+  defp instant(:now, context) do
+    context.now
+  end
+
+  # A time with a zone and no day is on the reader's.
+  defp instant({:in_zone, {:time, _, _, _} = time, zone}, context) do
+    {:clock, seconds} = value(time, context)
+
+    in_zone(moment(today(context), seconds), zone)
+  end
+
+  defp instant({:in_zone, moment, zone}, context) do
+    {:moment, at} = value(moment, context)
+
+    in_zone(at, zone)
+  end
+
+  defp in_zone(at, <<sign, hours::binary-size(2), ":", minutes::binary-size(2)>>)
+       when sign in [?+, ?-] do
+    seconds = String.to_integer(hours) * 3600 + String.to_integer(minutes) * 60
+
+    offset =
+      if sign == ?+ do
+        -seconds
+      else
+        seconds
+      end
+
+    at
+    |> NaiveDateTime.add(offset, :second)
+    |> DateTime.from_naive!("Etc/UTC")
+  end
+
+  defp in_zone(at, zone) do
+    DateTime.from_naive!(at, zone, @zone_database)
+  end
+
+  defp workday?(day) do
+    Date.day_of_week(day) in 1..5
+  end
+
+  defp chosen?(day, which) do
+    months = Keyword.get(which, :months)
+    days = Keyword.get(which, :days)
+
+    (is_nil(months) or day.month in months) and
+      (is_nil(days) or day.day in days or (day.day - Date.days_in_month(day) - 1) in days)
+  end
+
+  defp placed?(day, which) do
+    case Keyword.get(which, :weekdays) do
+      nil -> true
+      weekdays -> Enum.any?(weekdays, &weekday?(day, &1))
+    end
+  end
+
+  defp weekday?(day, {nil, weekday}) do
+    Date.day_of_week(day) == weekday
+  end
+
+  # By its place in the month.
+  defp weekday?(day, {position, weekday}) do
+    from_start = div(day.day - 1, 7) + 1
+    from_end = -div(Date.days_in_month(day) - day.day, 7) - 1
+
+    Date.day_of_week(day) == weekday and position in [from_start, from_end]
+  end
+
+  defp period(day, "day") do
+    day
+  end
+
+  defp period(day, "week") do
+    Date.beginning_of_week(day)
+  end
+
+  defp period(day, "month") do
+    Date.beginning_of_month(day)
+  end
+
+  defp period(day, "year") do
+    day.year
+  end
+
+  defp later(day, count, unit) do
+    case unit do
+      "day" -> Date.add(day, count)
+      "week" -> Date.add(day, 7 * count)
+      "month" -> Date.shift(day, month: count)
+      "year" -> Date.shift(day, month: 12 * count)
+    end
+  end
+
+  # Every second Tuesday, or every third day, from the first there is.
+  defp spaced(dates, 1, _unit, _weekdays?) do
+    dates
+  end
+
+  defp spaced(dates, interval, "month", _weekdays?) do
+    dates
+    |> Stream.transform(nil, fn day, first ->
+      first = first || day
+      months = (day.year - first.year) * 12 + day.month - first.month
+
+      if rem(months, interval) == 0 and day.day == first.day do
+        {[day], first}
+      else
+        {[], first}
+      end
+    end)
+  end
+
+  # The weeks of `every other weekend` are counted, and else the days.
+  defp spaced(dates, interval, unit, weekdays?) do
+    counted =
+      if weekdays? do
+        &period(&1, unit)
+      else
+        & &1
+      end
+
+    length = Map.fetch!(%{"day" => 1, "week" => 7}, unit) * interval
+
+    Stream.transform(dates, nil, fn day, first ->
+      first = first || counted.(day)
+
+      if rem(Date.diff(counted.(day), first), length) == 0 do
+        {[day], first}
+      else
+        {[], first}
+      end
+    end)
+  end
+
+  # ── Reckon's own values, in the same terms ──
+
+  @doc """
+  The value of a line, as `value/2` would give it.
+
+  ### Arguments
+
+  * `value` is the `:value` of a `Reckon.Line`.
+
+  * `locale` is the line's, which a weekday is named in.
+
+  ### Returns
+
+  * A value, as the module describes them.
+
+  """
+  @spec canonical(term(), atom()) :: term()
+  def canonical(value, locale \\ :en)
+
+  def canonical(value, locale) when is_binary(value) do
+    weekday =
+      Enum.find(1..7, fn day ->
+        Words.said(:weekday, day, Tags.language(locale), nil)
+        |> List.wrap()
+        |> Enum.member?(value)
+      end)
+
+    {:weekday, weekday}
+  end
+
+  def canonical(value, _locale) do
+    plain(value)
+  end
+
+  defp plain(value) when is_number(value) do
+    {:number, value}
+  end
+
+  defp plain(value) when is_boolean(value) do
+    value
+  end
+
+  defp plain(%Reckon.Percentage{value: value}) do
+    {:percent, value}
+  end
+
+  defp plain(%Money{amount: amount, currency: code}) do
+    {:money, code, Decimal.to_float(amount)}
+  end
+
+  defp plain(%Reckon.Rate{amount: amount, per: per}) do
+    {:money, code, amount} = plain(amount)
+    {:quantity, count, dimensions} = plain(per)
+
+    {:rate, code, amount / count, dimensions}
+  end
+
+  # `5 feet and 10.9 inches`
+  defp plain(%Localize.Unit{name: name, value: [_ | _] = values}) do
+    {:quantity, _, dimensions} = quantity(0, hd(String.split(name, "-and-")))
+
+    amounts =
+      name
+      |> String.split("-and-")
+      |> Enum.zip_with(values, fn unit, value -> elem(quantity(value, unit), 1) end)
+
+    {:quantity, Enum.sum(amounts), dimensions}
+  end
+
+  defp plain(%Localize.Unit{name: name, value: value}) do
+    quantity(value, name)
+  end
+
+  defp plain(%Reckon.Temporal.Week{first: first, days: days}) do
+    {:days, first, Date.add(first, days - 1)}
+  end
+
+  defp plain(%Reckon.Temporal.Window{from: from, to: to}) do
+    {:length, 0, DateTime.diff(to, from)}
+  end
+
+  # Written as ISO 8601 has it, `P1M10D`.
+  defp plain(%Tempo.Duration{} = length) do
+    [_whole, months, days] = Regex.run(~r/^P(\d+)M(\d+)D$/, to_string(length))
+
+    {:length, String.to_integer(months), String.to_integer(days) * 86_400}
+  end
+
+  defp plain(%Localize.Duration{} = length) do
+    {:length, length.year * 12 + length.month,
+     length.day * 86_400 + length.hour * 3600 + length.minute * 60 + length.second}
+  end
+
+  defp plain(%DateTime{} = at) do
+    {:moment, DateTime.shift_zone!(at, "Etc/UTC"), at.time_zone}
+  end
+
+  defp plain(%Date{} = day) do
+    day(Date.convert!(day, Calendar.ISO))
+  end
+
+  defp plain(value) do
+    written = to_string(value)
+
+    if String.starts_with?(written, "{") do
+      {:dates,
+       written
+       |> String.trim("{")
+       |> String.trim("}")
+       |> String.split(",")
+       |> Enum.map(&first_day/1)}
+    else
+      iso(written)
+    end
+  end
+
+  defp first_day(written) do
+    {:days, first, _last} =
+      written
+      |> String.split("/")
+      |> hd()
+      |> iso()
+
+    first
+  end
+
+  # The ISO 8601-2 that a value is written in: `2027Y6M5D`, `2027Y33M`, `T9H30M`.
+  defp iso(written) do
+    parts =
+      Regex.named_captures(
+        ~r/^(?:(?<year>\d+)Y)?(?:(?<month>\d+)M)?(?:(?<day>-?\d+)D)?(?:T(?:(?<hour>\d+)H)?(?:(?<minute>\d+)M)?(?:(?<second>\d+)S)?)?(?:Z.*|\[.*)?$/,
+        written
+      )
+
+    parts
+    |> Map.new(fn {name, digits} -> {name, integer(digits)} end)
+    |> found()
+  end
+
+  defp integer("") do
+    nil
+  end
+
+  defp integer(digits) do
+    String.to_integer(digits)
+  end
+
+  defp found(%{"year" => nil} = parts) do
+    {:clock, seconds(parts)}
+  end
+
+  defp found(%{"month" => nil} = parts) do
+    months(Date.new!(parts["year"], 1, 1), 12)
+  end
+
+  # The quarters are the months from 33.
+  defp found(%{"month" => month} = parts) when month > 12 do
+    months(Date.new!(parts["year"], (month - 33) * 3 + 1, 1), 3)
+  end
+
+  defp found(%{"day" => nil} = parts) do
+    month(Date.new!(parts["year"], parts["month"], 1))
+  end
+
+  defp found(%{"day" => day} = parts) when day < 0 do
+    first = Date.new!(parts["year"], parts["month"], 1)
+
+    day(Date.add(Date.end_of_month(first), day + 1))
+  end
+
+  defp found(parts) do
+    day = Date.new!(parts["year"], parts["month"], parts["day"])
+
+    if is_nil(parts["hour"]) do
+      day(day)
+    else
+      {:moment, moment(day, seconds(parts))}
+    end
+  end
+
+  defp seconds(parts) do
+    (parts["hour"] || 0) * 3600 + (parts["minute"] || 0) * 60 + (parts["second"] || 0)
+  end
+
+  @doc """
+  Whether two values are the same, to one part in a million.
+
+  ### Arguments
+
+  * `left` and `right` are two values.
+
+  ### Returns
+
+  * `true` or `false`.
+
+  """
+  @spec same?(term(), term()) :: boolean()
+  def same?(left, right) when is_number(left) and is_number(right) do
+    abs(left - right) <= 1.0e-6 * max(abs(left), 1.0e-6)
+  end
+
+  # Hours a week are a number of weeks a week, however they are written.
+  def same?({:share, share, _of}, right) do
+    same?({:number, share}, right)
+  end
+
+  def same?({:number, _} = left, {:quantity, right, dimensions})
+      when map_size(dimensions) == 0 do
+    same?(left, {:number, right})
+  end
+
+  def same?(%module{} = left, %module{} = right) do
+    module.compare(left, right) == :eq
+  end
+
+  def same?(left, right) when is_tuple(left) and is_tuple(right) do
+    same?(Tuple.to_list(left), Tuple.to_list(right))
+  end
+
+  def same?([left | more_left], [right | more_right]) do
+    same?(left, right) and same?(more_left, more_right)
+  end
+
+  def same?(left, right) do
+    left == right
+  end
+end

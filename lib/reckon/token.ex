@@ -47,6 +47,9 @@ defmodule Reckon.Token do
           length: non_neg_integer() | nil
         }
 
+  # Beside a day these may be counted from it, `2 weeks June 1`.
+  @lengths_of_time ~w(second minute hour day week fortnight month quarter year decade)
+
   defstruct [:kind, :value, :source, :start, :length, alternatives: []]
 
   @doc """
@@ -194,7 +197,8 @@ defmodule Reckon.Token do
 
   ### Example
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("hotel, New York", locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("hotel, New York", locale: english)
       iex> Reckon.Token.runs(tokens, 6)
       [{"hotel,", 2}, {"hotel", 1}]
 
@@ -338,9 +342,84 @@ defmodule Reckon.Token do
   # date beside it is part of the sum.
   @spec demote_days([t()]) :: [t()]
   def demote_days(tokens) do
-    tokens
-    |> without_commas()
-    |> demote_apart()
+    cond do
+      one_amount?(tokens) ->
+        money? = Enum.any?(tokens, &(&1.kind == :money))
+
+        Enum.map(tokens, &demote_moment(&1, money?))
+
+      moments_alone?(tokens) ->
+        tokens
+
+      true ->
+        tokens
+        |> without_commas()
+        |> demote_apart()
+    end
+  end
+
+  # `Friday or June 5` is not June 5.
+  defp moments_alone?(tokens) do
+    values = Enum.reject(tokens, &(&1.kind in [:word, :keyword]))
+
+    match?([_, _ | _], values) and Enum.all?(values, &(&1.kind == :temporal))
+  end
+
+  # `June rent $500` and `ran 5 km yesterday`: an amount, a day and words, with
+  # nothing that says the day is part of a sum.
+  defp one_amount?(tokens) do
+    {words, amount} = Enum.split_with(tokens, &(&1.kind in [:word, :temporal]))
+
+    case amount do
+      [%__MODULE__{kind: :money}] ->
+        Enum.any?(words, &moment?(&1, true))
+
+      [%__MODULE__{kind: :number}, %__MODULE__{kind: :unit, value: unit}] ->
+        (unit not in @lengths_of_time and Enum.any?(words, &moment?(&1, false))) or
+          logged?(tokens)
+
+      _more ->
+        logged?(tokens)
+    end
+  end
+
+  # `June 5 6.5 hours` and `June 5 4 h 30 min`, the hours worked on a day.
+  defp logged?([%__MODULE__{} = day, %__MODULE__{kind: :number} | _more] = tokens) do
+    date?(day) and tokens |> tl() |> hours?()
+  end
+
+  defp logged?(_tokens) do
+    false
+  end
+
+  defp hours?([%__MODULE__{kind: :number}, %__MODULE__{kind: :unit, value: unit} | rest])
+       when unit in ["hour", "minute"] do
+    Enum.all?(rest, &(&1.kind == :word)) or hours?(rest)
+  end
+
+  defp hours?(_tokens) do
+    false
+  end
+
+  defp demote_moment(%__MODULE__{source: source} = token, money?) do
+    if moment?(token, money?) do
+      %{token | kind: :word, value: source, alternatives: []}
+    else
+      token
+    end
+  end
+
+  # A time of day is a remark beside money alone: `lunch 12:30 $20`.
+  defp moment?(%__MODULE__{kind: :temporal, value: %{} = fields}, money?) do
+    money? or not is_map_key(fields, :hour)
+  end
+
+  defp moment?(%__MODULE__{kind: :temporal, value: value}, _money?) do
+    value != {:deictic, :now}
+  end
+
+  defp moment?(_token, _money?) do
+    false
   end
 
   # `last Monday, 2 hours`
@@ -373,7 +452,9 @@ defmodule Reckon.Token do
   end
 
   defp demote_day(%__MODULE__{value: value, source: source} = token, previous, next) do
-    if day?(value) and not joins?(previous) and not joins?(next) do
+    remark? = day?(value) or (date?(token) and (amount?(previous) or amount?(next)))
+
+    if remark? and not joins?(previous) and not joins?(next) do
       %{token | kind: :word, value: source, alternatives: []}
     else
       token
@@ -381,6 +462,14 @@ defmodule Reckon.Token do
   end
 
   defp day?({:week, _offset, _first}) do
+    true
+  end
+
+  defp day?({:week_of, _period, _position, _week}) do
+    true
+  end
+
+  defp day?({:week_with, _day, _first}) do
     true
   end
 
@@ -393,6 +482,27 @@ defmodule Reckon.Token do
   end
 
   defp day?(_value) do
+    false
+  end
+
+  # `hotel $200 June 5`, `ran 5 km June 5`
+  defp date?(%__MODULE__{kind: :temporal, value: {kind, _, _}}) do
+    kind in [:period_day, :stretch]
+  end
+
+  defp date?(%__MODULE__{kind: :temporal, value: %{} = fields}) do
+    (is_map_key(fields, :month) or is_map_key(fields, :quarter)) and not is_map_key(fields, :hour)
+  end
+
+  defp date?(_token) do
+    false
+  end
+
+  defp amount?(%__MODULE__{kind: kind}) do
+    kind in [:money, :unit]
+  end
+
+  defp amount?(nil) do
     false
   end
 

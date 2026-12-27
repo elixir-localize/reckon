@@ -108,13 +108,15 @@ Each refused line is also a `:telemetry` event, which carries the shape of the l
 
 ## What is public
 
-`Reckon.calculate/2`, and the modules listed under Sheets and Presentation in the documentation. The tree a line is parsed into is not, and the modules under Internals can change in any release.
+`Reckon.calculate/2`, `Reckon.parse/2`, and the modules listed under Sheets, Presentation and Grammar in the documentation. The modules under Internals can change in any release.
 
 ## Documentation
 
 * [Reckon](https://hexdocs.pm/reckon/Reckon.html) — one line at a time.
 
 * [Reckon.Sheet](https://hexdocs.pm/reckon/Reckon.Sheet.html) — several lines, with names, totals and trips.
+
+* [Grammar](https://hexdocs.pm/reckon/grammar.html) — every phrase that is read, in each language, with the tree it makes.
 
 * [Reckon.Highlight](https://hexdocs.pm/reckon/Reckon.Highlight.html) — the parts of a line, for an editor to colour.
 

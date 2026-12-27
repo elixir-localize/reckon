@@ -316,7 +316,7 @@ defmodule Reckon.Temporal.Window do
 
   ### Options
 
-  * `:locale` is the locale to format in. Defaults to `Localize.get_locale/0`.
+  * `:locale` is the locale to format in. It is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -324,17 +324,19 @@ defmodule Reckon.Temporal.Window do
 
   ### Examples
 
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, window} = Reckon.Temporal.Window.new(~T[09:00:00], ~T[17:00:00])
-      iex> Reckon.Temporal.Window.format(window, locale: :en)
+      iex> Reckon.Temporal.Window.format(window, locale: english)
       {:ok, "8 hours"}
 
-      iex> Reckon.Temporal.Window.format(%Reckon.Temporal.Window{}, locale: :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Temporal.Window.format(%Reckon.Temporal.Window{}, locale: german)
       {:ok, "keine Überschneidung"}
 
   """
   @spec format(t(), keyword()) :: {:ok, String.t()} | {:error, term()}
-  def format(%__MODULE__{} = window, options \\ []) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+  def format(%__MODULE__{} = window, options) do
+    locale = Keyword.fetch!(options, :locale)
 
     if empty?(window) do
       # Deliberately a sentence rather than "0 hours". Two teams whose hours do

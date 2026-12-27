@@ -146,7 +146,7 @@ defmodule Reckon.Percentage do
 
   ### Options
 
-  * `:locale` is the locale to format in. Defaults to `Localize.get_locale/0`.
+  * `:locale` is the locale to format in. It is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -154,16 +154,18 @@ defmodule Reckon.Percentage do
 
   ### Examples
 
-      iex> Reckon.Percentage.format(Reckon.Percentage.new(10), locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Percentage.format(Reckon.Percentage.new(10), locale: english)
       {:ok, "10%"}
 
-      iex> Reckon.Percentage.format(Reckon.Percentage.new(10), locale: :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Percentage.format(Reckon.Percentage.new(10), locale: german)
       {:ok, "10\u00A0%"}
 
   """
   @spec format(t(), keyword()) :: {:ok, String.t()} | {:error, term()}
-  def format(%__MODULE__{value: value}, options \\ []) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+  def format(%__MODULE__{value: value}, options) do
+    locale = Keyword.fetch!(options, :locale)
 
     # CLDR knows where the percent sign goes and whether a space precedes it —
     # German writes `10 %` with a non-breaking space, English `10%`. Dividing

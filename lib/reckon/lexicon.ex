@@ -135,7 +135,7 @@ defmodule Reckon.Lexicon do
     es: %{
       to: ["en", "a"],
       per: ["por"],
-      after: ["después"],
+      after: ["después", "dentro de"],
       before: ["antes", "hace"],
       of: ["de"],
       intersect: ["y", "∩"]
@@ -146,8 +146,8 @@ defmodule Reckon.Lexicon do
       # miles" — and `を` happens to sit *between* the two operands in the same
       # order English uses, so an infix parser can take it as-is.
       to: ["を", "は"],
-      after: ["後"],
-      before: ["前"],
+      after: ["後", "後に"],
+      before: ["前", "前に"],
       intersect: ["と", "∩"],
 
       # These two do not have that luck. `の` is a genitive: `700の20%` is
@@ -238,13 +238,14 @@ defmodule Reckon.Lexicon do
       weekday: ["workday", "workdays", "weekday", "weekdays", "business", "working"],
       # Word sets, each of which must appear in full. `day` and `week` together
       # catch "what day of the week is…" without claiming either word alone.
-      day_of_week: [["day", "week"]],
+      day_of_week: [["day", "of", "week"], ["what", "day", "is"], ["what", "day", "was"]],
       what: ["what"],
       how_many: ["how", "many"],
       # Only what the rule sets cannot spell. `last` is a position rather than
       # an ordinal number, so no locale spells it and every locale needs it.
       ordinals: %{
-        "last" => -1
+        "last" => -1,
+        "penultimate" => -2
       }
     },
     de: %{
@@ -264,7 +265,7 @@ defmodule Reckon.Lexicon do
         until: ["bis"],
         through: ["bis ende", "bis zum ende des", "bis einschließlich"],
         to: ["bis"],
-        skip: ["zum", "zur", "dem", "den", "der", "in", "im"]
+        skip: ["zum", "zur", "am", "dem", "den", "der", "in", "im"]
       },
       # `vor 3 Werktagen` as well.
       weekday: [
@@ -275,14 +276,17 @@ defmodule Reckon.Lexicon do
         "arbeitstage",
         "arbeitstagen"
       ],
-      day_of_week: [["wochentag"]],
+      day_of_week: [["wochentag"], ["welcher", "tag", "ist"], ["welcher", "tag", "war"]],
       what: ["was", "wieviel"],
       how_many: ["wie", "viele", "wieviele"],
       # Strong and weak endings both, because both are written.
       ordinals: %{
         "letzte" => -1,
         "letzten" => -1,
-        "letzter" => -1
+        "letzter" => -1,
+        "vorletzter" => -2,
+        "vorletzten" => -2,
+        "vorletzte" => -2
       }
     },
     fr: %{
@@ -324,13 +328,14 @@ defmodule Reckon.Lexicon do
         skip: ["le", "la", "mois", "de"]
       },
       weekday: ["ouvrable", "ouvrables", "ouvré", "ouvrés"],
-      day_of_week: [["jour", "semaine"]],
+      day_of_week: [["jour", "de", "semaine"], ["quel", "jour", "est"], ["quel", "jour", "était"]],
       what: ["quoi", "combien"],
-      how_many: ["combien", "de"],
+      how_many: ["combien", "de", "d'", "d’"],
       # `second` is a synonym for `deuxième` rather than a form of it, so the
       # rule sets do not produce it.
       ordinals: %{
         "dernier" => -1,
+        "avant-dernier" => -2,
         "dernière" => -1,
         "second" => 2,
         "seconde" => 2
@@ -366,12 +371,13 @@ defmodule Reckon.Lexicon do
         skip: ["el", "la"]
       },
       weekday: ["laborable", "laborables", "hábil", "hábiles"],
-      day_of_week: [["día", "semana"]],
+      day_of_week: [["día", "semana"], ["qué", "día", "es"], ["qué", "día", "fue"]],
       what: ["qué", "cuánto"],
-      how_many: ["cuántos", "cuantos"],
+      how_many: ["cuántos", "cuantos", "cuántas", "cuantas"],
       ordinals: %{
         "última" => -1,
-        "último" => -1
+        "último" => -1,
+        "penúltimo" => -2
       }
     },
     ja: %{
@@ -497,6 +503,16 @@ defmodule Reckon.Lexicon do
       maximum: ["最大", "最大値"]
     }
   }
+
+  # The words of `sum` above that say there is more to come.
+  @subtotals %{
+    en: ["subtotal"],
+    de: ["zwischensumme"],
+    fr: ["sous-total"],
+    es: ["subtotal"],
+    ja: ["小計"]
+  }
+
   # The events `Reckon.Sky` answers for, in the reader's own words.
   #
   # Most are compounds — `Sonnenaufgang`, `lever du soleil`, `salida del sol`,
@@ -515,35 +531,47 @@ defmodule Reckon.Lexicon do
       sunset: ["sunset", "sundown", "dusk"],
       moonrise: ["moonrise"],
       moonset: ["moonset"],
-      moon_phase: ["moon phase", "phase of the moon", "lunar phase", "moonphase"]
+      moon_phase: ["moon phase", "phase of the moon", "lunar phase", "moonphase"],
+      daylight: [
+        "day length",
+        "length of the day",
+        "length of day",
+        "hours of daylight",
+        "daylight hours",
+        "daylight in"
+      ]
     },
     de: %{
       sunrise: ["sonnenaufgang", "morgendämmerung"],
       sunset: ["sonnenuntergang", "abenddämmerung"],
       moonrise: ["mondaufgang"],
       moonset: ["monduntergang"],
-      moon_phase: ["mondphase", "mondphasen"]
+      moon_phase: ["mondphase", "mondphasen"],
+      daylight: ["tageslänge", "länge des tages", "stunden tageslicht"]
     },
     fr: %{
       sunrise: ["lever du soleil", "lever de soleil", "aube", "aurore"],
       sunset: ["coucher du soleil", "coucher de soleil", "crépuscule"],
       moonrise: ["lever de la lune", "lever de lune"],
       moonset: ["coucher de la lune", "coucher de lune"],
-      moon_phase: ["phase de la lune", "phase lunaire"]
+      moon_phase: ["phase de la lune", "phase lunaire"],
+      daylight: ["durée du jour", "heures de jour", "heures de lumière"]
     },
     es: %{
       sunrise: ["amanecer", "salida del sol", "alba", "aurora"],
-      sunset: ["atardecer", "puesta del sol", "ocaso", "anochecer"],
+      sunset: ["atardecer", "puesta del sol", "puesta de sol", "ocaso", "anochecer"],
       moonrise: ["salida de la luna"],
       moonset: ["puesta de la luna"],
-      moon_phase: ["fase lunar", "fase de la luna"]
+      moon_phase: ["fase lunar", "fase de la luna"],
+      daylight: ["duración del día", "horas de luz"]
     },
     ja: %{
       sunrise: ["日の出", "日出"],
       sunset: ["日の入り", "日の入", "日没"],
       moonrise: ["月の出"],
       moonset: ["月の入り", "月の入", "月没"],
-      moon_phase: ["月相", "月の満ち欠け"]
+      moon_phase: ["月相", "月の満ち欠け"],
+      daylight: ["昼の長さ", "日の長さ"]
     }
   }
 
@@ -610,7 +638,7 @@ defmodule Reckon.Lexicon do
     en: %{approximate: ["circa", "about", "approximately", "around"], before_era: ["bce", "bc"]},
     de: %{
       approximate: ["circa", "ca", "ca.", "etwa", "ungefähr", "gegen"],
-      before_era: ["v.chr.", "vchr", "bce", "bc"]
+      before_era: ["v.chr.", "vchr", "vuz", "bce", "bc"]
     },
     fr: %{
       approximate: ["circa", "environ", "vers", "approximativement"],
@@ -620,7 +648,7 @@ defmodule Reckon.Lexicon do
       approximate: ["circa", "hacia", "aproximadamente", "alrededor"],
       before_era: ["a.c.", "ac", "bce", "bc"]
     },
-    ja: %{approximate: ["約", "頃", "ごろ", "circa"], before_era: ["紀元前", "bce", "bc"]}
+    ja: %{approximate: ["約", "頃", "ごろ", "年頃", "年ごろ", "circa"], before_era: ["紀元前", "bce", "bc"]}
   }
 
   # The financial phrases. Only the nouns and qualifiers are here, because only
@@ -632,8 +660,28 @@ defmodule Reckon.Lexicon do
   # the forms are matched as written rather than assembled from a pair.
   @finance %{
     en: %{
-      repayment: ["repayment", "repayments"],
+      repayment: [
+        "repayment",
+        "repayments",
+        "instalment",
+        "instalments",
+        "installment",
+        "installments",
+        "emi",
+        "repay"
+      ],
+      loans: [
+        "loan",
+        "mortgage",
+        "payment",
+        "payments",
+        "loans",
+        "borrow",
+        "borrowed",
+        "borrowing"
+      ],
       interest: ["interest"],
+      rates: ["interest rate"],
       present_value: ["present value"],
       joins: ["after", "at", "@", "over", "for"],
       total: ["total"],
@@ -649,8 +697,29 @@ defmodule Reckon.Lexicon do
       }
     },
     de: %{
-      repayment: ["rate", "raten", "tilgung", "annuität"],
+      repayment: [
+        "rate",
+        "raten",
+        "tilgung",
+        "annuität",
+        "monatsrate",
+        "monatsraten",
+        "kreditrate",
+        "darlehensrate",
+        "tilgen"
+      ],
+      loans: [
+        "kredit",
+        "darlehen",
+        "hypothek",
+        "baukredit",
+        "autokredit",
+        "ratenkredit",
+        "immobilienkredit",
+        "leihen"
+      ],
       interest: ["zinsen", "zins"],
+      rates: ["zinssatz"],
       present_value: ["barwert", "gegenwartswert"],
       joins: ["nach", "bei", "über", "für", "zu", "@"],
       total: ["gesamt", "insgesamt"],
@@ -666,13 +735,25 @@ defmodule Reckon.Lexicon do
       }
     },
     fr: %{
-      repayment: ["mensualité", "remboursement", "échéance"],
+      repayment: [
+        "mensualité",
+        "mensualités",
+        "remboursement",
+        "rembourser",
+        "échéance",
+        "échéances",
+        "annuité"
+      ],
+      loans: ["prêt", "crédit", "emprunt", "emprunter", "hypothèque"],
       interest: ["intérêt", "intérêts"],
+      rates: ["taux d'intérêt"],
       present_value: ["valeur actuelle", "valeur présente"],
       joins: ["après", "à", "sur", "pendant", "pour", "@"],
       total: ["total"],
       compounding: ["composé", "capitalisé"],
       frequencies: %{
+        "mensualité" => :monthly,
+        "mensualités" => :monthly,
         "quotidien" => :daily,
         "quotidienne" => :daily,
         "hebdomadaire" => :weekly,
@@ -685,8 +766,19 @@ defmodule Reckon.Lexicon do
       }
     },
     es: %{
-      repayment: ["cuota", "pago", "amortización"],
+      repayment: [
+        "cuota",
+        "cuotas",
+        "pago",
+        "amortización",
+        "mensualidad",
+        "mensualidades",
+        "letra",
+        "letras"
+      ],
+      loans: ["préstamo", "hipoteca", "crédito"],
       interest: ["interés", "intereses"],
+      rates: ["tipo de interés", "tasa de interés"],
       present_value: ["valor actual", "valor presente"],
       joins: ["después", "a", "en", "durante", "por", "@"],
       total: ["total"],
@@ -702,7 +794,9 @@ defmodule Reckon.Lexicon do
     },
     ja: %{
       repayment: ["返済", "返済額"],
-      interest: ["利息", "金利"],
+      loans: ["ローン", "住宅ローン", "借入", "借りる", "借金"],
+      interest: ["利息", "利子"],
+      rates: ["金利", "年利", "利率"],
       present_value: ["現在価値"],
       joins: ["後", "で", "@"],
       total: ["合計", "総額"],
@@ -752,38 +846,306 @@ defmodule Reckon.Lexicon do
     ja: ["の"]
   }
 
+  # The words of a sum between two values, and those that say a percentage is
+  # taken off an amount or put on it. `:times_number` multiplies only by a bare
+  # number, and `:divide_apart` is no operator before `y`. See
+  # `Reckon.Tokenizer.OperatorWords`.
+  @operator_words %{
+    en: %{
+      "plus" => :plus,
+      "minus" => :minus,
+      "times" => :times,
+      "multiplied by" => :times,
+      "divided by" => :divide,
+      "discount on" => :off,
+      "of the" => :of,
+      "of my" => :of,
+      "of our" => :of,
+      "tip on" => :of,
+      "commission on" => :of,
+      "cashback on" => :of,
+      "deposit on" => :of,
+      "interest on" => :of,
+      "fee on" => :of,
+      "royalty on" => :of,
+      "gratuity on" => :of,
+      "reduction on" => :off,
+      "service charge on" => :of,
+      "less" => :minus,
+      "by" => :times_length,
+      "more than" => :on,
+      "higher than" => :on,
+      "less than" => :off,
+      "lower than" => :off,
+      "to the power of" => :power,
+      "to the power" => :power
+    },
+    de: %{
+      "plus" => :plus,
+      "minus" => :minus,
+      "weniger" => :minus,
+      "mal" => :times,
+      "multipliziert mit" => :times,
+      "geteilt durch" => :divide,
+      "dividiert durch" => :divide,
+      "durch" => :divide,
+      "rabatt auf" => :off,
+      "nachlass auf" => :off,
+      "ermäßigung auf" => :off,
+      "auf" => :on,
+      "aufschlag auf" => :on,
+      "vom" => :of,
+      "von der" => :of,
+      "von dem" => :of,
+      "der" => :of,
+      "trinkgeld auf" => :of,
+      "provision auf" => :of,
+      "anzahlung auf" => :of,
+      "gebühr auf" => :of,
+      "skonto auf" => :off,
+      "zuschlag auf" => :on,
+      "zinsen auf" => :of,
+      "abzüglich" => :minus,
+      "zuzüglich" => :plus,
+      "mehr als" => :on,
+      "höher als" => :on,
+      "weniger als" => :off,
+      "hoch" => :power
+    },
+    fr: %{
+      "plus" => :plus,
+      "moins" => :minus,
+      "fois" => :times,
+      "multiplié par" => :times,
+      "divisé par" => :divide,
+      "divisée par" => :divide,
+      "partagé en" => :divide,
+      "partagée en" => :divide,
+      "de réduction sur" => :off,
+      "de remise sur" => :off,
+      "de rabais sur" => :off,
+      "du" => :of,
+      "de la" => :of,
+      "de l'" => :of,
+      "de pourboire sur" => :of,
+      "de commission sur" => :of,
+      "de frais sur" => :of,
+      "de supplément sur" => :on,
+      "de majoration sur" => :on,
+      "d'acompte sur" => :of,
+      "d'intérêts sur" => :of,
+      "sur" => :on,
+      "de plus que" => :on,
+      "de moins que" => :off,
+      "puissance" => :power,
+      "à la puissance" => :power
+    },
+    es: %{
+      "más" => :plus,
+      "menos" => :minus,
+      "por" => :times_number,
+      "veces" => :times,
+      "multiplicado por" => :times,
+      "dividido por" => :divide,
+      "dividido entre" => :divide,
+      "dividida por" => :divide,
+      "dividida entre" => :divide,
+      "repartido entre" => :divide,
+      "repartida entre" => :divide,
+      "entre" => :divide_apart,
+      "de descuento en" => :off,
+      "de descuento sobre" => :off,
+      "de rebaja sobre" => :off,
+      "de rebaja en" => :off,
+      "del" => :of,
+      "de la" => :of,
+      "de propina sobre" => :of,
+      "de comisión sobre" => :of,
+      "de recargo sobre" => :on,
+      "de anticipo sobre" => :of,
+      "de interés sobre" => :of,
+      "sobre" => :on,
+      "más que" => :on,
+      "menos que" => :off,
+      "elevado a" => :power,
+      "elevado a la" => :power
+    },
+    ja: %{
+      "足す" => :plus,
+      "たす" => :plus,
+      "加える" => :plus,
+      "プラス" => :plus,
+      "引く" => :minus,
+      "ひく" => :minus,
+      "マイナス" => :minus,
+      "掛ける" => :times,
+      "かける" => :times,
+      "割る" => :divide,
+      "わる" => :divide,
+      "引き" => :off,
+      "引" => :off,
+      "割引" => :off,
+      "オフ" => :off,
+      "OFF" => :off,
+      "off" => :off,
+      "増し" => :on,
+      "増" => :on,
+      "上乗せ" => :on,
+      "増やす" => :on,
+      "減らす" => :off,
+      "多い" => :on,
+      "少ない" => :off
+    }
+  }
+
+  # What asks for a value, `20 is 10% of what`, the words that say what a
+  # percentage compares, and the questions with no such word: `20 as a % of 200`.
+  # `compared` is where the whole stands from its word. See `Reckon.Inversion`.
+  @questions %{
+    en: %{
+      holes: ["what", "which", "how many", "how much"],
+      comparisons: %{
+        "of" => :percent_of,
+        "off" => :percent_off,
+        "more" => :percent_more,
+        "above" => :percent_more,
+        "less" => :percent_less,
+        "below" => :percent_less
+      },
+      expressed: [
+        "as a % of",
+        "as % of",
+        "in % of",
+        "as a percent of",
+        "as a percentage of",
+        "as percentage of"
+      ],
+      compared: :after
+    },
+    de: %{
+      holes: ["was", "wie viel", "wie viele", "wieviel", "wieviele", "welcher", "welchem"],
+      comparisons: %{"von" => :percent_of},
+      expressed: ["in % von", "in prozent von", "als prozent von", "als prozentsatz von"],
+      compared: :after
+    },
+    fr: %{
+      holes: ["quoi", "combien de", "combien", "quel"],
+      comparisons: %{"de" => :percent_of, "sur" => :percent_of},
+      expressed: ["en % de", "en pourcentage de", "en pour cent de"],
+      compared: :after
+    },
+    es: %{
+      holes: ["qué", "que", "cuánto", "cuanto"],
+      comparisons: %{"de" => :percent_of, "sobre" => :percent_of},
+      expressed: [
+        "en % de",
+        "en porcentaje de",
+        "como porcentaje de",
+        "como % de",
+        "en por ciento de"
+      ],
+      compared: :after
+    },
+    ja: %{
+      holes: ["何", "いくつ", "いくら", "はい くつ"],
+      comparisons: %{},
+      expressed: [],
+      compared: :before
+    }
+  }
+
   # The words of a question about how far off a day is, and the articles that may
   # stand before the day.
   @counting %{
     en: %{
       until: ~w(until till to),
       since: ~w(since),
+      before: ["before"],
       between: ~w(between from),
       joining: ~w(and to until),
-      article: []
+      article: ~w(the)
     },
     de: %{
       until: ~w(bis),
       since: ~w(seit),
+      before: ["vor"],
       between: ~w(zwischen von vom),
       joining: ~w(und bis),
-      article: ~w(zum dem)
+      article: ~w(zum zur dem der)
     },
     fr: %{
-      until: ["jusqu'au", "jusqu’au", "jusqu'à", "jusqu’à"],
+      until: ["jusqu'au", "jusqu’au", "jusqu'à", "jusqu’à", "jusqu'en", "jusqu’en"],
       since: ~w(depuis),
+      before: ["avant"],
       between: ~w(entre du de),
       joining: ~w(et au à),
-      article: ~w(le)
+      article: ~w(le la)
     },
     es: %{
       until: ~w(hasta para),
       since: ~w(desde),
+      before: ["antes"],
       between: ~w(entre del de desde),
       joining: ~w(y al a hasta),
-      article: ~w(el)
+      article: ~w(el las la)
     },
-    ja: %{until: [], since: [], between: [], joining: [], article: []}
+    ja: %{until: [], since: [], before: [], between: [], joining: [], article: []}
+  }
+
+  # What asks how far off a day or a time is, with no unit to say it in, and how
+  # long ago one was.
+  @ages %{
+    en: ["how old", "age born", "age if born", "age of someone born", "age when born"],
+    de: ["wie alt", "alter bei geburt", "alter wenn geboren"],
+    fr: ["quel âge", "âge si né", "âge si née", "âge de quelqu'un né"],
+    es: ["qué edad", "cuántos años tiene", "edad si nació", "edad de alguien nacido"]
+  }
+
+  @how_long %{
+    en: %{
+      until: [
+        "how long until",
+        "how long till",
+        "how long to",
+        "how long is it until",
+        "time until",
+        "time till",
+        "time left until"
+      ],
+      since: [
+        "how long since",
+        "how long ago was",
+        "how long has it been since",
+        "time since"
+      ]
+    },
+    de: %{
+      until: ["wie lange bis", "wie lange noch bis", "wie lange ist es noch bis", "zeit bis"],
+      since: ["wie lange seit", "zeit seit"]
+    },
+    fr: %{
+      until: [
+        "combien de temps jusqu'à",
+        "combien de temps jusqu'au",
+        "combien de temps avant",
+        "temps jusqu'à",
+        "temps avant",
+        "temps restant avant"
+      ],
+      since: ["combien de temps depuis", "temps depuis"]
+    },
+    es: %{
+      until: [
+        "cuánto falta para",
+        "cuánto tiempo falta para",
+        "cuánto tiempo hasta",
+        "cuánto tiempo queda para",
+        "tiempo hasta",
+        "tiempo que falta para"
+      ],
+      since: ["cuánto tiempo desde", "cuánto tiempo ha pasado desde", "qué edad", "tiempo desde"]
+    },
+    ja: %{until: [], since: []}
   }
 
   # What is at a time of day, before a time that could be a length: `rendez-vous
@@ -821,7 +1183,7 @@ defmodule Reckon.Lexicon do
     },
     es: %{
       before: %{"pasado" => :last, "este" => :this, "próximo" => :next},
-      after: %{"pasado" => :last, "próximo" => :next}
+      after: %{"pasado" => :last, "próximo" => :next, "que viene" => :next}
     },
     ja: %{before: %{"前" => :last, "この" => :this, "今度" => :next, "次" => :next}}
   }
@@ -829,32 +1191,164 @@ defmodule Reckon.Lexicon do
   # The periods CLDR names in one form, in the others they are written in: the
   # genitive of `1. Juni nächsten Jahres` and the bare noun of `del año pasado`.
   @more_deictics %{
+    en: %{
+      :day_before_yesterday => ["the day before yesterday"],
+      :day_after_tomorrow => ["the day after tomorrow"],
+      {:week, -2} => ["week before last", "the week before last"],
+      {:week, 2} => ["week after next", "the week after next"],
+      {:month, -2} => ["month before last", "the month before last"],
+      {:month, 2} => ["month after next", "the month after next"],
+      {:year, -2} => ["year before last", "the year before last"],
+      {:year, 2} => ["year after next", "the year after next"],
+      {:weekend, -1} => ["last weekend"],
+      {:weekend, 0} => ["this weekend", "the weekend"],
+      {:weekend, 1} => ["next weekend"]
+    },
     de: %{
-      {:week, -1} => ["letzter woche", "der letzten woche", "voriger woche"],
+      {:weekend, -1} => ["letztes wochenende", "letzten wochenende", "am letzten wochenende"],
+      {:weekend, 0} => [
+        "dieses wochenende",
+        "diesem wochenende",
+        "das wochenende",
+        "dem wochenende"
+      ],
+      {:weekend, 1} => ["nächstes wochenende", "nächsten wochenende", "am nächsten wochenende"],
+      {:week, -2} => ["vorletzte woche", "vorletzter woche", "der vorletzten woche"],
+      {:week, 2} => ["übernächste woche", "übernächster woche", "der übernächsten woche"],
+      {:month, -2} => ["vorletzter monat", "vorletzten monat", "vorletzten monats"],
+      {:month, 2} => ["übernächster monat", "übernächsten monat", "übernächsten monats"],
+      {:year, -2} => ["vorletztes jahr", "vorletzten jahr", "vorletzten jahres"],
+      {:year, 2} => ["übernächstes jahr", "übernächsten jahr", "übernächsten jahres"],
+      {:week, -1} => [
+        "letzter woche",
+        "der letzten woche",
+        "vorige woche",
+        "voriger woche",
+        "vergangene woche",
+        "der vergangenen woche"
+      ],
       {:week, 0} => ["dieser woche"],
-      {:week, 1} => ["nächster woche", "der nächsten woche"],
-      {:month, -1} => ["letzten monats"],
-      {:month, 0} => ["dieses monats"],
-      {:month, 1} => ["nächsten monats"],
-      {:year, -1} => ["letzten jahres", "vorigen jahres", "vergangenen jahres"],
-      {:year, 0} => ["dieses jahres"],
-      {:year, 1} => ["nächsten jahres"]
+      {:week, 1} => [
+        "nächster woche",
+        "der nächsten woche",
+        "kommende woche",
+        "kommender woche",
+        "der kommenden woche"
+      ],
+      {:month, -1} => [
+        "letzter monat",
+        "letzten monat",
+        "letzten monats",
+        "vorigen monat",
+        "voriger monat",
+        "vergangenen monat",
+        "vergangener monat"
+      ],
+      {:month, 0} => ["dieser monat", "diesen monat", "diesem monat", "dieses monats"],
+      {:month, 1} => [
+        "nächster monat",
+        "nächsten monat",
+        "nächsten monats",
+        "kommender monat",
+        "kommenden monat",
+        "kommenden monats"
+      ],
+      {:quarter, -1} => ["letztes quartal", "letzten quartal", "vorigen quartal"],
+      {:quarter, 0} => ["dieses quartal", "diesem quartal"],
+      {:quarter, 1} => ["nächstes quartal", "nächsten quartal", "kommendes quartal"],
+      {:year, -1} => [
+        "letzten jahr",
+        "letzten jahres",
+        "voriges jahr",
+        "vorigen jahr",
+        "vorigen jahres",
+        "vergangenes jahr",
+        "vergangenen jahr",
+        "vergangenen jahres"
+      ],
+      {:year, 0} => ["diesem jahr", "dieses jahres"],
+      {:year, 1} => ["nächsten jahr", "nächsten jahres", "kommendes jahr", "kommenden jahr"]
     },
     fr: %{
+      {:weekend, -1} => ["week-end dernier", "weekend dernier", "le week-end dernier"],
+      {:weekend, 0} => ["ce week-end", "ce weekend", "le week-end", "le weekend"],
+      {:weekend, 1} => [
+        "week-end prochain",
+        "weekend prochain",
+        "le week-end prochain",
+        "le weekend prochain"
+      ],
+      :today => ["d'aujourd'hui", "d’aujourd’hui"],
       {:year, -1} => ["l’an dernier", "l’an passé", "l’année passée"],
       {:year, 1} => ["l’an prochain"],
-      {:week, -1} => ["la semaine passée"]
+      {:week, -1} => ["la semaine passée", "semaine dernière", "semaine passée"],
+      {:week, 1} => ["semaine prochaine"],
+      {:month, -1} => ["mois dernier", "mois passé"],
+      {:month, 0} => ["ce mois"],
+      {:month, 1} => ["mois prochain"],
+      {:quarter, -1} => ["trimestre dernier"],
+      {:quarter, 1} => ["trimestre prochain"]
     },
     es: %{
+      :day_before_yesterday => ["antes de ayer", "anteayer", "antier"],
+      :day_after_tomorrow => ["pasado mañana"],
+      {:weekend, -1} => ["fin de semana pasado", "el fin de semana pasado"],
+      {:weekend, 0} => ["este fin de semana", "el fin de semana", "fin de semana"],
+      {:weekend, 1} => [
+        "próximo fin de semana",
+        "el próximo fin de semana",
+        "fin de semana próximo",
+        "fin de semana que viene"
+      ],
+      {:week, -2} => ["semana antepasada", "la semana antepasada"],
       {:week, -1} => ["semana pasada"],
-      {:week, 1} => ["próxima semana", "la semana que viene"],
+      {:week, 1} => [
+        "próxima semana",
+        "semana próxima",
+        "la semana próxima",
+        "semana que viene",
+        "la semana que viene"
+      ],
+      {:month, -2} => ["mes antepasado", "el mes antepasado"],
       {:month, -1} => ["mes pasado"],
-      {:month, 1} => ["próximo mes"],
+      {:month, 1} => [
+        "próximo mes",
+        "mes próximo",
+        "el mes próximo",
+        "mes que viene",
+        "el mes que viene"
+      ],
+      {:quarter, 1} => ["trimestre próximo", "trimestre que viene", "el trimestre que viene"],
+      {:year, -2} => ["año antepasado", "el año antepasado"],
       {:year, -1} => ["año pasado"],
       {:year, 0} => ["este año"],
-      {:year, 1} => ["próximo año", "año que viene", "el año que viene"]
+      {:year, 1} => [
+        "próximo año",
+        "año próximo",
+        "el año próximo",
+        "año que viene",
+        "el año que viene"
+      ]
     },
-    ja: %{{:year, -1} => ["去年"]}
+    ja: %{
+      :today => ["本日", "きょう"],
+      :tomorrow => ["あした", "あす", "明日"],
+      :yesterday => ["きのう", "昨日"],
+      :day_before_yesterday => ["おととい", "一昨日"],
+      :day_after_tomorrow => ["あさって", "明後日"],
+      {:weekend, -1} => ["先週末"],
+      {:weekend, 0} => ["週末", "今週末", "今度の週末"],
+      {:weekend, 1} => ["来週末", "次の週末"],
+      {:quarter, -1} => ["先四半期", "前四半期"],
+      {:quarter, 1} => ["来四半期"],
+      {:week, -2} => ["先々週"],
+      {:week, 2} => ["再来週"],
+      {:month, -2} => ["先々月"],
+      {:month, 2} => ["再来月"],
+      {:year, -2} => ["一昨年", "おととし"],
+      {:year, -1} => ["去年"],
+      {:year, 2} => ["再来年"]
+    }
   }
 
   # The articles that count one: `a million`, `an hour and a half`. The
@@ -880,7 +1374,7 @@ defmodule Reckon.Lexicon do
     },
     de: %{"einhalb" => 0.5, "und eine halbe" => 0.5, "und ein halb" => 0.5},
     fr: %{"et demi" => 0.5, "et demie" => 0.5},
-    es: %{"y medio" => 0.5, "y media" => 0.5}
+    es: %{"y medio" => 0.5, "y media" => 0.5, "y cuarto" => 0.25}
   }
 
   @part_words (for {language, parts} <- @parts, into: %{} do
@@ -897,16 +1391,43 @@ defmodule Reckon.Lexicon do
   # a word that divides, so it cannot be found as a unit is.
   @percents %{
     en: ["per cent", "pct", "percentage"],
+    ja: ["パーセント"],
     de: ["v.h."],
-    fr: ["pourcent", "pourcents"],
-    es: ["por ciento", "por cien"]
+    fr: ["pourcent", "pourcents", "pourcentage"],
+    es: ["por ciento", "por cien", "porcentaje"]
   }
 
   # Names of units that neither CLDR nor Unity has. A German or a French reader
   # writes the point of an abbreviation.
   @unit_words %{
-    en: %{"min." => "minute", "mins." => "minute", "hr." => "hour", "hrs." => "hour"},
+    en: %{
+      "mo" => "month",
+      "mos" => "month",
+      "min." => "minute",
+      "mins." => "minute",
+      "hr." => "hour",
+      "hrs." => "hour",
+      "mpg" => "mile-per-gallon",
+      "kbps" => "kilobit-per-second",
+      "mbps" => "megabit-per-second",
+      "gbps" => "gigabit-per-second",
+      "kib" => "kibibyte",
+      "mib" => "mebibyte",
+      "gib" => "gibibyte",
+      "tib" => "tebibyte"
+    },
     de: %{
+      "mon" => "month",
+      "mon." => "month",
+      "mt." => "month",
+      "qm" => "square-meter",
+      "qkm" => "square-kilometer",
+      "cbm" => "cubic-meter",
+      "el" => "tablespoon",
+      "tl" => "teaspoon",
+      "mbit" => "megabit",
+      "gbit" => "gigabit",
+      "mbps" => "megabit-per-second",
       "std" => "hour",
       "std." => "hour",
       "stdn." => "hour",
@@ -914,13 +1435,37 @@ defmodule Reckon.Lexicon do
       "sek" => "second",
       "sek." => "second"
     },
-    fr: %{"min." => "minute", "année" => "year", "années" => "year"},
-    es: %{"min." => "minute"},
+    fr: %{
+      "mbit" => "megabit",
+      "gbit" => "gigabit",
+      "min." => "minute",
+      "an" => "year",
+      "année" => "year",
+      "années" => "year",
+      "ko" => "kilobyte",
+      "mo" => "megabyte",
+      "go" => "gigabyte",
+      "to" => "terabyte"
+    },
+    es: %{"min." => "minute", "mbps" => "megabit-per-second", "mbit" => "megabit"},
     ja: %{
+      "平米" => "square-meter",
       "センチ" => "centimeter",
       "ミリ" => "millimeter",
       "メガ" => "megabyte",
       "ギガ" => "gigabyte",
+      "秒間" => "second",
+      "分間" => "minute",
+      "日間" => "day",
+      "か月間" => "month",
+      "ヶ月間" => "month",
+      "ヵ月間" => "month",
+      "カ月間" => "month",
+      "ケ月間" => "month",
+      "箇月間" => "month",
+      "四半期間" => "quarter",
+      "年間" => "year",
+      "週" => "week",
       "時" => "hour"
     }
   }
@@ -940,6 +1485,42 @@ defmodule Reckon.Lexicon do
   # Japanese `キロ` is a kilometre as often.
   @kilograms ~w(kilo kilos)
 
+  @never_zones %{de: ~w(ist Ist), fr: ~w(est Est), es: ~w(est sin)}
+
+  @weekends %{
+    en: ["weekend", "weekends"],
+    de: ["wochenende", "wochenenden"],
+    fr: ["week-end", "week-ends", "weekend", "weekends"],
+    es: ["fin de semana", "fines de semana"],
+    ja: ["週末"]
+  }
+
+  @half_years %{de: ~w(halbjahr halbjahrs), fr: ~w(semestre), es: ~w(semestre)}
+
+  @before_year %{de: ["um"]}
+
+  @plural_units %{
+    en: ~w(days weeks months years hours minutes seconds),
+    de: ~w(tage wochen monate jahre stunden minuten sekunden),
+    fr: ~w(jours semaines mois années ans heures minutes secondes),
+    es: ~w(días semanas meses años horas minutos segundos)
+  }
+
+  @date_articles %{
+    en: ~w(the),
+    de: ~w(den dem der),
+    fr: ~w(le la),
+    es: ~w(el día),
+    ja: []
+  }
+
+  # The article between a price and what it is for: `5 € das Kilo`, `20 € la hora`.
+  @rate_articles %{
+    de: ~w(der die das),
+    fr: ["le", "la", "l'", "l’"],
+    es: ~w(el la)
+  }
+
   # What stands between a quantity and its rate: `8 hours at $20/hour`, `8
   # Stunden zu 20 €/Stunde`. Most of them also convert.
   @at_rate %{
@@ -953,12 +1534,26 @@ defmodule Reckon.Lexicon do
   # Words that say how often an amount is paid, and so make a rate of it:
   # `時給2500円` is 2,500 yen an hour.
   @wages %{
-    ja: %{"時給" => "hour", "日給" => "day", "週給" => "week", "月給" => "month"}
+    ja: %{
+      "時給" => "hour",
+      "日給" => "day",
+      "週給" => "week",
+      "月給" => "month",
+      "年収" => "year",
+      "月" => "month",
+      "週" => "week"
+    }
   }
 
   # The particle between such a rate and how long it is paid for: `時給2500円で
   # 8時間`.
-  @rate_first %{ja: ["で"]}
+  @rate_first %{
+    en: ["for"],
+    de: ["für"],
+    fr: ["pendant", "pour"],
+    es: ["durante", "por"],
+    ja: ["で"]
+  }
 
   # Words that make a number larger, and by how much. German, French and
   # Spanish count a billion as a million million. French `cent` is left out,
@@ -1000,7 +1595,8 @@ defmodule Reckon.Lexicon do
       1_000 => ~w(千),
       10_000 => ~w(万),
       100_000_000 => ~w(億),
-      1_000_000_000_000 => ~w(兆)
+      1_000_000_000_000 => ~w(兆),
+      12 => ~w(ダース)
     }
   }
 
@@ -1127,10 +1723,10 @@ defmodule Reckon.Lexicon do
   # not three astronomical units, nor `Team 5 has` five hectares. Spanish `has`
   # is not here, since hectares are written so.
   @never_units %{
-    de: ~w(aus ins ums),
+    de: ~w(aus ins ums teilen),
     en: ~w(has),
-    es: ~w(mis),
-    fr: ~w(mis ses)
+    es: ~w(luz mis),
+    fr: ~w(mis ses ton)
   }
 
   # Prepositions that are an abbreviation too, `um` as µm is typed and `au` the
@@ -1448,21 +2044,25 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.aggregate("sum", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.aggregate("sum", english)
       {:ok, :sum}
 
-      iex> Reckon.Lexicon.aggregate("Mean", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.aggregate("Mean", english)
       {:ok, :average}
 
-      iex> Reckon.Lexicon.aggregate("Durchschnitt", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.aggregate("Durchschnitt", german)
       {:ok, :average}
 
-      iex> Reckon.Lexicon.aggregate("breakfast", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.aggregate("breakfast", english)
       :error
 
   """
-  @spec aggregate(String.t(), Locales.locale()) :: {:ok, aggregate()} | :error
-  def aggregate(word, locale \\ :en) when is_binary(word) do
+  @spec aggregate(String.t(), Locales.tag()) :: {:ok, aggregate()} | :error
+  def aggregate(word, locale) when is_binary(word) do
     word = String.downcase(word)
 
     @aggregates
@@ -1472,6 +2072,23 @@ defmodule Reckon.Lexicon do
         {:ok, function}
       end
     end)
+  end
+
+  @doc false
+  # Whether a word is a subtotal, which a total below it has in it.
+  @spec subtotal?(String.t(), Locales.tag()) :: boolean()
+  def subtotal?(word, locale) do
+    String.downcase(word) in Map.get(@subtotals, language(locale), @subtotals.en)
+  end
+
+  @doc false
+  # The words for a total, longest first.
+  @spec totals(Locales.tag()) :: [String.t()]
+  def totals(locale) do
+    @aggregates
+    |> Map.get(language(locale), @aggregates.en)
+    |> Map.fetch!(:sum)
+    |> Enum.sort_by(&String.length/1, :desc)
   end
 
   @doc """
@@ -1486,27 +2103,31 @@ defmodule Reckon.Lexicon do
   ### Returns
 
   * `{:ok, event}` where event is `:sunrise`, `:sunset`, `:moonrise`,
-    `:moonset` or `:moon_phase`.
+    `:moonset`, `:moon_phase` or `:daylight`.
 
   * `:error` when the line names none, which is nearly every line.
 
   ### Examples
 
-      iex> Reckon.Lexicon.sky_event(["sunrise", "tomorrow"], :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.sky_event(["sunrise", "tomorrow"], english)
       {:ok, :sunrise}
 
-      iex> Reckon.Lexicon.sky_event(["lever", "du", "soleil"], :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.sky_event(["lever", "du", "soleil"], french)
       {:ok, :sunrise}
 
-      iex> Reckon.Lexicon.sky_event(["月", "の", "出"], :ja)
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> Reckon.Lexicon.sky_event(["月", "の", "出"], japanese)
       {:ok, :moonrise}
 
-      iex> Reckon.Lexicon.sky_event(["breakfast"], :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.sky_event(["breakfast"], english)
       :error
 
   """
-  @spec sky_event([String.t()], Locales.locale()) :: {:ok, atom()} | :error
-  def sky_event(words, locale \\ :en) when is_list(words) do
+  @spec sky_event([String.t()], Locales.tag()) :: {:ok, atom()} | :error
+  def sky_event(words, locale) when is_list(words) do
     words = Enum.map(words, &String.downcase/1)
     spaced = Enum.join(words, " ")
     tight = Enum.join(words)
@@ -1559,18 +2180,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.currency_noun("pounds", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.currency_noun("pounds", english)
       {:ok, :GBP}
 
-      iex> Reckon.Lexicon.currency_noun("Dolares", :es)
+      iex> {:ok, spanish} = Reckon.Locales.resolve("es")
+      iex> Reckon.Lexicon.currency_noun("Dolares", spanish)
       {:ok, :USD}
 
-      iex> Reckon.Lexicon.currency_noun("francs", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.currency_noun("francs", english)
       :error
 
   """
-  @spec currency_noun(String.t(), Locales.locale()) :: {:ok, atom()} | :error
-  def currency_noun(noun, locale \\ :en) when is_binary(noun) do
+  @spec currency_noun(String.t(), Locales.tag()) :: {:ok, atom()} | :error
+  def currency_noun(noun, locale) when is_binary(noun) do
     @currency_codes
     |> Map.get(language(locale), @currency_codes.en)
     |> Map.fetch(Name.fold(noun))
@@ -1594,15 +2218,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.shared_currency_noun("francs", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.shared_currency_noun("francs", english)
       :CHF
 
-      iex> Reckon.Lexicon.shared_currency_noun("yen", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.shared_currency_noun("yen", english)
       nil
 
   """
-  @spec shared_currency_noun(String.t(), Locales.locale()) :: atom() | nil
-  def shared_currency_noun(noun, locale \\ :en) when is_binary(noun) do
+  @spec shared_currency_noun(String.t(), Locales.tag()) :: atom() | nil
+  def shared_currency_noun(noun, locale) when is_binary(noun) do
     @shared_currency_codes
     |> Map.get(language(locale), @shared_currency_codes.en)
     |> Map.get(Name.fold(noun))
@@ -1624,15 +2250,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.money_form?("cash", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.money_form?("cash", english)
       true
 
-      iex> Reckon.Lexicon.money_form?("bananas", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.money_form?("bananas", english)
       false
 
   """
-  @spec money_form?(String.t(), Locales.locale()) :: boolean()
-  def money_form?(word, locale \\ :en) when is_binary(word) do
+  @spec money_form?(String.t(), Locales.tag()) :: boolean()
+  def money_form?(word, locale) when is_binary(word) do
     String.downcase(word) in Map.get(@money_forms, language(locale), [])
   end
 
@@ -1652,15 +2280,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.ambiguous_currency_noun?("won", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.ambiguous_currency_noun?("won", english)
       true
 
-      iex> Reckon.Lexicon.ambiguous_currency_noun?("won", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.ambiguous_currency_noun?("won", german)
       false
 
   """
-  @spec ambiguous_currency_noun?(String.t(), Locales.locale()) :: boolean()
-  def ambiguous_currency_noun?(noun, locale \\ :en) when is_binary(noun) do
+  @spec ambiguous_currency_noun?(String.t(), Locales.tag()) :: boolean()
+  def ambiguous_currency_noun?(noun, locale) when is_binary(noun) do
     String.downcase(noun) in Map.get(@ambiguous_currency_nouns, language(locale), [])
   end
 
@@ -1677,12 +2307,13 @@ defmodule Reckon.Lexicon do
 
   ### Example
 
-      iex> Reckon.Lexicon.currency_nouns(:de)[:GBP]
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.currency_nouns(german)[:GBP]
       ["pfund", "pfund sterling"]
 
   """
-  @spec currency_nouns(Locales.locale()) :: %{atom() => [String.t()]}
-  def currency_nouns(locale \\ :en) do
+  @spec currency_nouns(Locales.tag()) :: %{atom() => [String.t()]}
+  def currency_nouns(locale) do
     Map.get(@currency_nouns, language(locale), @currency_nouns.en)
   end
 
@@ -1700,20 +2331,22 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.trip(:de).opens
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.trip(german).opens
       ["reise"]
 
-      iex> "nuits" in Reckon.Lexicon.trip(:fr).stays
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> "nuits" in Reckon.Lexicon.trip(french).stays
       true
 
   """
-  @spec trip(Locales.locale()) :: %{
+  @spec trip(Locales.tag()) :: %{
           opens: [String.t()],
           ends: [String.t()],
           stays: [String.t()],
           at: [String.t()]
         }
-  def trip(locale \\ :en) do
+  def trip(locale) do
     Map.get(@trip, language(locale), @trip.en)
   end
 
@@ -1732,18 +2365,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.tax?("VAT", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.tax?("VAT", english)
       true
 
-      iex> Reckon.Lexicon.tax?("MwSt", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.tax?("MwSt", german)
       true
 
-      iex> Reckon.Lexicon.tax?("breakfast", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.tax?("breakfast", english)
       false
 
   """
-  @spec tax?(String.t(), Locales.locale()) :: boolean()
-  def tax?(word, locale \\ :en) when is_binary(word) do
+  @spec tax?(String.t(), Locales.tag()) :: boolean()
+  def tax?(word, locale) when is_binary(word) do
     String.downcase(word) in Map.get(@taxes, language(locale), @taxes.en)
   end
 
@@ -1761,15 +2397,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> "ungefähr" in Reckon.Lexicon.uncertainty(:de).approximate
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> "ungefähr" in Reckon.Lexicon.uncertainty(german).approximate
       true
 
-      iex> "紀元前" in Reckon.Lexicon.uncertainty(:ja).before_era
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> "紀元前" in Reckon.Lexicon.uncertainty(japanese).before_era
       true
 
   """
-  @spec uncertainty(Locales.locale()) :: %{approximate: [String.t()], before_era: [String.t()]}
-  def uncertainty(locale \\ :en) do
+  @spec uncertainty(Locales.tag()) :: %{approximate: [String.t()], before_era: [String.t()]}
+  def uncertainty(locale) do
     Map.get(@uncertainty, language(locale), @uncertainty.en)
   end
 
@@ -1789,15 +2427,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> "zinsen" in Reckon.Lexicon.finance(:de).interest
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> "zinsen" in Reckon.Lexicon.finance(german).interest
       true
 
-      iex> Reckon.Lexicon.finance(:fr).frequencies["mensuelle"]
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.finance(french).frequencies["mensuelle"]
       :monthly
 
   """
-  @spec finance(Locales.locale()) :: map()
-  def finance(locale \\ :en) do
+  @spec finance(Locales.tag()) :: map()
+  def finance(locale) do
     Map.get(@finance, language(locale), @finance.en)
   end
 
@@ -1814,8 +2454,7 @@ defmodule Reckon.Lexicon do
   * `word` is the surface form to look up. A phrase is written with one space
     between its words, as the tokenizer rejoins it.
 
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -1826,21 +2465,25 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.deictic("today", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.deictic("today", english)
       {:ok, :today}
 
-      iex> Reckon.Lexicon.deictic("next month", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.deictic("next month", english)
       {:ok, {:month, 1}}
 
-      iex> Reckon.Lexicon.deictic("letztes Jahr", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.deictic("letztes Jahr", german)
       {:ok, {:year, -1}}
 
-      iex> Reckon.Lexicon.deictic("Tuesday", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.deictic("Tuesday", english)
       :error
 
   """
-  @spec deictic(String.t(), Locales.locale()) :: {:ok, deictic()} | :error
-  def deictic(word, locale \\ :en) when is_binary(word) do
+  @spec deictic(String.t(), Locales.tag()) :: {:ok, deictic()} | :error
+  def deictic(word, locale) when is_binary(word) do
     downcased = String.downcase(word)
 
     locale
@@ -1862,7 +2505,7 @@ defmodule Reckon.Lexicon do
   * `word` is the surface form to look up.
 
   * `locale` is a locale identifier. Only locales with an authored lexicon
-    resolve; others fall back to `:en`.
+    resolve.
 
   ### Returns
 
@@ -1872,18 +2515,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.role("to", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.role("to", english)
       {:ok, :to}
 
-      iex> Reckon.Lexicon.role("PER", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.role("PER", english)
       {:ok, :per}
 
-      iex> Reckon.Lexicon.role("meters", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.role("meters", english)
       :error
 
   """
-  @spec role(String.t(), Locales.locale()) :: {:ok, role()} | :error
-  def role(word, locale \\ :en) when is_binary(word) do
+  @spec role(String.t(), Locales.tag()) :: {:ok, role()} | :error
+  def role(word, locale) when is_binary(word) do
     downcased = String.downcase(word)
 
     locale
@@ -1915,15 +2561,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.split_elision("d'août", :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.split_elision("d'août", french)
       {"d'", "août"}
 
-      iex> Reckon.Lexicon.split_elision("mars", :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.split_elision("mars", french)
       {"", "mars"}
 
   """
-  @spec split_elision(String.t(), Locales.locale()) :: {String.t(), String.t()}
-  def split_elision(word, locale \\ :en) when is_binary(word) do
+  @spec split_elision(String.t(), Locales.tag()) :: {String.t(), String.t()}
+  def split_elision(word, locale) when is_binary(word) do
     if String.contains?(word, @apostrophes) do
       part_elision(word, locale)
     else
@@ -1957,12 +2605,13 @@ defmodule Reckon.Lexicon do
 
   ### Example
 
-      iex> Map.fetch!(Reckon.Lexicon.lexicon(:en), :to)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Map.fetch!(Reckon.Lexicon.lexicon(english), :to)
       ["to", "in", "as", "->"]
 
   """
-  @spec lexicon(Locales.locale()) :: %{role() => [String.t()]}
-  def lexicon(locale \\ :en) do
+  @spec lexicon(Locales.tag()) :: %{role() => [String.t()]}
+  def lexicon(locale) do
     Map.get(@lexicons, language(locale), @lexicons.en)
   end
 
@@ -1985,17 +2634,19 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> authored = Reckon.Lexicon.authored(:en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> authored = Reckon.Lexicon.authored(english)
       iex> MapSet.member?(authored, "every")
       true
 
-      iex> authored = Reckon.Lexicon.authored(:en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> authored = Reckon.Lexicon.authored(english)
       iex> MapSet.member?(authored, "friday")
       false
 
   """
-  @spec authored(Locales.locale()) :: MapSet.t(String.t())
-  def authored(locale \\ :en) do
+  @spec authored(Locales.tag()) :: MapSet.t(String.t())
+  def authored(locale) do
     language = language(locale)
     recurrence = Map.get(@recurrence, language, @recurrence.en)
 
@@ -2108,12 +2759,13 @@ defmodule Reckon.Lexicon do
 
   ### Example
 
-      iex> Map.fetch!(Reckon.Lexicon.deictics(:en), :today)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Map.fetch!(Reckon.Lexicon.deictics(english), :today)
       ["today"]
 
   """
-  @spec deictics(Locales.locale()) :: %{deictic() => [String.t()]}
-  def deictics(locale \\ :en) do
+  @spec deictics(Locales.tag()) :: %{deictic() => [String.t()]}
+  def deictics(locale) do
     locale
     |> language()
     |> Tables.deictics()
@@ -2133,8 +2785,7 @@ defmodule Reckon.Lexicon do
   * `word` is the surface form to test, already downcased. A two-word marker
     is written with one space between its words.
 
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -2142,21 +2793,25 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.every?("every", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.every?("every", english)
       true
 
-      iex> Reckon.Lexicon.every?("jeden", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.every?("jeden", german)
       true
 
-      iex> Reckon.Lexicon.every?("tous les", :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.every?("tous les", french)
       true
 
-      iex> Reckon.Lexicon.every?("jeden", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.every?("jeden", english)
       false
 
   """
-  @spec every?(String.t(), Locales.locale()) :: boolean()
-  def every?(word, locale \\ :en) when is_binary(word) do
+  @spec every?(String.t(), Locales.tag()) :: boolean()
+  def every?(word, locale) when is_binary(word) do
     word in recurrence(locale).every
   end
 
@@ -2175,8 +2830,7 @@ defmodule Reckon.Lexicon do
 
   * `word` is the surface form to test, already downcased.
 
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -2188,18 +2842,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.period("毎月", :ja)
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> Reckon.Lexicon.period("毎月", japanese)
       {:ok, {"month", 1}}
 
-      iex> Reckon.Lexicon.period("隔月", :ja)
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> Reckon.Lexicon.period("隔月", japanese)
       {:ok, {"month", 2}}
 
-      iex> Reckon.Lexicon.period("every", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.period("every", english)
       :error
 
   """
-  @spec period(String.t(), Locales.locale()) :: {:ok, {String.t(), pos_integer()}} | :error
-  def period(word, locale \\ :en) when is_binary(word) do
+  @spec period(String.t(), Locales.tag()) :: {:ok, {String.t(), pos_integer()}} | :error
+  def period(word, locale) when is_binary(word) do
     periods = Map.get(recurrence(locale), :periods, %{})
 
     Map.fetch(periods, word)
@@ -2218,8 +2875,7 @@ defmodule Reckon.Lexicon do
 
   * `word` is the surface form to test, already downcased.
 
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -2229,21 +2885,25 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.interval("other", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.interval("other", english)
       {:ok, 2}
 
-      iex> Reckon.Lexicon.interval("zwei", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.interval("zwei", german)
       {:ok, 2}
 
-      iex> Reckon.Lexicon.interval("segundo", :es)
+      iex> {:ok, spanish} = Reckon.Locales.resolve("es")
+      iex> Reckon.Lexicon.interval("segundo", spanish)
       {:ok, 2}
 
-      iex> Reckon.Lexicon.interval("week", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.interval("week", english)
       :error
 
   """
-  @spec interval(String.t(), Locales.locale()) :: {:ok, pos_integer()} | :error
-  def interval(word, locale \\ :en) when is_binary(word) do
+  @spec interval(String.t(), Locales.tag()) :: {:ok, pos_integer()} | :error
+  def interval(word, locale) when is_binary(word) do
     intervals = Map.get(recurrence(locale), :intervals, %{})
 
     Map.fetch(intervals, word)
@@ -2256,8 +2916,7 @@ defmodule Reckon.Lexicon do
 
   * `word` is the surface form to test, already downcased.
 
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -2265,15 +2924,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.weekday?("weekdays", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.weekday?("weekdays", english)
       true
 
-      iex> Reckon.Lexicon.weekday?("werktage", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.weekday?("werktage", german)
       true
 
   """
-  @spec weekday?(String.t(), Locales.locale()) :: boolean()
-  def weekday?(word, locale \\ :en) when is_binary(word) do
+  @spec weekday?(String.t(), Locales.tag()) :: boolean()
+  def weekday?(word, locale) when is_binary(word) do
     word in recurrence(locale).weekday
   end
 
@@ -2284,8 +2945,7 @@ defmodule Reckon.Lexicon do
 
   * `word` is the surface form to look up, already downcased.
 
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -2294,18 +2954,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.link("and", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.link("and", english)
       {:ok, :join}
 
-      iex> Reckon.Lexicon.link("bis", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.link("bis", german)
       {:ok, :span}
 
-      iex> Reckon.Lexicon.link("except", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.link("except", english)
       :error
 
   """
-  @spec link(String.t(), Locales.locale()) :: {:ok, :join | :span} | :error
-  def link(word, locale \\ :en) when is_binary(word) do
+  @spec link(String.t(), Locales.tag()) :: {:ok, :join | :span} | :error
+  def link(word, locale) when is_binary(word) do
     links = recurrence(locale).links
 
     cond do
@@ -2320,8 +2983,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -2332,19 +2994,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> {["until"], :until} in Reckon.Lexicon.bounds(:en).words
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {["until"], :until} in Reckon.Lexicon.bounds(english).words
       true
 
-      iex> Reckon.Lexicon.bounds(:ja).side
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> Reckon.Lexicon.bounds(japanese).side
       :after
 
   """
-  @spec bounds(Locales.locale()) :: %{
+  @spec bounds(Locales.tag()) :: %{
           words: [{[String.t()], atom()}],
           skip: [String.t()],
           side: :before | :after
         }
-  def bounds(locale \\ :en) do
+  def bounds(locale) do
     {skip, phrases} = Map.pop!(recurrence(locale).bounds, :skip)
 
     words =
@@ -2372,8 +3036,7 @@ defmodule Reckon.Lexicon do
 
   ### Arguments
 
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -2384,15 +3047,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> {["except"], :before} in Reckon.Lexicon.exceptions(:en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {["except"], :before} in Reckon.Lexicon.exceptions(english)
       true
 
-      iex> List.last(Reckon.Lexicon.exceptions(:ja))
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> List.last(Reckon.Lexicon.exceptions(japanese))
       {["以外"], :after}
 
   """
-  @spec exceptions(Locales.locale()) :: [{[String.t()], :before | :after | :maybe}]
-  def exceptions(locale \\ :en) do
+  @spec exceptions(Locales.tag()) :: [{[String.t()], :before | :after | :maybe}]
+  def exceptions(locale) do
     phrases =
       for {kind, phrases} <- recurrence(locale).exceptions, phrase <- phrases do
         {String.split(phrase), kind}
@@ -2412,8 +3077,7 @@ defmodule Reckon.Lexicon do
 
   * `word` is the surface form to look up, already downcased.
 
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -2421,60 +3085,30 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.ordinal("fourth", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.ordinal("fourth", english)
       {:ok, 4}
 
-      iex> Reckon.Lexicon.ordinal("letzten", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.ordinal("letzten", german)
       {:ok, -1}
 
-      iex> Reckon.Lexicon.ordinal("dernière", :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.ordinal("dernière", french)
       {:ok, -1}
 
-      iex> Reckon.Lexicon.ordinal("fourth", :"en-GB")
+      iex> {:ok, british} = Reckon.Locales.resolve("en-GB")
+      iex> Reckon.Lexicon.ordinal("fourth", british)
       {:ok, 4}
 
-      iex> Reckon.Lexicon.ordinal("Tuesday", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.ordinal("Tuesday", english)
       :error
 
   """
-  @spec ordinal(String.t(), Locales.locale()) :: {:ok, integer()} | :error
-  def ordinal(word, locale \\ :en) when is_binary(word) do
+  @spec ordinal(String.t(), Locales.tag()) :: {:ok, integer()} | :error
+  def ordinal(word, locale) when is_binary(word) do
     Map.fetch(recurrence(locale).ordinals, word)
-  end
-
-  @doc """
-  Returns whether a word marks the unknown in a question.
-
-  `what` in `180 is what % off 200`. The word is per locale like any other, but
-  the phrasings that use it are English-shaped — see `Reckon.Inversion`,
-  which is where vocabulary stops being enough.
-
-  ### Arguments
-
-  * `word` is the surface form to test, already downcased.
-
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
-
-  ### Returns
-
-  * `true` or `false`.
-
-  ### Examples
-
-      iex> Reckon.Lexicon.what?("what", :en)
-      true
-
-      iex> Reckon.Lexicon.what?("was", :de)
-      true
-
-      iex> Reckon.Lexicon.what?("200", :en)
-      false
-
-  """
-  @spec what?(String.t(), Locales.locale()) :: boolean()
-  def what?(word, locale \\ :en) when is_binary(word) do
-    word in Map.get(recurrence(locale), :what, [])
   end
 
   @doc """
@@ -2484,8 +3118,7 @@ defmodule Reckon.Lexicon do
 
   * `word` is the surface form to test, already downcased.
 
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -2493,18 +3126,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.how_many?("many", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.how_many?("many", english)
       true
 
-      iex> Reckon.Lexicon.how_many?("viele", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.how_many?("viele", german)
       true
 
-      iex> Reckon.Lexicon.how_many?("few", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.how_many?("few", english)
       false
 
   """
-  @spec how_many?(String.t(), Locales.locale()) :: boolean()
-  def how_many?(word, locale \\ :en) when is_binary(word) do
+  @spec how_many?(String.t(), Locales.tag()) :: boolean()
+  def how_many?(word, locale) when is_binary(word) do
     word in Map.get(recurrence(locale), :how_many, [])
   end
 
@@ -2524,8 +3160,7 @@ defmodule Reckon.Lexicon do
 
   * `words` are the line's words, already downcased.
 
-  * `locale` is a locale identifier. Locales without an authored table fall
-    back to `:en`.
+  * `locale` is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -2533,18 +3168,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.day_of_week?(~w(what day of the week is it), :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.day_of_week?(~w(what day of the week is it), english)
       true
 
-      iex> Reckon.Lexicon.day_of_week?(~w(welcher wochentag), :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.day_of_week?(~w(welcher wochentag), german)
       true
 
-      iex> Reckon.Lexicon.day_of_week?(~w(is it a workday), :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.day_of_week?(~w(is it a workday), english)
       false
 
   """
-  @spec day_of_week?([String.t()], Locales.locale()) :: boolean()
-  def day_of_week?(words, locale \\ :en) when is_list(words) do
+  @spec day_of_week?([String.t()], Locales.tag()) :: boolean()
+  def day_of_week?(words, locale) when is_list(words) do
     locale
     |> recurrence()
     |> Map.get(:day_of_week, [])
@@ -2568,12 +3206,13 @@ defmodule Reckon.Lexicon do
 
   ### Example
 
-      iex> Reckon.Lexicon.recurrence(:en).every
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.recurrence(english).every
       ["every", "each"]
 
   """
-  @spec recurrence(Locales.locale()) :: map()
-  def recurrence(locale \\ :en) do
+  @spec recurrence(Locales.tag()) :: map()
+  def recurrence(locale) do
     locale
     |> language()
     |> Tables.recurrence()
@@ -2654,18 +3293,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.preference?("local", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.preference?("local", english)
       true
 
-      iex> Reckon.Lexicon.preference?("lokal", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.preference?("lokal", german)
       true
 
-      iex> Reckon.Lexicon.preference?("kilometer", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.preference?("kilometer", english)
       false
 
   """
-  @spec preference?(String.t(), Locales.locale()) :: boolean()
-  def preference?(word, locale \\ :en) when is_binary(word) do
+  @spec preference?(String.t(), Locales.tag()) :: boolean()
+  def preference?(word, locale) when is_binary(word) do
     String.downcase(word) in Map.get(@preferences, language(locale), @preferences.en)
   end
 
@@ -2682,18 +3324,130 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.at(:de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.at(german)
       [["um"]]
 
-      iex> Reckon.Lexicon.at(:es)
+      iex> {:ok, spanish} = Reckon.Locales.resolve("es")
+      iex> Reckon.Lexicon.at(spanish)
       [["a", "las"], ["a", "la"]]
 
   """
-  @spec at(Locales.locale()) :: [[String.t()]]
-  def at(locale \\ :en) do
+  @spec at(Locales.tag()) :: [[String.t()]]
+  def at(locale) do
     @at
     |> Map.get(language(locale), @at.en)
     |> Enum.map(&String.split/1)
+  end
+
+  @doc false
+  # The surface forms of one role.
+  @spec surfaces(atom(), Locales.tag()) :: [String.t()]
+  def surfaces(role, locale) do
+    @lexicons
+    |> Map.fetch!(language(locale))
+    |> Map.get(role, [])
+  end
+
+  @doc false
+  @spec rate_articles(Locales.tag()) :: [String.t()]
+  def rate_articles(locale) do
+    Map.get(@rate_articles, language(locale), [])
+  end
+
+  @doc false
+  # Words that an abbreviation of a time zone spells: `ist` is no Israel Time.
+  @spec never_zone?([String.t()], Locales.tag()) :: boolean()
+  def never_zone?(words, locale) do
+    match?([_word], words) and hd(words) in Map.get(@never_zones, language(locale), [])
+  end
+
+  @doc false
+  # The questions of how long it is `:until` a day or `:since` one.
+  @spec how_long(:until | :since, Locales.tag()) :: [String.t()]
+  def how_long(side, locale) do
+    @how_long
+    |> Map.get(language(locale), @how_long.en)
+    |> Map.fetch!(side)
+  end
+
+  @doc false
+  # What begins a question about an age, which is one of `how_long/2`.
+  @spec ages(Locales.tag()) :: [String.t()]
+  def ages(locale) do
+    Map.get(@ages, language(locale), [])
+  end
+
+  @doc false
+  # How many of the words begin with a weekend, one of them or several.
+  @spec weekend([String.t()], Locales.tag()) :: 1..3 | nil
+  def weekend(words, locale) do
+    names = Map.get(@weekends, language(locale), @weekends.en)
+
+    Enum.find(1..3, fn count ->
+      words
+      |> Enum.take(count)
+      |> Enum.join(" ")
+      |> named_in?(names)
+    end)
+  end
+
+  defp named_in?(phrase, names) do
+    phrase in names
+  end
+
+  @doc false
+  # Six months by their own name: the French `semestre`.
+  @spec half_year?(String.t(), Locales.tag()) :: boolean()
+  def half_year?(word, locale) do
+    word in Map.get(@half_years, language(locale), [])
+  end
+
+  @doc false
+  # The words that are about a year only straight before one.
+  @spec before_year(Locales.tag()) :: [String.t()]
+  def before_year(locale) do
+    Map.get(@before_year, language(locale), [])
+  end
+
+  @doc false
+  # Whether a unit is written as more than one of it: `days before June 1` counts
+  # them, and `day before June 1` is one day.
+  @spec plural_unit?(String.t(), Locales.tag()) :: boolean()
+  def plural_unit?(word, locale) do
+    word in Map.get(@plural_units, language(locale), [])
+  end
+
+  @doc false
+  # What stands between a weekday and its date: `Samstag, den 5. Juni`.
+  @spec date_articles(Locales.tag()) :: [String.t()]
+  def date_articles(locale) do
+    Map.fetch!(@date_articles, language(locale))
+  end
+
+  @doc false
+  # The words of a question with a hole in it, each phrase a list of words.
+  @spec question(Locales.tag()) :: %{
+          holes: [[String.t()]],
+          comparisons: %{String.t() => atom()},
+          expressed: [[String.t()]],
+          compared: :after | :before
+        }
+  def question(locale) do
+    question = Map.fetch!(@questions, language(locale))
+
+    %{
+      question
+      | holes: Enum.map(question.holes, &String.split/1),
+        expressed: Enum.map(question.expressed, &String.split/1)
+    }
+  end
+
+  @doc false
+  # The words of a sum, downcased, and what each does.
+  @spec operator_words(Locales.tag()) :: %{String.t() => atom()}
+  def operator_words(locale) do
+    Map.fetch!(@operator_words, language(locale))
   end
 
   @doc """
@@ -2710,12 +3464,13 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.at_rate(:fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.at_rate(french)
       ["à", "@"]
 
   """
-  @spec at_rate(Locales.locale()) :: [String.t()]
-  def at_rate(locale \\ :en) do
+  @spec at_rate(Locales.tag()) :: [String.t()]
+  def at_rate(locale) do
     Map.get(@at_rate, language(locale), @at_rate.en)
   end
 
@@ -2739,21 +3494,27 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.number("twenty five", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.number("twenty five", english)
       {:ok, 25}
 
-      iex> Reckon.Lexicon.number("zweitausendfünfhundert", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.number("zweitausendfünfhundert", german)
       {:ok, 2500}
 
-      iex> Reckon.Lexicon.number("apple", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.number("apple", english)
       :error
 
   """
-  @spec number(String.t(), Locales.locale()) :: {:ok, number()} | :error
-  def number(name, locale \\ :en) when is_binary(name) do
-    language = language(locale)
-    name = Name.fold(name)
+  @spec number(String.t(), Locales.tag()) :: {:ok, number()} | :error
+  def number(name, locale) when is_binary(name) do
+    name
+    |> Name.fold()
+    |> number_in(language(locale))
+  end
 
+  defp number_in(name, language) do
     with :error <- Map.fetch(Tables.numbers(language), name),
          :error <- Map.fetch(Map.get(@more_numbers, language, %{}), name) do
       compound(name, language)
@@ -2778,7 +3539,7 @@ defmodule Reckon.Lexicon do
   end
 
   defp compound_sum(name, part) do
-    with {:ok, number} <- number(name, :de) do
+    with {:ok, number} <- number_in(name, :de) do
       {:ok, number + part}
     end
   end
@@ -2795,7 +3556,7 @@ defmodule Reckon.Lexicon do
   end
 
   defp compound_part(name, _absent) do
-    number(name, :de)
+    number_in(name, :de)
   end
 
   @doc """
@@ -2813,15 +3574,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.article?("an", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.article?("an", english)
       true
 
-      iex> Reckon.Lexicon.article?("the", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.article?("the", english)
       false
 
   """
-  @spec article?(String.t(), Locales.locale()) :: boolean()
-  def article?(word, locale \\ :en) when is_binary(word) do
+  @spec article?(String.t(), Locales.tag()) :: boolean()
+  def article?(word, locale) when is_binary(word) do
     word in Map.get(@articles, language(locale), [])
   end
 
@@ -2840,15 +3603,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.half?("halbe", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.half?("halbe", german)
       true
 
-      iex> Reckon.Lexicon.half?("whole", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.half?("whole", english)
       false
 
   """
-  @spec half?(String.t(), Locales.locale()) :: boolean()
-  def half?(word, locale \\ :en) when is_binary(word) do
+  @spec half?(String.t(), Locales.tag()) :: boolean()
+  def half?(word, locale) when is_binary(word) do
     word in Map.get(@halves, language(locale), [])
   end
 
@@ -2865,12 +3630,13 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.parts(:fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.parts(french)
       [{["et", "demi"], 0.5}, {["et", "demie"], 0.5}]
 
   """
-  @spec parts(Locales.locale()) :: [{[String.t()], float()}]
-  def parts(locale \\ :en) do
+  @spec parts(Locales.tag()) :: [{[String.t()], float()}]
+  def parts(locale) do
     Map.get(@part_words, language(locale), [])
   end
 
@@ -2889,15 +3655,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.scale_alone?("mil", :es)
+      iex> {:ok, spanish} = Reckon.Locales.resolve("es")
+      iex> Reckon.Lexicon.scale_alone?("mil", spanish)
       true
 
-      iex> Reckon.Lexicon.scale_alone?("thousand", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.scale_alone?("thousand", english)
       false
 
   """
-  @spec scale_alone?(String.t(), Locales.locale()) :: boolean()
-  def scale_alone?(word, locale \\ :en) when is_binary(word) do
+  @spec scale_alone?(String.t(), Locales.tag()) :: boolean()
+  def scale_alone?(word, locale) when is_binary(word) do
     word in Map.get(@alone, language(locale), [])
   end
 
@@ -2918,15 +3686,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.percent?("por ciento", :es)
+      iex> {:ok, spanish} = Reckon.Locales.resolve("es")
+      iex> Reckon.Lexicon.percent?("por ciento", spanish)
       true
 
-      iex> Reckon.Lexicon.percent?("por hora", :es)
+      iex> {:ok, spanish} = Reckon.Locales.resolve("es")
+      iex> Reckon.Lexicon.percent?("por hora", spanish)
       false
 
   """
-  @spec percent?(String.t(), Locales.locale()) :: boolean()
-  def percent?(phrase, locale \\ :en) when is_binary(phrase) do
+  @spec percent?(String.t(), Locales.tag()) :: boolean()
+  def percent?(phrase, locale) when is_binary(phrase) do
     phrase = String.downcase(phrase)
 
     phrase in Map.get(@percents, language(locale), []) or phrase in @percents.en
@@ -2950,18 +3720,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.unit_word("Kilo", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.unit_word("Kilo", german)
       {:ok, "kilogram"}
 
-      iex> Reckon.Lexicon.unit_word("Std.", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.unit_word("Std.", german)
       {:ok, "hour"}
 
-      iex> Reckon.Lexicon.unit_word("Std.", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.unit_word("Std.", english)
       :error
 
   """
-  @spec unit_word(String.t(), Locales.locale()) :: {:ok, String.t()} | :error
-  def unit_word(word, locale \\ :en) when is_binary(word) do
+  @spec unit_word(String.t(), Locales.tag()) :: {:ok, String.t()} | :error
+  def unit_word(word, locale) when is_binary(word) do
     word = String.downcase(word)
 
     if word in @kilograms do
@@ -2990,15 +3763,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.wage("時給", :ja)
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> Reckon.Lexicon.wage("時給", japanese)
       {:ok, "hour"}
 
-      iex> Reckon.Lexicon.wage("wage", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.wage("wage", english)
       :error
 
   """
-  @spec wage(String.t(), Locales.locale()) :: {:ok, String.t()} | :error
-  def wage(word, locale \\ :en) when is_binary(word) do
+  @spec wage(String.t(), Locales.tag()) :: {:ok, String.t()} | :error
+  def wage(word, locale) when is_binary(word) do
     @wages
     |> Map.get(language(locale), %{})
     |> Map.fetch(word)
@@ -3021,15 +3796,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.speed("時速", :ja)
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> Reckon.Lexicon.speed("時速", japanese)
       {:ok, "hour"}
 
-      iex> Reckon.Lexicon.speed("時速", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.speed("時速", english)
       :error
 
   """
-  @spec speed(String.t(), Locales.locale()) :: {:ok, String.t()} | :error
-  def speed(word, locale \\ :en) when is_binary(word) do
+  @spec speed(String.t(), Locales.tag()) :: {:ok, String.t()} | :error
+  def speed(word, locale) when is_binary(word) do
     @speeds
     |> Map.get(language(locale), %{})
     |> Map.fetch(word)
@@ -3050,15 +3827,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.kilo_of("体重", :ja)
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> Reckon.Lexicon.kilo_of("体重", japanese)
       ["kilogram"]
 
-      iex> Reckon.Lexicon.kilo_of("予算", :ja)
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> Reckon.Lexicon.kilo_of("予算", japanese)
       []
 
   """
-  @spec kilo_of(String.t(), Locales.locale()) :: [String.t()]
-  def kilo_of(word, locale \\ :en) when is_binary(word) do
+  @spec kilo_of(String.t(), Locales.tag()) :: [String.t()]
+  def kilo_of(word, locale) when is_binary(word) do
     for {unit, words} <- Map.get(@kilos_of, language(locale), %{}),
         Enum.any?(words, &String.contains?(word, &1)) do
       unit
@@ -3080,15 +3859,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.after_rate?("で", :ja)
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> Reckon.Lexicon.after_rate?("で", japanese)
       true
 
-      iex> Reckon.Lexicon.after_rate?("for", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.after_rate?("with", english)
       false
 
   """
-  @spec after_rate?(String.t(), Locales.locale()) :: boolean()
-  def after_rate?(word, locale \\ :en) when is_binary(word) do
+  @spec after_rate?(String.t(), Locales.tag()) :: boolean()
+  def after_rate?(word, locale) when is_binary(word) do
     word in Map.get(@rate_first, language(locale), [])
   end
 
@@ -3110,18 +3891,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.scale("million", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.scale("million", english)
       {:ok, 1_000_000}
 
-      iex> Reckon.Lexicon.scale("Mio.", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.scale("Mio.", german)
       {:ok, 1_000_000}
 
-      iex> Reckon.Lexicon.scale("people", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.scale("people", english)
       :error
 
   """
-  @spec scale(String.t(), Locales.locale()) :: {:ok, pos_integer()} | :error
-  def scale(word, locale \\ :en) when is_binary(word) do
+  @spec scale(String.t(), Locales.tag()) :: {:ok, pos_integer()} | :error
+  def scale(word, locale) when is_binary(word) do
     @scale_words
     |> Map.get(language(locale), %{})
     |> Map.fetch(Name.fold(String.trim_trailing(word, ".")))
@@ -3144,18 +3928,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.share("thirds", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.share("thirds", english)
       {:ok, 3}
 
-      iex> Reckon.Lexicon.share("Hälfte", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.share("Hälfte", german)
       {:ok, 2}
 
-      iex> Reckon.Lexicon.share("price", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.share("price", english)
       :error
 
   """
-  @spec share(String.t(), Locales.locale()) :: {:ok, pos_integer()} | :error
-  def share(noun, locale \\ :en) when is_binary(noun) do
+  @spec share(String.t(), Locales.tag()) :: {:ok, pos_integer()} | :error
+  def share(noun, locale) when is_binary(noun) do
     @share_words
     |> Map.get(language(locale), %{})
     |> Map.fetch(Name.fold(noun))
@@ -3176,15 +3963,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.count("zwei", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.count("zwei", german)
       {:ok, 2}
 
-      iex> Reckon.Lexicon.count("the", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.count("the", english)
       :error
 
   """
-  @spec count(String.t(), Locales.locale()) :: {:ok, pos_integer()} | :error
-  def count(word, locale \\ :en) when is_binary(word) do
+  @spec count(String.t(), Locales.tag()) :: {:ok, pos_integer()} | :error
+  def count(word, locale) when is_binary(word) do
     @counts
     |> Map.get(language(locale), %{})
     |> Map.fetch(word)
@@ -3205,15 +3994,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.genitive?("of", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.genitive?("of", english)
       true
 
-      iex> Reckon.Lexicon.genitive?("du", :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.genitive?("du", french)
       true
 
   """
-  @spec genitive?(String.t(), Locales.locale()) :: boolean()
-  def genitive?(word, locale \\ :en) when is_binary(word) do
+  @spec genitive?(String.t(), Locales.tag()) :: boolean()
+  def genitive?(word, locale) when is_binary(word) do
     role(word, locale) == {:ok, :of} or
       String.downcase(word) in Map.get(@genitives, language(locale), [])
   end
@@ -3233,15 +4024,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.never_unit?("aus", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.never_unit?("aus", german)
       true
 
-      iex> Reckon.Lexicon.never_unit?("km", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.never_unit?("km", german)
       false
 
   """
-  @spec never_unit?(String.t(), Locales.locale()) :: boolean()
-  def never_unit?(word, locale \\ :en) when is_binary(word) do
+  @spec never_unit?(String.t(), Locales.tag()) :: boolean()
+  def never_unit?(word, locale) when is_binary(word) do
     String.downcase(word) in Map.get(@never_units, language(locale), [])
   end
 
@@ -3260,15 +4053,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.unit_preposition?("um", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.unit_preposition?("um", german)
       true
 
-      iex> Reckon.Lexicon.unit_preposition?("um", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.unit_preposition?("um", english)
       false
 
   """
-  @spec unit_preposition?(String.t(), Locales.locale()) :: boolean()
-  def unit_preposition?(word, locale \\ :en) when is_binary(word) do
+  @spec unit_preposition?(String.t(), Locales.tag()) :: boolean()
+  def unit_preposition?(word, locale) when is_binary(word) do
     String.downcase(word) in Map.get(@unit_prepositions, language(locale), [])
   end
 
@@ -3288,22 +4083,24 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.amount?("teurer", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.amount?("teurer", german)
       true
 
-      iex> Reckon.Lexicon.amount?("Zahnarzt", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.amount?("Zahnarzt", german)
       false
 
   """
-  @spec amount?(String.t(), Locales.locale()) :: boolean()
-  def amount?(word, locale \\ :en) when is_binary(word) do
+  @spec amount?(String.t(), Locales.tag()) :: boolean()
+  def amount?(word, locale) when is_binary(word) do
     String.downcase(word) in Map.get(@amounts, language(locale), [])
   end
 
   @doc false
   # Only in a line that is nothing but the question: `to` and `de` have other
   # work everywhere else.
-  @spec counting(:until | :since | :between | :joining | :article, Locales.locale()) ::
+  @spec counting(:before | :until | :since | :between | :joining | :article, Locales.tag()) ::
           [String.t()]
   def counting(kind, locale) do
     @counting
@@ -3313,13 +4110,13 @@ defmodule Reckon.Lexicon do
 
   @doc false
   # `18 Uhr`, and `18 uhr` as it is typed.
-  @spec hour_word?(String.t(), Locales.locale()) :: boolean()
+  @spec hour_word?(String.t(), Locales.tag()) :: boolean()
   def hour_word?(word, locale) do
     String.downcase(word) in hour_words(locale)
   end
 
   @doc false
-  @spec hour_words(Locales.locale()) :: [String.t()]
+  @spec hour_words(Locales.tag()) :: [String.t()]
   def hour_words(locale) do
     locale
     |> HourMarkers.words()
@@ -3341,15 +4138,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.appointment?("Départ", :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.appointment?("Départ", french)
       true
 
-      iex> Reckon.Lexicon.appointment?("durée", :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.appointment?("durée", french)
       false
 
   """
-  @spec appointment?(String.t(), Locales.locale()) :: boolean()
-  def appointment?(word, locale \\ :en) when is_binary(word) do
+  @spec appointment?(String.t(), Locales.tag()) :: boolean()
+  def appointment?(word, locale) when is_binary(word) do
     String.downcase(word) in Map.get(@appointments, language(locale), [])
   end
 
@@ -3366,12 +4165,13 @@ defmodule Reckon.Lexicon do
 
   ### Example
 
-      iex> Reckon.Lexicon.on_day(:de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.on_day(german)
       ["am"]
 
   """
-  @spec on_day(Locales.locale()) :: [String.t()]
-  def on_day(locale \\ :en) do
+  @spec on_day(Locales.tag()) :: [String.t()]
+  def on_day(locale) do
     Map.get(@on_day, language(locale), @on_day.en)
   end
 
@@ -3388,12 +4188,13 @@ defmodule Reckon.Lexicon do
 
   ### Example
 
-      iex> Reckon.Lexicon.range_openings(:en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.range_openings(english)
       ["from"]
 
   """
-  @spec range_openings(Locales.locale()) :: [String.t()]
-  def range_openings(locale \\ :en) do
+  @spec range_openings(Locales.tag()) :: [String.t()]
+  def range_openings(locale) do
     Map.get(@range_openings, language(locale), @range_openings.en)
   end
 
@@ -3417,19 +4218,22 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.relative_month("last", :before, :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.relative_month("last", :before, english)
       {:ok, :last}
 
-      iex> Reckon.Lexicon.relative_month("prochain", :after, :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Lexicon.relative_month("prochain", :after, french)
       {:ok, :next}
 
-      iex> Reckon.Lexicon.relative_month("of", :before, :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.relative_month("of", :before, english)
       :error
 
   """
-  @spec relative_month(String.t(), :before | :after, Locales.locale()) ::
+  @spec relative_month(String.t(), :before | :after, Locales.tag()) ::
           {:ok, :last | :this | :next} | :error
-  def relative_month(word, position, locale \\ :en) when is_binary(word) do
+  def relative_month(word, position, locale) when is_binary(word) do
     @relative_months
     |> Map.get(language(locale), @relative_months.en)
     |> Map.get(position, %{})
@@ -3450,15 +4254,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.until(:de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.until(german)
       ["bis"]
 
-      iex> Reckon.Lexicon.until(:ja)
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> Reckon.Lexicon.until(japanese)
       []
 
   """
-  @spec until(Locales.locale()) :: [String.t()]
-  def until(locale \\ :en) do
+  @spec until(Locales.tag()) :: [String.t()]
+  def until(locale) do
     Map.get(@until, language(locale), @until.en)
   end
 
@@ -3478,15 +4284,17 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> ["im"] in Reckon.Lexicon.calendar_openings(:de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> ["im"] in Reckon.Lexicon.calendar_openings(german)
       true
 
-      iex> Reckon.Lexicon.calendar_openings(:ja)
+      iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
+      iex> Reckon.Lexicon.calendar_openings(japanese)
       []
 
   """
-  @spec calendar_openings(Locales.locale()) :: [[String.t()]]
-  def calendar_openings(locale \\ :en) do
+  @spec calendar_openings(Locales.tag()) :: [[String.t()]]
+  def calendar_openings(locale) do
     @calendar_openings
     |> Map.get(language(locale), @calendar_openings.en)
     |> Enum.map(&String.split/1)
@@ -3513,18 +4321,21 @@ defmodule Reckon.Lexicon do
 
   ### Examples
 
-      iex> Reckon.Lexicon.usage("height", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.usage("height", english)
       {:ok, :person_height}
 
-      iex> Reckon.Lexicon.usage("Gewicht", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Lexicon.usage("Gewicht", german)
       {:ok, :person}
 
-      iex> Reckon.Lexicon.usage("units", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Lexicon.usage("units", english)
       :error
 
   """
-  @spec usage(String.t(), Locales.locale()) :: {:ok, atom()} | :error
-  def usage(word, locale \\ :en) when is_binary(word) do
+  @spec usage(String.t(), Locales.tag()) :: {:ok, atom()} | :error
+  def usage(word, locale) when is_binary(word) do
     @usages
     |> Map.get(language(locale), @usages.en)
     |> Map.fetch(String.downcase(word))
@@ -3535,16 +4346,6 @@ defmodule Reckon.Lexicon do
   # vocabulary is a property of the language: `de-AT` says `von` exactly as
   # `de` does, and keying on the resolved data file would send `en-AU` to
   # English by luck and a future `de-AT` table to English by mistake.
-  #
-  # Bare atoms and strings are still accepted, since tests and doctests pass
-  # `:en` and it would be perverse to make them build a tag first. They are
-  # resolved rather than used as keys directly: `Map.get(@lexicons, "de", ...)`
-  # misses and falls through to English, which would cost a German sheet its
-  # German operator words without failing anything.
-  defp language(locale) when is_map_key(@lexicons, locale) do
-    locale
-  end
-
   defp language(locale) do
     Locales.language(locale)
   end

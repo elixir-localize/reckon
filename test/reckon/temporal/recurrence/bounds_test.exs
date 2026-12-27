@@ -1,6 +1,8 @@
 defmodule Reckon.Temporal.Recurrence.BoundsTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Refusal, Sheet, Tokenizer}
   alias Reckon.Temporal.Recurrence
 
@@ -9,9 +11,17 @@ defmodule Reckon.Temporal.Recurrence.BoundsTest do
   @noon ~U[2026-12-27 12:00:00Z]
 
   defp match(source, locale) do
-    {:ok, tokens} = Tokenizer.tokenize(source, locale: locale)
+    {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(locale))
 
-    Recurrence.match(tokens, locale: locale, reference_date: @today)
+    without_begins(Recurrence.match(tokens, locale: tag(locale), reference_date: @today))
+  end
+
+  defp without_begins({:ok, {:recurrence, rule, from, _begins}}) do
+    {:ok, {:recurrence, rule, from}}
+  end
+
+  defp without_begins(result) do
+    result
   end
 
   defp assert_mondays(source, locale, from, bound) do
@@ -216,6 +226,24 @@ defmodule Reckon.Temporal.Recurrence.BoundsTest do
         for locale <- [:en, :de, :fr, :es, :ja], do: Refusal.message(reason, locale: locale)
 
       assert length(Enum.uniq(messages)) == 5
+    end
+  end
+
+  describe "a bound in several words" do
+    test "is read whole" do
+      for {source, locale, bound} <- [
+            {"every Monday until June 1 next year", :en, "UNTIL=2027-06-01"},
+            {"every Monday until the 15th", :en, "UNTIL=2027-01-15"},
+            {"jeden Montag bis am 2. Januar", :de, "UNTIL=2027-01-02"},
+            {"todos los lunes hasta el 15", :es, "UNTIL=2027-01-15"}
+          ] do
+        assert {:ok, {:recurrence, rule, @today}} = match(source, locale), source
+        assert rule =~ bound, source
+      end
+    end
+
+    test "is refused where a part of it is left" do
+      assert match("every month from the 1st to the 5th", :en) == {:error, :not_a_day}
     end
   end
 end

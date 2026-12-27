@@ -108,24 +108,29 @@ defmodule Reckon.Currency do
 
   ### Examples
 
-      iex> Reckon.Currency.resolve("€", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.resolve("€", english)
       {:ok, :EUR}
 
-      iex> Reckon.Currency.resolve("$", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.resolve("$", english)
       {:ok, :USD}
 
-      iex> Reckon.Currency.resolve("$", :"en-AU")
+      iex> {:ok, australian} = Reckon.Locales.resolve("en-AU")
+      iex> Reckon.Currency.resolve("$", australian)
       {:ok, :AUD}
 
-      iex> Reckon.Currency.resolve("$US", :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Currency.resolve("$US", french)
       {:ok, :USD}
 
-      iex> Reckon.Currency.resolve("cup", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.resolve("cup", english)
       :error
 
   """
-  @spec resolve(String.t(), Locales.locale()) :: {:ok, atom()} | :error
-  def resolve(marker, locale \\ :en) when is_binary(marker) do
+  @spec resolve(String.t(), Locales.tag()) :: {:ok, atom()} | :error
+  def resolve(marker, locale) when is_binary(marker) do
     case Symbols.normalize(marker) do
       "$" -> dollar(locale)
       symbol -> symbol_or_code(symbol, marker, locale)
@@ -150,15 +155,17 @@ defmodule Reckon.Currency do
 
   ### Examples
 
-      iex> Reckon.Currency.resolve_alone("US$", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.resolve_alone("US$", english)
       {:ok, :USD}
 
-      iex> Reckon.Currency.resolve_alone("FCFA", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.resolve_alone("FCFA", english)
       :error
 
   """
-  @spec resolve_alone(String.t(), Locales.locale()) :: {:ok, atom()} | :error
-  def resolve_alone(marker, locale \\ :en) when is_binary(marker) do
+  @spec resolve_alone(String.t(), Locales.tag()) :: {:ok, atom()} | :error
+  def resolve_alone(marker, locale) when is_binary(marker) do
     if Symbols.letters?(marker) do
       code(marker)
     else
@@ -220,14 +227,15 @@ defmodule Reckon.Currency do
 
   ### Examples
 
-      iex> Reckon.Currency.write(Money.new(:USD, 10), "en-US")
+      iex> {:ok, american} = Reckon.Locales.resolve("en-US")
+      iex> Reckon.Currency.write(Money.new(:USD, 10), american)
       {:ok, "$10.00"}
 
       iex> Reckon.Currency.write(Money.new(:USD, 10), "en-CA")
       {:ok, "US$10.00"}
 
   """
-  @spec write(Money.t(), Locales.locale()) :: {:ok, String.t()} | {:error, term()}
+  @spec write(Money.t(), Locales.tag()) :: {:ok, String.t()} | {:error, term()}
   def write(%Money{currency: code} = money, locale) do
     Money.to_string(money, [locale: locale] ++ writing(code, locale))
   end
@@ -247,15 +255,17 @@ defmodule Reckon.Currency do
 
   ### Examples
 
-      iex> Reckon.Currency.currency?("USD", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.currency?("USD", english)
       true
 
-      iex> Reckon.Currency.currency?("breakfast", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.currency?("breakfast", english)
       false
 
   """
-  @spec currency?(String.t(), Locales.locale()) :: boolean()
-  def currency?(marker, locale \\ :en) do
+  @spec currency?(String.t(), Locales.tag()) :: boolean()
+  def currency?(marker, locale) do
     match?({:ok, _code}, resolve(marker, locale))
   end
 
@@ -277,20 +287,24 @@ defmodule Reckon.Currency do
 
   ### Examples
 
-      iex> Reckon.Currency.resolve_name("australian dollar", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.resolve_name("australian dollar", english)
       {:ok, :AUD}
 
-      iex> Reckon.Currency.resolve_name("australischer dollar", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Currency.resolve_name("australischer dollar", german)
       {:ok, :AUD}
 
-      iex> Reckon.Currency.resolve_name("dollars", :"en-AU")
+      iex> {:ok, australian} = Reckon.Locales.resolve("en-AU")
+      iex> Reckon.Currency.resolve_name("dollars", australian)
       {:ok, :AUD}
 
-      iex> Reckon.Currency.resolve_name("breakfast", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.resolve_name("breakfast", english)
       :error
 
   """
-  @spec resolve_name(String.t(), Locales.locale()) :: {:ok, atom()} | :error
+  @spec resolve_name(String.t(), Locales.tag()) :: {:ok, atom()} | :error
   def resolve_name(name, locale) when is_binary(name) do
     with :error <- Almanac.Currencies.resolve(name, locale) do
       by_noun(name, locale)
@@ -315,17 +329,20 @@ defmodule Reckon.Currency do
 
   ### Examples
 
-      iex> Reckon.Currency.resolve_amount_name("euros", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.resolve_amount_name("euros", english)
       {:ok, :EUR}
 
-      iex> Reckon.Currency.resolve_amount_name("gold", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.resolve_amount_name("gold", english)
       :error
 
-      iex> Reckon.Currency.resolve_amount_name("won", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.resolve_amount_name("won", english)
       :error
 
   """
-  @spec resolve_amount_name(String.t(), Locales.locale()) :: {:ok, atom()} | :error
+  @spec resolve_amount_name(String.t(), Locales.tag()) :: {:ok, atom()} | :error
   def resolve_amount_name(name, locale) when is_binary(name) do
     case resolve_name(name, locale) do
       {:ok, code} when code not in @not_spent ->
@@ -380,11 +397,12 @@ defmodule Reckon.Currency do
 
   ### Example
 
-      iex> Reckon.Currency.maximum_name_length(:en) >= String.length("New Zealand dollars")
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.maximum_name_length(english) >= String.length("New Zealand dollars")
       true
 
   """
-  @spec maximum_name_length(Locales.locale()) :: non_neg_integer()
+  @spec maximum_name_length(Locales.tag()) :: non_neg_integer()
   def maximum_name_length(locale) do
     Almanac.Currencies.maximum_length(locale)
   end
@@ -402,11 +420,12 @@ defmodule Reckon.Currency do
 
   ### Example
 
-      iex> Reckon.Currency.maximum_marker_length(:en) >= String.length("F CFA")
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.maximum_marker_length(english) >= String.length("F CFA")
       true
 
   """
-  @spec maximum_marker_length(Locales.locale()) :: pos_integer()
+  @spec maximum_marker_length(Locales.tag()) :: pos_integer()
   def maximum_marker_length(locale) do
     max(@code_length, Symbols.maximum_length(locale))
   end
@@ -446,7 +465,7 @@ defmodule Reckon.Currency do
   # The reader's own currency when CLDR's name for it holds the noun, and the
   # customary one otherwise. Whole words, because `Kenyan shilling` holds `yen`.
   defp own_or(customary, noun, locale) do
-    own = own_currency(locale)
+    own = own(locale)
 
     if not is_nil(own) and Name.fold(noun) in words_naming(own, locale) do
       own
@@ -455,7 +474,10 @@ defmodule Reckon.Currency do
     end
   end
 
-  defp own_currency(locale) do
+  @doc false
+  # The currency of the reader's own territory, if the locale has one.
+  @spec own(Locales.tag()) :: atom() | nil
+  def own(locale) do
     case Localize.Currency.currency_from_locale(locale) do
       {:ok, currency} -> currency
       _no_currency -> nil
@@ -501,7 +523,7 @@ defmodule Reckon.Currency do
   # which it reads as its own.
   defp writing(code, locale) do
     if Symbols.written(code, locale) == "$" and dollar(locale) != {:ok, code} do
-      [currency_symbol: Symbols.written(code, :und)]
+      [currency_symbol: Symbols.of_no_language(code)]
     else
       []
     end

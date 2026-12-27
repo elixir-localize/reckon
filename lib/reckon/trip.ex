@@ -63,6 +63,9 @@ defmodule Reckon.Trip do
 
   alias Reckon.{Lexicon, Line, Locales, Temporal, Tokenizer}
 
+  # `90 jours à compter du 1er juin`, which is no place.
+  @counted_from ~w(compter partir)
+
   @times ~w(second minute hour day week month quarter year)
 
   @doc """
@@ -84,27 +87,33 @@ defmodule Reckon.Trip do
 
   ### Examples
 
-      iex> Reckon.Trip.classify("trip from March 3, 2026", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Trip.classify("trip from March 3, 2026", english)
       {:ok, :trip}
 
-      iex> Reckon.Trip.classify("trip ends March 22, 2026", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Trip.classify("trip ends March 22, 2026", english)
       {:ok, :trip_end}
 
-      iex> Reckon.Trip.classify("Reise ab 3. März 2026", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Trip.classify("Reise ab 3. März 2026", german)
       {:ok, :trip}
 
-      iex> Reckon.Trip.classify("3 nights in Tokyo", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Trip.classify("3 nights in Tokyo", english)
       {:ok, :trip_stop}
 
-      iex> Reckon.Trip.classify("3 nuits à Paris", :fr)
+      iex> {:ok, french} = Reckon.Locales.resolve("fr")
+      iex> Reckon.Trip.classify("3 nuits à Paris", french)
       {:ok, :trip_stop}
 
-      iex> Reckon.Trip.classify("Tokyo: 3 nights", :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Trip.classify("Tokyo: 3 nights", english)
       :error
 
   """
-  @spec classify(String.t(), Locales.locale()) :: {:ok, :trip | :trip_end | :trip_stop} | :error
-  def classify(body, locale \\ :en) when is_binary(body) do
+  @spec classify(String.t(), Locales.tag()) :: {:ok, :trip | :trip_end | :trip_stop} | :error
+  def classify(body, locale) when is_binary(body) do
     words = words(body)
     vocabulary = Lexicon.trip(locale)
 
@@ -154,18 +163,21 @@ defmodule Reckon.Trip do
 
   ### Examples
 
-      iex> Reckon.Trip.stop(Reckon.Line.classify(0, "3 nights in Tokyo"), :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Trip.stop(Reckon.Line.classify(0, "3 nights in Tokyo"), english)
       {:ok, 3, "Tokyo"}
 
-      iex> Reckon.Trip.stop(Reckon.Line.classify(0, "Kyoto: 5 nights"), :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Trip.stop(Reckon.Line.classify(0, "Kyoto: 5 nights"), english)
       {:ok, 5, "Kyoto"}
 
-      iex> Reckon.Trip.stop(Reckon.Line.classify(0, "19 + 22"), :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Trip.stop(Reckon.Line.classify(0, "19 + 22"), english)
       :error
 
   """
-  @spec stop(Line.t(), Locales.locale()) :: {:ok, pos_integer(), String.t()} | :error
-  def stop(line, locale \\ :en)
+  @spec stop(Line.t(), Locales.tag()) :: {:ok, pos_integer(), String.t()} | :error
+  def stop(line, locale)
 
   def stop(%Line{kind: :trip_stop, expression: body}, locale) do
     forward(body, Lexicon.trip(locale), locale)
@@ -234,7 +246,8 @@ defmodule Reckon.Trip do
   end
 
   defp stop([count, stay, at | place], written, vocabulary) when place != [] do
-    if stay in vocabulary.stays and at in vocabulary.at and not amount?(place) do
+    if stay in vocabulary.stays and at in vocabulary.at and not amount?(place) and
+         hd(place) not in @counted_from do
       nights(Integer.parse(count), written)
     else
       :error
@@ -339,20 +352,21 @@ defmodule Reckon.Trip do
 
   ### Example
 
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> document = [
       ...>   Reckon.Line.classify(0, "Trip: March 3, 2026"),
       ...>   Reckon.Line.classify(1, "2 nights in Tokyo"),
       ...>   Reckon.Line.classify(2, "3 nights in Kyoto")
       ...> ]
-      iex> {:ok, summary, answers} = Reckon.Trip.plan(document, 0, locale: :en)
+      iex> {:ok, summary, answers} = Reckon.Trip.plan(document, 0, locale: english)
       iex> {summary, Map.keys(answers)}
       {"5 nights", [1, 2]}
 
   """
   @spec plan([Line.t()], non_neg_integer(), keyword()) ::
           {:ok, String.t() | nil, %{non_neg_integer() => String.t()}} | {:error, term()}
-  def plan(document, index, options \\ []) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+  def plan(document, index, options) do
+    locale = Keyword.fetch!(options, :locale)
     opening = Enum.at(document, index)
     block = block(document, index)
 
@@ -425,7 +439,8 @@ defmodule Reckon.Trip do
   # stripping would be a second place that has to agree about what the opening
   # words are.
   defp dates(%Line{expression: body}, locale, options) when is_binary(body) do
-    {:ok, tokens} = Tokenizer.tokenize(body, locale: locale)
+    {:ok, tokens} =
+      Tokenizer.tokenize(body, [{:locale, locale} | Keyword.take(options, [:reference_date])])
 
     tokens
     |> Enum.filter(&(&1.kind == :temporal))
@@ -475,39 +490,31 @@ defmodule Reckon.Trip do
     end
   end
 
+  # The counts go in as numbers, since the translations choose `night` or `nights`
+  # by them, and `1,000` is text.
   defp verdict(nights, nil, locale) do
-    Reckon.Gettext.in_language(locale, fn -> ~t"#{nights = number(nights, locale)} nights" end)
+    Reckon.Gettext.in_language(locale, fn -> ~t"#{nights = nights} nights" end)
   end
 
   defp verdict(nights, available, locale) when nights < available do
-    spare = number(available - nights, locale)
+    spare = available - nights
 
     Reckon.Gettext.in_language(locale, fn ->
-      ~t"#{nights = number(nights, locale)} nights, #{spare = spare} to spare"
+      ~t"#{nights = nights} nights, #{spare = spare} to spare"
     end)
   end
 
   defp verdict(nights, available, locale) when nights > available do
-    over = number(nights - available, locale)
+    over = nights - available
 
     Reckon.Gettext.in_language(locale, fn ->
-      ~t"#{nights = number(nights, locale)} nights, #{over = over} over"
+      ~t"#{nights = nights} nights, #{over = over} over"
     end)
   end
 
   defp verdict(nights, _exact, locale) do
     Reckon.Gettext.in_language(locale, fn ->
-      ~t"#{nights = number(nights, locale)} nights, exactly"
+      ~t"#{nights = nights} nights, exactly"
     end)
-  end
-
-  # Formatted before it reaches the message, so the message cannot format it a
-  # second time in whatever locale Gettext happened to resolve. The same reason
-  # `Reckon.Value` does it for a set's count.
-  defp number(count, locale) do
-    case Localize.Number.to_string(count, locale: locale) do
-      {:ok, formatted} -> formatted
-      {:error, _reason} -> to_string(count)
-    end
   end
 end

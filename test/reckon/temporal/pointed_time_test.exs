@@ -1,6 +1,8 @@
 defmodule Reckon.Temporal.PointedTimeTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Sheet, Tokenizer}
   alias Reckon.Temporal.PointedTime
 
@@ -116,7 +118,7 @@ defmodule Reckon.Temporal.PointedTimeTest do
             "um 24.00",
             "Datum 14.30"
           ] do
-        assert PointedTime.with_colons(source, :de) == source, source
+        assert PointedTime.with_colons(source, tag(:de)) == source, source
       end
     end
 
@@ -127,7 +129,7 @@ defmodule Reckon.Temporal.PointedTimeTest do
             {"à 14.30", :fr},
             {"a las 14.30", :es}
           ] do
-        assert PointedTime.with_colons(source, locale) == source, source
+        assert PointedTime.with_colons(source, tag(locale)) == source, source
       end
     end
 
@@ -152,12 +154,12 @@ defmodule Reckon.Temporal.PointedTimeTest do
             {"5pm - 2.30 hours", :en},
             {"12.50 am Montag", :de}
           ] do
-        assert PointedTime.with_colons(source, locale) == source, source
+        assert PointedTime.with_colons(source, tag(locale)) == source, source
       end
     end
 
     test "is still what the line has" do
-      {:ok, [token | _rest]} = Tokenizer.tokenize("14.30 Uhr", locale: :de)
+      {:ok, [token | _rest]} = Tokenizer.tokenize("14.30 Uhr", locale: tag(:de))
 
       assert {token.kind, token.source, token.start, token.length} ==
                {:temporal, "14.30 Uhr", 0, 9}

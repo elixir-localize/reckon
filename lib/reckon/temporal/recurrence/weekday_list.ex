@@ -20,7 +20,7 @@ defmodule Reckon.Temporal.Recurrence.WeekdayList do
   @dash ~r/[-–—~〜～]/u
 
   @doc false
-  @spec split([String.t()], Locales.locale()) :: [String.t()]
+  @spec split([String.t()], Locales.tag()) :: [String.t()]
   def split(words, locale) do
     words
     |> Enum.flat_map(&String.split(&1, @comma, trim: true))
@@ -50,7 +50,7 @@ defmodule Reckon.Temporal.Recurrence.WeekdayList do
   end
 
   @doc false
-  @spec find([String.t()], Locales.locale()) ::
+  @spec find([String.t()], Locales.tag()) ::
           {[1..7], non_neg_integer() | nil}
   def find(words, locale) do
     {before, rest} = Enum.split_while(words, &(not weekday?(&1, locale)))
@@ -64,7 +64,7 @@ defmodule Reckon.Temporal.Recurrence.WeekdayList do
   # The list the words open with, after any words that join, and how many of
   # them it takes.
   @doc false
-  @spec take([String.t()], Locales.locale()) ::
+  @spec take([String.t()], Locales.tag()) ::
           {:ok, [1..7], non_neg_integer()} | :error
   def take(words, locale) do
     {_links, rest} = take_links(words, locale, [])
@@ -78,13 +78,13 @@ defmodule Reckon.Temporal.Recurrence.WeekdayList do
 
   # Whether a word may stand in a list, as a day or between two.
   @doc false
-  @spec part?(String.t(), Locales.locale()) :: boolean()
+  @spec part?(String.t(), Locales.tag()) :: boolean()
   def part?(word, locale) do
     weekday?(word, locale) or link(word, locale) != :error
   end
 
   @doc false
-  @spec weekday?(String.t(), Locales.locale()) :: boolean()
+  @spec weekday?(String.t(), Locales.tag()) :: boolean()
   def weekday?(word, locale) do
     match?({:ok, _day}, Weekdays.resolve(word, locale))
   end
@@ -143,7 +143,7 @@ defmodule Reckon.Temporal.Recurrence.WeekdayList do
 
   # How a word or a mark joins two of a list, of weekdays or of anything else.
   @doc false
-  @spec link(String.t(), Locales.locale()) :: {:ok, :join | :span} | :error
+  @spec link(String.t(), Locales.tag()) :: {:ok, :join | :span} | :error
   def link(word, _locale) when word in @joining_marks do
     {:ok, :join}
   end

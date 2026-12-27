@@ -8,7 +8,7 @@ defmodule Reckon.Tokenizer.BracketedMoney do
   alias Reckon.{Currency, Locales, Token}
 
   @doc false
-  @spec join([Token.t()], Locales.locale()) :: [Token.t()]
+  @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     joined(tokens, nil, locale)
   end

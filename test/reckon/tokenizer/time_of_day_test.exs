@@ -1,6 +1,8 @@
 defmodule Reckon.Tokenizer.TimeOfDayTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Sheet, Tokenizer}
 
   @saturday ~U[2026-12-26 09:00:00Z]
@@ -13,7 +15,7 @@ defmodule Reckon.Tokenizer.TimeOfDayTest do
   end
 
   defp kinds(source, locale) do
-    {:ok, tokens} = Tokenizer.tokenize(source, locale: locale)
+    {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(locale))
     Enum.map(tokens, & &1.kind)
   end
 
@@ -85,7 +87,7 @@ defmodule Reckon.Tokenizer.TimeOfDayTest do
 
     test "are left apart when there is no day, or no time" do
       for source <- ["now at 6 PM", "this month at 6 PM", "tomorrow at 5 kg", "tomorrow at"] do
-        {:ok, [first | _rest]} = Tokenizer.tokenize(source, locale: :en)
+        {:ok, [first | _rest]} = Tokenizer.tokenize(source, locale: tag(:en))
 
         refute match?({:at, _day, _time}, first.value), source
       end
@@ -93,7 +95,7 @@ defmodule Reckon.Tokenizer.TimeOfDayTest do
 
     test "keep their place in the line" do
       source = "Treffen morgen um 18 Uhr"
-      {:ok, tokens} = Tokenizer.tokenize(source, locale: :de)
+      {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(:de))
 
       assert for(token <- tokens, do: binary_part(source, token.start, token.length)) ==
                ["Treffen", "morgen um 18 Uhr"]

@@ -1,6 +1,8 @@
 defmodule Reckon.CurrencyConversionTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Currency, Sheet}
 
   defp answer(source, locale) do
@@ -92,7 +94,7 @@ defmodule Reckon.CurrencyConversionTest do
 
     test "what follows the name is still read" do
       {:ok, tokens} =
-        Reckon.Tokenizer.tokenize("100 USD in British pounds + 5 GBP", locale: :en)
+        Reckon.Tokenizer.tokenize("100 USD in British pounds + 5 GBP", locale: tag(:en))
 
       assert Enum.map(tokens, & &1.kind) == [:money, :keyword, :currency, :operator, :money]
     end
@@ -178,21 +180,21 @@ defmodule Reckon.CurrencyConversionTest do
 
     test "is not an ordinary word that a currency happens to share" do
       assert answer("100 EUR in real terms", "en") == "€100.00"
-      assert Currency.resolve_name("mark", :en) == :error
-      assert Currency.resolve_name("francs", :en) == :error
+      assert Currency.resolve_name("mark", tag(:en)) == :error
+      assert Currency.resolve_name("francs", tag(:en)) == :error
     end
   end
 
   describe "the name index is CLDR's, not ours" do
     test "every locale names every currency" do
-      assert Currency.resolve_name("australian dollar", :en) == {:ok, :AUD}
-      assert Currency.resolve_name("australischer dollar", :de) == {:ok, :AUD}
-      assert Currency.resolve_name("yen japonais", :fr) == {:ok, :JPY}
-      assert Currency.resolve_name("euro", :es) == {:ok, :EUR}
+      assert Currency.resolve_name("australian dollar", tag(:en)) == {:ok, :AUD}
+      assert Currency.resolve_name("australischer dollar", tag(:de)) == {:ok, :AUD}
+      assert Currency.resolve_name("yen japonais", tag(:fr)) == {:ok, :JPY}
+      assert Currency.resolve_name("euro", tag(:es)) == {:ok, :EUR}
     end
 
     test "and a word that names none is refused" do
-      assert Currency.resolve_name("breakfast", :en) == :error
+      assert Currency.resolve_name("breakfast", tag(:en)) == :error
     end
   end
 end

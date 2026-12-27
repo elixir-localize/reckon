@@ -94,11 +94,29 @@ defmodule Reckon.Temporal.Recurrence do
   """
 
   alias Reckon.{Lexicon, Token}
-  alias Reckon.Temporal.Recurrence.{Bounds, Excluded, MonthDays, Positions, WeekdayList}
+
+  alias Reckon.Temporal.Recurrence.{
+    Bounds,
+    Counted,
+    Excluded,
+    Habits,
+    Lasting,
+    MonthDays,
+    PeriodEnds,
+    Positions,
+    WeekdayList
+  }
+
+  alias Reckon.Tokenizer.PeriodParts
 
   # Enough occurrences to answer "when is the next one" and see the pattern,
   # few enough to render in a margin. A stated year bounds it instead.
+  @lengths_of_time ~w(second minute hour day night week month quarter year decade)
+
   @default_count 5
+
+  # The last year that a rule can end in.
+  @last_year 9999
 
   @weekday_codes %{1 => "MO", 2 => "TU", 3 => "WE", 4 => "TH", 5 => "FR", 6 => "SA", 7 => "SU"}
 
@@ -145,13 +163,15 @@ defmodule Reckon.Temporal.Recurrence do
 
   ### Options
 
-  * `:locale` is the locale whose weekday and month names apply. Defaults to
-    `Localize.get_locale/0`.
+  * `:locale` is the locale whose weekday and month names apply. It is a
+    `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
-  * `{:ok, {:recurrence, rule, from}}` where `rule` is an RFC 5545 rule string
-    and `from` is the date to start searching at.
+  * `{:ok, {:recurrence, rule, from, stated}}` where `rule` is an RFC 5545 rule
+    string, `from` is the date to start searching at and `stated` is a keyword
+    list of what the line says of its bounds: the days it is `:from` and
+    `:until`, the length it goes on `:for` and how many `:times` it comes.
 
   * `{:ok, {:temporal, fields}}` for one weekday beside a date, `last Friday
     before June 1`.
@@ -162,28 +182,216 @@ defmodule Reckon.Temporal.Recurrence do
 
   ### Example
 
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} =
-      ...>   Reckon.Tokenizer.tokenize("every Friday the 13th", locale: :en)
-      iex> {:ok, {:recurrence, rule, _from}} =
-      ...>   Reckon.Temporal.Recurrence.match(tokens, locale: :en)
+      ...>   Reckon.Tokenizer.tokenize("every Friday the 13th", locale: english)
+      iex> {:ok, {:recurrence, rule, _from, []}} =
+      ...>   Reckon.Temporal.Recurrence.match(tokens, locale: english)
       iex> rule
       "FREQ=MONTHLY;BYMONTHDAY=13;BYDAY=FR;COUNT=5"
 
   """
   @spec match([Token.t()], keyword()) ::
-          {:ok, {:recurrence, String.t(), Date.t()} | {:temporal, map()}}
+          {:ok, {:recurrence, String.t(), Date.t(), keyword()} | {:temporal, map()}}
           | {:error, term()}
           | :error
-  def match(tokens, options \\ []) when is_list(tokens) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
-    words = words(tokens, locale)
+  def match(tokens, options) when is_list(tokens) do
+    locale = Keyword.fetch!(options, :locale)
+
+    tokens
+    |> dates(locale, options)
+    |> without_amount(tokens)
+  end
+
+  # The dates of `rent €800 on the 1st of every month` and of `5 km every
+  # Monday` would leave the amount out.
+  defp without_amount({:ok, _repeat} = answer, tokens) do
+    if is_nil(amount(tokens)) do
+      answer
+    else
+      {:error, {:unexpected, amount(tokens)}}
+    end
+  end
+
+  defp without_amount(answer, _tokens) do
+    answer
+  end
+
+  defp amount([%Token{kind: :money, source: source} | _rest]) do
+    source
+  end
+
+  defp amount([%Token{kind: :number}, %Token{kind: :unit, value: unit, source: source} | rest]) do
+    if unit in @lengths_of_time do
+      amount(rest)
+    else
+      source
+    end
+  end
+
+  defp amount([_token | rest]) do
+    amount(rest)
+  end
+
+  defp amount([]) do
+    nil
+  end
+
+  defp dates(written, locale, options) do
+    tokens =
+      written
+      |> Habits.arrange(locale)
+      |> Counted.arrange(locale)
+      |> PeriodEnds.arrange(locale)
+
+    # `last weekend` and `the first week of March` are read already, and their
+    # `last` and `first` place no day.
+    words =
+      tokens
+      |> Enum.reject(&period_read?/1)
+      |> words(locale)
+
+    every? = Enum.any?(words, &Lexicon.every?(&1, locale))
 
     cond do
-      Enum.any?(words, &Lexicon.every?(&1, locale)) -> bounded(tokens, locale, options)
+      Habits.no_repeat?(tokens, locale) -> {:error, :no_dates}
+      how_many_days?(tokens) -> :error
+      every? and last_week_of?(written, locale) -> {:error, :not_a_day}
+      every? -> every(tokens, locale, options)
       beside_date?(tokens, locale) -> beside_date(tokens, locale, options)
-      recurring?(words, tokens, locale) -> bounded(tokens, locale, options)
+      recurring?(words, tokens, locale) -> placed(tokens, locale, options)
       true -> :error
     end
+  end
+
+  # `first Monday of June`
+  defp placed(tokens, locale, options) do
+    if Enum.any?(tokens, &no_series?/1) do
+      {:error, :not_a_day}
+    else
+      bounded(tokens, locale, options)
+    end
+  end
+
+  # `first Monday of last week` is one day, and no first of a month.
+  defp no_series?(%Token{value: {:period_day, _week, {:weekday, _day}}}) do
+    true
+  end
+
+  defp no_series?(%Token{value: {:period_day, _period, {:weekday, _position, _day}}}) do
+    true
+  end
+
+  defp no_series?(token) do
+    no_day?(token)
+  end
+
+  # The `日` of `何日` is no Sunday.
+  defp how_many_days?(tokens) do
+    tokens
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.any?(fn [asked, day] -> asked.source == "何" and day.source == "日" end)
+  end
+
+  defp every(tokens, locale, options) do
+    if Enum.any?(tokens, &no_day?/1) or week_placed?(tokens, locale) do
+      {:error, :not_a_day}
+    else
+      bounded(tokens, locale, options)
+    end
+  end
+
+  defp period_read?(%Token{value: {:period_day, _period, {:weekday, _position, _weekday}}}) do
+    true
+  end
+
+  # `erster Freitag 2027 um 9 Uhr` is one moment.
+  defp period_read?(%Token{kind: :temporal, value: {:at, _day, _time}}) do
+    true
+  end
+
+  defp period_read?(%Token{kind: :temporal, value: value}) when is_tuple(value) do
+    elem(value, 0) in [:weekend, :weekend_of, :week_of, :week_with, :stretch]
+  end
+
+  defp period_read?(_token) do
+    false
+  end
+
+  # `every Monday until mid-June`
+  defp no_day?(%Token{value: {:stretch, _part, _period}}) do
+    true
+  end
+
+  defp no_day?(%Token{kind: kind}) do
+    kind == :malformed
+  end
+
+  # `every Monday of the first week of March` is one day, and no first of a
+  # month. `every second week` is a spacing.
+  defp week_placed?(tokens, locale) do
+    tokens
+    |> Enum.reject(&(&1.value == :of_reversed))
+    |> Enum.chunk_every(3, 1, :discard)
+    |> Enum.any?(fn [before, position, week] ->
+      word = String.downcase(position.source)
+
+      week?(week) and not Lexicon.every?(String.downcase(before.source), locale) and
+        (position.kind == :ordinal or before.source == "第" or
+           match?({:ok, _position}, Lexicon.ordinal(word, locale)))
+    end)
+  end
+
+  # `every Monday in the last week of the month`, whose `last week` is not the
+  # one that has been.
+  defp last_week_of?([%Token{value: {:week, _offset, _first_day}} | rest], locale) do
+    rest
+    |> Enum.drop_while(&PeriodParts.bridge?(&1.source, locale))
+    |> List.first()
+    |> longer_than_week?()
+  end
+
+  defp last_week_of?([_token | rest], locale) do
+    last_week_of?(rest, locale)
+  end
+
+  defp last_week_of?([], _locale) do
+    false
+  end
+
+  defp longer_than_week?(%Token{value: {:deictic, {period, _offset}}}) do
+    period in [:month, :quarter, :year]
+  end
+
+  defp longer_than_week?(%Token{kind: kind, value: value}) do
+    kind == :unit and value in ~w(month quarter year)
+  end
+
+  defp longer_than_week?(nil) do
+    false
+  end
+
+  # `week 2 of the month`, which is one of each month.
+  defp numbered?(tokens) do
+    tokens
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.any?(fn [week, number] ->
+      week.kind == :unit and week.value == "week" and number.kind == :number and
+        number.value in 1..53
+    end)
+  end
+
+  # `Märzwoche` is one word.
+  defp week?(%Token{kind: :unit, value: value}) do
+    value == "week"
+  end
+
+  defp week?(%Token{kind: :word, source: source}) do
+    source == "週" or String.ends_with?(source, "woche")
+  end
+
+  defp week?(_token) do
+    false
   end
 
   # The words of the line, taken from inside each token rather than one per
@@ -224,20 +432,33 @@ defmodule Reckon.Temporal.Recurrence do
       |> MonthDays.mark(locale)
       |> words(locale)
 
-    match?({[_day], _position}, WeekdayList.find(words, locale)) and
+    not Enum.any?(tokens, &amount?/1) and
+      match?({[_day], _position}, WeekdayList.find(words, locale)) and
       Bounds.beside?(tokens, locale)
   end
 
+  # The `日` of `6月5日後100ユーロ/日` is no Sunday either.
+  defp amount?(%Token{kind: kind, value: value}) do
+    kind in [:money, :percentage] or (kind == :operator and value != :comma)
+  end
+
   defp beside_date(tokens, locale, options) do
-    tokens = Enum.flat_map(tokens, &part_ordinal/1)
+    tokens = Enum.flat_map(tokens, &part_weekday/1)
     reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
 
     with {:ok, rest, side, date} <- Bounds.beside(tokens, locale, reference),
          rest_words = words(rest, locale),
-         {[weekday], _position} <- WeekdayList.find(rest_words, locale),
+         {:ok, weekday} <- one_weekday(rest_words, locale),
          {:ok, ordinals, _index} <- Positions.ordinals(rest_words, rest, locale),
          {:ok, count} <- counted(side, ordinals) do
       {:ok, {:temporal, day_beside(side, date, weekday, count)}}
+    end
+  end
+
+  defp one_weekday(words, locale) do
+    case WeekdayList.find(words, locale) do
+      {[weekday], _position} -> {:ok, weekday}
+      _none_or_more -> :error
     end
   end
 
@@ -274,9 +495,20 @@ defmodule Reckon.Temporal.Recurrence do
   defp bounded(tokens, locale, options) do
     reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
 
-    with {:ok, tokens, bounds} <- Bounds.split(tokens, locale, reference) do
-      build(tokens, bounds, locale, reference)
+    with {:ok, tokens, length} <- Lasting.split(tokens, locale),
+         {:ok, tokens, bounds} <- Bounds.split(tokens, locale, reference) do
+      if repeats?(tokens, locale) and (numbered?(tokens) or PeriodEnds.left_over?(tokens, locale)) do
+        {:error, :not_a_day}
+      else
+        build(tokens, Map.put(bounds, :length, length), locale, reference)
+      end
     end
+  end
+
+  defp repeats?(tokens, locale) do
+    tokens
+    |> words(locale)
+    |> Enum.any?(&Lexicon.every?(&1, locale))
   end
 
   defp build(tokens, bounds, locale, reference) do
@@ -290,11 +522,32 @@ defmodule Reckon.Temporal.Recurrence do
     with {:ok, facts} <- facts(spend(tokens, spent), spacing, locale),
          {:ok, {frequency, parts}} <- compose(facts),
          {:ok, frequency, interval} <- space(frequency, facts) do
-      from = bounds.start || start_date(tokens, reference)
-      rule = bound(write(frequency, interval, parts), bounds.finish, tokens)
+      begins = bounds.start || start_date(tokens)
+      from = begins || reference
+      repeats = write(frequency, interval, parts)
 
-      {:ok, {:recurrence, rule, anchor(from, frequency, interval, parts)}}
+      with {:ok, bound} <- bound(repeats, bounds, from, tokens) do
+        rule = "#{repeats};#{bound}"
+
+        {:ok,
+         {:recurrence, rule, anchor(from, frequency, interval, parts), stated(begins, bounds)}}
+      end
     end
+  end
+
+  # What the line itself says of when a repeat begins and ends, apart from what
+  # follows from the day it is read on.
+  defp stated(begins, %{finish: finish, length: length}) do
+    Enum.reject([from: begins, until: finish] ++ length, fn {_name, value} -> is_nil(value) end)
+  end
+
+  # The `23rd` of `the 23rd of January` is a day and no position.
+  defp part_weekday(%Token{kind: :temporal, value: %{day: _day}} = token) do
+    [token]
+  end
+
+  defp part_weekday(token) do
+    part_ordinal(token)
   end
 
   # The date scanner reads `2nd Monday` as one token in some locales and as two
@@ -305,6 +558,12 @@ defmodule Reckon.Temporal.Recurrence do
       [first, rest] -> part_ordinal(token, Positions.written(first), first, rest)
       _one_word -> [token]
     end
+  end
+
+  # `3. Montag` and `3.er lunes`, as `3rd Monday` is, so that they are in one
+  # list with the positions that are words.
+  defp part_ordinal(%Token{kind: :ordinal, value: position} = token) when position > 0 do
+    [%{token | source: "#{position}th"}]
   end
 
   defp part_ordinal(token) do
@@ -342,7 +601,8 @@ defmodule Reckon.Temporal.Recurrence do
          # pair has been read as November its words are spent, so they are
          # blanked before the weekday is looked for.
          remaining = blank(words, month_words),
-         {:ok, ordinals, ordinal_position} <- Positions.ordinals(remaining, tokens, locale) do
+         {:ok, ordinals, ordinal_position} <- Positions.ordinals(remaining, tokens, locale),
+         :ok <- of_workdays(remaining, ordinal_position, locale) do
       {days, weekday_position} = WeekdayList.find(remaining, locale)
 
       # `1st June` is one day, and `every June 1` one in each year.
@@ -372,6 +632,25 @@ defmodule Reckon.Temporal.Recurrence do
         after?(ordinal_position, exception_position)
       )
     end
+  end
+
+  # `the 15th business day`, where `the 15th or the next business day` counts
+  # none of them.
+  defp of_workdays(words, ordinal, locale) when is_integer(ordinal) do
+    working = Enum.find_index(words, &Lexicon.weekday?(&1, locale))
+
+    if is_integer(working) and working > ordinal and
+         words
+         |> Enum.slice((ordinal + 1)..(working - 1)//1)
+         |> Enum.any?(&(&1 in ["next", "following", "nächste", "nächster", "nächsten"])) do
+      {:error, :not_a_day}
+    else
+      :ok
+    end
+  end
+
+  defp of_workdays(_words, _none, _locale) do
+    :ok
   end
 
   defp after?(ordinal_position, other_position)
@@ -991,29 +1270,51 @@ defmodule Reckon.Temporal.Recurrence do
     false
   end
 
-  # The end the line states, or that of the year it names; otherwise take a
-  # handful.
-  defp bound(rule, %Date{} = finish, _tokens) do
-    "#{rule};UNTIL=#{finish}"
-  end
+  # The end the line states, the length it goes on for, or the end of the year
+  # it names; otherwise take a handful.
+  defp bound(repeats, %{length: [times: count]} = bounds, _from, _tokens) do
+    cond do
+      not is_nil(bounds.finish) ->
+        {:error, :no_dates}
 
-  defp bound(rule, nil, tokens) do
-    year = find_year(tokens)
+      # `every week 3 times` is how often in one.
+      not String.contains?(repeats, [";BY", "INTERVAL="]) ->
+        {:error, {:unexpected, Integer.to_string(count)}}
 
-    if is_nil(year) do
-      "#{rule};COUNT=#{@default_count}"
-    else
-      "#{rule};UNTIL=#{year}-12-31"
+      true ->
+        {:ok, "COUNT=#{count}"}
     end
   end
 
-  defp start_date(tokens, reference) do
+  defp bound(_repeats, bounds, from, tokens) do
+    finish = earliest(bounds.finish, Lasting.last_day(from, bounds.length))
     year = find_year(tokens)
 
-    if is_nil(year) do
-      reference
-    else
-      Date.new!(year, 1, 1)
+    cond do
+      not is_nil(finish) and finish.year > @last_year -> {:error, :too_many_days}
+      not is_nil(finish) -> {:ok, "UNTIL=#{finish}"}
+      is_nil(year) -> {:ok, "COUNT=#{@default_count}"}
+      true -> {:ok, "UNTIL=#{%Date{year: year, month: 12, day: 31}}"}
+    end
+  end
+
+  defp earliest(nil, date) do
+    date
+  end
+
+  defp earliest(date, nil) do
+    date
+  end
+
+  defp earliest(date, other) do
+    Enum.min([date, other], Date)
+  end
+
+  defp start_date(tokens) do
+    year = find_year(tokens)
+
+    if not is_nil(year) do
+      %Date{year: year, month: 1, day: 1}
     end
   end
 
@@ -1061,9 +1362,10 @@ defmodule Reckon.Temporal.Recurrence do
 
   ### Example
 
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> rule = "FREQ=WEEKLY;BYDAY=FR;COUNT=2"
       iex> {:ok, fridays} = Reckon.Temporal.Recurrence.occurrences(rule, ~D[2026-06-01])
-      iex> Reckon.Value.format(fridays, locale: :en)
+      iex> Reckon.Value.format(fridays, locale: english)
       {:ok, "Jun 5, 2026, Jun 12, 2026"}
 
   """

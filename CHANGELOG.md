@@ -10,6 +10,8 @@ The first release, taken from LocalizePad. See the [README](https://hexdocs.pm/r
 
 * `Reckon.calculate/2` answers a line of prose with a calculation in it, in English, German, French, Spanish or Japanese.
 
+* `Reckon.parse/2` returns the tree of a line, a `Reckon.Tree`, which is the same in every language. The [grammar](https://hexdocs.pm/reckon/grammar.html) lists what is read.
+
 * `Reckon.Sheet` answers lines that refer to each other, with names, totals, trips, and Markdown in and out.
 
 * Reads numbers, units, money, rates, dates, times, time zones, working days, recurrences, and the sun and moon.

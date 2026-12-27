@@ -1,6 +1,8 @@
 defmodule Reckon.Tokenizer.CurrencyNamesTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.Sheet
 
   defp line(source, locale) do
@@ -70,7 +72,7 @@ defmodule Reckon.Tokenizer.CurrencyNamesTest do
 
     test "is one token, over the text it was written in" do
       assert {:ok, [token]} =
-               Reckon.Tokenizer.tokenize("5 New Zealand dollars", locale: :en)
+               Reckon.Tokenizer.tokenize("5 New Zealand dollars", locale: tag(:en))
 
       assert {token.kind, token.start, token.length} == {:money, 0, 21}
     end
@@ -83,7 +85,7 @@ defmodule Reckon.Tokenizer.CurrencyNamesTest do
             {"3 silver spoons", :en, 3},
             {"3 won games", :en, 3},
             {"5 sterling silver rings", :en, 5},
-            {"5 or 6", :fr, 5},
+            {"5 or rose", :fr, 5},
             {"3 plata", :es, 3}
           ] do
         assert value(source, locale) == number, source

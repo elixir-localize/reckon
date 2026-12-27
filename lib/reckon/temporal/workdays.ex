@@ -33,8 +33,8 @@ defmodule Reckon.Temporal.Workdays do
   """
 
   alias Reckon.{Lexicon, Temporal, Token}
-  alias Reckon.Temporal.Recurrence.Bounds
-  alias Reckon.Temporal.Relative
+  alias Reckon.Temporal.Recurrence.Habits
+  alias Reckon.Temporal.{Relative, Within}
   alias Tempo.IntervalEndpointsError
 
   # The most days counted, which is some hundreds of years. Tempo steps through
@@ -55,7 +55,7 @@ defmodule Reckon.Temporal.Workdays do
   ### Options
 
   * `:locale` is the locale whose territory supplies the working week.
-    Defaults to `Localize.get_locale/0`.
+    It is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -65,25 +65,37 @@ defmodule Reckon.Temporal.Workdays do
 
   ### Example
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("20 workdays after June 1, 2026", locale: :en)
-      iex> {:ok, {:workdays, kind, slots}} = Reckon.Temporal.Workdays.match(tokens, locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("20 workdays after June 1, 2026", locale: english)
+      iex> {:ok, {:workdays, kind, slots}} = Reckon.Temporal.Workdays.match(tokens, locale: english)
       iex> {kind, slots.count, slots.territory}
       {:shift, 20, :US}
 
   """
-  @spec match([Token.t()], keyword()) :: {:ok, node_type()} | :error
-  def match(tokens, options \\ []) when is_list(tokens) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+  @spec match([Token.t()], keyword()) :: {:ok, node_type()} | {:error, term()} | :error
+  def match(tokens, options) when is_list(tokens) do
+    locale = Keyword.fetch!(options, :locale)
     words = Enum.map(tokens, &String.downcase(&1.source))
     dates = Enum.filter(tokens, &(&1.kind == :temporal))
 
-    cond do
-      Lexicon.day_of_week?(words, locale) and match?([_ | _], dates) ->
-        {:ok,
-         {:workdays, :day_of_week,
-          %{date: hd(dates).value, territory: territory(locale), locale: locale}}}
+    if day_of_week?(words, dates, tokens, locale) do
+      {:ok,
+       {:workdays, :day_of_week,
+        %{date: hd(dates).value, territory: territory(locale), locale: locale}}}
+    else
+      counted(words, dates, tokens, options)
+    end
+  end
 
-      not mentions_workdays?(words, locale) ->
+  defp day_of_week?(words, dates, tokens, locale) do
+    Lexicon.day_of_week?(words, locale) and match?([_ | _], dates) and not counts?(tokens)
+  end
+
+  defp counted(words, dates, tokens, options) do
+    locale = Keyword.fetch!(options, :locale)
+
+    cond do
+      not mentions_workdays?(words, locale) or Habits.workdays?(tokens, locale) ->
         :error
 
       # `every workday until June` names a series of days; this module answers
@@ -114,66 +126,57 @@ defmodule Reckon.Temporal.Workdays do
     end
   end
 
-  # `workdays in June`, `how many business days this month`, `6月の営業日`: the
-  # line is the working days, a period and nothing but words between them.
+  # `day of the week 100 days from now` is asked of another day than the one said.
+  defp counts?(tokens) do
+    Enum.any?(tokens, &(&1.kind in [:number, :money])) or week_of_a_day?(tokens)
+  end
+
+  # `the week of March 8` is a week, where `what day of the week is March 8` asks
+  # for a weekday.
+  defp week_of_a_day?(tokens) do
+    tokens
+    |> Enum.chunk_every(3, 1, :discard)
+    |> Enum.any?(fn [week, link, day] ->
+      week.kind == :unit and week.value == "week" and link.value == :of and
+        day.kind == :temporal
+    end)
+  end
+
+  # `workdays in June`, `how many business days are left this month`, `workdays
+  # until June`, `6月の営業日`: the line is the working days and the days they are
+  # counted over.
   defp within_period(tokens, locale, options) do
-    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
-    tokens = Enum.drop_while(tokens, &question?(&1, locale))
+    today = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
 
-    with {:ok, {first, last}} <- period_named(plain_days(tokens, locale), locale, reference) do
-      {:ok,
-       {:workdays, :between,
-        %{
-          from: fields(first),
-          to: fields(last),
-          territory: territory(locale),
-          locale: locale
-        }}}
+    {days, rest} =
+      tokens
+      |> Within.asked(locale)
+      |> Enum.reject(&(&1.source in ["?", "？"]))
+      |> plain_days(locale)
+      |> Enum.split_with(&day?/1)
+
+    if length(days) == 1 do
+      counted_within(Within.days(rest, locale, today), locale)
+    else
+      :error
     end
   end
 
-  defp question?(%Token{source: source}, locale) do
-    source
-    |> String.downcase()
-    |> Lexicon.how_many?(locale)
+  defp counted_within({:ok, %{first: first, last: last, said: said}}, locale) do
+    {:ok,
+     {:workdays, :between,
+      %{
+        from: fields(first),
+        to: fields(last),
+        said: said,
+        territory: territory(locale),
+        locale: locale
+      }}}
   end
 
-  defp period_named([%Token{kind: :unit, value: "day"} | rest], locale, reference) do
-    period = Enum.drop_while(rest, &between?(&1, locale))
-
-    with {:ok, days, length} <- Bounds.period(period, locale, reference) do
-      longer(days, Enum.drop(period, length))
-    end
-  end
-
-  # Japanese has the period first, and may end with a word for a number.
-  defp period_named(tokens, locale, reference) do
-    with {:ok, days, length} <- Bounds.period(tokens, locale, reference) do
-      case Enum.drop(tokens, length) do
-        [%Token{value: :of_reversed}, %Token{kind: :unit, value: "day"} | rest] ->
-          longer(days, Enum.reject(rest, &(&1.source == "数")))
-
-        _something_else ->
-          :error
-      end
-    end
-  end
-
-  defp between?(%Token{kind: kind, value: value} = token, locale) do
-    (kind == :keyword and value in [:to, :of]) or word(token) in Lexicon.bounds(locale).skip
-  end
-
-  # A day is no period, and what comes after one is another question.
-  defp longer({day, day}, _rest) do
-    :error
-  end
-
-  defp longer(days, []) do
-    {:ok, days}
-  end
-
-  defp longer(_days, _rest) do
-    :error
+  # A line that names no such days asks something else about a working day.
+  defp counted_within(not_counted, _locale) do
+    not_counted
   end
 
   defp fields(%Date{year: year, month: month, day: day}) do
@@ -229,7 +232,7 @@ defmodule Reckon.Temporal.Workdays do
          {:workdays, :shift,
           %{
             date: date.value,
-            count: signed(count, words, locale),
+            count: signed(count, tokens, words, locale),
             territory: territory,
             locale: locale
           }}}
@@ -319,7 +322,7 @@ defmodule Reckon.Temporal.Workdays do
     {before, _date} = Enum.split_while(tokens, &(&1.kind != :temporal))
     {opening, rest} = Enum.split_while(plain_days(before, locale), &(not day?(&1)))
 
-    opening == [] and Enum.map(Enum.drop(rest, 1), &word/1) in until
+    Enum.empty?(opening) and Enum.map(Enum.drop(rest, 1), &word/1) in until
   end
 
   defp word(%Token{source: source}) do
@@ -331,8 +334,9 @@ defmodule Reckon.Temporal.Workdays do
   # `2 workdays before` counts backwards, and so does `2 Werktage vor` — the
   # direction words are already roles in the lexicon, so this asks it rather
   # than keeping a second English-only list.
-  defp signed(count, words, locale) do
-    if Enum.any?(words, &(Lexicon.role(&1, locale) == {:ok, :before})) do
+  defp signed(count, tokens, words, locale) do
+    if Enum.any?(tokens, &(&1.value == :minus)) or
+         Enum.any?(words, &(Lexicon.role(&1, locale) == {:ok, :before})) do
       -count
     else
       count
@@ -402,8 +406,9 @@ defmodule Reckon.Temporal.Workdays do
 
   ### Example
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("20 workdays after June 1, 2026", locale: :en)
-      iex> {:ok, {:workdays, kind, slots}} = Reckon.Temporal.Workdays.match(tokens, locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("20 workdays after June 1, 2026", locale: english)
+      iex> {:ok, {:workdays, kind, slots}} = Reckon.Temporal.Workdays.match(tokens, locale: english)
       iex> {:ok, date} = Reckon.Temporal.Workdays.evaluate(kind, slots)
       iex> Tempo.to_date(date)
       {:ok, ~D[2026-06-29]}

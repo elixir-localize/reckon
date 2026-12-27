@@ -1,19 +1,20 @@
 defmodule Reckon.Temporal.Week do
   @moduledoc """
-  Seven days in a row, which is what `this week` names.
+  Days in a row, which is what `this week` names, and `next weekend` and `the
+  first half of 2027`.
 
   The week a reader means begins on the day their own locale begins it, Sunday
   in `en` and Monday in `de`. A `Tempo` written to a week is the ISO week,
   which is a different seven days for many readers, so a week is kept as the
-  day it begins on.
+  day it begins on and how many days it has.
 
   """
 
   alias Localize.Unit
 
-  defstruct [:first]
+  defstruct [:first, days: 7]
 
-  @type t :: %__MODULE__{first: Date.t()}
+  @type t :: %__MODULE__{first: Date.t(), days: pos_integer()}
 
   @doc """
   Builds the week that a day is in, or one some weeks from it.
@@ -49,6 +50,80 @@ defmodule Reckon.Temporal.Week do
   end
 
   @doc """
+  Finds a week by its place in a longer period, as `the second week of March`
+  has it.
+
+  Weeks are the reader's own, and one that is only partly in the period is the
+  period's where enough of its days are. How many that is depends on the
+  territory: one in the United States, whose first week of March is the one with
+  March 1 in it, and four in most of Europe.
+
+  ### Arguments
+
+  * `period` is the days of the period, a `t:Date.Range.t/0`.
+
+  * `position` is which week, from 1, or -1 for the last.
+
+  * `first_day` is the day of the week that a week begins on, from 1 for Monday
+    to 7 for Sunday.
+
+  * `least_days` is how many of a week's days have to be in the period.
+
+  ### Returns
+
+  * `{:ok, week}`, or
+
+  * `{:error, {:no_such_week, position}}` where the period has no such week.
+
+  ### Examples
+
+      iex> march = Date.range(~D[2027-03-01], ~D[2027-03-31])
+      iex> {:ok, week} = Reckon.Temporal.Week.within(march, 2, 1, 4)
+      iex> week.first
+      ~D[2027-03-08]
+
+      iex> march = Date.range(~D[2027-03-01], ~D[2027-03-31])
+      iex> Reckon.Temporal.Week.within(march, 6, 1, 4)
+      {:error, {:no_such_week, 6}}
+
+  """
+  @spec within(Date.Range.t(), integer(), 1..7, 1..7) ::
+          {:ok, t()} | {:error, {:no_such_week, integer()}}
+  def within(%Date.Range{first: from, last: to}, -1, first_day, least_days) do
+    week = new(to, 0, first_day)
+
+    if Date.diff(to, week.first) + 1 >= least_days or Date.before?(week.first, from) do
+      {:ok, week}
+    else
+      {:ok, %__MODULE__{first: Date.add(week.first, -7)}}
+    end
+  end
+
+  def within(%Date.Range{first: from, last: to}, position, first_day, least_days)
+      when position > 0 do
+    week = new(from, 0, first_day)
+
+    skipped =
+      if Date.diff(last(week), from) + 1 >= least_days do
+        1
+      else
+        0
+      end
+
+    first = Date.add(week.first, 7 * (position - skipped))
+
+    if Date.diff(to, first) + 1 >= least_days do
+      {:ok, %__MODULE__{first: first}}
+    else
+      {:error, {:no_such_week, position}}
+    end
+  end
+
+  def within(%Date.Range{}, position, _first_day, _least_days) do
+    {:error, {:no_such_week, position}}
+  end
+
+  @doc """
   Returns the last day of a week.
 
   ### Arguments
@@ -67,8 +142,8 @@ defmodule Reckon.Temporal.Week do
 
   """
   @spec last(t()) :: Date.t()
-  def last(%__MODULE__{first: first}) do
-    Date.add(first, 6)
+  def last(%__MODULE__{first: first, days: days}) do
+    Date.add(first, days - 1)
   end
 
   @doc """
@@ -98,12 +173,16 @@ defmodule Reckon.Temporal.Week do
 
   """
   @spec shift(t(), Unit.t(), 1 | -1) :: {:ok, t()} | :error
-  def shift(%__MODULE__{first: first}, %Unit{name: "week", value: count}, direction)
-      when is_integer(count) do
-    {:ok, %__MODULE__{first: Date.add(first, 7 * count * direction)}}
+  def shift(
+        %__MODULE__{first: first, days: days} = week,
+        %Unit{name: "week"} = quantity,
+        direction
+      )
+      when is_integer(quantity.value) and days <= 7 do
+    {:ok, %{week | first: Date.add(first, 7 * quantity.value * direction)}}
   end
 
-  def shift(%__MODULE__{}, %Unit{}, _direction) do
+  def shift(%__MODULE__{}, _quantity, _direction) do
     :error
   end
 
@@ -118,7 +197,7 @@ defmodule Reckon.Temporal.Week do
 
   ### Options
 
-  * `:locale` is the locale to render in. Defaults to the current locale.
+  * `:locale` is the locale to render in, a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -126,15 +205,16 @@ defmodule Reckon.Temporal.Week do
 
   ### Example
 
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> week = Reckon.Temporal.Week.new(~D[2026-06-17], 0, 1)
-      iex> {:ok, text} = Reckon.Temporal.Week.format(week, locale: :en)
+      iex> {:ok, text} = Reckon.Temporal.Week.format(week, locale: english)
       iex> text =~ "2026"
       true
 
   """
   @spec format(t(), keyword()) :: {:ok, String.t()} | {:error, term()}
-  def format(%__MODULE__{first: first} = week, options \\ []) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+  def format(%__MODULE__{first: first} = week, options) do
+    locale = Keyword.fetch!(options, :locale)
 
     Localize.Interval.to_string(first, last(week), locale: locale, format: :medium)
   end

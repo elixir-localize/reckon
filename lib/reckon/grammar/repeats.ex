@@ -1,0 +1,666 @@
+defmodule Reckon.Grammar.Repeats do
+  @moduledoc """
+  The rules for days that come round again.
+
+  """
+
+  @doc false
+  def rules do
+    List.flatten([weekly(), monthly(), others(), bounded()])
+  end
+
+  defp weekly do
+    [
+      %{
+        name: :every_weekday,
+        means: "a weekday of every week",
+        slots: [day: {:weekday, 1..7}],
+        said: %{
+          en: ["(every|each) {day}"],
+          de: ["jeden {day}"],
+          fr: ["chaque {day}", "tous les {day.many}"],
+          es: ["cada {day}", "todos los {day.many}"],
+          ja: ["毎週{day}"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]], []}
+      },
+      %{
+        name: :every_two_weekdays,
+        means: "two weekdays of every week",
+        slots: [first: {:weekday, [1, 2]}, second: {:weekday, [3, 5]}],
+        said: %{
+          en: ["every {first} and {second}"],
+          de: ["jeden {first} und {second}"],
+          fr: ["chaque {first} et {second}", "tous les {first.many} et {second.many}"],
+          es: ["cada {first} y {second}", "todos los {first.many} y {second.many}"],
+          ja: ["毎週{first}と{second}"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :first}}, {nil, {:slot, :second}}]],
+           []}
+      },
+      %{
+        name: :every_weekday_range,
+        means: "every day from one weekday to another",
+        slots: [first: {:weekday, [1]}, second: {:weekday, [5]}],
+        said: %{
+          en: ["every {first} to {second}"],
+          de: ["jeden {first} bis {second}"],
+          fr: ["chaque {first} à {second}"],
+          es: ["cada {first} a {second}"],
+          ja: ["毎週{first}から{second}[まで]"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}, {nil, 2}, {nil, 3}, {nil, 4}, {nil, 5}]],
+           []}
+      },
+      %{
+        name: :every_workday,
+        means: "every working day",
+        slots: [],
+        said: %{
+          en: ["every (workday|weekday|working day|business day)"],
+          de: ["jeden (Werktag|Arbeitstag)"],
+          fr: ["chaque jour (ouvrable|ouvré)", "tous les jours (ouvrables|ouvrés)"],
+          es: ["cada día (laborable|hábil)", "todos los días (laborables|hábiles)"],
+          ja: ["毎営業日", "平日毎日"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}, {nil, 2}, {nil, 3}, {nil, 4}, {nil, 5}]],
+           []}
+      },
+      %{
+        name: :other_weekday,
+        means: "a weekday of every second week",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: ["every (other|second|2nd) {day}", "every (two|2) weeks on {day}"],
+          de: ["jeden (zweiten|2.) {day}", "alle (zwei|2) Wochen am {day}"],
+          fr: ["toutes les (deux|2) semaines le {day}", "un {day} sur deux"],
+          es: ["cada (dos|2) semanas el {day}"],
+          ja: ["隔週{day}"]
+        },
+        tree: {:repeat, {2, "week"}, [weekdays: [{nil, {:slot, :day}}]], []}
+      }
+    ]
+  end
+
+  defp monthly do
+    [
+      %{
+        name: :weekday_of_every_month,
+        means: "a weekday by its place in every month",
+        slots: [position: {:position, [1, 2, -1]}, day: {:weekday, [1, 5]}],
+        said: %{
+          en: [
+            "[the] {position} {day} of (every|each|the) month",
+            "every {position} {day} of the month"
+          ],
+          de: ["{position.er} {day} im Monat", "jeden {position.en} {day} im Monat"],
+          fr: ["[le] {position.m} {day} (du|de chaque) mois"],
+          es: ["[el] {position.m} {day} (del|de cada) mes"],
+          ja: ["毎月{position}{day}"]
+        },
+        tree: {:repeat, {1, "month"}, [weekdays: [{{:slot, :position}, {:slot, :day}}]], []}
+      },
+      %{
+        name: :two_weekdays_of_every_month,
+        means: "two weekdays by their places in every month",
+        slots: [day: {:weekday, [1, 2]}],
+        said: %{
+          en: ["[every] (first|1st) and (third|3rd) {day} of the month"],
+          de: ["(erster|1.) und (dritter|3.) {day} im Monat"],
+          fr: ["(premier|1er) et (troisième|3e) {day} du mois"],
+          es: ["(primer|1.er) y (tercer|3.er) {day} del mes"],
+          ja: ["毎月第1[(・|と)]第3{day}"]
+        },
+        tree: {:repeat, {1, "month"}, [weekdays: [{1, {:slot, :day}}, {3, {:slot, :day}}]], []}
+      },
+      %{
+        name: :day_of_every_month,
+        means: "a day of every month",
+        slots: [day: {:choice, [1, 15]}],
+        said: %{
+          en: [
+            {[day: 1], ["[on] the 1st of (every|each) month", "every month on the 1st"]},
+            {[day: 15], ["[on] the 15th of (every|each) month", "every month on the 15th"]}
+          ],
+          de: [
+            {[day: 1], ["am 1. jedes Monats", "jeden Monat am 1."]},
+            {[day: 15], ["am 15. jedes Monats", "jeden Monat am 15."]}
+          ],
+          fr: [
+            {[day: 1], ["le 1er de chaque mois", "chaque mois le 1er"]},
+            {[day: 15], ["le 15 de chaque mois", "chaque mois le 15"]}
+          ],
+          es: [
+            {[day: 1], ["el 1 de cada mes", "cada mes el 1"]},
+            {[day: 15], ["el 15 de cada mes", "cada mes el 15"]}
+          ],
+          ja: [{[day: 1], ["毎月1日"]}, {[day: 15], ["毎月15日"]}]
+        },
+        tree: {:repeat, {1, "month"}, [days: [{:slot, :day}]], []}
+      },
+      %{
+        name: :last_day_of_every_month,
+        means: "the last day of every month",
+        slots: [],
+        said: %{
+          en: [
+            "[the] last day of (every|each) month",
+            "every month on the last day",
+            "[the] end of the month every month",
+            "every month at the end"
+          ],
+          de: [
+            "letzter Tag jedes Monats",
+            "am letzten Tag jedes Monats",
+            "am Ende des Monats jeden Monat",
+            "jeden Monat am Ende"
+          ],
+          fr: [
+            "[le] dernier jour de chaque mois",
+            "fin du mois tous les mois",
+            "chaque mois à la fin"
+          ],
+          es: ["[el] último día de cada mes", "a final de mes cada mes", "cada mes al final"],
+          ja: ["毎月(末|最終日)"]
+        },
+        tree: {:repeat, {1, "month"}, [days: [-1]], []}
+      }
+    ]
+  end
+
+  defp others do
+    [
+      %{
+        name: :weekdays_in_the_plural,
+        means: "every one of a weekday, or of weekends, by its plural",
+        slots: [days: {:choice, [:one, :two, :weekends]}],
+        said: %{
+          en: [
+            {[days: :one], ["[on] Mondays"]},
+            {[days: :two], ["[on] Mondays and Thursdays"]},
+            {[days: :weekends], ["[on] weekends"]}
+          ],
+          de: [
+            {[days: :one], ["montags"]},
+            {[days: :two], ["montags und donnerstags"]},
+            {[days: :weekends], ["[an] Wochenenden", "wochenends"]}
+          ],
+          fr: [
+            {[days: :one], ["les lundis"]},
+            {[days: :two], ["les lundis et jeudis"]},
+            {[days: :weekends], ["les week-ends"]}
+          ],
+          es: [
+            {[days: :one], ["los lunes"]},
+            {[days: :two], ["los lunes y jueves"]},
+            {[days: :weekends], ["los fines de semana"]}
+          ],
+          ja: {:not_said, "with 毎週, as in the rule every_weekday"}
+        },
+        tree: [
+          {[days: :one], {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], []}},
+          {[days: :two], {:repeat, {1, "week"}, [weekdays: [{nil, 1}, {nil, 4}]], []}},
+          {[days: :weekends], {:repeat, {1, "week"}, [weekdays: [{nil, 6}, {nil, 7}]], []}}
+        ]
+      },
+      %{
+        name: :weekday_in_the_plural_bounded,
+        means: "every one of a weekday in a month, by its plural",
+        slots: [],
+        said: %{
+          en: ["[on] Mondays in June 2028"],
+          de: ["montags im Juni 2028"],
+          fr: ["les lundis de juin 2028", "les lundis en juin 2028"],
+          es: ["los lunes de junio de 2028", "los lunes en junio de 2028"],
+          ja: {:not_said, "with 毎週, as in the rule every_weekday_in_month"}
+        },
+        tree:
+          {:repeat, {1, "year"}, [weekdays: [{nil, 1}], months: [6]],
+           [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
+      },
+      %{
+        name: :every_day,
+        means: "every day",
+        slots: [],
+        said: %{
+          en: ["every day", "each day"],
+          de: ["jeden Tag"],
+          fr: ["chaque jour", "tous les jours"],
+          es: ["cada día", "todos los días"],
+          ja: ["毎日"]
+        },
+        tree: {:repeat, {1, "day"}, [], []}
+      },
+      %{
+        name: :every_few,
+        means: "every so many days or weeks, counted from today",
+        slots: [length: {:length, [{2, :day}, {3, :day}, {2, :week}, {3, :month}]}],
+        said: %{
+          en: ["every {length}"],
+          de: ["alle {length}"],
+          fr: [
+            {[length: {2, :week}], ["toutes les {length}"]},
+            {[length: [{2, :day}, {3, :day}, {3, :month}]], ["tous les {length}"]}
+          ],
+          es: ["cada {length}"],
+          ja: ["{length}ごと[に]"]
+        },
+        tree: [
+          {[length: {2, :day}], {:repeat, {2, "day"}, [], []}},
+          {[length: {3, :day}], {:repeat, {3, "day"}, [], []}},
+          {[length: {2, :week}], {:repeat, {2, "week"}, [], []}},
+          {[length: {3, :month}], {:repeat, {3, "month"}, [], []}}
+        ]
+      },
+      %{
+        name: :every_few_apart,
+        means: "a day with so many between it and the next, counted from today",
+        slots: [length: {:length, [{1, :day}, {2, :day}]}],
+        said: %{
+          en: {:not_said, "said as every so many days, in the rule every_few"},
+          de: {:not_said, "said as every so many days, in the rule every_few"},
+          fr: {:not_said, "said as every so many days, in the rule every_few"},
+          es: {:not_said, "said as every so many days, in the rule every_few"},
+          ja: ["{length}おき[に]"]
+        },
+        tree: [
+          {[length: {1, :day}], {:repeat, {2, "day"}, [], []}},
+          {[length: {2, :day}], {:repeat, {3, "day"}, [], []}}
+        ]
+      },
+      %{
+        name: :every_year,
+        means: "a date of every year",
+        slots: [date: {:date, [{:nearest, 12, 25}, {:nearest, 6, 1}]}],
+        said: %{
+          en: ["every {date.main}", "every year on {date.main}"],
+          de: ["jedes Jahr am {date.main}", "jeden {date.main}"],
+          fr: ["chaque {date.main}", "chaque année le {date.main}", "tous les ans le {date.main}"],
+          es: ["cada {date.main}", "cada año el {date.main}"],
+          ja: ["毎年{date.main}"]
+        },
+        tree: [
+          {[date: {:nearest, 12, 25}], {:repeat, {1, "year"}, [days: [25], months: [12]], []}},
+          {[date: {:nearest, 6, 1}], {:repeat, {1, "year"}, [days: [1], months: [6]], []}}
+        ]
+      },
+      %{
+        name: :every_day_but,
+        means: "every day but one weekday",
+        slots: [day: {:weekday, [7, 6]}],
+        said: %{
+          en: ["every day (except|but|except for|excluding) {day}"],
+          de: ["jeden Tag (außer|ausgenommen) {day}"],
+          fr: ["tous les jours (sauf|excepté) le {day}"],
+          es: ["todos los días (excepto|salvo|menos) el {day}"],
+          ja: ["{day}以外の毎日", "毎日\\({day}を除く\\)"]
+        },
+        tree: [
+          {[day: 7],
+           {:repeat, {1, "week"},
+            [weekdays: [{nil, 1}, {nil, 2}, {nil, 3}, {nil, 4}, {nil, 5}, {nil, 6}]], []}},
+          {[day: 6],
+           {:repeat, {1, "week"},
+            [weekdays: [{nil, 1}, {nil, 2}, {nil, 3}, {nil, 4}, {nil, 5}, {nil, 7}]], []}}
+        ]
+      }
+    ]
+  end
+
+  defp bounded do
+    [
+      %{
+        name: :every_weekday_until,
+        means: "a weekday of every week, until a date, which is one of the days",
+        slots: [date: {:date, [{2028, 12, 15}]}],
+        said: %{
+          en: ["every Monday (until|till) {date.main}"],
+          de: ["jeden Montag bis [zum] {date.main}"],
+          fr: ["chaque lundi jusqu'au {date.main}"],
+          es: ["cada lunes hasta el {date.main}"],
+          ja: ["{date.main}まで毎週月曜日", "毎週月曜日 {date.main}まで"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [until: ~D[2028-12-15]]}
+      },
+      %{
+        name: :every_weekday_in_month,
+        means: "a weekday of every week of one month",
+        slots: [month: {:month, [6, 9]}, year: {:year, [2028]}],
+        said: %{
+          en: ["every Monday in {month} {year}"],
+          de: ["jeden Montag im {month} {year}"],
+          fr: ["chaque lundi en {month} {year}"],
+          es: ["cada lunes en {month} de {year}"],
+          ja: ["{year}年{month}の毎週月曜日"]
+        },
+        tree:
+          {:repeat, {1, "year"}, [weekdays: [{nil, 1}], months: [{:slot, :month}]],
+           [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
+      },
+      %{
+        name: :every_weekday_from,
+        means: "a weekday of every week, from a date on",
+        slots: [date: {:date, [{2028, 12, 15}]}],
+        said: %{
+          en: ["every Monday (from|starting) {date.main}"],
+          de: ["jeden Montag ab [dem] {date.main}"],
+          fr: ["chaque lundi à partir du {date.main}"],
+          es: ["cada lunes (desde el|a partir del) {date.main}"],
+          ja: ["{date.main}から毎週月曜日"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [from: ~D[2028-12-15]]}
+      },
+      %{
+        name: :weekday_after_date,
+        means: "the first weekday after a date, or the last before it",
+        slots: [side: {:choice, [:after, :before]}, date: {:date, [{2027, 6, 2}]}],
+        said: %{
+          en: [
+            {[side: :after], ["[the] first Monday after {date.main}"]},
+            {[side: :before], ["[the] last Monday before {date.main}"]}
+          ],
+          de: [
+            {[side: :after], ["erster Montag nach dem {date.main}"]},
+            {[side: :before], ["letzter Montag vor dem {date.main}"]}
+          ],
+          fr: [
+            {[side: :after], ["[le] premier lundi après le {date.main}"]},
+            {[side: :before], ["[le] dernier lundi avant le {date.main}"]}
+          ],
+          es: [
+            {[side: :after], ["[el] primer lunes después del {date.main}"]},
+            {[side: :before], ["[el] último lunes antes del {date.main}"]}
+          ],
+          ja: [
+            {[side: :after], ["{date.main}[の]後の最初の月曜日"]},
+            {[side: :before], ["{date.main}[の]前の最後の月曜日"]}
+          ]
+        },
+        tree: [
+          {[side: :after], {:date, 2027, 6, 7}},
+          {[side: :before], {:date, 2027, 5, 31}}
+        ]
+      },
+      %{
+        name: :quarterly,
+        means: "something that comes round each quarter, by its adverb",
+        slots: [],
+        said: %{
+          en: ["quarterly from June 1, 2027"],
+          de: ["vierteljährlich ab 1. Juni 2027"],
+          fr: ["trimestriellement à partir du 1er juin 2027"],
+          es: ["trimestralmente desde el 1 de junio de 2027"],
+          ja: {:not_said, "said with `ごと`, `6月1日から3か月ごと`"}
+        },
+        tree: {:repeat, {3, "month"}, [], [from: ~D[2027-06-01]]}
+      },
+      %{
+        name: :monthly_on,
+        means: "a day of every month, by an adverb",
+        slots: [],
+        said: %{
+          en: ["monthly on the 15th"],
+          de: ["monatlich am 15."],
+          fr: ["mensuellement le 15"],
+          es: ["mensualmente el 15"],
+          ja: {:not_said, "said with `毎月`, `毎月15日`"}
+        },
+        tree: {:repeat, {1, "month"}, [days: [15]], []}
+      },
+      %{
+        name: :weekly_on,
+        means: "a weekday of every week, by an adverb",
+        slots: [],
+        said: %{
+          en: ["weekly on Monday"],
+          de: ["wöchentlich am Montag"],
+          fr: ["hebdomadairement le lundi"],
+          es: ["semanalmente el lunes"],
+          ja: {:not_said, "said with `毎週`, `毎週月曜日`"}
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], []}
+      },
+      %{
+        name: :yearly_on,
+        means: "a day of every year, by an adverb",
+        slots: [],
+        said: %{
+          en: ["(annually|yearly) on June 1"],
+          de: ["jährlich am 1. Juni"],
+          fr: ["annuellement le 1er juin"],
+          es: ["anualmente el 1 de junio"],
+          ja: {:not_said, "said with `毎年`, `毎年6月1日`"}
+        },
+        tree: {:repeat, {1, "year"}, [days: [1], months: [6]], []}
+      },
+      %{
+        name: :days_apart_from,
+        means: "every few days from a day",
+        slots: [],
+        said: %{
+          en: ["every 3 days from June 1, 2027"],
+          de: ["alle 3 Tage ab 1. Juni 2027"],
+          fr: ["tous les 3 jours à partir du 1er juin 2027"],
+          es: ["cada 3 días desde el 1 de junio de 2027"],
+          ja: ["2027年6月1日から3日ごと"]
+        },
+        tree: {:repeat, {3, "day"}, [], [from: ~D[2027-06-01]]}
+      },
+      %{
+        name: :weekday_for_length,
+        means: "a weekday that comes round for a length of time",
+        slots: [],
+        said: %{
+          en: [
+            "every Monday for (3|three) weeks",
+            "for 3 weeks every Monday",
+            "Mondays for 3 weeks",
+            "every Monday over the next 3 weeks"
+          ],
+          de: [
+            "jeden Montag für (3|drei) Wochen",
+            "jeden Montag (3|drei) Wochen lang",
+            "montags für 3 Wochen"
+          ],
+          fr: ["tous les lundis pendant (3|trois) semaines", "chaque lundi pendant 3 semaines"],
+          es: ["(cada lunes|todos los lunes) durante (3|tres) semanas"],
+          ja: ["(3|三)週間毎週月曜日", "毎週月曜日を3週間"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [for: {3, "week"}]}
+      },
+      %{
+        name: :days_for_length_from,
+        means: "every day of a length of time that begins on a day",
+        slots: [],
+        said: %{
+          en: ["every day for 3 days from June 1, 2027", "every day from June 1, 2027 for 3 days"],
+          de: ["jeden Tag für 3 Tage ab 1. Juni 2027", "jeden Tag ab 1. Juni 2027 für 3 Tage"],
+          fr: ["tous les jours pendant 3 jours à partir du 1er juin 2027"],
+          es: ["cada día durante 3 días desde el 1 de junio de 2027"],
+          ja: ["2027年6月1日から3日間毎日"]
+        },
+        tree: {:repeat, {1, "day"}, [], [from: ~D[2027-06-01], for: {3, "day"}]}
+      },
+      %{
+        name: :month_long,
+        means: "a weekday that comes round for one month",
+        slots: [],
+        said: %{
+          en: ["every Monday for (a|one|1) month"],
+          de: ["jeden Montag für einen Monat", "jeden Montag einen Monat lang"],
+          fr: ["tous les lundis pendant un mois"],
+          es: ["cada lunes durante un mes"],
+          ja: ["毎週月曜日を1か月間"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [for: {1, "month"}]}
+      },
+      %{
+        name: :weekday_so_many_times,
+        means: "a weekday that comes round so many times",
+        slots: [],
+        said: %{
+          en: ["every Monday[,] 4 times", "every Monday for 4 times"],
+          de: ["jeden Montag 4 Mal", "jeden Montag viermal"],
+          fr: ["tous les lundis[,] 4 fois"],
+          es: ["cada lunes[,] 4 veces"],
+          ja: ["毎週月曜日(4|四)回"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [times: 4]}
+      },
+      %{
+        name: :next_weekdays,
+        means: "so many of a weekday that are coming",
+        slots: [],
+        said: %{
+          en: ["[the ]next (3|three) Mondays"],
+          de: ["[die ]nächsten (3|drei) Montage"],
+          fr: ["[les ](3|trois) prochains lundis"],
+          es: ["[los ]próximos (3|tres) lunes"],
+          ja: ["次の3回の月曜日"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [times: 3]}
+      },
+      %{
+        name: :next_weekdays_from,
+        means: "so many of a weekday from a day",
+        slots: [],
+        said: %{
+          en: ["next 3 Mondays from June 1, 2027"],
+          de: ["die nächsten 3 Montage ab 1. Juni 2027"],
+          fr: ["les 3 prochains lundis à partir du 1er juin 2027"],
+          es: ["los próximos 3 lunes desde el 1 de junio de 2027"],
+          ja: {:not_said, "said with 毎週, `2027年6月1日から毎週月曜日3回`"}
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [from: ~D[2027-06-01], times: 3]}
+      },
+      %{
+        name: :every_part_of_a_day,
+        means: "a part of every day",
+        slots: [],
+        said: %{
+          en: ["every (morning|evening|night)[ at 7]", "daily at 7"],
+          de: ["jeden (Morgen|Abend) um 7", "täglich um 7"],
+          fr: ["chaque (matin|soir)[ à 7h]", "tous les (matins|soirs)[ à 7h]"],
+          es: ["(cada noche|todas las noches|a diario)[ a las 7]", "cada mañana a las 7"],
+          ja: ["(毎朝|毎晩)[7時]"]
+        },
+        tree: {:repeat, {1, "day"}, [], []}
+      },
+      %{
+        name: :on_working_days,
+        means: "the days of work as a repeat",
+        slots: [],
+        said: %{
+          en: ["on weekdays", "weekdays at (8|8am)"],
+          de: ["werktags um 8[ Uhr]", "wochentags um 8[ Uhr]"],
+          fr: ["en semaine à 8h", "les jours ouvrés à 8h"],
+          es: ["entre semana a las 8"],
+          ja: ["平日8時"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}, {nil, 2}, {nil, 3}, {nil, 4}, {nil, 5}]],
+           []}
+      },
+      %{
+        name: :fourteen_days,
+        means: "a weekday every so many days that are whole weeks",
+        slots: [],
+        said: %{
+          en: ["every 14 days on Monday"],
+          de: ["alle 14 Tage (montags|am Montag)"],
+          fr: ["tous les (14|15) jours le lundi"],
+          es: ["cada (14|15) días los lunes"],
+          ja: {:not_said, "said in weeks, `2週間ごとに月曜日`"}
+        },
+        tree: {:repeat, {2, "week"}, [weekdays: [{nil, 1}]], []}
+      },
+      %{
+        name: :next_to_last,
+        means: "the last weekday but one of a month",
+        slots: [],
+        said: %{
+          en: ["(second to last|next to last|penultimate) Friday of June 2027"],
+          de: ["vorletzter Freitag im Juni 2027"],
+          fr: ["avant-dernier vendredi de juin 2027"],
+          es: ["penúltimo viernes de junio de 2027"],
+          ja: {:not_said, "counted from the start, `第3金曜日`"}
+        },
+        tree:
+          {:repeat, {1, "year"}, [weekdays: [{-2, 5}], months: [6]],
+           [from: ~D[2027-01-01], until: ~D[2027-12-31]]}
+      },
+      %{
+        name: :numbered_day_of_months,
+        means: "a day of every month with the word for a day",
+        slots: [],
+        said: %{
+          en: ["the 15th day of every month"],
+          de: ["am 15. Tag jeden Monats"],
+          fr: ["le 15e jour de chaque mois"],
+          es: ["el día 15 de cada mes"],
+          ja: ["毎月15日"]
+        },
+        tree: {:repeat, {1, "month"}, [days: [15]], []}
+      },
+      %{
+        name: :weekday_in_a_half,
+        means: "a weekday through half of a year",
+        slots: [],
+        said: %{
+          en: ["every Monday in (the first half of|H1) 2028"],
+          de: ["jeden Montag im (ersten|1.) Halbjahr 2028"],
+          fr: ["tous les lundis (du|au) premier semestre 2028"],
+          es: ["todos los lunes (del|en el) primer semestre de 2028"],
+          ja: ["2028年上半期の毎週月曜日"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}]],
+           [from: ~D[2028-01-01], until: ~D[2028-06-30]]}
+      },
+      %{
+        name: :weekday_in_a_quarter,
+        means: "a weekday through a quarter of a year",
+        slots: [],
+        said: %{
+          en: ["every Monday in (the second quarter of|Q2) 2028"],
+          de: ["jeden Montag im (zweiten|2.) Quartal 2028"],
+          fr: ["tous les lundis du deuxième trimestre 2028"],
+          es: ["todos los lunes del segundo trimestre de 2028"],
+          ja: {:not_said, "with the quarter in digits, which is `Q2 2028の毎週月曜日`"}
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}]],
+           [from: ~D[2028-04-01], until: ~D[2028-06-30]]}
+      },
+      %{
+        name: :weekday_until_a_half,
+        means: "a weekday that stops where half of a year begins",
+        slots: [],
+        said: %{
+          en: ["every Monday until (the second half of|H2) 2028"],
+          de: ["jeden Montag bis zum zweiten Halbjahr 2028"],
+          fr: ["tous les lundis jusqu'au deuxième semestre 2028"],
+          es: ["todos los lunes hasta el segundo semestre de 2028"],
+          ja: {:not_said, "まで has all of what it names"}
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [until: ~D[2028-06-30]]}
+      },
+      %{
+        name: :every_second_quarter,
+        means: "every second quarter of a year",
+        slots: [],
+        said: %{
+          en: ["every (second|other) quarter of 2028"],
+          de: ["jedes zweite Quartal 2028"],
+          fr: ["un trimestre sur deux en 2028"],
+          es: ["un trimestre de cada dos en 2028"],
+          ja: {:not_said, "written as months, `6か月ごと`"}
+        },
+        tree: {:repeat, {6, "month"}, [], [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
+      }
+    ]
+  end
+end

@@ -10,6 +10,7 @@ defmodule Reckon.Tokenizer.MovedDates do
 
   @directions [:after, :before]
   @from ["から", "より"]
+  @lengths ~w(day week month year)
 
   @doc false
   @spec arrange([Token.t()]) :: [Token.t()]
@@ -48,6 +49,15 @@ defmodule Reckon.Tokenizer.MovedDates do
        ])
        when direction in @directions do
     [duration, side, date | arrange(rest)]
+  end
+
+  # `6月1日から90日`
+  defp moved(date, %Token{source: from}, [
+         %Token{kind: :number} = number,
+         %Token{kind: :unit, value: length} = unit
+       ])
+       when from in @from and length in @lengths do
+    [number, unit, Token.new(:keyword, :after, ""), date]
   end
 
   defp moved(date, joining, tokens) do

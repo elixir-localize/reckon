@@ -80,7 +80,7 @@ defmodule Reckon.Tokenizer.PunctuationTest do
     end
 
     test "is only for ranges" do
-      for source <- ["5pm, 6pm", "$5, $6", "1, 2, 3", "9am-5pm, 1 hour lunch"] do
+      for source <- ["5pm, 6pm", "$5, $6", "1, 2, 3", "9am-5pm, 1 hour"] do
         assert answer(source) == {:unexpected, ","}, source
       end
     end

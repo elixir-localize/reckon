@@ -27,7 +27,7 @@ defmodule Reckon.Tokenizer.AtRate do
   @counted ["night", "item"]
 
   @doc false
-  @spec mark([Token.t()], MapSet.t(String.t()), Locales.locale()) :: [Token.t()]
+  @spec mark([Token.t()], MapSet.t(String.t()), Locales.tag()) :: [Token.t()]
   def mark(tokens, variables, locale) do
     words = Lexicon.at_rate(locale)
 
@@ -55,13 +55,33 @@ defmodule Reckon.Tokenizer.AtRate do
     at = %{token | kind: :keyword, value: :at, alternatives: []}
 
     if value?(passed, context.variables) and rate_first?(token, rest, context.variables) do
-      [at | mark_after(rest, [], context)]
+      [at | mark_after(together(rest), [], context)]
     else
       case price_each(rest, counting(passed), context) do
         {:ok, price} -> [at | mark_after(price, [], context)]
         :error -> [token | mark_after(rest, [token | passed], context)]
       end
     end
+  end
+
+  # `400 km at 7 l/100 km`, whose rate is a division by more than one.
+  defp together([
+         %Token{kind: :number} = number,
+         %Token{kind: :unit} = unit,
+         %Token{value: role} = per,
+         %Token{kind: :number} = count,
+         %Token{kind: :unit} = each | rest
+       ])
+       when role in @dividing do
+    [bracket(:lparen), number, unit, per, count, each, bracket(:rparen) | rest]
+  end
+
+  defp together(tokens) do
+    tokens
+  end
+
+  defp bracket(side) do
+    Token.new(:operator, side, "")
   end
 
   # `10% of 3 apples at $2` counts from the 3.
@@ -126,6 +146,11 @@ defmodule Reckon.Tokenizer.AtRate do
     true
   end
 
+  defp speed?(_unit, [%Token{value: role}, %Token{kind: :number}, %Token{kind: :unit} | _rest])
+       when role in @dividing do
+    true
+  end
+
   defp speed?(%Token{value: name}, _rest) do
     String.contains?(name, "-per-")
   end
@@ -143,6 +168,7 @@ defmodule Reckon.Tokenizer.AtRate do
 
   defp price_each([%Token{kind: :money} = price | rest], left, context) do
     with {:ok, noun, begins?} <- count(left, context),
+         :ok <- no_range(left, price, context),
          {:ok, each?, rest} <- each(rest, noun) do
       if begins? or (each? and is_struct(noun, Token)) do
         {:ok, [price | rest]}
@@ -154,6 +180,30 @@ defmodule Reckon.Tokenizer.AtRate do
 
   defp price_each(_tokens, _left, _context) do
     :error
+  end
+
+  # `10 à 20 €` is from one to the other, `3 à 4,50 €` three of them, and `7,5 à
+  # 10 €` counts nothing.
+  defp no_range([%Token{kind: :number, value: from}], _price, context) when is_float(from) do
+    if Locales.language(context.locale) in [:fr, :es] do
+      :error
+    else
+      :ok
+    end
+  end
+
+  defp no_range([%Token{kind: :number, value: from}], %Token{value: price}, context)
+       when is_integer(from) do
+    if Locales.language(context.locale) in [:fr, :es] and Decimal.integer?(price.amount) and
+         Decimal.gt?(price.amount, from) do
+      :error
+    else
+      :ok
+    end
+  end
+
+  defp no_range(_left, _price, _context) do
+    :ok
   end
 
   # What is counted, and whether it is plainly a count.

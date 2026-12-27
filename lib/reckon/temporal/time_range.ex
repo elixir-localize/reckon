@@ -52,10 +52,13 @@ defmodule Reckon.Temporal.TimeRange do
   # And what it may not: the sum it belongs to, or the month it is a day of.
   @part_of_a_sum ~r/(?:[-+*\/×÷^−]\s*|[年月]\s*)$/u
 
+  # `le 15 à 15h` is a day and its time, and `table pour 5 à 18h` a table for five.
+  @day_article ~r/(?<!\p{L})(?:le|pour)\s+$/iu
+
   @last_word ~r/(\p{L}+)\.?\s+$/u
 
   # What makes a number after a range an amount of something else.
-  @measured ~r/^\s*[%°*\/×÷^\p{Sc}]/u
+  @measured ~r/^\s*[%°*\/×÷^\p{Sc}]|^[\s.,]\d{3}(?!\d)/u
 
   # `9:00-1700`, whose far end is on the clock of twenty-four hours. A nought
   # before it could be an offset from UTC, `6:00-0800`.
@@ -92,7 +95,7 @@ defmodule Reckon.Temporal.TimeRange do
         }
 
   @doc false
-  @spec find(String.t(), Locales.locale()) :: t()
+  @spec find(String.t(), Locales.tag()) :: t()
   def find(text, locale) do
     ranges =
       @range
@@ -308,6 +311,7 @@ defmodule Reckon.Temporal.TimeRange do
     before = binary_part(text, 0, start)
 
     Regex.match?(@opens, before) and not Regex.match?(@part_of_a_sum, before) and
+      not (Locales.language(locale) == :fr and Regex.match?(@day_article, before)) and
       not after_month?(Regex.run(@last_word, before), locale)
   end
 

@@ -1,6 +1,8 @@
 defmodule Reckon.Currency.SymbolsTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.Currency.Symbols
   alias Reckon.Sheet
 
@@ -44,7 +46,7 @@ defmodule Reckon.Currency.SymbolsTest do
     end
 
     test "is a conversion target" do
-      assert {:ok, tokens} = Reckon.Tokenizer.tokenize("100 £GB en $US", locale: :fr)
+      assert {:ok, tokens} = Reckon.Tokenizer.tokenize("100 £GB en $US", locale: tag(:fr))
       assert [:money, :keyword, :currency] = Enum.map(tokens, & &1.kind)
       assert List.last(tokens).value == :USD
     end
@@ -75,13 +77,13 @@ defmodule Reckon.Currency.SymbolsTest do
 
     test "is a conversion target after the word for one" do
       for target <- ["FCFA", "F CFA"] do
-        assert {:ok, tokens} = Reckon.Tokenizer.tokenize("100 USD in #{target}", locale: :en)
+        assert {:ok, tokens} = Reckon.Tokenizer.tokenize("100 USD in #{target}", locale: tag(:en))
         assert List.last(tokens).kind == :currency
       end
     end
 
     test "is a word anywhere else" do
-      assert {:ok, tokens} = Reckon.Tokenizer.tokenize("元の値段 5", locale: :ja)
+      assert {:ok, tokens} = Reckon.Tokenizer.tokenize("元の値段 5", locale: tag(:ja))
       refute Enum.any?(tokens, &(&1.kind in [:currency, :money]))
 
       [_declared, doubled] = Sheet.new("FCFA = 5\nFCFA * 2", locale: :en).lines
@@ -89,33 +91,33 @@ defmodule Reckon.Currency.SymbolsTest do
     end
 
     test "is not guessed at when several currencies share it" do
-      assert Symbols.resolve("Rs", :"en-AU") == :error
+      assert Symbols.resolve("Rs", tag(:"en-AU")) == :error
       assert answer("Rs 100", :"en-AU") == "100"
     end
   end
 
   describe "a unit" do
     test "is not taken for the first letter of a symbol" do
-      assert answer("12 F", :fr) =~ "farad"
-      assert answer("12 F", :en) =~ "farad"
+      assert answer("12 F", :fr) == "12\u00A0degrés Fahrenheit"
+      assert answer("12 F * 2 volts", :en) =~ "farad"
     end
   end
 
   describe "resolve/2" do
     test "reads a full-width symbol as the plain one" do
-      assert Symbols.resolve("￥", :ja) == {:ok, :JPY}
-      assert Symbols.resolve("＄", :ja) == {:ok, :USD}
+      assert Symbols.resolve("￥", tag(:ja)) == {:ok, :JPY}
+      assert Symbols.resolve("＄", tag(:ja)) == {:ok, :USD}
     end
 
     test "reads CLDR's symbol for no language in every locale" do
       for locale <- @locales do
-        assert Symbols.resolve("CN¥", locale) == {:ok, :CNY}
+        assert Symbols.resolve("CN¥", tag(locale)) == {:ok, :CNY}
       end
     end
 
     test "answers text that is no symbol with an error" do
       for text <- ["", " ", "¤", "breakfast", <<0xFF>>, String.duplicate("$", 5000)] do
-        assert Symbols.resolve(text, :en) == :error
+        assert Symbols.resolve(text, tag(:en)) == :error
       end
     end
   end

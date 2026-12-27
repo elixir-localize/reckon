@@ -76,20 +76,21 @@ defmodule Reckon.Finance do
 
   ### Example
 
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} =
-      ...>   Reckon.Tokenizer.tokenize("$1,000 after 3 years at 7%", locale: :en)
-      iex> {:ok, {:finance, kind, _slots}} = Reckon.Finance.match(tokens)
+      ...>   Reckon.Tokenizer.tokenize("$1,000 after 3 years at 7%", locale: english)
+      iex> {:ok, {:finance, kind, _slots}} = Reckon.Finance.match(tokens, english)
       iex> kind
       :future_value
 
   """
-  @spec match([Token.t()], Reckon.Locales.locale()) ::
+  @spec match([Token.t()], Reckon.Locales.tag()) ::
           {:ok, {:finance, atom(), slots()}} | :error
-  def match(tokens, locale \\ :en) when is_list(tokens) do
-    words = Enum.map(tokens, &String.downcase(&1.source))
+  def match(tokens, locale) when is_list(tokens) do
+    words = Enum.flat_map(tokens, &String.split(String.downcase(&1.source)))
     vocabulary = Lexicon.finance(locale)
 
-    with {:ok, kind} <- kind(words, vocabulary),
+    with {:ok, kind} <- kind(asked(tokens, words, vocabulary), vocabulary),
          {:ok, principal} <- take_money(tokens),
          {:ok, rate} <- take_percentage(tokens),
          {:ok, years} <- take_years(tokens) do
@@ -98,11 +99,48 @@ defmodule Reckon.Finance do
         rate: rate,
         years: years,
         compounding: compounding(words, vocabulary),
-        frequency: frequency(words, vocabulary)
+        frequency: frequency(words, vocabulary) || paid(kind)
       }
 
       {:ok, {:finance, kind, slots}}
     end
+  end
+
+  # `interest` is asked for, `interest on €200,000`, or says what the percentage
+  # is, `€200,000 interest 3.5%` and `4% interest`. It does the second beside the
+  # percentage and after the amount.
+  defp asked(tokens, words, vocabulary) do
+    if rate_named?(tokens, words, vocabulary) do
+      words -- vocabulary.interest
+    else
+      words
+    end
+  end
+
+  defp rate_named?(tokens, words, vocabulary) do
+    before = Enum.take_while(tokens, &(&1.kind != :percentage))
+
+    names?(words, vocabulary.rates) or
+      (Enum.any?(before, &(&1.kind == :money)) and
+         (named_before?(Enum.reverse(before), vocabulary) or
+            interest?(Enum.at(tokens, length(before) + 1), vocabulary)))
+  end
+
+  # `100万円の利息 2%` asks for the interest of the amount.
+  defp named_before?([%Token{} = interest, %Token{source: source} | _before], vocabulary) do
+    source != "の" and interest?(interest, vocabulary)
+  end
+
+  defp named_before?(_amount, _vocabulary) do
+    false
+  end
+
+  defp interest?(%Token{source: source}, vocabulary) do
+    String.downcase(source) in vocabulary.interest
+  end
+
+  defp interest?(nil, _vocabulary) do
+    false
   end
 
   # The noun decides the calculation; a frequency qualifier in front of
@@ -113,6 +151,7 @@ defmodule Reckon.Finance do
       names?(words, vocabulary.repayment) -> {:ok, :repayment}
       names?(words, vocabulary.interest) -> interest_kind(words, vocabulary)
       names?(words, vocabulary.present_value) -> {:ok, :present_value}
+      names?(words, vocabulary.loans) -> {:ok, :repayment}
       names?(words, vocabulary.joins) -> {:ok, :future_value}
       true -> :error
     end
@@ -121,11 +160,20 @@ defmodule Reckon.Finance do
   # Interest *earned* on savings, or interest *paid* on a loan. A frequency
   # qualifier — "monthly interest", "total interest" — marks the loan reading.
   defp interest_kind(words, vocabulary) do
-    if frequency(words, vocabulary) do
+    if frequency(words, vocabulary) || names?(words, vocabulary.loans) do
       {:ok, :loan_interest}
     else
       {:ok, :interest}
     end
+  end
+
+  # `interest on a $300,000 loan` is all of it, where no month or year is named.
+  defp paid(:loan_interest) do
+    :total
+  end
+
+  defp paid(_kind) do
+    nil
   end
 
   # A form may be more than one word — `present value`, `valeur actuelle` — so
@@ -227,8 +275,9 @@ defmodule Reckon.Finance do
 
   ### Example
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("$1,000 after 2 years at 5%", locale: :en)
-      iex> {:ok, {:finance, kind, slots}} = Reckon.Finance.match(tokens)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("$1,000 after 2 years at 5%", locale: english)
+      iex> {:ok, {:finance, kind, slots}} = Reckon.Finance.match(tokens, english)
       iex> {:ok, money} = Reckon.Finance.evaluate(kind, slots)
       iex> Money.equal?(money, Money.new(:USD, "1102.50"))
       true

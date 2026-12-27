@@ -1,6 +1,8 @@
 defmodule Reckon.RelativeTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Sheet, Tokenizer}
   alias Reckon.Temporal.Relative
 
@@ -25,7 +27,7 @@ defmodule Reckon.RelativeTest do
         :year -> Date.shift(today, year: count)
       end
 
-    {:ok, formatted} = Localize.Date.to_string(date, locale: locale, format: :long)
+    {:ok, formatted} = Localize.Date.to_string(date, locale: tag(locale), format: :long)
     formatted
   end
 
@@ -38,9 +40,9 @@ defmodule Reckon.RelativeTest do
   # format as text, and a Japanese sheet explains a bare day field in a
   # sentence of its own.
   defp relative(line) do
-    {:ok, tokens} = Tokenizer.tokenize(line, locale: :ja)
+    {:ok, tokens} = Tokenizer.tokenize(line, locale: tag(:ja))
 
-    Relative.match(tokens, locale: :ja)
+    Relative.match(tokens, locale: tag(:ja))
   end
 
   describe "a duration counted from today" do

@@ -1,6 +1,8 @@
 defmodule Reckon.LanguagesTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.Sheet
 
   # The sheet is read in the reader's language, so every claim here is written
@@ -339,26 +341,26 @@ defmodule Reckon.LanguagesTest do
     test "relative day names, including ones never authored" do
       # `übermorgen` and `vorgestern` were not in the hand table at all. They
       # arrive because the words are read from CLDR rather than transcribed.
-      assert Lexicon.deictic("übermorgen", :de) == {:ok, :day_after_tomorrow}
-      assert Lexicon.deictic("vorgestern", :de) == {:ok, :day_before_yesterday}
-      assert Lexicon.deictic("aujourd’hui", :fr) == {:ok, :today}
-      assert Lexicon.deictic("明日", :ja) == {:ok, :tomorrow}
+      assert Lexicon.deictic("übermorgen", tag(:de)) == {:ok, :day_after_tomorrow}
+      assert Lexicon.deictic("vorgestern", tag(:de)) == {:ok, :day_before_yesterday}
+      assert Lexicon.deictic("aujourd’hui", tag(:fr)) == {:ok, :today}
+      assert Lexicon.deictic("明日", tag(:ja)) == {:ok, :tomorrow}
     end
 
     test "and they resolve to the days they name" do
       today = Date.utc_today()
 
       assert answer("übermorgen", "de") ==
-               Localize.Date.to_string!(Date.add(today, 2), locale: "de", format: :long)
+               Localize.Date.to_string!(Date.add(today, 2), locale: tag("de"), format: :long)
 
       assert answer("vorgestern", "de") ==
-               Localize.Date.to_string!(Date.add(today, -2), locale: "de", format: :long)
+               Localize.Date.to_string!(Date.add(today, -2), locale: tag("de"), format: :long)
     end
 
     test "spelled ordinals come from the locale's own rule sets" do
       # German inflects its ordinals, and CLDR carries every case. The hand
       # table listed eighteen forms; generation finds more.
-      german = Lexicon.recurrence(:de).ordinals
+      german = Lexicon.recurrence(tag(:de)).ordinals
 
       assert german["erste"] == 1
       assert german["ersten"] == 1
@@ -368,69 +370,69 @@ defmodule Reckon.LanguagesTest do
     end
 
     test "but `last` stays authored, being a position and not an ordinal" do
-      assert Lexicon.recurrence(:de).ordinals["letzte"] == -1
-      assert Lexicon.recurrence(:en).ordinals["last"] == -1
+      assert Lexicon.recurrence(tag(:de)).ordinals["letzte"] == -1
+      assert Lexicon.recurrence(tag(:en)).ordinals["last"] == -1
     end
 
     test "the day-of-week phrase is CLDR's own field name" do
-      assert ["wochentag"] in Lexicon.recurrence(:de).day_of_week
-      assert ["jour", "semaine"] in Lexicon.recurrence(:fr).day_of_week
+      assert ["wochentag"] in Lexicon.recurrence(tag(:de)).day_of_week
+      assert ["jour", "semaine"] in Lexicon.recurrence(tag(:fr)).day_of_week
     end
 
     test "zone city names are the locale's" do
-      assert {:ok, %Zones{name: "Asia/Tokyo"}} = Zones.resolve("Tokio", :de)
-      assert {:ok, %Zones{name: "Europe/London"}} = Zones.resolve("Londres", :fr)
-      assert {:ok, %Zones{name: "America/New_York"}} = Zones.resolve("Nueva York", :es)
-      assert {:ok, %Zones{name: "Asia/Tokyo"}} = Zones.resolve("東京", :ja)
+      assert {:ok, %Zones{name: "Asia/Tokyo"}} = Zones.resolve("Tokio", tag(:de))
+      assert {:ok, %Zones{name: "Europe/London"}} = Zones.resolve("Londres", tag(:fr))
+      assert {:ok, %Zones{name: "America/New_York"}} = Zones.resolve("Nueva York", tag(:es))
+      assert {:ok, %Zones{name: "Asia/Tokyo"}} = Zones.resolve("東京", tag(:ja))
     end
 
     test "and the identifier's name still works in any locale" do
       # Half the world's software prints the IANA name; a German sheet must
       # not stop understanding it.
-      assert {:ok, %Zones{name: "Asia/Tokyo"}} = Zones.resolve("Tokyo", :de)
+      assert {:ok, %Zones{name: "Asia/Tokyo"}} = Zones.resolve("Tokyo", tag(:de))
     end
 
     test "a country names a zone only where it has one" do
-      assert {:ok, %Zones{name: "Asia/Tokyo"}} = Zones.resolve("Japan", :de)
-      assert {:ok, %Zones{name: "Asia/Tokyo"}} = Zones.resolve("Japon", :fr)
-      assert {:ok, %Zones{name: "Europe/Paris"}} = Zones.resolve("France", :en)
+      assert {:ok, %Zones{name: "Asia/Tokyo"}} = Zones.resolve("Japan", tag(:de))
+      assert {:ok, %Zones{name: "Asia/Tokyo"}} = Zones.resolve("Japon", tag(:fr))
+      assert {:ok, %Zones{name: "Europe/Paris"}} = Zones.resolve("France", tag(:en))
 
       # The United States has twenty-nine, so its name says nothing about which.
-      assert Zones.resolve("Vereinigte Staaten", :de) == :error
+      assert Zones.resolve("Vereinigte Staaten", tag(:de)) == :error
     end
 
     test "a zone name typed without its accents still resolves" do
-      assert {:ok, %Zones{name: "Europe/Zurich"}} = Zones.resolve("Zurich", :de)
-      assert {:ok, %Zones{name: "Europe/Zurich"}} = Zones.resolve("Zürich", :de)
-      assert {:ok, %Zones{name: "America/Sao_Paulo"}} = Zones.resolve("Sao Paulo", :en)
-      assert {:ok, %Zones{name: "America/Sao_Paulo"}} = Zones.resolve("São Paulo", :en)
-      assert {:ok, %Zones{name: "America/Bogota"}} = Zones.resolve("Bogota", :es)
+      assert {:ok, %Zones{name: "Europe/Zurich"}} = Zones.resolve("Zurich", tag(:de))
+      assert {:ok, %Zones{name: "Europe/Zurich"}} = Zones.resolve("Zürich", tag(:de))
+      assert {:ok, %Zones{name: "America/Sao_Paulo"}} = Zones.resolve("Sao Paulo", tag(:en))
+      assert {:ok, %Zones{name: "America/Sao_Paulo"}} = Zones.resolve("São Paulo", tag(:en))
+      assert {:ok, %Zones{name: "America/Bogota"}} = Zones.resolve("Bogota", tag(:es))
     end
 
     test "a zone name CLDR writes with a soft hyphen resolves without one" do
       # The German name for `Atlantic/Reykjavik` carries a soft hyphen where
       # the word may break. Nobody types one.
-      assert {:ok, %Zones{name: "Atlantic/Reykjavik"}} = Zones.resolve("Reykjavík", :de)
-      assert {:ok, %Zones{name: "Atlantic/Reykjavik"}} = Zones.resolve("Reykjavik", :de)
+      assert {:ok, %Zones{name: "Atlantic/Reykjavik"}} = Zones.resolve("Reykjavík", tag(:de))
+      assert {:ok, %Zones{name: "Atlantic/Reykjavik"}} = Zones.resolve("Reykjavik", tag(:de))
     end
 
     test "a Japanese zone name keeps its voiced consonants" do
-      assert {:ok, %Zones{name: "Europe/Amsterdam"}} = Zones.resolve("アムステルダム", :ja)
-      assert {:ok, %Zones{name: "Asia/Jakarta"}} = Zones.resolve("ジャカルタ", :ja)
-      assert {:ok, %Zones{name: "Europe/Berlin"}} = Zones.resolve("ベルリン", :ja)
+      assert {:ok, %Zones{name: "Europe/Amsterdam"}} = Zones.resolve("アムステルダム", tag(:ja))
+      assert {:ok, %Zones{name: "Asia/Jakarta"}} = Zones.resolve("ジャカルタ", tag(:ja))
+      assert {:ok, %Zones{name: "Europe/Berlin"}} = Zones.resolve("ベルリン", tag(:ja))
     end
 
     test "an ordinary word is still not a zone" do
-      assert Zones.resolve("breakfast", :en) == :error
-      assert Zones.resolve("Frühstück", :de) == :error
+      assert Zones.resolve("breakfast", tag(:en)) == :error
+      assert Zones.resolve("Frühstück", tag(:de)) == :error
     end
 
     test "a currency name typed without its accents still resolves" do
       alias Reckon.Currency
 
-      assert Currency.resolve_name("dólares australianos", :es) == {:ok, :AUD}
-      assert Currency.resolve_name("dolares australianos", :es) == {:ok, :AUD}
-      assert Currency.resolve_name("Australian dollars", :en) == {:ok, :AUD}
+      assert Currency.resolve_name("dólares australianos", tag(:es)) == {:ok, :AUD}
+      assert Currency.resolve_name("dolares australianos", tag(:es)) == {:ok, :AUD}
+      assert Currency.resolve_name("Australian dollars", tag(:en)) == {:ok, :AUD}
     end
   end
 
@@ -450,7 +452,7 @@ defmodule Reckon.LanguagesTest do
             {"último día del mes", "es"}
           ] do
         assert answer(line, locale) ==
-                 Localize.Date.to_string!(expected, locale: locale, format: :long),
+                 Localize.Date.to_string!(expected, locale: tag(locale), format: :long),
                "#{locale} did not read #{line}"
       end
     end
@@ -465,7 +467,7 @@ defmodule Reckon.LanguagesTest do
             {"primer día del mes", "es"}
           ] do
         assert answer(line, locale) ==
-                 Localize.Date.to_string!(expected, locale: locale, format: :long),
+                 Localize.Date.to_string!(expected, locale: tag(locale), format: :long),
                "#{locale} did not read #{line}"
       end
     end
@@ -475,7 +477,10 @@ defmodule Reckon.LanguagesTest do
     # `Reckon.Units` inflects.
     test "German reads its genitive, whichever preposition carries it" do
       last =
-        Localize.Date.to_string!(Date.end_of_month(Date.utc_today()), locale: "de", format: :long)
+        Localize.Date.to_string!(Date.end_of_month(Date.utc_today()),
+          locale: tag("de"),
+          format: :long
+        )
 
       assert answer("letzter Tag des Monats", "de") == last
       assert answer("letzter Tag dieses Monats", "de") == last

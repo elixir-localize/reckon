@@ -21,7 +21,7 @@ defmodule Reckon.Temporal.Recurrence.Positions do
 
   @doc false
   # The positions, and where in the words the first of them is.
-  @spec ordinals([String.t()], [Token.t()], Locales.locale()) ::
+  @spec ordinals([String.t()], [Token.t()], Locales.tag()) ::
           {:ok, [integer()], non_neg_integer() | nil} | :error
   def ordinals(words, tokens, locale) do
     case ordinal_run(named(words, &ordinal(&1, locale)), words, tokens, locale) do
@@ -37,7 +37,7 @@ defmodule Reckon.Temporal.Recurrence.Positions do
   end
 
   @doc false
-  @spec ordinal?([String.t()], Locales.locale()) :: boolean()
+  @spec ordinal?([String.t()], Locales.tag()) :: boolean()
   def ordinal?(words, locale) do
     match?([_ | _], named(words, &ordinal(&1, locale)))
   end
@@ -56,7 +56,7 @@ defmodule Reckon.Temporal.Recurrence.Positions do
   #
   # A month it runs up to is not one of them: `every Monday until June` has no
   # Monday in June.
-  @spec months([String.t()], [Token.t()], Locales.locale()) ::
+  @spec months([String.t()], [Token.t()], Locales.tag()) ::
           {:ok, [1..12], [non_neg_integer()]} | :error
   def months(words, tokens, locale) do
     named = named(words, &month(&1, locale)) || []

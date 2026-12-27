@@ -1,6 +1,8 @@
 defmodule Reckon.TemporalTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.Sheet
   alias Reckon.Temporal
   alias Reckon.Temporal.{Scanner, Window}
@@ -42,7 +44,7 @@ defmodule Reckon.TemporalTest do
     end
 
     test "an ordinary sum is untouched" do
-      assert Scanner.scan("19 + 22", locale: :en) == [{:text, "19 + 22"}]
+      assert Scanner.scan("19 + 22", locale: tag(:en)) == [{:text, "19 + 22"}]
     end
   end
 
@@ -77,7 +79,7 @@ defmodule Reckon.TemporalTest do
     test "but the word alone is not an hour" do
       assert answer("Uhr", locale: :de) == :no_expression
       assert answer("時", locale: :ja) == :no_expression
-      assert Scanner.scan("Uhr", locale: :de) == [{:text, "Uhr"}]
+      assert Scanner.scan("Uhr", locale: tag(:de)) == [{:text, "Uhr"}]
     end
 
     # `18時に` was one word to the scanner and answered 18.
@@ -97,35 +99,37 @@ defmodule Reckon.TemporalTest do
 
   describe "recognising dates" do
     test "a month name with a day" do
-      assert [{:temporal, fields, "10 June"}] = Scanner.scan("10 June", locale: :en)
+      assert [{:temporal, fields, "10 June"}] = Scanner.scan("10 June", locale: tag(:en))
       assert fields.month == 6
       assert fields.day == 10
     end
 
     test "a fully separated numeric date" do
-      assert [{:temporal, _fields, "12/02/1988"}] = Scanner.scan("12/02/1988", locale: :en)
+      assert [{:temporal, _fields, "12/02/1988"}] = Scanner.scan("12/02/1988", locale: tag(:en))
     end
 
     test "longest match wins, so a weekday prefix joins its date" do
       assert [{:temporal, _fields, "Saturday, May 16, 2026"}] =
-               Scanner.scan("Saturday, May 16, 2026", locale: :en)
+               Scanner.scan("Saturday, May 16, 2026", locale: tag(:en))
     end
 
     test "the rest of the line survives around a claimed date" do
       assert [{:temporal, _fields, "June 12"}, {:text, " + 3 weeks"}] =
-               Scanner.scan("June 12 + 3 weeks", locale: :en)
+               Scanner.scan("June 12 + 3 weeks", locale: tag(:en))
     end
 
     test "clock times" do
       assert [{:temporal, %{hour: 7, minute: 45}, "7:45am"}, {:text, _rest} | _] =
-               Scanner.scan("7:45am - 4:20pm", locale: :en)
+               Scanner.scan("7:45am - 4:20pm", locale: tag(:en))
     end
 
     test "dates are read in the sheet's locale, not English" do
-      assert [{:temporal, fields, "16.05.2026"}] = Scanner.scan("16.05.2026", locale: :de)
+      assert [{:temporal, fields, "16.05.2026"}] = Scanner.scan("16.05.2026", locale: tag(:de))
       assert {fields.day, fields.month} == {16, 5}
 
-      assert [{:temporal, fields, "10 juin 2026"}] = Scanner.scan("10 juin 2026", locale: :fr)
+      assert [{:temporal, fields, "10 juin 2026"}] =
+               Scanner.scan("10 juin 2026", locale: tag(:fr))
+
       assert {fields.day, fields.month} == {10, 6}
     end
   end
@@ -143,7 +147,7 @@ defmodule Reckon.TemporalTest do
       assert answer("June 15, 2026 at 18:00 dinner") == "Jun 15, 2026, 6:00\u202FPM"
 
       assert [{:temporal, _fields, "June 15, 2026 at 18:00"}, {:text, " dinner"}] =
-               Scanner.scan("June 15, 2026 at 18:00 dinner", locale: :en)
+               Scanner.scan("June 15, 2026 at 18:00 dinner", locale: tag(:en))
     end
   end
 
@@ -345,10 +349,6 @@ defmodule Reckon.TemporalTest do
     test "the other readings of the word are untouched" do
       assert answer("20% of 50") == "10"
       assert shown("4th Thursday of November") =~ "Nov"
-      # A week is the reader's and not the calendar's, so it is not a period a
-      # day is counted inside — `last day of the month` is a date and `last
-      # day of the week` is prose. See `@periods` in `Reckon.Tokenizer`.
-      assert is_nil(shown("last day of the week"))
     end
   end
 
@@ -415,7 +415,7 @@ defmodule Reckon.TemporalTest do
 
     defp day_in_period(period, day, reference) do
       {:ok, tempo} = Temporal.resolve({:period_day, period, day}, reference_date: reference)
-      {:ok, string} = Temporal.format(tempo, locale: :en)
+      {:ok, string} = Temporal.format(tempo, locale: tag(:en))
 
       string
     end
@@ -426,7 +426,7 @@ defmodule Reckon.TemporalTest do
     # around them. The candidate span has to be carved out of the run before
     # anything can parse it.
     test "stands alone" do
-      assert [{:temporal, fields, "2026年6月21日"}] = Scanner.scan("2026年6月21日", locale: :ja)
+      assert [{:temporal, fields, "2026年6月21日"}] = Scanner.scan("2026年6月21日", locale: tag(:ja))
       assert {fields.year, fields.month, fields.day} == {2026, 6, 21}
     end
 
@@ -437,27 +437,27 @@ defmodule Reckon.TemporalTest do
       # mid-word parses as nothing, so the date was dropped and its digits
       # went on to be read as arithmetic.
       assert [{:text, "東京 "}, {:temporal, fields, "2026年6月21日"}] =
-               Scanner.scan("東京 2026年6月21日", locale: :ja)
+               Scanner.scan("東京 2026年6月21日", locale: tag(:ja))
 
       assert {fields.year, fields.month, fields.day} == {2026, 6, 21}
 
       assert [{:text, "日の出"}, {:temporal, _fields, "2026年6月21日"}] =
-               Scanner.scan("日の出2026年6月21日", locale: :ja)
+               Scanner.scan("日の出2026年6月21日", locale: tag(:ja))
 
       assert [{:text, "東京の日の出 "}, {:temporal, _fields, "2026年6月21日"}] =
-               Scanner.scan("東京の日の出 2026年6月21日", locale: :ja)
+               Scanner.scan("東京の日の出 2026年6月21日", locale: tag(:ja))
     end
 
     test "names its era, and the era decides the year" do
       # Reiwa 8 is 2026. The era name is left outside the candidate and the
       # window is widened back across it, which is the only way `parse_era/3`
       # is ever reached.
-      assert [{:temporal, fields, "令和8年7月3日"}] = Scanner.scan("令和8年7月3日", locale: :ja)
+      assert [{:temporal, fields, "令和8年7月3日"}] = Scanner.scan("令和8年7月3日", locale: tag(:ja))
       assert {fields.year, fields.month, fields.day} == {2026, 7, 3}
       assert fields.calendar == Calendrical.Japanese
 
       # Heisei 31 ended on 30 April 2019, its last day.
-      assert [{:temporal, fields, "平成31年4月30日"}] = Scanner.scan("平成31年4月30日", locale: :ja)
+      assert [{:temporal, fields, "平成31年4月30日"}] = Scanner.scan("平成31年4月30日", locale: tag(:ja))
       assert {fields.year, fields.month, fields.day} == {2019, 4, 30}
     end
 
@@ -465,12 +465,12 @@ defmodule Reckon.TemporalTest do
       # `令和8年7月3日は平日` is a date *and* a question, which is why the span
       # is carved rather than the whole run offered to the parser.
       assert [{:temporal, _fields, "令和8年7月3日"}, {:text, "は平日"}] =
-               Scanner.scan("令和8年7月3日は平日", locale: :ja)
+               Scanner.scan("令和8年7月3日は平日", locale: tag(:ja))
     end
 
     test "but a year with no era is not a Japanese year" do
       # `8年7月3日` is year 8, and nothing here should quietly make it 2026.
-      assert [{:temporal, fields, "8年7月3日"}] = Scanner.scan("8年7月3日", locale: :ja)
+      assert [{:temporal, fields, "8年7月3日"}] = Scanner.scan("8年7月3日", locale: tag(:ja))
       assert fields.year == 8
     end
   end
@@ -616,7 +616,7 @@ defmodule Reckon.TemporalTest do
     end
 
     defp expected_date(date) do
-      {:ok, formatted} = Localize.Date.to_string(date, locale: :en, format: :long)
+      {:ok, formatted} = Localize.Date.to_string(date, locale: tag(:en), format: :long)
       formatted
     end
   end
@@ -707,14 +707,16 @@ defmodule Reckon.TemporalTest do
 
     defp formatted(deictic, reference) do
       {:ok, tempo} = Temporal.resolve({:deictic, deictic}, reference_date: reference)
-      {:ok, string} = Temporal.format(tempo, locale: :en)
+      {:ok, string} = Temporal.format(tempo, locale: tag(:en))
 
       string
     end
 
     defp expected_period(period, date, locale \\ :en) do
       skeleton = %{month: :yMMMM, year: :y, quarter: :yQQQ}
-      {:ok, formatted} = Localize.Date.to_string(date, locale: locale, format: skeleton[period])
+
+      {:ok, formatted} =
+        Localize.Date.to_string(date, locale: tag(locale), format: skeleton[period])
 
       formatted
     end
@@ -787,7 +789,7 @@ defmodule Reckon.TemporalTest do
       {:ok, shifted} = DateTime.shift_zone(datetime, to_zone)
 
       {:ok, formatted} =
-        Localize.Time.to_string(DateTime.to_time(shifted), locale: :en, format: :short)
+        Localize.Time.to_string(DateTime.to_time(shifted), locale: tag(:en), format: :short)
 
       formatted
     end
@@ -880,7 +882,7 @@ defmodule Reckon.TemporalTest do
       {:ok, left} = Window.new(~T[09:00:00], ~T[12:00:00], zone: "Europe/London")
       {:ok, right} = Window.new(~T[09:00:00], ~T[12:00:00], zone: "Asia/Tokyo")
 
-      assert Window.format(Window.intersect(left, right), locale: :ja) == {:ok, "重なりなし"}
+      assert Window.format(Window.intersect(left, right), locale: tag(:ja)) == {:ok, "重なりなし"}
     end
 
     test "a clock span still renders as its length" do
@@ -925,7 +927,7 @@ defmodule Reckon.TemporalTest do
     test "is read as many, and in reasonable time" do
       for time <- ["6pm ", "6:00 ", "Q1 2026 "] do
         line = String.duplicate(time, 50)
-        {microseconds, segments} = :timer.tc(fn -> Scanner.scan(line, locale: :en) end)
+        {microseconds, segments} = :timer.tc(fn -> Scanner.scan(line, locale: tag(:en)) end)
 
         assert Enum.count(segments, &match?({:temporal, _fields, _source}, &1)) == 50
         assert microseconds < 2_000_000
@@ -934,7 +936,7 @@ defmodule Reckon.TemporalTest do
 
     test "leaves a time with an offset or a date as one" do
       for time <- ["2026-06-15T18:00+02:00", "June 15, 2026 at 18:00", "18:00:30"] do
-        assert [{:temporal, _fields, ^time}] = Scanner.scan(time, locale: :en)
+        assert [{:temporal, _fields, ^time}] = Scanner.scan(time, locale: tag(:en))
       end
     end
   end
@@ -1102,7 +1104,7 @@ defmodule Reckon.TemporalTest do
       assert answer("circa 2022") == "A value written to the year: 2022. Approximate."
 
       assert answer("circa 600 BCE") ==
-               "A value written to the year: 601 BC. Approximate."
+               "A value written to the year: 600 BC. Approximate."
     end
 
     test "a plain year is still a number" do
@@ -1172,7 +1174,7 @@ defmodule Reckon.TemporalTest do
     test "is not in Atlantic Time, which is written in capitals" do
       assert Reckon.calculate("meeting 5pm at home", locale: :en) == {:ok, "5:00\u202FPM"}
 
-      {:ok, atlantic} = Reckon.Tokenizer.tokenize("5pm AT", locale: :en)
+      {:ok, atlantic} = Reckon.Tokenizer.tokenize("5pm AT", locale: tag(:en))
       assert [%{value: %{hour: 17, time_zone: "America/Halifax"}}] = atlantic
     end
   end

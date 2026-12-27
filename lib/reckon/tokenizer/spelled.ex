@@ -16,7 +16,7 @@ defmodule Reckon.Tokenizer.Spelled do
 
   alias Almanac.Name
   alias Reckon.{Currency, Lexicon, Locales, Plain, Units}
-  alias Reckon.Tokenizer.KanjiNumerals
+  alias Reckon.Tokenizer.{KanjiNumerals, SpokenSums}
 
   @word ~r/\d+(?:[.,]\d+)?|[\p{L}\p{M}\x{00AD}]+/u
 
@@ -25,24 +25,67 @@ defmodule Reckon.Tokenizer.Spelled do
 
   # What a number that is the whole of an operand has before it and after it.
   @before_operand ~r/(?:^|[-+*\/×÷−–(=^])\s*$/u
+  @sign_before ~r/(?:^|[-+*\/×÷−–(=^])\s*(?:minus|negative|negativ|moins|menos|negativo)\s+$/iu
   @after_operand ~r/^\s*(?:$|[+*\/×÷−–)^]|-(?!\p{L}))/u
+
+  # A number in digits, a percentage or an amount.
+  @figure ~r/^\p{Sc}?\d[\d.,]*(?:%|\p{Sc})?$|^[%\p{Sc}]$/u
 
   # What a word that a number begins with may not be joined to.
   @joined_before ~r/[\p{L}\p{N}'’@#_.-]$/u
+  @clock_before ~r/(?<!\p{L})à\s+$/iu
   @word_before ~r/([\p{L}\p{M}]+)(?:\s+|-)$/u
+  @digit_next ~r/^ \d/
+
   @after_digits ~r/\d\s*$/u
 
-  @symbol_next ~r/^\s*[%\p{Sc}]/u
+  # `fifty €`, and not the `two $50` of `table for two $50`.
+  @symbol_next ~r/^\s*[%\p{Sc}](?!\s?\d)/u
 
   # The most words in a CLDR number, `quatre vingt dix neuf`, and in the name of
   # a unit or a currency.
   @longest_number 4
   @longest_name 3
 
+  @priced_things ~r/^\s+\p{Sc}\d[\d.,]*(?:\s+\p{L}|\s*$)/u
+
+  @thing_and_price ~r/^\s+\p{L}+\s+\p{Sc}\d[\d.,]*\s*$/u
+
   # What is counted, up to the word before its price.
   @counted ~r/^((?:\s+[\p{L}'’-]+){1,4})\s+(?:\p{Sc}|\d)/u
 
+  # `€90 split into three`, `90 € partagés en quatre`
+  @shared_by %{
+    en:
+      ~r/(?:(?<!\p{L})(?:split|divided|shared|cut)\s+(?:\p{L}+\s+|\p{Sc}\d[\d.,]*\s+)?(?:into|in|by|between|among)|[\d€]\s*(?:between|among))\s+$/iu,
+    de: ~r/(?:(?<!\p{L})(?:auf|ver)?(?:ge)?teilt\s+(?:durch|auf|unter|in)|[\d€]\s*durch)\s+$/iu,
+    fr:
+      ~r/(?:(?<!\p{L})(?:divisé|partagé|réparti|coupé)e?s?\s+(?:en|entre|par)|[\d€]\s*entre)\s+$/iu,
+    es: ~r/(?<!\p{L})(?:dividid|repartid|compartid)[oa]s?\s+(?:en|entre|por)\s+$/iu
+  }
+
+  # `split four ways`, `auf vier aufteilen`
+  @ways_next %{
+    en: ~r/^\s+(?:ways|equal ways)(?!\p{L})/iu,
+    de: ~r/^\s+(?:aufteilen|verteilen|aufgeteilt|verteilt)(?!\p{L})/iu
+  }
+
+  # The words that stand between two values. `30 at twenty` and `twenty of 30` say
+  # what `30 at 20` and `20 of 30` do.
+  @between %{
+    en: ~w(of on off at for in to until after from before by with without over or and as),
+    de: ~w(von auf bei zu für in bis nach ab vor ohne seit gegen und oder),
+    fr: ~w(de sur à pour en après avant avec sans depuis dès et ou),
+    es: ~w(de sobre a en desde sin y o)
+  }
+
+  # `twenty to 7pm` is a time.
+  @half_day ~r/\d\s?[ap]\.?m/iu
+
   @partitive_scale 1_000_000
+
+  # What is as often no number: `un vélo neuf`.
+  @also_words ["neuf"]
 
   # What is a working day only with a word for a day after it.
   @qualifiers ["business", "working"]
@@ -50,15 +93,15 @@ defmodule Reckon.Tokenizer.Spelled do
   @typep word :: %{text: String.t(), name: String.t(), start: integer(), finish: integer()}
 
   @doc false
-  @spec digits(String.t(), Locales.locale(), MapSet.t(String.t())) ::
+  @spec digits(String.t(), Locales.tag(), MapSet.t(String.t()), :in_place | :everywhere) ::
           {String.t(), [Plain.replacement()]}
-  def digits(text, locale, names) do
+  def digits(text, locale, names, where \\ :in_place) do
     if Locales.language(locale) == :ja do
       KanjiNumerals.digits(text, names)
     else
       words = words(text)
 
-      context = %{text: text, locale: locale, names: named_words(names)}
+      context = %{text: text, locale: locale, names: named_words(names), where: where}
 
       if repeats?(words, context) do
         {text, []}
@@ -172,7 +215,8 @@ defmodule Reckon.Tokenizer.Spelled do
 
   # The unit stays between the two, and what comes after it goes.
   defp mixed_quantity(value, before, [unit | after_unit], context) do
-    with :ok <- check(Units.named?(unit.text, context.locale)),
+    with :ok <- check(not on_the_clock?(hd(before), context)),
+         :ok <- check(Units.named?(unit.text, context.locale)),
          :ok <- check(adjacent?([List.last(before), unit], context)),
          {:ok, part, count} <- part(after_unit, context),
          {half, rest} = Enum.split(after_unit, count),
@@ -181,6 +225,13 @@ defmodule Reckon.Tokenizer.Spelled do
 
       {:ok, [replacement(before, value + part), {unit.finish, finish - unit.finish, ""}], rest}
     end
+  end
+
+  # `à trois heures et demie` is half past three, which
+  # `Reckon.Temporal.ClockWords` reads.
+  defp on_the_clock?(%{start: start}, %{text: text, locale: locale}) do
+    Locales.language(locale) == :fr and
+      Regex.match?(@clock_before, binary_part(text, 0, start))
   end
 
   defp check(true) do
@@ -260,9 +311,19 @@ defmodule Reckon.Tokenizer.Spelled do
   defp share(words, context) do
     with {:ok, value, count} <- whole(words, context),
          {:ok, parts, taken, rest} <- share_noun(Enum.split(words, count), context),
+         :ok <- check(not genitive_next?(rest, context)),
          :ok <- own(taken, context) do
       whole_operand(value / parts, taken, rest, context)
     end
+  end
+
+  # `ein Drittel der 90`
+  defp genitive_next?([%{text: text} | _rest], %{locale: locale}) do
+    Lexicon.genitive?(text, locale)
+  end
+
+  defp genitive_next?([], _context) do
+    false
   end
 
   # `3 quarters` are of a year.
@@ -281,22 +342,69 @@ defmodule Reckon.Tokenizer.Spelled do
     with {:ok, value, count} <- scaled_or_cardinal(words, context),
          {taken, rest} = Enum.split(words, count),
          :ok <- own(taken, context),
-         :ok <- check(not Regex.match?(@after_digits, binary_part(context.text, 0, first.start))),
-         :ok <- check(not article_in_prose?(taken, rest, context)) do
-      number_in_place(value, taken, rest, context)
+         :ok <- check(not after_digits?(first, taken, context)),
+         :ok <- check(not article_in_prose?(taken, rest, context)),
+         :ok <- check(not percent?(first, context)) do
+      with :error <- number_in_place(value, taken, rest, context) do
+        number_anywhere(value, taken, rest, context)
+      end
     end
+  end
+
+  # The `two` of `split €90 between two people`, for a caller that asks whether
+  # the line has an answer with it. One that a digit follows would run into it.
+  defp number_anywhere(value, taken, rest, %{where: :everywhere} = context)
+       when is_integer(value) and value > 1 do
+    if hd(taken).name in @also_words or Regex.match?(~r/^\s*\d/u, text_after(taken, context)) or
+         match?({:ok, _value, _count}, cardinal(rest, context)) do
+      :error
+    else
+      {:ok, [replacement(taken, value)], rest}
+    end
+  end
+
+  defp number_anywhere(_value, _taken, _rest, _context) do
+    :error
+  end
+
+  # `split €90 four ways` has an amount and then how many share it.
+  defp after_digits?(first, taken, context) do
+    Regex.match?(@after_digits, binary_part(context.text, 0, first.start)) and
+      not ways?(taken, context)
   end
 
   # `un` and `eine` are articles more often than numbers: `est-il un jour
   # ouvrable`. One that does not begin its part of the sum is an article, unless
   # a scale comes after it.
   defp article_in_prose?([%{name: name} = article], rest, context) do
-    Lexicon.article?(name, context.locale) and not begins?([article], context) and
-      not Enum.any?(Enum.take(rest, 1), &scale?(&1, context))
+    Lexicon.article?(name, context.locale) and
+      (before_digit?(article, context) or
+         (not begins?([article], context) and
+            not Enum.any?(Enum.take(rest, 1), &scale?(&1, context))))
   end
 
   defp article_in_prose?(_taken, _rest, _context) do
     false
+  end
+
+  # `más un 20 %`
+  defp before_digit?(%{start: start, name: name}, %{text: text}) do
+    following = start + byte_size(name)
+
+    String.match?(binary_part(text, following, byte_size(text) - following), @digit_next)
+  end
+
+  # The `ciento` of `20 por ciento` is no hundred.
+  defp percent?(%{name: name, start: start}, %{text: text, locale: locale}) do
+    case Regex.run(@word_before, binary_part(text, 0, start)) do
+      [_whole, before] -> percent_name?("#{before} #{name}", locale)
+      nil -> false
+    end
+  end
+
+  # `pour cent` is a name of CLDR's, and `por ciento` is not.
+  defp percent_name?(words, locale) do
+    Lexicon.percent?(words, locale) or Units.named?(words, locale)
   end
 
   defp scale?(word, context) do
@@ -327,7 +435,7 @@ defmodule Reckon.Tokenizer.Spelled do
 
       _no_scale ->
         if quantity_next?(rest, taken, context) or scaled?(taken, context) or
-             priced?(taken, context) do
+             priced?(taken, context) or shared_by?(taken, context) do
           {:ok, [replacement(taken, value)], rest}
         else
           whole_operand(value, taken, rest, context)
@@ -335,14 +443,39 @@ defmodule Reckon.Tokenizer.Spelled do
     end
   end
 
-  # `two hundred` and `a dozen` are numbers wherever they are.
-  defp scaled?(taken, context) do
-    length(taken) > 1 and Enum.any?(taken, &match?({:ok, _scale}, scale(&1, context)))
+  # `two hundred` and `a dozen` are numbers wherever they are, but for the `a
+  # dozen eggs $5` that says what the dozen cost.
+  defp scaled?([%{name: name}, _scale | _rest] = taken, context) do
+    Enum.any?(taken, &match?({:ok, _scale}, scale(&1, context))) and
+      not (Lexicon.article?(name, context.locale) and
+             Regex.match?(@thing_and_price, text_after(taken, context)))
   end
 
-  # `five apples at $2`.
+  defp scaled?(_taken, _context) do
+    false
+  end
+
+  defp shared_by?(taken, %{locale: locale} = context) do
+    pattern = Map.fetch!(@shared_by, Locales.language(locale))
+
+    Regex.match?(pattern, text_before(taken, context)) or ways?(taken, context)
+  end
+
+  defp ways?(taken, %{locale: locale} = context) do
+    language = Locales.language(locale)
+
+    case @ways_next do
+      %{^language => ways} -> Regex.match?(ways, text_after(taken, context))
+      _none -> false
+    end
+  end
+
+  # `five apples at $2`, `two €20 notes`.
   defp priced?(taken, context) do
-    begins?(taken, context) and at_a_price?(text_after(taken, context), context.locale)
+    after_number = text_after(taken, context)
+
+    begins?(taken, context) and
+      (Regex.match?(@priced_things, after_number) or at_a_price?(after_number, context.locale))
   end
 
   defp at_a_price?(text, locale) do
@@ -361,15 +494,121 @@ defmodule Reckon.Tokenizer.Spelled do
   end
 
   defp whole_operand(value, taken, rest, context) do
-    if begins?(taken, context) and Regex.match?(@after_operand, text_after(taken, context)) do
+    after_number = text_after(taken, context)
+
+    if opposite?(value, taken, after_number, context) or
+         (begins?(taken, context) and
+            (Regex.match?(@after_operand, after_number) or
+               operator_after?(after_number, context.locale) or
+               SpokenSums.ends?(
+                 lowercased(text_before(taken, context)),
+                 lowercased(after_number),
+                 context.locale
+               ))) do
       {:ok, [replacement(taken, value)], rest}
     else
       :error
     end
   end
 
-  defp begins?([%{start: start} | _rest], %{text: text}) do
-    Regex.match?(@before_operand, binary_part(text, 0, start))
+  # One value, one word and another are all the line has. `one` is an article as
+  # often as a number.
+  defp opposite?(value, _taken, _after_number, _context)
+       when value == 1 or not is_integer(value) do
+    false
+  end
+
+  defp opposite?(_value, taken, after_number, context) do
+    not percent?(hd(taken), context) and stands_opposite?(taken, after_number, context)
+  end
+
+  defp stands_opposite?(taken, after_number, context) do
+    before = lowercased(text_before(taken, context))
+    next = lowercased(after_number)
+
+    case {before, next} do
+      {[], ["to", hour | _rest]} -> figures?([hour]) and not Regex.match?(@half_day, after_number)
+      {[], [word | [_ | _] = value]} -> between?(word, context) and figures?(value)
+      {[_, _ | _], []} -> after?(List.last(before), context) and figures?(Enum.drop(before, -1))
+      _more -> false
+    end
+  end
+
+  defp between?(word, %{locale: locale}) do
+    word in Map.get(@between, Locales.language(locale), [])
+  end
+
+  # `45 € en deux` is half of it.
+  defp after?(word, context) do
+    word not in ["in", "en"] and between?(word, context)
+  end
+
+  defp figures?([first | _rest] = value) do
+    length(value) <= 5 and Regex.match?(~r/^\p{Sc}?\d/u, first)
+  end
+
+  defp begins?([%{start: start} | _rest], %{text: text, locale: locale}) do
+    before = binary_part(text, 0, start)
+
+    Regex.match?(@before_operand, before) or Regex.match?(@sign_before, before) or
+      operator_before?(before, locale) or
+      SpokenSums.begins?(lowercased(before), locale)
+  end
+
+  defp lowercased(text) do
+    text
+    |> String.downcase()
+    |> String.split()
+  end
+
+  defp text_before([%{start: start} | _rest], %{text: text}) do
+    binary_part(text, 0, start)
+  end
+
+  # `twelve plus five`, `10 % von tausend`. The word for the sum has a number on
+  # its other side too, in digits or in words.
+  defp operator_before?(before, locale) do
+    words = String.split(String.downcase(before))
+
+    Enum.any?(sums(locale) ++ of(locale), fn operator ->
+      {value, last} = Enum.split(words, -length(operator))
+
+      last == operator and value?(List.last(value), locale)
+    end)
+  end
+
+  defp operator_after?(rest, locale) do
+    words = String.split(String.downcase(rest))
+
+    Enum.any?(sums(locale), fn operator ->
+      {first, value} = Enum.split(words, length(operator))
+
+      first == operator and value?(List.first(value), locale)
+    end)
+  end
+
+  defp sums(locale) do
+    words =
+      locale
+      |> Lexicon.operator_words()
+      |> Map.keys()
+
+    Enum.map(["x" | words], &String.split/1)
+  end
+
+  defp of(locale) do
+    Enum.map(Lexicon.surfaces(:of, locale), &[&1])
+  end
+
+  defp value?(nil, _locale) do
+    false
+  end
+
+  defp value?(word, locale) do
+    Regex.match?(@figure, word) or
+      word
+      |> String.split("-")
+      |> Enum.any?(&match?({:ok, _number}, Lexicon.number(Name.fold(&1), locale)))
   end
 
   defp text_after(taken, %{text: text}) do
@@ -383,7 +622,7 @@ defmodule Reckon.Tokenizer.Spelled do
     after_number = text_after(taken, context)
 
     Regex.match?(@symbol_next, after_number) or
-      (rest != [] and not Regex.match?(~r/^-/u, unhalved(after_number, taken, context)) and
+      (match?([_ | _], rest) and not Regex.match?(~r/^-/u, unhalved(after_number, taken, context)) and
          named_next?(rest, taken, context))
   end
 
@@ -441,9 +680,23 @@ defmodule Reckon.Tokenizer.Spelled do
 
   defp cardinal(words, terms, count, context) do
     case next_term(words, terms, context) do
-      {:ok, terms, taken} -> cardinal(Enum.drop(words, taken), terms, count + taken, context)
+      {:ok, terms, taken} -> more(Enum.split(words, taken), terms, count + taken, context)
       :error -> total(terms, count)
     end
+  end
+
+  # The Spanish `cien` takes a scale after it and nothing smaller, which is said
+  # with `ciento`: `aumentar cien un 20 %`.
+  defp more({taken, [next | _more] = rest}, terms, count, context) do
+    if List.last(taken).name == "cien" and not scale?(next, context) do
+      total(terms, count)
+    else
+      cardinal(rest, terms, count, context)
+    end
+  end
+
+  defp more({_taken, []}, terms, count, _context) do
+    total(terms, count)
   end
 
   defp total([], _count) do
@@ -585,6 +838,10 @@ defmodule Reckon.Tokenizer.Spelled do
   # `half an hour` loses the hyphen or the space after it with the rest.
   defp replacement([%{start: start} | _rest], value, space, [%{start: finish} | _more]) do
     {start, finish - start, digits(value) <> space}
+  end
+
+  defp replacement(words, value, _space, []) do
+    replacement(words, value)
   end
 
   # Three decimals would be thousands where the point groups them.

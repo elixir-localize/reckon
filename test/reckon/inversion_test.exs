@@ -1,6 +1,10 @@
 defmodule Reckon.InversionTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Answers, only: [assert_answers: 1]
+
+  import Reckon.Tags
+
   alias Reckon.{Inversion, Sheet}
 
   doctest Reckon.Inversion
@@ -107,17 +111,34 @@ defmodule Reckon.InversionTest do
             {"6 is to 60 as 8 is to what", :proportion},
             {"$30/day is what per year", :rate}
           ] do
-        {:ok, tokens} = Reckon.Tokenizer.tokenize(source, locale: :en)
+        {:ok, tokens} = Reckon.Tokenizer.tokenize(source, locale: tag(:en))
 
-        assert {:ok, {:inversion, ^expected, _slots}} = Inversion.match(tokens, locale: :en),
+        assert {:ok, {:inversion, ^expected, _slots}} = Inversion.match(tokens, locale: tag(:en)),
                "#{source} did not match as #{expected}"
       end
     end
 
     test "a line without the hole never reaches here" do
-      {:ok, tokens} = Reckon.Tokenizer.tokenize("19 + 22", locale: :en)
+      {:ok, tokens} = Reckon.Tokenizer.tokenize("19 + 22", locale: tag(:en))
 
-      assert Inversion.match(tokens, locale: :en) == :error
+      assert Inversion.match(tokens, locale: tag(:en)) == :error
     end
+  end
+
+  test "a rate is asked for over another period, in either order" do
+    assert_answers([
+      {:en, "how much is €20/day per month", "€608.74/month"},
+      {:en, "what is €20/day per month", "€608.74/month"},
+      {:ja, "1日20ユーロは月にいくら", "€608.74/か月"}
+    ])
+  end
+
+  test "a percentage is of money and of measures as it is of numbers" do
+    assert_answers([
+      {:en, "€20 is what percent of €80", "25%"},
+      {:de, "20 km sind wie viel Prozent von 80 km", "25 %"},
+      {:ja, "20ユーロは80ユーロの何パーセント", "25%"},
+      {:en, "3 is to 6 km as what is to 10 km", :refused}
+    ])
   end
 end

@@ -1,6 +1,8 @@
 defmodule Reckon.SkyTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Sheet, Sky, Tokenizer}
 
   doctest Reckon.Sky
@@ -32,7 +34,8 @@ defmodule Reckon.SkyTest do
   # time would answer the same question far more loosely: it is the clock's
   # for a line whose date does not land, and two different spellings of one
   # city share it anyway.
-  defp place(line, options) do
+  defp place(line, locale: locale) do
+    options = [locale: tag(locale)]
     {:ok, tokens} = Tokenizer.tokenize(line, options)
 
     case Sky.match(tokens, options) do
@@ -373,7 +376,7 @@ defmodule Reckon.SkyTest do
 
   describe "the words are counted as authored" do
     test "so the demo underline covers them" do
-      authored = Reckon.Lexicon.authored(:en)
+      authored = Reckon.Lexicon.authored(tag(:en))
 
       assert MapSet.member?(authored, "sunrise")
       assert MapSet.member?(authored, "moonset")

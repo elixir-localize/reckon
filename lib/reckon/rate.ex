@@ -51,8 +51,27 @@ defmodule Reckon.Rate do
     "day" => 1,
     "week" => 7,
     "month" => 365.2425 / 12,
+    "quarter" => 365.2425 / 4,
     "year" => 365.2425
   }
+
+  @no_fixed_length ~w(month quarter year)
+
+  # `€2.40 per 500 g` is less than a cent for a gram, and is written for a
+  # kilogram.
+  @larger %{
+    "milligram" => "gram",
+    "gram" => "kilogram",
+    "milliliter" => "liter",
+    "millimeter" => "meter",
+    "centimeter" => "meter",
+    "meter" => "kilometer",
+    "second" => "minute",
+    "minute" => "hour"
+  }
+
+  # How much of an amount may be lost where it is rounded to be written.
+  @lost Decimal.new("0.25")
 
   defstruct [:amount, :per]
 
@@ -185,6 +204,53 @@ defmodule Reckon.Rate do
   end
 
   @doc """
+  Puts a length of time in the unit that a quantity is counted for, where only a
+  convention relates the two.
+
+  `Localize.Unit` cancels a day against a week, and has no conversion between a day
+  and a month. `20 minutes a day for a month` is for the mean month that
+  `€20 a day for a month` is.
+
+  ### Arguments
+
+  * `length` is a `t:Localize.Unit.t/0`.
+
+  * `quantity` is the `t:Localize.Unit.t/0` it multiplies.
+
+  ### Returns
+
+  * `{:ok, length}`, in the other's unit of time where a convention relates them and
+    as it was otherwise, or `{:error, reason}`.
+
+  ### Example
+
+      iex> {:ok, year} = Localize.Unit.new(1, "year")
+      iex> {:ok, weekly} = Localize.Unit.new(2, "liter-per-week")
+      iex> {:ok, weeks} = Reckon.Rate.counted_in(year, weekly)
+      iex> {weeks.name, Float.round(weeks.value, 4)}
+      {"week", 52.1775}
+
+  """
+  @spec counted_in(Unit.t(), Unit.t()) :: {:ok, Unit.t()} | {:error, term()}
+  def counted_in(%Unit{name: name, value: value} = length, %Unit{name: counted}) do
+    per =
+      counted
+      |> String.split("-per-")
+      |> List.last()
+
+    if by_convention?(name, per) and per != counted do
+      Unit.new(value * Map.fetch!(@days_per, name) / Map.fetch!(@days_per, per), per)
+    else
+      {:ok, length}
+    end
+  end
+
+  defp by_convention?(name, per) do
+    is_map_key(@days_per, name) and is_map_key(@days_per, per) and
+      name in @no_fixed_length != per in @no_fixed_length
+  end
+
+  @doc """
   Adds two rates, expressing the result in the left one's denominator.
 
   ### Arguments
@@ -217,6 +283,9 @@ defmodule Reckon.Rate do
   @doc """
   Formats a rate in the given locale.
 
+  A rate too small to be written in its currency, `€0.0048/gram`, is written for a
+  larger unit, `€4.80/kilogram`.
+
   ### Arguments
 
   * `rate` is the rate to format.
@@ -225,7 +294,7 @@ defmodule Reckon.Rate do
 
   ### Options
 
-  * `:locale` is the locale to format in. Defaults to `Localize.get_locale/0`.
+  * `:locale` is the locale to format in. It is a `t:Localize.LanguageTag.t/0`.
 
   ### Returns
 
@@ -233,20 +302,52 @@ defmodule Reckon.Rate do
 
   ### Example
 
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, week} = Localize.Unit.new(1, "week")
       iex> {:ok, rate} = Reckon.Rate.new(Money.new(:USD, 99), week)
-      iex> Reckon.Rate.format(rate, locale: :en)
+      iex> Reckon.Rate.format(rate, locale: english)
       {:ok, "$99.00/week"}
 
   """
   @spec format(t(), keyword()) :: {:ok, String.t()} | {:error, term()}
-  def format(%__MODULE__{} = rate, options \\ []) do
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+  def format(%__MODULE__{} = rate, options) do
+    locale = Keyword.fetch!(options, :locale)
 
-    with {:ok, amount} <- Reckon.Currency.write(rate.amount, locale),
+    with {:ok, rate} <- large_enough(rate),
+         {:ok, amount} <- Reckon.Currency.write(rate.amount, locale),
          {:ok, per} <- singular_name(rate.per, locale) do
       {:ok, "#{amount}/#{per}"}
     end
+  end
+
+  defp large_enough(%__MODULE__{amount: amount, per: %Unit{name: name}} = rate)
+       when is_map_key(@larger, name) do
+    if lost?(amount.amount, Money.round(amount).amount) do
+      with {:ok, larger} <- Unit.new(1, Map.fetch!(@larger, name)),
+           {:ok, rate} <- convert(rate, larger) do
+        large_enough(rate)
+      end
+    else
+      {:ok, rate}
+    end
+  end
+
+  defp large_enough(%__MODULE__{} = rate) do
+    {:ok, rate}
+  end
+
+  defp lost?(exact, rounded) do
+    difference =
+      exact
+      |> Decimal.sub(rounded)
+      |> Decimal.abs()
+
+    allowed =
+      exact
+      |> Decimal.abs()
+      |> Decimal.mult(@lost)
+
+    Decimal.gt?(difference, allowed)
   end
 
   # `display_name/2` gives the plural — "weeks" — and a rate reads as

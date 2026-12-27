@@ -15,8 +15,8 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   # A weekday is an end only where it is not one of a span of them: `every day
   # until Friday`, and not `every Monday to Friday`.
 
-  alias Almanac.Months
-  alias Reckon.{Lexicon, Locales, Temporal, Token}
+  alias Almanac.{Months, Weekdays}
+  alias Reckon.{Lexicon, Locales, Temporal, Token, Tokenizer}
   alias Reckon.Temporal.Recurrence.WeekdayList
   alias Reckon.Temporal.Week
 
@@ -30,12 +30,18 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   # A leap day is eight years from the next one at the most.
   @years_ahead 8
 
+  # `the first Monday of the second quarter of 2027`
+  @longest_day 9
+
+  # What `every day of the first week of March` keeps to.
+  @parts [:week_of, :week_with, :weekend_of, :weekend]
+
   @type t :: %{start: Date.t() | nil, finish: Date.t() | nil}
 
   @doc false
   # The line with its bounds blanked out, so that every other token keeps its
   # place, and the first and last days they allow.
-  @spec split([Token.t()], Locales.locale(), Date.t()) ::
+  @spec split([Token.t()], Locales.tag(), Date.t()) ::
           {:ok, [Token.t()], t()} | {:error, term()}
   def split(tokens, locale, reference) do
     {start, finish} =
@@ -44,9 +50,92 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
       |> chosen()
       |> within(tokens)
 
-    with {:ok, dates} <- dates(start, finish, reference) do
-      {:ok, blank(tokens, Enum.reject([start, finish], &is_nil/1)), dates}
+    rest = blank(tokens, Enum.reject([start, finish], &is_nil/1))
+
+    with :ok <- all_read(rest, locale),
+         {:ok, dates} <- dates(start, finish, reference) do
+      {:ok, rest, dates}
     end
+  end
+
+  # What a word for a bound is said of has to have been read as one. A date left
+  # behind would be taken for a part of the repeat: `every Monday until the first
+  # Monday after June 2` is not the first of each month.
+  defp all_read(tokens, locale) do
+    phrases = Lexicon.bounds(locale)
+
+    unread? =
+      Enum.any?(0..(length(tokens) - 1)//1, fn index ->
+        {kind, taken} = phrase(Enum.drop(tokens, index), false, phrases) || {nil, 0}
+
+        kind in [:from, :after, :before, :until, :through] and
+          not month_list?(kind, tokens, index, taken) and
+          day_beside?(tokens, index, taken, phrases, locale)
+      end)
+
+    if unread? do
+      {:error, :not_a_day}
+    else
+      :ok
+    end
+  end
+
+  # `im Juni bis August`
+  defp month_list?(kind, tokens, index, taken) do
+    kind == :until and
+      Enum.all?([preceding(tokens, index), Enum.at(tokens, index + taken)], &month?/1)
+  end
+
+  defp month?(%Token{kind: :temporal, value: %{month: _month} = fields}) do
+    not is_map_key(fields, :day)
+  end
+
+  defp month?(_token) do
+    false
+  end
+
+  defp day_beside?(tokens, index, taken, %{side: :before} = phrases, locale) do
+    {_skipped, rest} = skip(Enum.drop(tokens, index + taken), phrases.skip)
+
+    case rest do
+      [token | _] -> day_said?(token, locale)
+      [] -> false
+    end
+  end
+
+  defp day_beside?(tokens, index, _taken, _after, _locale) do
+    tokens
+    |> Enum.take(index)
+    |> Enum.reverse()
+    |> Enum.drop_while(&(&1.source in ["の", "に", "まで"]))
+    |> List.first()
+    |> date_said?()
+  end
+
+  defp day_said?(%Token{kind: :ordinal}, _locale) do
+    true
+  end
+
+  defp day_said?(%Token{kind: :temporal} = token, _locale) do
+    date_said?(token)
+  end
+
+  defp day_said?(%Token{source: source}, locale) do
+    match?({:ok, _position}, Lexicon.ordinal(String.downcase(source), locale))
+  end
+
+  # A time of day is a part of the repeat, and so is a weekday in a list of them.
+  defp date_said?(%Token{kind: :temporal, value: %{} = fields}) do
+    not is_map_key(fields, :hour) and
+      Enum.any?([:year, :month, :day, :quarter, :half], &is_map_key(fields, &1))
+  end
+
+  defp date_said?(%Token{kind: :temporal}) do
+    true
+  end
+
+  defp date_said?(_token) do
+    false
   end
 
   # `every Monday this month` and `first Monday of next month` begin and end
@@ -75,14 +164,28 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     true
   end
 
+  # `last January`, where `last Friday` is one of each month.
+  defp relative?(%Token{kind: :temporal, value: %{} = fields}) do
+    is_map_key(fields, :quarter) or is_map_key(fields, :half) or near_month?(fields)
+  end
+
+  defp relative?(%Token{kind: :temporal, value: value}) do
+    elem(value, 0) in @parts
+  end
+
   defp relative?(_token) do
     false
+  end
+
+  defp near_month?(fields) do
+    is_map_key(fields, :month) and is_map_key(fields, :relative) and
+      not is_map_key(fields, :day) and not is_map_key(fields, :day_of_week)
   end
 
   @doc false
   # Whether the line has a weekday with a word for `before` or `after` beside
   # it, whatever comes after that.
-  @spec beside?([Token.t()], Locales.locale()) :: boolean()
+  @spec beside?([Token.t()], Locales.tag()) :: boolean()
   def beside?(tokens, locale) do
     phrases = Lexicon.bounds(locale)
 
@@ -97,7 +200,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   @doc false
   # The line without the date and the word beside it, which side of the date
   # the line asks about, and the first day on that side.
-  @spec beside([Token.t()], Locales.locale(), Date.t()) ::
+  @spec beside([Token.t()], Locales.tag(), Date.t()) ::
           {:ok, [Token.t()], :before | :after, Date.t()} | :error | {:error, term()}
   def beside(tokens, locale, reference) do
     tokens
@@ -133,13 +236,46 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   @doc false
   # The first and last days of the month, quarter, year or day the tokens open
   # with, and how many tokens name it.
-  @spec period([Token.t()], Locales.locale(), Date.t()) ::
+  @spec period([Token.t()], Locales.tag(), Date.t()) ::
           {:ok, {Date.t(), Date.t()}, pos_integer()} | :error
   def period(tokens, locale, reference) do
     case target(tokens, locale) do
       {{:weekday, _weekday}, _length} -> :error
       {target, length} -> period_of(target, length, reference)
       nil -> :error
+    end
+  end
+
+  @doc false
+  # The same, where a month with no year is the nearest one, as it is on a line
+  # of its own.
+  @spec nearest([Token.t()], Locales.tag(), Date.t()) ::
+          {:ok, {Date.t(), Date.t()}, pos_integer()} | :error
+  def nearest(tokens, locale, reference) do
+    tokens
+    |> in_year(reference)
+    |> period(locale, reference)
+  end
+
+  defp in_year([%Token{kind: :temporal, value: %{month: month} = fields} = token | rest], today)
+       when not is_map_key(fields, :year) and not is_map_key(fields, :relative) do
+    # A month is as near as its middle.
+    day = max(Map.get(fields, :day, 15), 1)
+
+    year =
+      Enum.min_by((today.year - 1)..(today.year + 1), &distance(&1, month, day, today))
+
+    [%{token | value: Map.put(fields, :year, year)} | rest]
+  end
+
+  defp in_year(tokens, _today) do
+    tokens
+  end
+
+  defp distance(year, month, day, today) do
+    case Date.new(year, month, day) do
+      {:ok, date} -> abs(Date.diff(date, today))
+      {:error, _reason} -> :infinity
     end
   end
 
@@ -182,7 +318,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
 
         rest
         |> target(locale)
-        |> bound(kind, index, taken + skipped, preceding(tokens, index), locale)
+        |> bound(kind, index, taken + skipped, {tokens, phrases}, locale)
 
       nil ->
         nil
@@ -198,29 +334,80 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
         rest
         |> Enum.drop(length)
         |> phrase(starting?(previous), phrases)
-        |> bound_after(target, index, length)
+        |> bound_after(target, index, length, {tokens, locale})
 
       nil ->
         nil
     end
   end
 
-  defp bound(nil, _kind, _index, _taken, _preceding, _locale) do
+  defp bound(nil, _kind, _index, _taken, _line, _locale) do
     nil
   end
 
-  defp bound({target, length}, kind, index, taken, preceding, locale) do
-    if allowed?(kind, target, preceding, locale) do
-      {kind, target, index..(index + taken + length - 1)}
+  defp bound({target, length}, kind, index, taken, {tokens, phrases}, locale) do
+    last = index + taken + length - 1
+
+    if allowed?(kind, target, preceding(tokens, index), locale) or
+         begins?(kind, target, Enum.drop(tokens, last + 1), {tokens, phrases}, locale) do
+      {kind, target, index..last}
     end
   end
 
-  defp bound_after({kind, taken}, target, index, length) do
-    {kind, target, index..(index + length + taken - 1)}
+  defp bound_after({kind, taken}, target, index, length, {tokens, locale}) do
+    last = index + length + taken - 1
+
+    if not length?(kind, target) and
+         (not weekday_target?(target) or
+            (daily?(tokens) and not listed?(kind, tokens, index, last, locale))) do
+      {kind, target, index..last}
+    end
   end
 
-  defp bound_after(nil, _target, _index, _length) do
+  defp bound_after(nil, _target, _index, _length, _line) do
     nil
+  end
+
+  # `金曜日の3日後` is three days after it, and not after the third.
+  defp length?(kind, target) do
+    kind in [:after, :before] and match?(%{day: _day}, target) and
+      not is_map_key(target, :month)
+  end
+
+  # `every day from Monday`, where `every 2 weeks from Monday` is on Mondays and
+  # `every day from Monday to Friday` is on five days of each week.
+  defp begins?(kind, target, rest, {tokens, phrases}, locale) do
+    kind in [:from, :after] and weekday_target?(target) and daily?(tokens) and
+      not to_weekday?(rest, phrases, locale)
+  end
+
+  defp to_weekday?(rest, phrases, locale) do
+    case phrase(rest, true, phrases) do
+      {_kind, taken} ->
+        {_skipped, rest} = skip(Enum.drop(rest, taken), phrases.skip)
+
+        weekday?(List.first(rest), locale)
+
+      nil ->
+        false
+    end
+  end
+
+  # `月曜日から金曜日まで`
+  defp listed?(:from, tokens, _index, last, locale) do
+    weekday?(Enum.at(tokens, last + 1), locale)
+  end
+
+  defp listed?(_ends, tokens, index, _last, _locale) do
+    index > 0 and Enum.at(tokens, index - 1).source in ["から" | @dashes]
+  end
+
+  defp weekday_target?(target) do
+    match?({:weekday, _weekday}, target)
+  end
+
+  defp daily?(tokens) do
+    Enum.any?(tokens, &((&1.kind == :unit and &1.value == "day") or &1.source == "毎日"))
   end
 
   defp starting?({kind, _target, _range}) do
@@ -268,33 +455,111 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     Enum.at(tokens, index - 1)
   end
 
-  # What a bound names, and how many tokens it takes.
-  defp target([%Token{kind: :temporal, value: {:deictic, moment}} | _rest], _locale) do
-    {{:deictic, moment}, 1}
+  # What a bound names, and how many tokens it takes. A day in several words,
+  # `the first Friday of 2027` or `Monday of next week`, is read as it is on any
+  # other line.
+  defp target(tokens, locale) do
+    several =
+      Enum.find_value(@longest_day..2//-1, fn count ->
+        day = tokens |> Enum.take(count) |> Tokenizer.one_day(locale)
+
+        if length(tokens) >= count and not is_nil(day) do
+          named([day], locale)
+          |> covering(count)
+        end
+      end)
+
+    several || named(tokens, locale)
   end
 
-  defp target([%Token{kind: :temporal, value: {:week, _, _} = week} | _rest], _locale) do
-    {week, 1}
+  defp covering({target, 1}, count) do
+    {target, count}
   end
 
-  defp target([%Token{kind: :temporal, value: %{hour: _hour}} | _rest], _locale) do
+  defp covering(nil, _count) do
     nil
   end
 
-  defp target([%Token{kind: :temporal, value: %{month: _month} = fields} | _rest], _locale) do
+  defp named([%Token{kind: :temporal, value: {:deictic, moment}} | _rest], _locale) do
+    {{:deictic, moment}, 1}
+  end
+
+  defp named([%Token{kind: :temporal, value: {:week, _, _} = week} | _rest], _locale) do
+    {week, 1}
+  end
+
+  # `until the end of the month`
+  defp named([%Token{kind: :temporal, value: {:period_day, _, _} = day} | _rest], _locale) do
+    {day, 1}
+  end
+
+  defp named([%Token{kind: :temporal, value: %{hour: _hour}} | _rest], _locale) do
+    nil
+  end
+
+  defp named([%Token{kind: :temporal, value: %{month: _month} = fields} | _rest], _locale) do
     {Map.delete(fields, :day_of_week), 1}
   end
 
-  defp target([%Token{kind: :temporal, value: %{day_of_week: weekday}} | _rest], _locale) do
+  # `last Friday`
+  defp named([%Token{kind: :temporal, value: %{relative: side} = fields} | _rest], _locale)
+       when side in [:last, :next] and is_map_key(fields, :day_of_week) do
+    {fields, 1}
+  end
+
+  defp named([%Token{kind: :temporal, value: %{day_of_week: weekday}} | _rest], _locale) do
     {{:weekday, weekday}, 1}
   end
 
-  defp target([%Token{kind: :temporal, value: %{year: year}} | _rest], _locale) do
+  # `the first weekend of June`
+  defp named([%Token{kind: :temporal, value: part} | _rest], _locale)
+       when is_tuple(part) and elem(part, 0) in @parts do
+    {part, 1}
+  end
+
+  # `the first half of 2027`, and `Q2`.
+  defp named([%Token{kind: :temporal, value: %{} = fields} | _rest], _locale)
+       when is_map_key(fields, :quarter) or is_map_key(fields, :half) do
+    {fields, 1}
+  end
+
+  defp named([%Token{kind: :temporal, value: %{year: year}} | _rest], _locale) do
     {{:year, year}, 1}
   end
 
+  # `until the 15th`, `hasta el 15`, `15日まで`
+  defp named([%Token{kind: :temporal, value: %{day: _day} = fields} | _rest], _locale) do
+    {fields, 1}
+  end
+
+  defp named([%Token{kind: :ordinal, value: day} | rest], _locale) when day in 1..31 do
+    if day_ends?(rest) do
+      {%{calendar: Calendar.ISO, day: day}, 1}
+    end
+  end
+
+  defp named([%Token{kind: :number, value: day}, %Token{source: "日"} | _rest], _locale)
+       when day in 1..31 do
+    {%{calendar: Calendar.ISO, day: day}, 2}
+  end
+
+  defp named([%Token{kind: :unit, value: "day"}, %Token{kind: :number} = day | rest], locale) do
+    [day | rest]
+    |> day_number(Locales.language(locale))
+    |> covering(2)
+  end
+
+  defp named([%Token{kind: :word, source: source} | _rest], locale) do
+    if Locales.language(locale) == :ja do
+      case Weekdays.resolve(source, locale) do
+        {:ok, weekday} -> {{:weekday, weekday}, 1}
+        :error -> nil
+      end
+    end
+  end
+
   # The date scanner leaves a Japanese month in two pieces, `6` and `月`.
-  defp target([%Token{kind: :number, value: number} = first, second | _rest], locale)
+  defp named([%Token{kind: :number, value: number} = first, second | _rest], locale)
        when is_integer(number) and number in 1..12 do
     case Months.resolve(word(first) <> word(second), locale) do
       {:ok, month} -> {%{calendar: Calendar.ISO, month: month}, 2}
@@ -302,13 +567,38 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     end
   end
 
-  defp target([%Token{kind: :number, value: year} | _rest], _locale)
+  defp named([%Token{kind: :number, value: year} | _rest], _locale)
        when is_integer(year) and year in 1901..9999 do
     {{:year, year}, 1}
   end
 
-  defp target(_tokens, _locale) do
+  defp named([%Token{kind: :number} | _rest] = tokens, locale) do
+    day_number(tokens, Locales.language(locale))
+  end
+
+  defp named(_tokens, _locale) do
     nil
+  end
+
+  # `hasta el 15` and `jusqu'au 15`, where `until 15` is no date in English.
+  defp day_number([%Token{value: day} | rest], language)
+       when day in 1..31 and language in [:es, :fr] do
+    if day_ends?(rest) do
+      {%{calendar: Calendar.ISO, day: day}, 1}
+    end
+  end
+
+  defp day_number(_tokens, _language) do
+    nil
+  end
+
+  # `the 15th` is a day where nothing it could count comes after it.
+  defp day_ends?([%Token{kind: kind, value: value} | _rest]) do
+    kind == :operator or (kind == :keyword and value != :of)
+  end
+
+  defp day_ends?([]) do
+    true
   end
 
   defp allowed?(kind, {:weekday, _weekday}, preceding, locale) do
@@ -388,6 +678,13 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     end
   end
 
+  # `every month from the 1st to the 5th` is five days of each month, which no
+  # first and last day of a repeat say.
+  defp dates({_from, %{day: _first} = start, _}, {_to, %{day: _last} = finish, _}, _reference)
+       when not is_map_key(start, :month) and not is_map_key(finish, :month) do
+    {:error, :not_a_day}
+  end
+
   defp dates({_kind, target, _range} = start, finish, reference) do
     if yearless?(target) and not yearless?(elem(finish, 1)) do
       with {:ok, finish} <- finish_date(finish, reference),
@@ -404,8 +701,25 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
 
   # `next year` is counted from today, wherever the repeat begins.
   defp counted_from({_kind, target, _range}, _start, reference)
-       when elem(target, 0) in [:deictic, :week] do
+       when elem(target, 0) in [:deictic, :week, :weekend] do
     reference
+  end
+
+  defp counted_from(
+         {_kind, {:period_day, {{:week, _first}, _offset}, _day}, _range},
+         _start,
+         today
+       ) do
+    today
+  end
+
+  defp counted_from({_kind, %{relative: _side}, _range}, _start, reference) do
+    reference
+  end
+
+  # `the first week of next month`
+  defp counted_from({_kind, {_part, {_period, _offset}, _position, _days}, _range}, _start, today) do
+    today
   end
 
   defp counted_from(_finish, start, _reference) do
@@ -421,7 +735,8 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   end
 
   defp yearless?(%{} = fields) do
-    not is_map_key(fields, :year) and not is_map_key(fields, :relative)
+    not is_map_key(fields, :year) and not is_map_key(fields, :relative) and
+      (is_map_key(fields, :month) or not is_map_key(fields, :day))
   end
 
   defp yearless?(_target) do
@@ -495,7 +810,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     Enum.find_value(years, {:error, :no_expression}, fn year ->
       fields
       |> Map.put(:year, year)
-      |> days(nil)
+      |> days(Date.new!(year, 1, 1))
       |> suited(suits?)
     end)
   end
@@ -546,9 +861,31 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     one_day(fields, reference)
   end
 
+  defp days(%{month: _month, relative: _side} = fields, reference) do
+    with {:ok, first} <- day({:period_day, fields, 1}, reference),
+         {:ok, last} <- day({:period_day, fields, -1}, reference) do
+      {:ok, {first, last}}
+    end
+  end
+
   defp days(%{month: _month} = fields, reference) do
     with {:ok, first} <- day(Map.put(fields, :day, 1), reference) do
       {:ok, {first, Date.end_of_month(first)}}
+    end
+  end
+
+  defp days(fields, reference)
+       when is_map_key(fields, :quarter) or is_map_key(fields, :half) do
+    with {:ok, first} <- day({:period_day, fields, 1}, reference),
+         {:ok, last} <- day({:period_day, fields, -1}, reference) do
+      {:ok, {first, last}}
+    end
+  end
+
+  defp days(part, reference) when elem(part, 0) in @parts do
+    with {:ok, first} <- day({:period_day, part, 1}, reference),
+         {:ok, last} <- day({:period_day, part, -1}, reference) do
+      {:ok, {first, last}}
     end
   end
 
@@ -563,16 +900,8 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   end
 
   defp day(target, reference) do
-    with {:ok, tempo} <- Temporal.resolve(target, resolving(reference)) do
+    with {:ok, tempo} <- Temporal.resolve(target, reference_date: reference) do
       Tempo.to_date(tempo)
     end
-  end
-
-  defp resolving(nil) do
-    []
-  end
-
-  defp resolving(reference) do
-    [reference_date: reference]
   end
 end

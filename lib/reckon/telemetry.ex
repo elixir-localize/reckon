@@ -40,6 +40,8 @@ defmodule Reckon.Telemetry do
 
   """
 
+  alias Reckon.Locales
+
   @refused [:reckon, :line, :refused]
 
   @doc """
@@ -60,16 +62,21 @@ defmodule Reckon.Telemetry do
 
   ### Example
 
-      iex> Reckon.Telemetry.refused(:no_expression, [], :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Telemetry.refused(:no_expression, [], english)
       :ok
 
   """
-  @spec refused(term(), [Reckon.Token.t()], term()) :: :ok
+  @spec refused(term(), [Reckon.Token.t()], Locales.tag()) :: :ok
   def refused(reason, tokens, locale) do
     :telemetry.execute(
       @refused,
       %{count: 1},
-      %{reason: category(reason), shape: shape(tokens), locale: language(locale)}
+      %{
+        reason: category(reason),
+        shape: shape(tokens),
+        locale: to_string(Locales.language(locale))
+      }
     )
   end
 
@@ -116,12 +123,5 @@ defmodule Reckon.Telemetry do
     tokens
     |> Enum.take(12)
     |> Enum.map_join(" ", &to_string(&1.kind))
-  end
-
-  defp language(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, language_tag} -> to_string(language_tag.language)
-      {:error, _reason} -> "unknown"
-    end
   end
 end

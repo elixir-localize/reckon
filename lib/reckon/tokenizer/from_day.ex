@@ -1,0 +1,424 @@
+defmodule Reckon.Tokenizer.FromDay do
+  @moduledoc false
+
+  # A length of time counted from a day that is written before it, with no word
+  # that says `after`: `heute in einer Woche`, `Freitag in 2 Wochen` and the
+  # British `Friday week`. And `a week on Friday`, which is written after it.
+  #
+  # `in` at the head of a line, `in March`, is no conversion and no inch.
+
+  alias Reckon.{Lexicon, Locales, Token}
+
+  @next_to_last [["second", "to", "last"], ["next", "to", "last"]]
+
+  @lengths ~w(day week month quarter year)
+  @short_lengths ~w(hour minute second)
+  @weeks_long ~w(week fortnight)
+
+  # `vendredi en huit` is a week after Friday, counted as the French count it.
+  @french_weeks %{"huit" => 1, "8" => 1, "quinze" => 2, "15" => 2}
+
+  # What may stand between the `in` and its period.
+  @maximum_words 3
+
+  @years 1900..2199
+
+  # What stands between a length of time and `now` where the word for `after` does
+  # not: `2 Stunden ab jetzt`.
+  @from_now %{
+    de: [["ab"], ["von"]],
+    fr: [["à", "partir", "de"]],
+    es: [["a", "partir", "de"], ["desde"]]
+  }
+
+  @doc false
+  @spec join([Token.t()], Locales.tag()) :: [Token.t()]
+  # `in 2027`, `en 2027`.
+  def join(
+        [%Token{kind: :keyword, value: :to} = word, %Token{kind: :number, value: year} = number],
+        locale
+      )
+      when year in @years do
+    # `vers 1955` is about that year.
+    if String.downcase(word.source) in Lexicon.uncertainty(locale).approximate do
+      [%{word | kind: :word}, number]
+    else
+      [%{number | kind: :temporal, value: %{calendar: Calendar.ISO, year: year}}]
+    end
+  end
+
+  def join([%Token{kind: :keyword, value: :to} = opening | rest] = tokens, _locale) do
+    if period_next?(rest) do
+      [%{opening | kind: :word, value: opening.source, alternatives: []} | rest]
+    else
+      tokens
+    end
+  end
+
+  def join(tokens, locale) do
+    language = Locales.language(locale)
+
+    tokens
+    |> week_apart(language)
+    |> from_now(language)
+    |> from_today(locale)
+  end
+
+  # `the Monday after next` and `übernächster Montag` are a week after the next
+  # one, and `the Monday before last` a week before the last.
+  defp week_apart([%Token{source: article} = the | rest], :en) when article in ["the", "The"] do
+    [the | week_apart(rest, :en)]
+  end
+
+  defp week_apart([%Token{} = day, %Token{} = side, %Token{} = which], :en) do
+    case {weekday?(day), side.value, String.downcase(which.source)} do
+      {true, :after, "next"} -> apart(day, :next, :plus, [side, which])
+      {true, :before, "last"} -> apart(day, :last, :minus, [side, which])
+      _another -> [day, side, which]
+    end
+  end
+
+  # `second to last Friday`
+  defp week_apart([%Token{} = second, %Token{} = to, %Token{} = last | [_ | _] = rest], :en) do
+    if Enum.map([second, to, last], &String.downcase(&1.source)) in @next_to_last do
+      taken = [second, to, last]
+
+      [Token.covering(Token.new(:word, "penultimate", "penultimate"), taken) | rest]
+    else
+      [second, to, last | rest]
+    end
+  end
+
+  defp week_apart([%Token{} = which, %Token{} = day], :de) do
+    word = String.downcase(which.source)
+
+    cond do
+      not weekday?(day) -> [which, day]
+      String.starts_with?(word, "übernächst") -> before(which, apart(day, :next, :plus, []))
+      String.starts_with?(word, "vorletzt") -> before(which, apart(day, :last, :minus, []))
+      true -> [which, day]
+    end
+  end
+
+  defp week_apart([%Token{source: am} = on, which, day], :de) when am in ["am", "Am"] do
+    [on | week_apart([which, day], :de)]
+  end
+
+  defp week_apart(tokens, _language) do
+    tokens
+  end
+
+  # The word is part of the day, and places no weekday in a month.
+  defp before(which, [day | rest]) do
+    [Token.covering(day, [which, day]) | rest]
+  end
+
+  defp apart(day, relative, side, words) do
+    operator =
+      :operator
+      |> Token.new(side, words |> Enum.take(1) |> Enum.map_join(& &1.source))
+      |> covering(words)
+
+    [
+      %{day | value: Map.put(day.value, :relative, relative)},
+      operator,
+      Token.new(:number, 1, ""),
+      Token.new(:unit, "week", "")
+    ]
+  end
+
+  defp covering(token, []) do
+    token
+  end
+
+  defp covering(token, words) do
+    Token.covering(token, words)
+  end
+
+  defp from_now(tokens, language) do
+    {before, last} = Enum.split(tokens, -1)
+    phrase = Enum.find(Map.get(@from_now, language, []), &ends_with?(before, &1))
+
+    if match?([%Token{value: {:deictic, :now}}], last) and not is_nil(phrase) do
+      {length, words} = Enum.split(before, -length(phrase))
+      word = Token.new(:keyword, :after, Enum.map_join(words, " ", & &1.source))
+
+      length ++ [Token.covering(word, words) | last]
+    else
+      tokens
+    end
+  end
+
+  defp ends_with?(tokens, phrase) do
+    match?([_length, _unit | _], Enum.drop(tokens, -length(phrase))) and
+      Enum.map(Enum.take(tokens, -length(phrase)), &String.downcase(&1.source)) == phrase
+  end
+
+  defp from_today(tokens, locale) do
+    if from_now?(tokens, locale) do
+      Enum.map(tokens, &today/1)
+    else
+      counted(tokens, Locales.language(locale), locale)
+    end
+  end
+
+  # `2 weeks from now` is a day, as `in 2 weeks` is, where `2 hours from now` is a
+  # time of one.
+  defp from_now?(tokens, locale) do
+    Enum.any?(tokens, &(&1.value == :after)) and
+      Enum.any?(tokens, &(&1.value == {:deictic, :now})) and
+      Enum.any?(tokens, &day_long?(&1, locale)) and
+      not Enum.any?(tokens, &(&1.kind == :unit and &1.value in @short_lengths))
+  end
+
+  defp day_long?(%Token{kind: :unit, value: unit}, _locale) do
+    unit in @lengths
+  end
+
+  defp day_long?(%Token{source: source}, locale) do
+    Lexicon.weekday?(String.downcase(source), locale)
+  end
+
+  defp today(%Token{value: {:deictic, :now}} = token) do
+    %{token | value: {:deictic, :today}}
+  end
+
+  defp today(token) do
+    token
+  end
+
+  defp counted([%Token{} = day, %Token{kind: :unit, value: "week"} = week], :en, _locale) do
+    if weekday?(day) do
+      [day | later(week, week)]
+    else
+      [day, week]
+    end
+  end
+
+  # `Friday in 2 weeks`
+  defp counted([%Token{} = day, %Token{source: "in"}, count, unit] = tokens, :en, locale) do
+    if weekday?(day) and count?(count, locale) and unit.kind == :unit and
+         unit.value in @weeks_long do
+      [day | later(count, unit)]
+    else
+      tokens
+    end
+  end
+
+  # `2 weeks Friday`, as `2 weeks on Friday`.
+  defp counted([%Token{} = count, %Token{kind: :unit} = unit, %Token{} = day], :en, locale) do
+    if weekday?(day) and unit.value in @weeks_long and count?(count, locale) do
+      [day | later(count, unit)]
+    else
+      counted_on([count, unit, day], locale)
+    end
+  end
+
+  defp counted([_one, _another | _rest] = tokens, :en, locale) do
+    counted_on(tokens, locale)
+  end
+
+  # `el viernes dentro de 2 semanas`
+  defp counted([%Token{source: article} = the | rest], :es, locale)
+       when article in ["el", "El"] do
+    [the | counted(rest, :es, locale)]
+  end
+
+  defp counted(
+         [%Token{} = day, %Token{source: "dentro"}, %Token{value: :of}, count, unit] = tokens,
+         :es,
+         locale
+       ) do
+    if day?(day) and count?(count, locale) and unit.kind == :unit and unit.value in @lengths do
+      [day | later(count, unit)]
+    else
+      tokens
+    end
+  end
+
+  # `vendredi en huit jours`
+  defp counted(
+         [%Token{} = day, %Token{value: :to}, %Token{value: 8}, %Token{value: "day"} = unit],
+         :fr,
+         _locale
+       ) do
+    [day, plus(), Token.new(:number, 1, ""), %{unit | value: "week"}]
+  end
+
+  # `heute vor drei Wochen`
+  defp counted(
+         [%Token{} = day, %Token{source: "vor"} = before, count, unit] = tokens,
+         :de,
+         locale
+       ) do
+    if day?(day) and count?(count, locale) and unit.kind == :unit and unit.value in @lengths do
+      [plus, count, unit] = later(count, unit)
+
+      [
+        day,
+        %{
+          plus
+          | value: :minus,
+            source: before.source,
+            start: before.start,
+            length: before.length
+        },
+        count,
+        unit
+      ]
+    else
+      tokens
+    end
+  end
+
+  defp counted([%Token{} = day, %Token{value: :to}, count, unit] = tokens, :de, locale) do
+    if day?(day) and count?(count, locale) and unit.kind == :unit and unit.value in @lengths do
+      [day | later(count, unit)]
+    else
+      tokens
+    end
+  end
+
+  defp counted([%Token{} = day, %Token{value: :to} = en, %Token{} = days | rest], :fr, _locale) do
+    weeks = Map.get(@french_weeks, days.source)
+
+    if day?(day) and not is_nil(weeks) and not match?([%Token{kind: :unit} | _], rest) do
+      [day, plus(), %{days | kind: :number, value: weeks}, Token.new(:unit, "week", "") | rest]
+    else
+      [day, en, days | rest]
+    end
+  end
+
+  # `3日` after a sign is three days, and the 3rd nowhere there.
+  defp counted(tokens, :ja, _locale) do
+    lengths_after_signs(tokens)
+  end
+
+  defp counted(tokens, _language, _locale) do
+    tokens
+  end
+
+  # `a week on Friday`, `a fortnight tomorrow`.
+  defp counted_on([%Token{} = count, %Token{kind: :unit} = unit | rest] = tokens, locale) do
+    counted? = unit.value in @weeks_long and count?(count, locale)
+
+    case counted_from(rest) do
+      {:ok, day, rest} when counted? -> [day | later(count, unit)] ++ rest
+      _another -> tokens
+    end
+  end
+
+  defp counted_on(tokens, _locale) do
+    tokens
+  end
+
+  defp counted_from([%Token{value: :on}, %Token{} = day | rest]) do
+    if weekday?(day) do
+      {:ok, day, rest}
+    else
+      :error
+    end
+  end
+
+  defp counted_from([%Token{kind: :temporal, value: {:deictic, moment}} = day | rest])
+       when moment in [:today, :tomorrow] do
+    {:ok, day, rest}
+  end
+
+  defp counted_from(_tokens) do
+    :error
+  end
+
+  defp lengths_after_signs([
+         %Token{value: sign} = operator,
+         %Token{kind: :temporal, value: %{day: day} = fields} = days | rest
+       ])
+       when sign in [:plus, :minus] and not is_map_key(fields, :month) and
+              not is_map_key(fields, :day_of_week) do
+    size = byte_size("日")
+    number = %{days | kind: :number, value: day, length: days.length - size}
+    unit = %{days | kind: :unit, value: "day", source: "日", start: days.start + number.length}
+
+    [operator, number, %{unit | length: size} | lengths_after_signs(rest)]
+  end
+
+  defp lengths_after_signs([token | rest]) do
+    [token | lengths_after_signs(rest)]
+  end
+
+  defp lengths_after_signs([]) do
+    []
+  end
+
+  # `+ 1 week`, which is what a line that says so has.
+  defp later(%Token{kind: :number} = count, unit) do
+    [plus(), count, unit]
+  end
+
+  defp later(count, unit) do
+    [plus(), %{count | kind: :number, value: 1, alternatives: []}, unit]
+  end
+
+  defp plus do
+    Token.new(:operator, :plus, "")
+  end
+
+  defp count?(%Token{kind: :number, value: count}, _locale) do
+    is_integer(count)
+  end
+
+  defp count?(%Token{source: source}, locale) do
+    Lexicon.article?(String.downcase(source), locale)
+  end
+
+  defp weekday?(%Token{kind: :temporal, value: %{day_of_week: _, relative: _} = fields}) do
+    not is_map_key(fields, :hour)
+  end
+
+  defp weekday?(_token) do
+    false
+  end
+
+  defp day?(%Token{kind: :temporal, value: {:deictic, moment}}) do
+    moment in [:today, :tomorrow]
+  end
+
+  defp day?(token) do
+    weekday?(token)
+  end
+
+  # `in the last week of June`, `in early March`.
+  defp period_next?(tokens) do
+    tokens
+    |> Enum.take(@maximum_words + 1)
+    |> Enum.drop_while(&(&1.kind == :word or &1.value == :of))
+    |> Enum.take(1)
+    |> Enum.any?(&period?/1)
+  end
+
+  # A time is not one: `in 5 pm` says nothing.
+  defp period?(%Token{kind: :temporal, value: %{} = fields}) do
+    not is_map_key(fields, :hour) and
+      Enum.any?([:year, :quarter, :month], &is_map_key(fields, &1))
+  end
+
+  defp period?(%Token{kind: :temporal, value: {:deictic, {_period, _offset}}}) do
+    true
+  end
+
+  defp period?(%Token{kind: :temporal, value: value}) when is_tuple(value) do
+    elem(value, 0) in [
+      :week,
+      :week_of,
+      :week_with,
+      :quarter_of,
+      :weekend_of,
+      :period_day,
+      :stretch
+    ]
+  end
+
+  defp period?(_token) do
+    false
+  end
+end

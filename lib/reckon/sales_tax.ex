@@ -90,15 +90,16 @@ defmodule Reckon.SalesTax do
       iex> Reckon.SalesTax.names_tax?("VAT")
       true
 
-      iex> Reckon.SalesTax.names_tax?("MwSt", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.SalesTax.names_tax?("MwSt", german)
       true
 
       iex> Reckon.SalesTax.names_tax?("breakfast")
       false
 
   """
-  @spec names_tax?(String.t(), Locales.locale()) :: boolean()
-  def names_tax?(word, locale \\ :en) when is_binary(word) do
+  @spec names_tax?(String.t(), Locales.tag()) :: boolean()
+  def names_tax?(word, locale) when is_binary(word) do
     Lexicon.tax?(word, locale)
   end
 

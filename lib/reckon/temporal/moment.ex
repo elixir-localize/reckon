@@ -112,6 +112,12 @@ defmodule Reckon.Temporal.Moment do
 
   * `from` and `to` are each a `t:t/0`, a `t:DateTime.t/0` or a `Tempo` value.
 
+  * `options` is a keyword list of options. The default is `[]`.
+
+  ### Options
+
+  * `:reference_date` is the day of a time that has none. The default is today.
+
   ### Returns
 
   * `{:ok, window}` between two times of day,
@@ -129,42 +135,44 @@ defmodule Reckon.Temporal.Moment do
       8.0
 
   """
-  @spec span(t() | DateTime.t() | Tempo.t(), t() | DateTime.t() | Tempo.t()) ::
+  @spec span(t() | DateTime.t() | Tempo.t(), t() | DateTime.t() | Tempo.t(), keyword()) ::
           {:ok, Window.t() | Localize.Duration.t()} | {:error, term()}
-  def span(%DateTime{} = from, %DateTime{} = to) do
+  def span(from, to, options \\ [])
+
+  def span(%DateTime{} = from, %DateTime{} = to, _options) do
     {:ok, %Window{from: from, to: next(from, to)}}
   end
 
-  def span(%__MODULE__{at: from}, %DateTime{} = to) do
+  def span(%__MODULE__{at: from}, %DateTime{} = to, _options) do
     with {:ok, start} <- shift_zone(from, to.time_zone),
          {:ok, finish} <- on(DateTime.to_date(start), to) do
       measure(from, next(from, finish))
     end
   end
 
-  def span(from, %__MODULE__{at: to}) when is_struct(from, DateTime) do
+  def span(from, %__MODULE__{at: to}, _options) when is_struct(from, DateTime) do
     measure(from, to)
   end
 
-  def span(%__MODULE__{at: from}, %__MODULE__{at: to}) do
+  def span(%__MODULE__{at: from}, %__MODULE__{at: to}, _options) do
     measure(from, to)
   end
 
-  def span(%Tempo{} = from, to) do
+  def span(%Tempo{} = from, to, options) do
     zone = clock(to).time_zone
 
-    case placed(from, zone) do
-      {:ok, start} -> span(start, to)
+    case placed(from, zone, options) do
+      {:ok, start} -> span(start, to, options)
       {:day, day} -> days(day, to)
       :error -> {:error, :not_a_clock_time}
     end
   end
 
-  def span(from, %Tempo{} = to) do
+  def span(from, %Tempo{} = to, options) do
     zone = clock(from).time_zone
 
-    case placed(to, zone) do
-      {:ok, finish} -> span(from, finish)
+    case placed(to, zone, options) do
+      {:ok, finish} -> span(from, finish, options)
       {:day, day} -> days(from, day)
       :error -> {:error, :not_a_clock_time}
     end
@@ -172,8 +180,8 @@ defmodule Reckon.Temporal.Moment do
 
   # A value with no zone, in the zone of the other end. A day on its own stays
   # one, since there is no time in it to measure to.
-  defp placed(tempo, zone) do
-    case Temporal.in_zone(tempo, %Temporal.Zones{name: zone}) do
+  defp placed(tempo, zone, options) do
+    case Temporal.in_zone(tempo, %Temporal.Zones{name: zone}, options) do
       {:ok, moment} -> {:ok, moment}
       {:error, _reason} -> day(Tempo.to_date(tempo))
     end

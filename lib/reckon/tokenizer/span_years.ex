@@ -12,11 +12,22 @@ defmodule Reckon.Tokenizer.SpanYears do
 
   @joining [:to, :minus, :intersect]
 
+  # `zwischen dem 1. Juni und dem 5. Juni 2027`
+  @articles ~w(the dem den der zum le el)
+
   @doc false
   @spec join([Token.t()]) :: [Token.t()]
-  def join([%Token{} = near, %Token{value: joiner} = joining, %Token{} = far | rest])
-      when joiner in @joining do
-    [with_year(near, far.value, joiner), joining | join([far | rest])]
+  def join([%Token{} = near, %Token{value: joiner} = joining | rest]) when joiner in @joining do
+    {articles, after_articles} = Enum.split_while(rest, &(&1.source in @articles))
+
+    case after_articles do
+      [%Token{} = far | more] ->
+        {near, far} = share(near, far, joiner)
+        [near, joining | articles] ++ join([far | more])
+
+      [] ->
+        [near, joining | rest]
+    end
   end
 
   def join([token | rest]) do
@@ -27,17 +38,44 @@ defmodule Reckon.Tokenizer.SpanYears do
     []
   end
 
-  defp with_year(
-         %Token{kind: :temporal, value: %{month: _, day: _} = fields} = near,
-         %{year: _, month: _, day: _} = far,
-         joiner
-       )
-       when not is_map_key(fields, :year) and not is_map_key(fields, :relative) do
-    %{near | value: Map.put(fields, :year, year(fields, far, joiner))}
+  defp share(%Token{kind: :temporal} = near, %Token{kind: :temporal} = far, joiner) do
+    cond do
+      yearless?(near.value) and dated?(far.value) ->
+        {in_year(near, year(near.value, far.value, joiner)), far}
+
+      dated?(near.value) and yearless?(far.value) ->
+        {near, in_year(far, later_year(near.value, far.value, joiner))}
+
+      true ->
+        {near, far}
+    end
   end
 
-  defp with_year(near, _far, _joiner) do
-    near
+  defp share(near, far, _joiner) do
+    {near, far}
+  end
+
+  defp yearless?(fields) do
+    is_map(fields) and is_map_key(fields, :month) and is_map_key(fields, :day) and
+      not is_map_key(fields, :year) and not is_map_key(fields, :relative)
+  end
+
+  defp dated?(fields) do
+    is_map(fields) and is_map_key(fields, :month) and is_map_key(fields, :day) and
+      is_map_key(fields, :year)
+  end
+
+  defp in_year(%Token{value: fields} = token, year) do
+    %{token | value: Map.put(fields, :year, year)}
+  end
+
+  # `December 20, 2026 to January 5` ends the year after.
+  defp later_year(near, far, joiner) do
+    cond do
+      {near.month, near.day} <= {far.month, far.day} -> near.year
+      joiner == :minus and near.month - far.month < 6 -> near.year
+      true -> near.year + 1
+    end
   end
 
   defp year(near, far, joiner) do

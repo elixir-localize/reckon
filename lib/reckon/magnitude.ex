@@ -81,7 +81,8 @@ defmodule Reckon.Magnitude do
 
   ### Example
 
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("2 + 2", locale: :en)
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("2 + 2", locale: english)
       iex> Reckon.Magnitude.check_tokens(tokens)
       :ok
 

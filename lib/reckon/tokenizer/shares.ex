@@ -15,7 +15,7 @@ defmodule Reckon.Tokenizer.Shares do
   @japanese ~r/^分の$/u
 
   @doc false
-  @spec join([Token.t()], Locales.locale()) :: [Token.t()]
+  @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     cond do
       Locales.language(locale) == :ja -> join_reversed(tokens, locale)
@@ -29,6 +29,18 @@ defmodule Reckon.Tokenizer.Shares do
     Enum.reverse(passed)
   end
 
+  # `1/3 of 90`
+  defp join(
+         [%Token{kind: :number} = top, %Token{value: :divide} = line, bottom, of | rest],
+         passed,
+         locale
+       ) do
+    case slashed([top, line, bottom], of, rest, passed, locale) do
+      {:ok, share, of} -> join(rest, [of, share | passed], locale)
+      :error -> join([line, bottom, of | rest], [top | passed], locale)
+    end
+  end
+
   defp join([%Token{kind: kind} = noun, of | rest], passed, locale)
        when kind in [:word, :unit, :ordinal] do
     case share(noun, of, rest, passed, locale) do
@@ -39,6 +51,28 @@ defmodule Reckon.Tokenizer.Shares do
 
   defp join([token | rest], passed, locale) do
     join(rest, [token | passed], locale)
+  end
+
+  defp slashed([top, line, bottom] = parts, of, rest, passed, locale) do
+    if fraction?(top, bottom) and match?([], Enum.filter(passed, &(&1.kind == :operator))) and
+         Token.flush?(top, line) and Token.flush?(line, bottom) do
+      share = Token.new(:share, {top.value, bottom.value}, Enum.map_join(parts, & &1.source))
+
+      with {:ok, of} <- of(of, rest, locale) do
+        {:ok, Token.covering(share, parts), of}
+      end
+    else
+      :error
+    end
+  end
+
+  defp fraction?(%Token{value: above}, %Token{kind: :number, value: below}) do
+    is_integer(above) and is_integer(below) and above in 1..64 and below in 1..64 and
+      above < below
+  end
+
+  defp fraction?(_top, _bottom) do
+    false
   end
 
   defp share(noun, of, rest, passed, locale) do
@@ -92,6 +126,23 @@ defmodule Reckon.Tokenizer.Shares do
     {:ok, 1, [], []}
   end
 
+  # `45分の7.5%`
+  defp join_reversed(
+         [
+           %Token{kind: :number} = first,
+           %Token{source: source} = middle,
+           %Token{kind: :number} = last,
+           %Token{value: :percent} = percent | rest
+         ],
+         locale
+       ) do
+    if Regex.match?(@japanese, source) do
+      [first | minutes(middle)] ++ [last, percent | join_reversed(rest, locale)]
+    else
+      [first, middle, last, percent | join_reversed(rest, locale)]
+    end
+  end
+
   defp join_reversed(
          [
            %Token{kind: :number, value: denominator} = first,
@@ -101,15 +152,21 @@ defmodule Reckon.Tokenizer.Shares do
          locale
        )
        when is_integer(denominator) and denominator > 0 and is_integer(numerator) do
-    if Regex.match?(@japanese, source) do
-      share =
-        :share
-        |> Token.new({numerator, denominator}, "#{denominator}分の#{numerator}")
-        |> Token.covering([first, middle, last])
+    cond do
+      not Regex.match?(@japanese, source) ->
+        [first | join_reversed(tl(tokens), locale)]
 
-      [share | join_reversed(rest, locale)]
-    else
-      [first | join_reversed(tl(tokens), locale)]
+      # As much as there is, or more, is no share of it: `45分の90分`.
+      numerator >= denominator ->
+        [first | minutes(middle)] ++ [last | join_reversed(rest, locale)]
+
+      true ->
+        share =
+          :share
+          |> Token.new({numerator, denominator}, "#{denominator}分の#{numerator}")
+          |> Token.covering([first, middle, last])
+
+        [share | join_reversed(rest, locale)]
     end
   end
 
@@ -134,5 +191,22 @@ defmodule Reckon.Tokenizer.Shares do
 
   defp join_reversed([], _locale) do
     []
+  end
+
+  # `30分の50%` is half of thirty minutes.
+  defp minutes(%Token{start: start} = word) do
+    size = byte_size("分")
+
+    [
+      %{word | kind: :unit, value: "minute", source: "分", length: size},
+      %{
+        word
+        | kind: :keyword,
+          value: :of_reversed,
+          source: "の",
+          start: start + size,
+          length: byte_size("の")
+      }
+    ]
   end
 end

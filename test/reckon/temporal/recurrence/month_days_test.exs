@@ -1,14 +1,16 @@
 defmodule Reckon.Temporal.Recurrence.MonthDaysTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.Temporal.Recurrence
   alias Reckon.Tokenizer
 
   defp rule(source, locale) do
-    {:ok, tokens} = Tokenizer.tokenize(source, locale: locale)
+    {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(locale))
 
-    case Recurrence.match(tokens, locale: locale, reference_date: ~D[2026-12-27]) do
-      {:ok, {:recurrence, rule, _from}} -> rule
+    case Recurrence.match(tokens, locale: tag(locale), reference_date: ~D[2026-12-27]) do
+      {:ok, {:recurrence, rule, _from, _begins}} -> rule
       other -> other
     end
   end

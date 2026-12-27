@@ -41,7 +41,7 @@ defmodule Reckon.Highlight do
   """
 
   alias Almanac.Text
-  alias Reckon.{Lexicon, Line, Options, Plain, Token, Tokenizer}
+  alias Reckon.{Lexicon, Line, Locales, Options, Plain, Token, Tokenizer}
   alias Reckon.Tokenizer.{AtRate, LetterTimes, Scales}
 
   @type segment :: {atom() | [atom()] | nil, String.t()}
@@ -108,7 +108,7 @@ defmodule Reckon.Highlight do
     written = Text.scrub(source)
     source = Plain.plain(written)
     options = Options.take(options, @options)
-    locale = Keyword.get_lazy(options, :locale, &Localize.get_locale/0)
+    locale = Locales.from(options)
 
     variables =
       options
@@ -216,6 +216,7 @@ defmodule Reckon.Highlight do
 
   def lines(source, options) when is_binary(source) do
     options = Options.take(options, @options)
+    options = Keyword.put(options, :locale, Locales.from(options))
 
     {segments, _bound} =
       source
@@ -283,7 +284,8 @@ defmodule Reckon.Highlight do
     [{nil, source}]
   end
 
-  defp segments(%Line{expression: nil}, source, _locale, _variables) do
+  defp segments(%Line{kind: kind, expression: expression}, source, _locale, _variables)
+       when is_nil(expression) or kind == :aggregate do
     [{nil, source}]
   end
 
@@ -356,6 +358,8 @@ defmodule Reckon.Highlight do
       |> AtRate.mark(variables, locale)
       |> Enum.filter(&placed?/1)
       |> classify(variables)
+      # A Japanese price stands after what it is for and is read before it.
+      |> Enum.sort_by(fn {token, _class} -> token.start end)
       |> Enum.reduce({[], 0}, fn {token, class}, {segments, cursor} ->
         gap = {nil, binary_part(expression, cursor, token.start - cursor)}
         coloured = {class, binary_part(expression, token.start, token.length)}

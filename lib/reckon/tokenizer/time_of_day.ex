@@ -21,174 +21,20 @@ defmodule Reckon.Tokenizer.TimeOfDay do
 
   @date_fields [:year, :quarter, :month, :week, :day, :day_of_week]
 
-  @afternoon 13..23
-
   @doc false
-  @spec join([Token.t()], String.t(), Locales.locale()) :: [Token.t()]
+  @spec join([Token.t()], String.t(), Locales.tag()) :: [Token.t()]
   def join(tokens, text, lexicon) do
     phrases = Lexicon.at(lexicon)
 
     tokens
-    |> whole_hours(%{
-      phrases: phrases,
-      on: Lexicon.on_day(lexicon),
-      bare?: Locales.language(lexicon) in [:fr, :es]
-    })
     |> pointed_times(text, phrases)
     |> words(nil, List.flatten(phrases))
     |> join_times(%{
       phrases: phrases,
       openings: Lexicon.range_openings(lexicon),
-      on: Lexicon.on_day(lexicon)
+      on: Lexicon.on_day(lexicon),
+      articles: Lexicon.date_articles(lexicon)
     })
-  end
-
-  # `demain à 18h`, `lundi 9h` and `à 18h vendredi`, where `18h` alone is a length.
-  # A day and nothing but the hour is a time where the language writes one so.
-  defp whole_hours([], _words) do
-    []
-  end
-
-  defp whole_hours([token | rest] = tokens, words) do
-    phrase = Enum.find(words.phrases, &(opening(tokens, &1) == &1))
-
-    range = hour_range(tokens, words)
-
-    cond do
-      is_list(range) -> range
-      spaced_clock?(tokens, words) -> clock_time(tokens, words)
-      day?(token) -> [token | hour_after(rest, words)]
-      is_nil(phrase) -> [token | whole_hours(rest, words)]
-      true -> hour_before_day(tokens, length(phrase), words)
-    end
-  end
-
-  defp hour_after(tokens, words) do
-    phrase = Enum.find(words.phrases, [], &(opening(tokens, &1) == &1))
-    {opening, rest} = Enum.split(tokens, length(phrase))
-
-    case {phrase, whole_hour(rest, words)} do
-      {[_word | _], {:ok, hour, rest}} -> opening ++ [hour | whole_hours(rest, words)]
-      {[], {:ok, hour, []}} when words.bare? -> [hour]
-      {[], {:ok, hour, [%Token{kind: :word} | _] = rest}} when words.bare? -> [hour | rest]
-      _no_hour -> whole_hours(tokens, words)
-    end
-  end
-
-  defp hour_before_day([token | rest] = tokens, length, words) do
-    {opening, after_phrase} = Enum.split(tokens, length)
-
-    case whole_hour(after_phrase, words) do
-      {:ok, hour, more} -> on_day(tokens, opening ++ [hour], more, words)
-      :error -> [token | whole_hours(rest, words)]
-    end
-  end
-
-  defp on_day([token | rest], read, more, words) do
-    day = Enum.find(more, &(String.downcase(&1.source) not in words.on))
-
-    if not is_nil(day) and day?(day) do
-      read ++ whole_hours(more, words)
-    else
-      [token | whole_hours(rest, words)]
-    end
-  end
-
-  # `9 h 30 - 17 h` and `de 9 h 30 à 17 h`, one of whose ends has minutes. What
-  # ends before it starts takes one length from another.
-  defp hour_range(tokens, %{bare?: true} = words) do
-    with {:ok, from, [%Token{value: joiner} = join | rest]} when joiner in [:minus, :to] <-
-           end_of_range(tokens, words),
-         {:ok, to, rest} <- end_of_range(rest, words) do
-      if minutes(from) < minutes(to) and rem(minutes(from), 60) + rem(minutes(to), 60) > 0 do
-        [from, %{join | kind: :keyword, value: :to}, to | whole_hours(rest, words)]
-      end
-    end
-  end
-
-  defp hour_range(_tokens, _words) do
-    :error
-  end
-
-  defp end_of_range([%Token{} = token | rest] = tokens, words) do
-    if time?(token) and is_map_key(token.value, :minute) do
-      {:ok, token, rest}
-    else
-      whole_hour(tokens, words)
-    end
-  end
-
-  defp end_of_range([], _words) do
-    :error
-  end
-
-  defp minutes(%Token{value: %{hour: hour, minute: minute}}) do
-    hour * 60 + minute
-  end
-
-  # `18 h 30` and `9 h 00` are times by themselves, as `Reckon.Temporal.LetteredTime`
-  # has it of `18h30` and `9h00`, and `2 h 30` is a length.
-  defp spaced_clock?(
-         [
-           %Token{kind: :number, value: hour},
-           %Token{kind: :unit, source: "h"},
-           %Token{kind: :number, value: minute, length: digits},
-           %Token{kind: :unit, value: "minute", source: ""} | _rest
-         ],
-         words
-       ) do
-    words.bare? and
-      (hour in @afternoon or (hour in 0..23 and minute == 0 and digits == 2))
-  end
-
-  defp spaced_clock?(_tokens, _words) do
-    false
-  end
-
-  defp clock_time(tokens, words) do
-    {:ok, time, rest} = whole_hour(tokens, words)
-
-    [time | whole_hours(rest, words)]
-  end
-
-  # `18 h` and `18 h 30`, whose minutes have a unit that was never written.
-  defp whole_hour(
-         [
-           %Token{kind: :number, value: hour} = number,
-           %Token{kind: :unit, source: "h"} = letter,
-           %Token{kind: :number, value: minute} = more,
-           %Token{kind: :unit, value: "minute", source: ""} | rest
-         ],
-         words
-       )
-       when hour in 0..23 do
-    clock(%{hour: hour, minute: minute}, [number, letter, more], rest, words)
-  end
-
-  defp whole_hour(
-         [
-           %Token{kind: :number, value: hour} = number,
-           %Token{kind: :unit, source: "h"} = letter | rest
-         ],
-         words
-       )
-       when hour in 0..23 do
-    clock(%{hour: hour, minute: 0}, [number, letter], rest, words)
-  end
-
-  defp whole_hour(_tokens, _words) do
-    :error
-  end
-
-  # The languages that write a time so also set the letter apart.
-  defp clock(fields, [number, letter | _minutes] = written, rest, words) do
-    if words.bare? or Token.flush?(number, letter) do
-      time = Token.new(:temporal, fields, Enum.map_join(written, & &1.source))
-
-      {:ok, Token.covering(time, written), rest}
-    else
-      :error
-    end
   end
 
   defp words([], _previous, _at) do
@@ -248,17 +94,31 @@ defmodule Reckon.Tokenizer.TimeOfDay do
     opening ++ rest
   end
 
-  defp pointed_time([%Token{kind: :number, start: start} = number | rest], [_ | _], text)
+  defp pointed_time([%Token{kind: :number, start: start} = number | rest], [_ | _] = phrase, text)
        when is_integer(start) do
     source = binary_part(text, start, number.length)
 
     case PointedTime.fields(source) do
       {:ok, fields} -> pointed_range(number, fields, source, rest, text)
-      :error -> [number | rest]
+      :error -> hour_on_day([number | rest], phrase)
     end
   end
 
   defp pointed_time(tokens, _phrase, _text) do
+    tokens
+  end
+
+  # `tomorrow at 9`, `morgen um 9`
+  defp hour_on_day([%Token{kind: :number, value: hour} = number | rest] = tokens, phrase)
+       when hour in 0..23 and phrase != ["の"] do
+    if number.length <= 2 and ends?(rest) and not match?([%Token{kind: :temporal} | _], rest) do
+      [%{number | kind: :temporal, value: %{hour: hour, minute: 0}} | rest]
+    else
+      tokens
+    end
+  end
+
+  defp hour_on_day(tokens, _phrase) do
     tokens
   end
 
@@ -384,13 +244,28 @@ defmodule Reckon.Tokenizer.TimeOfDay do
   defp day_after([%Token{} = word | rest], words) do
     cond do
       day?(word) -> day_alone(rest, 1, words)
-      String.downcase(word.source) in ["," | words.on] -> day_after_word(rest, words)
+      String.downcase(word.source) in ["," | words.on] -> day_after_article(rest, words)
       true -> 0
     end
   end
 
   defp day_after([], _words) do
     0
+  end
+
+  # `9am on the 15th`
+  defp day_after_article([%Token{} = article, day | rest], words) do
+    count = day_after_word([day | rest], words)
+
+    if count > 0 and String.downcase(article.source) in words.articles do
+      count + 1
+    else
+      day_after_word([article, day | rest], words)
+    end
+  end
+
+  defp day_after_article(tokens, words) do
+    day_after_word(tokens, words)
   end
 
   defp day_after_word([%Token{} = day | rest], words) do

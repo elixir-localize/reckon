@@ -11,17 +11,17 @@
 msgid ""
 msgstr ""
 
-#: lib/reckon/value.ex:165
+#: lib/reckon/value.ex:166
 #, elixir-autogen, icu-format
 msgid "no"
 msgstr ""
 
-#: lib/reckon/value.ex:161
+#: lib/reckon/value.ex:162
 #, elixir-autogen, icu-format
 msgid "yes"
 msgstr ""
 
-#: lib/reckon/value.ex:402
+#: lib/reckon/value.ex:400
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -41,22 +41,22 @@ msgstr ""
 msgid "where is {$name}?"
 msgstr ""
 
-#: lib/reckon/trip.ex:479
+#: lib/reckon/trip.ex:496
 #, elixir-autogen, icu-format
 msgid "{$nights} nights"
 msgstr ""
 
-#: lib/reckon/trip.ex:500
+#: lib/reckon/trip.ex:517
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, exactly"
 msgstr ""
 
-#: lib/reckon/trip.ex:494
+#: lib/reckon/trip.ex:511
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, {$over} over"
 msgstr ""
 
-#: lib/reckon/trip.ex:486
+#: lib/reckon/trip.ex:503
 #, elixir-autogen, icu-format
 msgid "{$nights} nights, {$spare} to spare"
 msgstr ""
@@ -91,87 +91,87 @@ msgstr ""
 msgid "the moon does not set there that day"
 msgstr ""
 
-#: lib/reckon/sky.ex:306
+#: lib/reckon/sky.ex:356
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr ""
 
-#: lib/reckon/sky.ex:314
+#: lib/reckon/sky.ex:364
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr ""
 
-#: lib/reckon/sky.ex:322
+#: lib/reckon/sky.ex:372
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr ""
 
-#: lib/reckon/sky.ex:298
+#: lib/reckon/sky.ex:348
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr ""
 
-#: lib/reckon/sky.ex:326
+#: lib/reckon/sky.ex:376
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr ""
 
-#: lib/reckon/sky.ex:318
+#: lib/reckon/sky.ex:368
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr ""
 
-#: lib/reckon/sky.ex:302
+#: lib/reckon/sky.ex:352
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr ""
 
-#: lib/reckon/sky.ex:310
+#: lib/reckon/sky.ex:360
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr ""
 
-#: lib/reckon/sky.ex:284
+#: lib/reckon/sky.ex:334
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr ""
 
-#: lib/reckon/refusal.ex:191
+#: lib/reckon/refusal.ex:210
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr ""
 
-#: lib/reckon/refusal.ex:172
+#: lib/reckon/refusal.ex:187
 #, elixir-autogen, icu-format
 msgid "two calendars in one span — write both ends in one"
 msgstr ""
 
-#: lib/reckon/refusal.ex:176
+#: lib/reckon/refusal.ex:191
 #, elixir-autogen, icu-format
 msgid "two zones in one span — write both ends in one"
 msgstr ""
 
-#: lib/reckon/refusal.ex:168
+#: lib/reckon/refusal.ex:183
 #, elixir-autogen, icu-format
 msgid "ends before it starts — swap the ends"
 msgstr ""
 
-#: lib/reckon/refusal.ex:140
+#: lib/reckon/refusal.ex:155
 #, elixir-autogen, icu-format
 msgid "a number too large or too small to work with"
 msgstr ""
 
-#: lib/reckon/refusal.ex:149
+#: lib/reckon/refusal.ex:164
 #, elixir-autogen, icu-format
 msgid "too long to read — write at most {$count} characters"
 msgstr ""
 
-#: lib/reckon/refusal.ex:144
+#: lib/reckon/refusal.ex:159
 #, elixir-autogen, icu-format
 msgid "too many days to count — try a shorter time"
 msgstr ""
 
-#: lib/reckon/temporal/window.ex:353
+#: lib/reckon/temporal/window.ex:355
 #, elixir-autogen, icu-format
 msgid "no overlap"
 msgstr ""
@@ -181,22 +181,22 @@ msgstr ""
 msgid "{$name} of which country? — write a code such as {$example}"
 msgstr ""
 
-#: lib/reckon/refusal.ex:135
+#: lib/reckon/refusal.ex:150
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — did you mean {$example}?"
 msgstr ""
 
-#: lib/reckon/refusal.ex:130
+#: lib/reckon/refusal.ex:145
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — write a unit or a currency code"
 msgstr ""
 
-#: lib/reckon/refusal.ex:184
+#: lib/reckon/refusal.ex:203
 #, elixir-autogen, icu-format
 msgid "ends before today — write a later date"
 msgstr ""
 
-#: lib/reckon/refusal.ex:180
+#: lib/reckon/refusal.ex:199
 #, elixir-autogen, icu-format
 msgid "no dates before that end — write a later date"
 msgstr ""
@@ -206,7 +206,27 @@ msgstr ""
 msgid "that month has no day {$day}"
 msgstr ""
 
-#: lib/reckon/refusal.ex:123
+#: lib/reckon/refusal.ex:138
 #, elixir-autogen, icu-format
 msgid "which {$name}? — write {$first} or {$second}"
+msgstr ""
+
+#: lib/reckon/refusal.ex:131
+#, elixir-autogen, icu-format
+msgid "that period has no week {$week}"
+msgstr ""
+
+#: lib/reckon/refusal.ex:195
+#, elixir-autogen, icu-format
+msgid "nothing above that adds up to a total"
+msgstr ""
+
+#: lib/reckon/refusal.ex:121
+#, elixir-autogen, icu-format
+msgid "that is not one day — write a date"
+msgstr ""
+
+#: lib/reckon/refusal.ex:126
+#, elixir-autogen, icu-format
+msgid "a rate is not added up to a date — multiply it instead"
 msgstr ""

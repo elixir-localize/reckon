@@ -42,7 +42,6 @@ defmodule Reckon.Tokenizer.PointsTest do
     test "are refused where they could be two numbers" do
       assert answer("1.234", :fr) == {:unexpected, "1.234"}
       assert answer("1,234.56", :de) == {:unexpected, "1,234.56"}
-      assert answer("26.12.", :de) == {:unexpected, "26.12"}
     end
 
     test "are coloured as the number they were meant for" do

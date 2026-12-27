@@ -12,6 +12,8 @@ defmodule Reckon.GermanTest do
 
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Almanac.Units
   alias Reckon.Sheet
 
@@ -43,17 +45,17 @@ defmodule Reckon.GermanTest do
     end
 
     test "singular and plural both resolve" do
-      assert Units.resolve("Woche", :de) == {:ok, "week"}
-      assert Units.resolve("Wochen", :de) == {:ok, "week"}
+      assert Units.resolve("Woche", tag(:de)) == {:ok, "week"}
+      assert Units.resolve("Wochen", tag(:de)) == {:ok, "week"}
     end
 
     test "other locales come free from the same index" do
-      assert Units.resolve("semaine", :fr) == {:ok, "week"}
-      assert Units.resolve("semanas", :es) == {:ok, "week"}
+      assert Units.resolve("semaine", tag(:fr)) == {:ok, "week"}
+      assert Units.resolve("semanas", tag(:es)) == {:ok, "week"}
     end
 
     test "a word that is not a unit stays a word" do
-      assert Units.resolve("Frühstück", :de) == :error
+      assert Units.resolve("Frühstück", tag(:de)) == :error
     end
 
     test "the index is not consulted for English" do
@@ -63,7 +65,7 @@ defmodule Reckon.GermanTest do
       # index for English would quietly widen the vocabulary on every English
       # sheet, which is the opposite of what a language built on "unrecognised
       # words are noise" wants.
-      assert Units.resolve("arcminutes", :en) == {:ok, "arc-minute"}
+      assert Units.resolve("arcminutes", tag(:en)) == {:ok, "arc-minute"}
       assert en("120 * 3 arcminutes") == "360"
     end
   end
@@ -76,7 +78,7 @@ defmodule Reckon.GermanTest do
 
     test "deictic dates" do
       today = Date.utc_today()
-      {:ok, expected} = Localize.Date.to_string(today, locale: :de, format: :long)
+      {:ok, expected} = Localize.Date.to_string(today, locale: tag(:de), format: :long)
 
       assert de("heute") == expected
     end
@@ -114,8 +116,8 @@ defmodule Reckon.GermanTest do
       # maps one surface form to one role. Word *order* is the larger version
       # of the same problem and will need phrase rules per locale, not just
       # vocabulary per locale.
-      assert Reckon.Lexicon.role("nach", :de) == {:ok, :after}
-      assert Reckon.Lexicon.role("in", :de) == {:ok, :to}
+      assert Reckon.Lexicon.role("nach", tag(:de)) == {:ok, :after}
+      assert Reckon.Lexicon.role("in", tag(:de)) == {:ok, :to}
     end
 
     # Which leaves a reader who writes `nach` for a conversion, and the line

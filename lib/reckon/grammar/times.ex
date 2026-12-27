@@ -1,0 +1,419 @@
+defmodule Reckon.Grammar.Times do
+  @moduledoc """
+  The rules for times of day and the spans between them.
+
+  """
+
+  @times [{9, 0}, {14, 30}, {17, 45}, {18, 0}]
+  @places ["Asia/Tokyo", "Europe/London", "America/New_York", "Australia/Sydney"]
+  @lengths [{2, :hour}, {1, :hour}, {30, :minute}]
+
+  @doc false
+  def rules do
+    List.flatten([alone(), on_day(), spans(), elsewhere(), from_now()])
+  end
+
+  defp alone do
+    [
+      %{
+        name: :now,
+        means: "the moment the line is read",
+        slots: [],
+        said: %{en: ["now"], de: ["jetzt"], fr: ["maintenant"], es: ["ahora"], ja: ["今"]},
+        tree: :now
+      },
+      %{
+        name: :time,
+        means: "a time of day",
+        slots: [
+          time:
+            {:time, for(hour <- [1, 7, 9, 13, 18, 23], minute <- [0, 5, 30], do: {hour, minute})}
+        ],
+        said: %{
+          en: ["[at] {time}"],
+          de: ["[um] {time}"],
+          fr: ["{time.main}", "à {time}"],
+          es: ["{time}", "a las {time.main}"],
+          ja: ["{time}[に]"]
+        },
+        tree: {:slot, :time}
+      },
+      %{
+        name: :noon,
+        means: "the middle of the day or of the night",
+        slots: [hour: {:choice, [0, 12]}],
+        said: %{
+          en: [{[hour: 12], ["[at] noon", "midday"]}, {[hour: 0], ["[at] midnight"]}],
+          de: [{[hour: 12], ["12 Uhr mittags"]}, {[hour: 0], ["Mitternacht", "um Mitternacht"]}],
+          fr: [{[hour: 12], ["[à] midi"]}, {[hour: 0], ["[à] minuit"]}],
+          es: [{[hour: 12], ["[al] mediodía"]}, {[hour: 0], ["[a] medianoche"]}],
+          ja: [{[hour: 12], ["正午"]}, {[hour: 0], ["午前0時"]}]
+        },
+        tree: {:time, {:slot, :hour}, 0, 0}
+      },
+      %{
+        name: :time_plus_length,
+        means: "a time of day with a length of time added or taken away",
+        slots: [
+          time: {:time, @times},
+          sign: {:choice, [:add, :sub]},
+          length: {:length, @lengths}
+        ],
+        said:
+          Map.new([:en, :de, :fr, :es, :ja], fn locale ->
+            {locale,
+             [
+               {[sign: :add], ["{time.clock} + {length}"]},
+               {[sign: :sub], ["{time.clock} - {length}"]}
+             ]}
+          end),
+        tree: {{:slot, :sign}, {:slot, :time}, {:slot, :length}}
+      }
+    ]
+  end
+
+  defp from_now do
+    [
+      %{
+        name: :moment_from_now,
+        means: "hours or minutes counted from now",
+        slots: [
+          length: {:length, [{1, :hour}, {2, :hour}, {1, :minute}, {5, :minute}]},
+          sign: {:choice, [:add, :sub]}
+        ],
+        said: %{
+          en: [
+            {[sign: :add], ["in {length}", "{length} from now"]},
+            {[sign: :sub], ["{length} ago"]}
+          ],
+          de: [{[sign: :add], ["in {length.dative}"]}, {[sign: :sub], ["vor {length.dative}"]}],
+          fr: [{[sign: :add], ["dans {length}"]}, {[sign: :sub], ["il y a {length}"]}],
+          es: [{[sign: :add], ["(en|dentro de) {length}"]}, {[sign: :sub], ["hace {length}"]}],
+          ja: [{[sign: :add], ["{length}後[に]"]}, {[sign: :sub], ["{length}前[に]"]}]
+        },
+        tree: {{:slot, :sign}, :now, {:slot, :length}}
+      }
+    ]
+  end
+
+  defp on_day do
+    [
+      %{
+        name: :time_on_near_day,
+        means: "a time on a day named from today",
+        slots: [day: {:choice, [0, 1]}, time: {:time, @times}],
+        said: %{
+          en: [
+            {[day: 0], ["today at {time}", "{time} today"]},
+            {[day: 1], ["tomorrow [at] {time}", "{time} tomorrow"]}
+          ],
+          de: [{[day: 0], ["heute um {time}"]}, {[day: 1], ["morgen [um] {time}"]}],
+          fr: [
+            {[day: 0], ["aujourd'hui à {time}"]},
+            {[day: 1], ["demain à {time}", "demain {time.clock}", "{time} demain"]}
+          ],
+          es: [{[day: 0], ["hoy a las {time}"]}, {[day: 1], ["mañana a las {time}"]}],
+          ja: [{[day: 0], ["今日[の]{time}"]}, {[day: 1], ["明日[の]{time}[に]"]}]
+        },
+        tree: {:at, {:relative, :day, {:slot, :day}}, {:slot, :time}}
+      },
+      %{
+        name: :hour_on_day,
+        means: "an hour alone, after a day and the word for at",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: ["{day} at 9"],
+          de: ["{day} um 9"],
+          fr: {:not_said, "written with an h, as in the rule time_on_weekday"},
+          es: ["[el] {day} a las 9"],
+          ja: {:not_said, "written with 時, as in the rule time_on_weekday"}
+        },
+        tree: {:at, {:weekday, :coming, {:slot, :day}}, {:time, 9, 0, 0}}
+      },
+      %{
+        name: :tonight,
+        means: "an hour after the evening or the morning it is in",
+        slots: [when: {:choice, [:tonight, :tomorrow_morning, :tomorrow_evening]}],
+        said: %{
+          en: [
+            {[when: :tonight], ["tonight at 8[:00]", "this evening at 8"]},
+            {[when: :tomorrow_morning], ["tomorrow morning at 9"]},
+            {[when: :tomorrow_evening], ["tomorrow evening at 7:30"]}
+          ],
+          de: [
+            {[when: :tonight], ["heute Abend um 8 [Uhr]", "heute Abend um 20 Uhr"]},
+            {[when: :tomorrow_morning], ["morgen (früh|Vormittag) um 9 [Uhr]"]},
+            {[when: :tomorrow_evening], ["morgen Abend um 7:30 [Uhr]"]}
+          ],
+          fr: [
+            {[when: :tonight], ["ce soir à 8 h", "ce soir à 20 h"]},
+            {[when: :tomorrow_morning], ["demain matin à 9 h"]},
+            {[when: :tomorrow_evening], ["demain soir à 7 h 30"]}
+          ],
+          es: [
+            {[when: :tonight], ["esta noche a las 8[:00]"]},
+            {[when: :tomorrow_morning], ["mañana por la mañana a las 9"]},
+            {[when: :tomorrow_evening], ["mañana por la tarde a las 7:30"]}
+          ],
+          ja: [
+            {[when: :tonight], ["今夜[の]8時"]},
+            {[when: :tomorrow_morning], ["明日の朝9時"]},
+            {[when: :tomorrow_evening], ["明日の夜7時半"]}
+          ]
+        },
+        tree: [
+          {[when: :tonight], {:at, {:relative, :day, 0}, {:time, 20, 0, 0}}},
+          {[when: :tomorrow_morning], {:at, {:relative, :day, 1}, {:time, 9, 0, 0}}},
+          {[when: :tomorrow_evening], {:at, {:relative, :day, 1}, {:time, 19, 30, 0}}}
+        ]
+      },
+      %{
+        name: :part_hours_from_now,
+        means: "hours that are not whole, counted from now",
+        slots: [hours: {:choice, [0.5, 1.5]}],
+        said: %{
+          en: [
+            {[hours: 0.5], ["in half an hour"]},
+            {[hours: 1.5], ["in 1.5 hours", "in an hour and a half"]}
+          ],
+          de: [
+            {[hours: 0.5], ["in einer halben Stunde"]},
+            {[hours: 1.5], ["in 1,5 Stunden", "in anderthalb Stunden"]}
+          ],
+          fr: [
+            {[hours: 0.5], ["dans une demi-heure"]},
+            {[hours: 1.5], ["dans 1,5 heure", "dans une heure et demie"]}
+          ],
+          es: [
+            {[hours: 0.5], ["en media hora", "dentro de media hora"]},
+            {[hours: 1.5], ["en 1,5 horas", "en una hora y media"]}
+          ],
+          ja: [
+            {[hours: 0.5], ["0.5時間後"]},
+            {[hours: 1.5], ["1.5時間後", "1時間半後"]}
+          ]
+        },
+        tree: {:add, :now, {:quantity, {:slot, :hours}, "hour"}}
+      },
+      %{
+        name: :zone_by_offset,
+        means: "a time by its distance from Universal Time",
+        slots: [],
+        said: %{
+          en: ["9 am (UTC|GMT)+2 in Tokyo"],
+          de: ["9 Uhr (UTC|GMT)+2 in Tokio"],
+          fr: ["9:00 (UTC|GMT)+2 à Tokyo"],
+          es: ["9:00 (UTC|GMT)+2 en Tokio"],
+          ja: ["9:00 (UTC|GMT)+2 を東京で"]
+        },
+        tree: {:convert, {:in_zone, {:time, 9, 0, 0}, "+02:00"}, {:zone, "Asia/Tokyo"}}
+      },
+      %{
+        name: :time_on_weekday,
+        means: "a time on a weekday",
+        slots: [day: {:weekday, [1, 5]}, time: {:time, @times}],
+        said: %{
+          en: ["{day} [at] {time}", "{time} on {day}"],
+          de: ["{day} [um] {time}", "{time} am {day}"],
+          fr: ["{day} à {time}", "{day} {time.clock}"],
+          es: ["[el] {day} a las {time}"],
+          ja: ["{day}[の]{time}[に]"]
+        },
+        tree: {:at, {:weekday, :coming, {:slot, :day}}, {:slot, :time}}
+      },
+      %{
+        name: :time_on_date,
+        means: "a time on a date",
+        slots: [date: {:date, [{2027, 6, 15}, {:nearest, 6, 15}]}, time: {:time, @times}],
+        said: %{
+          en: ["{date.main} at {time}", "{time} on {date.main}"],
+          de: ["[am] {date.main} [um] {time}", "{time} am {date.main}"],
+          fr: ["[le] {date.main} à {time}"],
+          es: ["[el] {date.main} a las {time}"],
+          ja: ["{date.main}[の]{time}"]
+        },
+        tree: {:at, {:slot, :date}, {:slot, :time}}
+      }
+    ]
+  end
+
+  defp spans do
+    [
+      %{
+        name: :time_span,
+        means: "the time between two times of day",
+        slots: [from: {:time, [{9, 0}, {8, 30}]}, to: {:time, [{17, 0}, {12, 15}]}],
+        said: %{
+          en: [
+            "[from] {from} to {to}",
+            "between {from.main} and {to.main}",
+            "{from}(-| – |–){to}"
+          ],
+          de: [
+            "[von] {from} bis {to}",
+            "zwischen {from.main} und {to.main}",
+            "{from}(-| – |–){to}"
+          ],
+          fr: ["de {from} à {to}", "entre {from.main} et {to.main}", "{from}(-| – |–){to}"],
+          es: ["de {from} a {to}", "entre las {from.main} y las {to.main}", "{from}(-| – |–){to}"],
+          ja: ["{from}から{to}まで", "{from}(〜|～|-|–){to}"]
+        },
+        tree: {:span, {:slot, :from}, {:slot, :to}}
+      },
+      %{
+        name: :time_difference,
+        means: "how far apart two times of day are, whichever is first",
+        slots: [from: {:time, [{9, 0}, {17, 30}]}, to: {:time, [{17, 0}, {12, 15}]}],
+        said:
+          Map.new([:en, :de, :fr, :es, :ja], fn locale ->
+            {locale, ["{from.clock} - {to.clock}"]}
+          end),
+        tree: {:sub, {:slot, :from}, {:slot, :to}}
+      },
+      %{
+        name: :overnight,
+        means: "the time from an evening to the morning after",
+        slots: [from: {:time, [{22, 0}]}, to: {:time, [{6, 0}, {7, 30}]}],
+        said: %{
+          en: ["[from] {from} to {to}"],
+          de: ["[von] {from} bis {to}"],
+          fr: ["de {from} à {to}"],
+          es: ["de {from} a {to}"],
+          ja: ["{from}から{to}まで"]
+        },
+        tree: {:span, {:slot, :from}, {:slot, :to}}
+      },
+      %{
+        name: :span_on_day,
+        means: "the time between two times of one day",
+        slots: [
+          day: {:choice, [:tomorrow, :date]},
+          from: {:time, [{9, 0}]},
+          to: {:time, [{17, 30}]}
+        ],
+        said: %{
+          en: [
+            {[day: :tomorrow], ["tomorrow [from] {from} to {to}"]},
+            {[day: :date], ["June 15, 2027 from {from} to {to}"]}
+          ],
+          de: [
+            {[day: :tomorrow], ["morgen von {from} bis {to}"]},
+            {[day: :date], ["15. Juni 2027 von {from} bis {to}"]}
+          ],
+          fr: [
+            {[day: :tomorrow], ["demain de {from} à {to}"]},
+            {[day: :date], ["le 15 juin 2027 de {from} à {to}"]}
+          ],
+          es: [
+            {[day: :tomorrow], ["mañana de {from} a {to}"]},
+            {[day: :date], ["15 de junio de 2027 de {from} a {to}"]}
+          ],
+          ja: [
+            {[day: :tomorrow], ["明日[の]{from}から{to}まで"]},
+            {[day: :date], ["2027年6月15日[の]{from}から{to}まで"]}
+          ]
+        },
+        tree: [
+          {[day: :tomorrow], {:span, {:at, {:relative, :day, 1}, {:slot, :from}}, {:slot, :to}}},
+          {[], {:span, {:at, {:date, 2027, 6, 15}, {:slot, :from}}, {:slot, :to}}}
+        ]
+      },
+      %{
+        name: :span_less_break,
+        means: "the time between two times of day, less a break",
+        slots: [
+          from: {:time, [{9, 0}]},
+          to: {:time, [{17, 30}]},
+          length: {:length, [{30, :minute}, {1, :hour}]}
+        ],
+        said: %{
+          en: ["{from} to {to} - {length}"],
+          de: ["{from} bis {to} - {length}"],
+          fr: ["de {from} à {to} - {length}"],
+          es: ["de {from} a {to} - {length}"],
+          ja: ["{from}から{to}まで - {length}"]
+        },
+        tree: {:span, {:slot, :from}, {:sub, {:slot, :to}, {:slot, :length}}}
+      }
+    ]
+  end
+
+  defp elsewhere do
+    [
+      %{
+        name: :now_elsewhere,
+        means: "the time it is in another place",
+        slots: [place: {:place, @places}],
+        said: %{
+          en: [
+            "now in {place}",
+            "[what] time in {place}",
+            "what time is it in {place}[?]",
+            "[current] time in {place}[?]"
+          ],
+          de: ["jetzt in {place}", "Uhrzeit in {place}", "wie spät ist es in {place}[?]"],
+          fr: ["maintenant à {place}", "heure à {place}", "quelle heure est-il à {place}[?]"],
+          es: ["ahora en {place}", "hora en {place}", "qué hora es en {place}[?]"],
+          ja: ["{place}の(今|時刻)", "{place}は今何時[?]"]
+        },
+        tree: {:convert, :now, {:zone, {:slot, :place}}}
+      },
+      %{
+        name: :time_elsewhere,
+        means: "a time of one place in another",
+        slots: [
+          time: {:time, [{9, 0}, {18, 30}]},
+          from: {:place, ["America/New_York", "Australia/Sydney"]},
+          to: {:place, ["Asia/Tokyo", "Europe/London"]}
+        ],
+        said: %{
+          en: ["{time} {from} in {to}", "{time} in {from} to {to}"],
+          de: ["{time} {from} in {to}"],
+          fr: ["{time} {from} à {to}"],
+          es: ["{time} {from} en {to}"],
+          ja: ["{from}の{time}を{to}で"]
+        },
+        tree: {:convert, {:in_zone, {:slot, :time}, {:slot, :from}}, {:zone, {:slot, :to}}}
+      },
+      %{
+        name: :hours_before_an_hour,
+        means: "a length before or after an hour",
+        slots: [],
+        said: %{
+          en: ["8 hours before 6am"],
+          de: ["8 Stunden vor 6 Uhr"],
+          fr: ["8 heures avant 6h"],
+          es: ["8 horas antes de las 6"],
+          ja: ["6時の8時間前"]
+        },
+        tree: {:sub, {:time, 6, 0, 0}, {:quantity, 8, "hour"}}
+      },
+      %{
+        name: :time_booked_for,
+        means: "the time that a table or a room is booked",
+        slots: [],
+        said: %{
+          en: ["table for 5 at 6pm", "room 5 at 6pm"],
+          de: ["(Tisch für|Zimmer) 5 um 18 Uhr"],
+          fr: ["table pour 5 à 18h"],
+          es: ["mesa para 5 a las 18:00"],
+          ja: ["18時に5人"]
+        },
+        tree: {:time, 18, 0, 0}
+      },
+      %{
+        name: :day_and_time_booked_for,
+        means: "the day and the time that a table is booked",
+        slots: [],
+        said: %{
+          en: ["dinner for 4 tomorrow at 6pm"],
+          de: ["Tisch für 4 morgen um 18 Uhr"],
+          fr: ["table pour 4 demain à 18h"],
+          es: ["mesa para 4 mañana a las 18:00"],
+          ja: ["明日18時に4人"]
+        },
+        tree: {:at, {:relative, :day, 1}, {:time, 18, 0, 0}}
+      }
+    ]
+  end
+end

@@ -40,11 +40,14 @@ defmodule Reckon.Locales do
   @typedoc """
   Anything acceptable *as* a locale on the way in.
 
-  Distinct from `t:tag/0`, which is what a resolved locale is. Functions that
-  take a locale accept all three; functions that store or return one deal in
-  tags only.
+  Distinct from `t:tag/0`, which is what a resolved locale is. The functions of
+  the public API accept all three, and resolve one with `from/1` before anything
+  else. Every other function takes a `t:tag/0`, and matches nothing else.
   """
   @type locale :: tag() | String.t() | atom()
+
+  # Validated once, while compiling.
+  @english Localize.LanguageTag.new!("en")
 
   @doc """
   The locale tags offered as suggestions, each with its display name.
@@ -146,6 +149,61 @@ defmodule Reckon.Locales do
   end
 
   @doc """
+  The tag of English, whose abbreviations of units are read on every sheet.
+
+  ### Returns
+
+  * A `t:Localize.LanguageTag.t/0`.
+
+  ### Example
+
+      iex> Reckon.Locales.english().language
+      :en
+
+  """
+  @spec english() :: tag()
+  def english do
+    @english
+  end
+
+  @doc """
+  The locale of a caller's options, resolved.
+
+  This is where a public function resolves its locale, and the only place. What
+  it calls takes the tag.
+
+  ### Arguments
+
+  * `options` is a keyword list of options.
+
+  ### Options
+
+  * `:locale` is what `resolve/1` takes. The default is `Localize.get_locale/0`,
+    which stands in as well for a locale that cannot be resolved, since a sheet
+    is read while a page is drawn.
+
+  ### Returns
+
+  * A `t:Localize.LanguageTag.t/0`.
+
+  ### Examples
+
+      iex> to_string(Reckon.Locales.from(locale: "de-AT"))
+      "de-AT"
+
+      iex> Reckon.Locales.from(locale: "not a locale") == Localize.get_locale()
+      true
+
+  """
+  @spec from(Keyword.t()) :: tag()
+  def from(options) do
+    options
+    |> Keyword.get(:locale)
+    |> resolve()
+    |> or_current()
+  end
+
+  @doc """
   The language a locale is written in, which names the words it is read with.
 
   The vocabulary in `Reckon.Lexicon` and the messages in an answer belong to a
@@ -153,33 +211,30 @@ defmodule Reckon.Locales do
 
   ### Arguments
 
-  * `locale` is a `t:Localize.LanguageTag.t/0`, a string or an atom. A tag has
-    been validated already and is read as it stands.
+  * `locale` is a `t:Localize.LanguageTag.t/0`, which has been resolved already.
 
   ### Returns
 
-  * The language, an atom. It is `:en` for what is not a locale.
+  * The language, an atom.
 
-  ### Examples
+  ### Example
 
       iex> {:ok, tag} = Reckon.Locales.resolve("de-AT")
       iex> Reckon.Locales.language(tag)
       :de
 
-      iex> Reckon.Locales.language("not a locale")
-      :en
-
   """
-  @spec language(locale()) :: atom()
+  @spec language(tag()) :: atom()
   def language(%Localize.LanguageTag{language: language}) do
     language
   end
 
-  def language(locale) do
-    case Localize.validate_locale(locale) do
-      {:ok, language_tag} -> language_tag.language
-      {:error, _reason} -> :en
-    end
+  defp or_current({:ok, tag}) do
+    tag
+  end
+
+  defp or_current({:error, _reason}) do
+    Localize.get_locale()
   end
 
   # An empty locale is not a locale, and `Localize.validate_locale/1` does not

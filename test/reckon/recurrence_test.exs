@@ -1,14 +1,18 @@
 defmodule Reckon.RecurrenceTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Answers
+
+  import Reckon.Tags
+
   alias Reckon.Sheet
   alias Reckon.Temporal.Recurrence
 
   doctest Reckon.Temporal.Recurrence
 
   defp rule(source, locale \\ :en) do
-    {:ok, tokens} = Reckon.Tokenizer.tokenize(source, locale: locale)
-    {:ok, {:recurrence, rule, _from}} = Recurrence.match(tokens, locale: locale)
+    {:ok, tokens} = Reckon.Tokenizer.tokenize(source, locale: tag(locale))
+    {:ok, {:recurrence, rule, _from, _begins}} = Recurrence.match(tokens, locale: tag(locale))
     rule
   end
 
@@ -16,9 +20,9 @@ defmodule Reckon.RecurrenceTest do
   # phrase should not be a recurrence. `rule/2` cannot ask it: it matches
   # `{:ok, _}` and would fail with no answer about why.
   defp matched(source, locale \\ :en) do
-    {:ok, tokens} = Reckon.Tokenizer.tokenize(source, locale: locale)
+    {:ok, tokens} = Reckon.Tokenizer.tokenize(source, locale: tag(locale))
 
-    Recurrence.match(tokens, locale: locale)
+    Recurrence.match(tokens, locale: tag(locale))
   end
 
   defp dates(source, options \\ []) do
@@ -230,10 +234,10 @@ defmodule Reckon.RecurrenceTest do
     # expansion built each candidate from the starting day of the month, so a
     # question asked on the 31st looked for the 31st of November.
     defp occurrences_on(source, reference) do
-      {:ok, tokens} = Reckon.Tokenizer.tokenize(source, locale: :en)
+      {:ok, tokens} = Reckon.Tokenizer.tokenize(source, locale: tag(:en))
 
-      {:ok, {:recurrence, rule, from}} =
-        Recurrence.match(tokens, locale: :en, reference_date: reference)
+      {:ok, {:recurrence, rule, from, _begins}} =
+        Recurrence.match(tokens, locale: tag(:en), reference_date: reference)
 
       {:ok, set} = Recurrence.occurrences(rule, from)
 
@@ -758,9 +762,12 @@ defmodule Reckon.RecurrenceTest do
       assert rule("every day in June except Sundays") == expected
     end
 
+    test "may be the weekend" do
+      assert rule("every day except weekends") == "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;COUNT=5"
+    end
+
     test "but anything else left out is refused rather than ignored" do
       for source <- [
-            "every day except weekends",
             "every day except June",
             "every Monday except in June",
             "every Monday except the first",
@@ -890,5 +897,18 @@ defmodule Reckon.RecurrenceTest do
       assert is_binary(answer.formatted)
       assert answer.formatted == expected.formatted
     end
+  end
+
+  test "an amount on days that repeat has no one answer" do
+    assert_answers([
+      {:en, "€50 every Monday", :refused},
+      {:en, "rent €800 on the 1st of every month", :refused},
+      {:en, "€30 every 2 weeks", :refused},
+      {:en, "5 km every Monday", :refused},
+      {:de, "50 € jeden Montag", :refused},
+      {:fr, "50 € tous les lundis", :refused},
+      {:es, "50 € todos los lunes", :refused},
+      {:ja, "50ユーロ毎週月曜日", :refused}
+    ])
   end
 end

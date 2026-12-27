@@ -1,6 +1,8 @@
 defmodule Reckon.Tokenizer.ScalesTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Highlight, Lexicon, Sheet, Tokenizer}
 
   defp line(source, locale) do
@@ -104,20 +106,23 @@ defmodule Reckon.Tokenizer.ScalesTest do
   end
 
   test "a scaled number is one token over what was written" do
-    {:ok, [token]} = Tokenizer.tokenize("2 million 500 thousand", locale: :en)
+    {:ok, [token]} = Tokenizer.tokenize("2 million 500 thousand", locale: tag(:en))
     assert {token.kind, token.start, token.length} == {:number, 0, 22}
 
-    {:ok, tokens} = Tokenizer.tokenize("2万5千円", locale: :ja)
+    {:ok, tokens} = Tokenizer.tokenize("2万5千円", locale: tag(:ja))
     assert [%{kind: :money, start: 0, length: 11}] = tokens
   end
 
   test "each scale is CLDR's word for that power of ten" do
     for {locale, power} <- [{:en, 6}, {:en, 9}, {:de, 6}, {:de, 9}, {:de, 12}, {:fr, 9}, {:ja, 8}] do
       number = 2 * Integer.pow(10, power)
-      {:ok, written} = Localize.Number.to_string(number, format: :decimal_long, locale: locale)
+
+      {:ok, written} =
+        Localize.Number.to_string(number, format: :decimal_long, locale: tag(locale))
+
       [_digits, word] = Regex.run(~r/^2\s*(\p{L}+)$/u, written)
 
-      assert Lexicon.scale(word, locale) == {:ok, Integer.pow(10, power)}, written
+      assert Lexicon.scale(word, tag(locale)) == {:ok, Integer.pow(10, power)}, written
     end
   end
 end

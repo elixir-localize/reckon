@@ -1,6 +1,8 @@
 defmodule Reckon.Temporal.ZonesTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Sheet, Tokenizer}
   alias Reckon.Temporal.Zones
 
@@ -8,7 +10,7 @@ defmodule Reckon.Temporal.ZonesTest do
   @july ~U[2026-07-15 09:00:00Z]
 
   defp zone(name, locale) do
-    case Zones.resolve(name, locale) do
+    case Zones.resolve(name, tag(locale)) do
       {:ok, zone} -> zone.name
       :error -> :error
     end
@@ -79,7 +81,7 @@ defmodule Reckon.Temporal.ZonesTest do
 
     test "is one token where it stands" do
       source = "6pm Chicago in UTC+5:30 please"
-      {:ok, tokens} = Tokenizer.tokenize(source, locale: :en)
+      {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(:en))
 
       assert [token] = Enum.filter(tokens, &(&1.kind == :zone))
       assert binary_part(source, token.start, token.length) == "UTC+5:30"
@@ -87,7 +89,7 @@ defmodule Reckon.Temporal.ZonesTest do
     end
 
     test "is not a sum" do
-      {:ok, tokens} = Tokenizer.tokenize("6pm UTC + 2 hours", locale: :en)
+      {:ok, tokens} = Tokenizer.tokenize("6pm UTC + 2 hours", locale: tag(:en))
 
       assert Enum.map(tokens, & &1.kind) == [:temporal, :operator, :number, :unit]
     end

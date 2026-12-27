@@ -14,7 +14,7 @@ defmodule Reckon.Temporal.Recurrence.Excluded do
   @doc false
   # The words with the exception blanked out of them, so that every other word
   # keeps its place, then the weekdays left out and where the exception starts.
-  @spec split([String.t()], Locales.locale()) ::
+  @spec split([String.t()], Locales.tag()) ::
           {:ok, [String.t()], [1..7], non_neg_integer() | nil} | :error
   def split(words, locale) do
     phrases = Lexicon.exceptions(locale)

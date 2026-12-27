@@ -1,0 +1,209 @@
+defmodule Reckon.Tokenizer.Places do
+  @moduledoc false
+
+  # A question about the time in a place, put into the order a sum has it in:
+  # `time in Tokyo` and `東京の時刻` are now in Tokyo, `9 am in New York to Tokyo`
+  # and `ニューヨークの9時を東京で` are 9 am New York in Tokyo.
+  #
+  # The words asked with are read here only before a place, so that `time` stays
+  # the prose it is everywhere else.
+
+  alias Almanac.Cities
+  alias Reckon.{Locales, Token}
+  alias Reckon.Temporal.Zones
+
+  # Every word that may be in the question, and those that have to be.
+  @questions %{
+    en: {~w(what what's what’s whats is the current local time it now right), ~w(time)},
+    de: {~w(wie viel spät uhr aktuelle uhrzeit zeit ist es jetzt die), ~w(spät uhr uhrzeit zeit)},
+    fr:
+      {~w(quelle quel est est-il il l'heure l’heure heure actuelle maintenant),
+       ~w(heure l'heure l’heure)},
+    es: {~w(qué que cuál es son la hora actual ahora), ~w(hora)},
+    ja: {[], []}
+  }
+
+  @into ~w(au aux)
+  @articles ~w(la el los las le les den der the)
+
+  @now ~w(何 何時 今 現在 時刻 時間 現在時刻 現在の時刻 今何時)
+  @asking ~w(は 今 現在 何 何時 時 です か ですか ? ？)
+
+  @doc false
+  @spec arrange([Token.t()], Locales.tag()) :: [Token.t()]
+  def arrange(tokens, locale) do
+    tokens
+    |> article(Locales.language(locale))
+    |> city(locale)
+    |> abbreviated(locale)
+    |> placed(Locales.language(locale))
+  end
+
+  # `heure au Japon`, `hora en la India`.
+  defp article(tokens, language) do
+    index = Enum.find_index(tokens, &(&1.kind == :zone)) || 0
+    {before, places} = Enum.split(tokens, index)
+    {words, last} = Enum.split_while(before, &(&1.value != :to and &1.source not in @into))
+
+    if match?([_ | _], last) and asking?(words, Map.fetch!(@questions, language)) and
+         articles?(last) do
+      words ++ [%{hd(last) | kind: :keyword, value: :to} | places]
+    else
+      tokens
+    end
+  end
+
+  defp articles?([_into | articles]) do
+    Enum.all?(articles, &(&1.source in @articles))
+  end
+
+  # `time in Kathmandu`. A city that is read nowhere else on a sheet is one after
+  # the question.
+  defp city(tokens, locale) do
+    {words, rest} = Enum.split_while(tokens, &(&1.value != :to))
+    known = Map.fetch!(@questions, Locales.language(locale))
+
+    if match?([_to, %Token{kind: :word} | _more], rest) and asking?(words, known) do
+      words ++ named(rest, locale)
+    else
+      tokens
+    end
+  end
+
+  defp named([to | words] = tokens, locale) do
+    name = Enum.map_join(words, " ", & &1.source)
+
+    case Cities.resolve(name, locale) do
+      {:ok, zone} -> [to, Token.covering(Token.new(:zone, %Zones{name: zone}, name), words)]
+      :error -> tokens
+    end
+  end
+
+  # `3pm ET in PT`, where `PT` is a pint anywhere else.
+  defp abbreviated(
+         [
+           %Token{kind: :temporal, value: %{time_zone: _zone}} = time,
+           %Token{value: :to} = to,
+           %Token{kind: :unit, source: source} = place
+         ] = tokens,
+         locale
+       ) do
+    case Zones.resolve(source, locale) do
+      {:ok, zone} -> [time, to, %{place | kind: :zone, value: zone, alternatives: []}]
+      :error -> tokens
+    end
+  end
+
+  defp abbreviated(tokens, _locale) do
+    tokens
+  end
+
+  # `ニューヨークの9時を東京で`
+  defp placed(
+         [
+           %Token{kind: :zone} = from,
+           %Token{value: :of_reversed},
+           %Token{kind: :temporal, value: %{hour: _hour}} = time,
+           %Token{value: :to} = to,
+           %Token{kind: :zone} = place | rest
+         ],
+         :ja
+       ) do
+    [time, from, to, place | rest]
+  end
+
+  # `東京の時刻`, `東京は今何時`
+  defp placed([%Token{kind: :zone} = place, %Token{} = joiner | rest] = tokens, :ja) do
+    if joiner.value == :of_reversed or joiner.source == "は" do
+      asked(place, rest, tokens)
+    else
+      tokens
+    end
+  end
+
+  # `9 am in New York to Tokyo`
+  defp placed(
+         [
+           %Token{kind: :temporal, value: %{hour: _hour}} = time,
+           %Token{value: :to},
+           %Token{kind: :zone} = from,
+           %Token{value: :to} = to,
+           %Token{kind: :zone} = place | rest
+         ],
+         _language
+       ) do
+    [time, from, to, place | rest]
+  end
+
+  # `15:00 heure de Londres`
+  defp placed(
+         [
+           %Token{kind: :temporal, value: %{hour: _hour}} = time,
+           %Token{kind: :unit, value: "hour"},
+           %Token{value: :of},
+           %Token{kind: :zone} = from | rest
+         ],
+         :fr
+       ) do
+    [time, from | rest]
+  end
+
+  # `今の東京`
+  defp placed(
+         [
+           %Token{value: {:deictic, :now}} = now,
+           %Token{value: :of_reversed},
+           %Token{kind: :zone} = place
+         ],
+         :ja
+       ) do
+    [now, Token.new(:keyword, :to, ""), place]
+  end
+
+  # `Tokyo time`
+  defp placed([%Token{kind: :zone} = place, %Token{source: "time"} = time], :en) do
+    [now([time]), Token.new(:keyword, :to, ""), place]
+  end
+
+  defp placed(tokens, language) do
+    {words, rest} = Enum.split_while(tokens, &(&1.value != :to))
+
+    if question?(words, rest, Map.get(@questions, language, @questions.en)) do
+      [now(words) | rest]
+    else
+      tokens
+    end
+  end
+
+  defp asked(place, [%Token{source: source} = word | rest], tokens) do
+    if source in @now and Enum.all?(rest, &(&1.source in @asking)) do
+      [now([word]), Token.new(:keyword, :to, ""), place]
+    else
+      tokens
+    end
+  end
+
+  defp asked(_place, [], tokens) do
+    tokens
+  end
+
+  defp question?([_ | _] = words, [%Token{value: :to}, %Token{kind: :zone} | rest], known) do
+    Enum.all?(rest, &(&1.source == "?")) and asking?(words, known)
+  end
+
+  defp question?(_words, _rest, _known) do
+    false
+  end
+
+  defp asking?(words, {all, needed}) do
+    words = Enum.map(words, &String.downcase(&1.source))
+
+    Enum.all?(words, &(&1 in all)) and Enum.any?(words, &(&1 in needed))
+  end
+
+  defp now(words) do
+    :temporal
+    |> Token.new({:deictic, :now}, Enum.map_join(words, " ", & &1.source))
+    |> Token.covering(words)
+  end
+end

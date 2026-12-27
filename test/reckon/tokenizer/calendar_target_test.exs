@@ -1,6 +1,8 @@
 defmodule Reckon.Tokenizer.CalendarTargetTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Highlight, Sheet, Tokenizer}
 
   defp answer(source, locale) do
@@ -12,7 +14,7 @@ defmodule Reckon.Tokenizer.CalendarTargetTest do
   end
 
   defp kinds(source, locale) do
-    {:ok, tokens} = Tokenizer.tokenize(source, locale: locale)
+    {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(locale))
     Enum.map(tokens, & &1.kind)
   end
 
@@ -88,7 +90,7 @@ defmodule Reckon.Tokenizer.CalendarTargetTest do
 
   test "the words it takes keep their place in the line" do
     source = "21. Juni 2026 im jüdischen Kalender"
-    {:ok, tokens} = Tokenizer.tokenize(source, locale: :de)
+    {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(:de))
 
     placed = for token <- tokens, do: binary_part(source, token.start, token.length)
 

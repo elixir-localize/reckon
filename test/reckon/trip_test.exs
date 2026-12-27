@@ -1,6 +1,8 @@
 defmodule Reckon.TripTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Line, Sheet, Trip}
 
   doctest Reckon.Trip
@@ -263,16 +265,16 @@ defmodule Reckon.TripTest do
 
   describe "reading a line as a stop" do
     test "the prose form gives its count and its place" do
-      assert Trip.stop(Line.classify(0, "3 nights in Tokyo"), :en) == {:ok, 3, "Tokyo"}
+      assert Trip.stop(Line.classify(0, "3 nights in Tokyo"), tag(:en)) == {:ok, 3, "Tokyo"}
     end
 
     test "the label form does too" do
-      assert Trip.stop(Line.classify(0, "Kyoto: 5 nights"), :en) == {:ok, 5, "Kyoto"}
+      assert Trip.stop(Line.classify(0, "Kyoto: 5 nights"), tag(:en)) == {:ok, 5, "Kyoto"}
     end
 
     test "and an ordinary line is not a stop" do
-      assert Trip.stop(Line.classify(0, "19 + 22"), :en) == :error
-      assert Trip.stop(Line.classify(0, "Tokyo: $300"), :en) == :error
+      assert Trip.stop(Line.classify(0, "19 + 22"), tag(:en)) == :error
+      assert Trip.stop(Line.classify(0, "Tokyo: $300"), tag(:en)) == :error
     end
   end
 

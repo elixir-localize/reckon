@@ -50,8 +50,8 @@ defmodule Reckon.Temporal.Zones do
   * `name` is a city, country, airport code, zone abbreviation or IANA
     identifier.
 
-  * `locale` is the locale the name is written in. Defaults to `:en`, whose
-    abbreviations are read in every locale.
+  * `locale` is the locale the name is written in, a
+    `t:Localize.LanguageTag.t/0`. English abbreviations are read in every one.
 
   ### Returns
 
@@ -71,7 +71,8 @@ defmodule Reckon.Temporal.Zones do
       iex> Reckon.Temporal.Zones.resolve("PDT")
       {:ok, %Reckon.Temporal.Zones{name: "America/Los_Angeles"}}
 
-      iex> Reckon.Temporal.Zones.resolve("MEZ", :de)
+      iex> {:ok, german} = Reckon.Locales.resolve("de")
+      iex> Reckon.Temporal.Zones.resolve("MEZ", german)
       {:ok, %Reckon.Temporal.Zones{name: "Europe/Berlin"}}
 
       iex> Reckon.Temporal.Zones.resolve("GMT+2")
@@ -81,8 +82,8 @@ defmodule Reckon.Temporal.Zones do
       :error
 
   """
-  @spec resolve(String.t(), Locales.locale()) :: {:ok, t()} | :error
-  def resolve(name, locale \\ :en) when is_binary(name) do
+  @spec resolve(String.t(), Locales.tag()) :: {:ok, t()} | :error
+  def resolve(name, locale) when is_binary(name) do
     case Almanac.Zones.resolve(name, locale) do
       {:ok, zone} -> {:ok, %__MODULE__{name: zone}}
       :error -> written_as_zone(name, locale)

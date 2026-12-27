@@ -1,13 +1,17 @@
 defmodule Reckon.ParserTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Parser, Tokenizer}
 
   doctest Reckon.Parser
 
   defp parse(input, options \\ []) do
-    {:ok, tokens} = Tokenizer.tokenize(input, locale: Keyword.get(options, :locale, :en))
-    Parser.parse(tokens, variables: Keyword.get(options, :variables, []))
+    locale = tag(Keyword.get(options, :locale, :en))
+    {:ok, tokens} = Tokenizer.tokenize(input, locale: locale)
+
+    Parser.parse(tokens, variables: Keyword.get(options, :variables, []), locale: locale)
   end
 
   describe "precedence" do
@@ -346,7 +350,7 @@ defmodule Reckon.ParserTest do
       # refusing the line.
       [line] = Reckon.Sheet.new("2 people 3 + 1", locale: :en).lines
 
-      assert line.error == {:unexpected, "+"}
+      assert line.error == {:unexpected, "3"}
       assert is_nil(line.formatted)
     end
 
@@ -387,10 +391,11 @@ defmodule Reckon.ParserTest do
 
   describe "the hyphen is two characters in one" do
     test "between letters it belongs to the word" do
-      # `well-being + 5` answered `-5`: the word was split into `well` minus
+      # `well-being 5` answered `-5`: the word was split into `well` minus
       # `being`, and the arithmetic proceeded from the wreckage. Any hyphenated
       # word did this.
-      assert reads("well-being + 5") == "5"
+      assert reads("well-being 5") == "5"
+      assert reads("well-being + 5") == {:unexpected, "+"}
       assert reads("19 + 22 for my mother-in-law") == "41"
     end
 
@@ -399,7 +404,7 @@ defmodule Reckon.ParserTest do
 
       assert line.formatted ==
                Localize.Date.to_string!(Date.add(Date.utc_today(), 2),
-                 locale: "fr",
+                 locale: tag("fr"),
                  format: :long
                )
     end

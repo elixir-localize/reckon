@@ -11,7 +11,7 @@ defmodule Reckon.Tokenizer.SharedCurrencies do
   alias Reckon.{Lexicon, Locales, Token}
 
   @doc false
-  @spec check([Token.t()], MapSet.t(String.t()), Locales.locale()) ::
+  @spec check([Token.t()], MapSet.t(String.t()), Locales.tag()) ::
           :ok | {:error, {:several_currencies, String.t(), atom()}}
   def check(tokens, variables, locale) do
     shared = fn token -> shared(token, variables, locale) end
@@ -46,7 +46,7 @@ defmodule Reckon.Tokenizer.SharedCurrencies do
     if whole? and not is_nil(code) do
       {:error, {:several_currencies, name.source, code}}
     else
-      find([name | rest], true, shared)
+      find(rest, true, shared)
     end
   end
 

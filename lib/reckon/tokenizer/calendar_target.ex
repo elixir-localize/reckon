@@ -24,7 +24,7 @@ defmodule Reckon.Tokenizer.CalendarTarget do
   @date_units ~w(day week month quarter year decade century)
 
   @doc false
-  @spec mark([Token.t()], Locales.locale()) :: [Token.t()]
+  @spec mark([Token.t()], Locales.tag()) :: [Token.t()]
   def mark(tokens, locale) do
     mark(tokens, [], locale, Lexicon.calendar_openings(locale))
   end

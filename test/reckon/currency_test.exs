@@ -1,6 +1,8 @@
 defmodule Reckon.CurrencyTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Tags
+
   alias Reckon.{Currency, Sheet}
 
   defp line(source, locale) do
@@ -39,7 +41,7 @@ defmodule Reckon.CurrencyTest do
   describe "a code that is also a unit" do
     test "is money before its amount" do
       for locale <- [:en, :de, :fr, :es, :ja], code <- ["KGS", "CUP"] do
-        assert {:ok, [token]} = Reckon.Tokenizer.tokenize("#{code} 12", locale: locale)
+        assert {:ok, [token]} = Reckon.Tokenizer.tokenize("#{code} 12", locale: tag(locale))
         assert token.kind == :money
       end
     end
@@ -77,7 +79,7 @@ defmodule Reckon.CurrencyTest do
 
   describe "write/2" do
     test "writes the som before its amount, in the locale's own digits" do
-      assert {:ok, written} = Currency.write(Money.new(:KGS, "1234.5"), :de)
+      assert {:ok, written} = Currency.write(Money.new(:KGS, "1234.5"), tag(:de))
       assert written =~ ~r/^KGS\s1\.234,50$/u
     end
   end

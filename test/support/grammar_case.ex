@@ -1,0 +1,817 @@
+defmodule Reckon.GrammarCase do
+  @moduledoc """
+  What `Reckon.Grammar` says of a line, against what Reckon makes of it.
+
+  Each function returns what is wrong, so that a failure lists every phrase and
+  not the first alone.
+
+  """
+
+  alias Reckon.{Grammar, Parser, Reference, Sheet, Tags, Tokenizer, Tree}
+
+  # A Sunday in the last week of a year, a leap day, the last evening of a month
+  # and the first moment of a quarter.
+  # `June 1 to 5, 2027` has half a date before a whole one, and `Saturday, June 5`
+  # a day that a name does not have beside it.
+  @half_dates [:days_of_one_month, :nights_between, :named_day, :short_weekday_and_date]
+
+  @clocks [
+    ~U[2026-12-27 12:00:00Z],
+    ~U[2028-02-29 09:30:00Z],
+    ~U[2027-03-31 23:10:00Z],
+    ~U[2027-07-01 00:00:00Z]
+  ]
+
+  # What another English says is something else: the dollar is its own, and the
+  # day of a date in figures comes first.
+  @regional [:money, :numeric_date]
+
+  # What the sheets of a few rules declare on the lines before the one read.
+  @declared %{
+    "price" => {:number, 12},
+    "Preis" => {:number, 12},
+    "prix" => {:number, 12},
+    "precio" => {:number, 12},
+    "価格" => {:number, 12},
+    "total" => {:money, :EUR, 80},
+    "Summe" => {:money, :EUR, 80},
+    "合計" => {:money, :EUR, 80},
+    "budget" => {:money, :EUR, 80},
+    "Budget" => {:money, :EUR, 80},
+    "presupuesto" => {:money, :EUR, 80},
+    "予算" => {:money, :EUR, 80},
+    "launch" => {:date, 2027, 6, 5},
+    "Start" => {:date, 2027, 6, 5},
+    "départ" => {:date, 2027, 6, 5},
+    "salida" => {:date, 2027, 6, 5},
+    "開始" => {:date, 2027, 6, 5},
+    "VAT" => {:percent, 20},
+    "MwSt" => {:percent, 20},
+    "TVA" => {:percent, 20},
+    "IVA" => {:percent, 20},
+    "消費税" => {:percent, 20}
+  }
+
+  # The answers that are stated here, since no arithmetic gives them.
+  @totals %{sum: 90, average: 30, median: 20, count: 3, minimum: 10, maximum: 60}
+
+  # Astro is tested against Skyfield, so the sky is as it says. What is checked is
+  # that it was asked for the right event, on the right day, in the right place.
+  @tokyo {139.6917, 35.6895}
+  # The angle of each phase, and how long after the moment it is asked of it can
+  # be. From one to the next is thirty days at the most.
+  @month 30 * 86_400
+  @phases %{
+    next_full_moon: {180, 0, @month},
+    next_new_moon: {0, 0, @month},
+    last_full_moon: {180, -@month, 0},
+    last_new_moon: {0, -@month, 0}
+  }
+
+  @around_periods %{
+    en: {"every Monday in *", "days until *"},
+    de: {"jeden Montag im *", "Tage bis *"},
+    fr: {"tous les lundis de *", "jours jusqu'à *"},
+    es: {"todos los lunes de *", "días hasta *"},
+    ja: {"*の毎週月曜日", "*まで何日"}
+  }
+
+  # The first is a repeat inside the period, and the others say something of it.
+  @with_periods %{
+    en:
+      {"first Monday of *",
+       ["workdays in *", "days in *", "last day of *", "* + 1 week", "how many Mondays in *"] ++
+         ["3 days after *", "* to June 5, 2030", "weeks in *", "€20 per day in *", "days since *"]},
+    de:
+      {"erster Montag im *",
+       ["Arbeitstage im *", "Tage im *", "letzter Tag *", "* + 1 Woche"] ++
+         ["wie viele Montage im *", "3 Tage nach *", "Tage seit *"]},
+    fr:
+      {"premier lundi de *",
+       ["jours ouvrables en *", "jours en *", "dernier jour de *", "* + 1 semaine"] ++
+         ["combien de lundis en *", "3 jours après *", "jours depuis *"]},
+    es:
+      {"primer lunes de *",
+       ["días laborables en *", "días en *", "último día de *", "* + 1 semana"] ++
+         ["cuántos lunes en *", "3 días después de *", "días desde *"]},
+    ja: {"*の最初の月曜日", ["*の営業日", "*の日数", "*の最終日", "* + 1週間", "*の月曜日は何回", "*の3日後", "*から何日"]}
+  }
+
+  # The first is the Monday after the day, and the others say something of it. The
+  # `9h le` of French is left out: nine hours of work on a day is as usual.
+  @with_days %{
+    en:
+      {"first Monday after *",
+       ["days until *", "days since *", "3 days after *", "2 weeks before *", "* + 1 month"] ++
+         ["workdays until *", "every Monday until *", "every day from *"] ++
+         ["every 2 weeks starting *", "what day of the week is *", "week of *", "9am on *"] ++
+         ["€20 per day until *", "is * a workday"]},
+    de:
+      {"erster Montag nach *",
+       ["Tage bis *", "Tage seit *", "3 Tage nach *", "2 Wochen vor *", "* + 1 Monat"] ++
+         ["Arbeitstage bis *", "jeden Montag bis *", "jeden Tag ab *", "9 Uhr am *"] ++
+         ["welcher Wochentag ist *", "20 € pro Tag bis *", "ist * ein Arbeitstag"]},
+    fr:
+      {"premier lundi après *",
+       ["jours jusqu'au *", "jours depuis *", "3 jours après *", "2 semaines avant *"] ++
+         ["* + 1 mois", "tous les lundis jusqu'au *", "tous les jours à partir du *"] ++
+         ["quel jour de la semaine *", "20 € par jour jusqu'au *", "* est-il un jour ouvrable"]},
+    es:
+      {"primer lunes después de *",
+       ["días hasta *", "días desde *", "3 días después de *", "2 semanas antes de *"] ++
+         ["* + 1 mes", "todos los lunes hasta *", "todos los días desde *"] ++
+         ["qué día de la semana es *", "20 € al día hasta *", "es * un día laborable"]},
+    ja:
+      {"*以降の最初の月曜日",
+       ["*まで何日", "*から何日", "*の3日後", "*の2週間前", "* + 1か月", "*まで毎週月曜日"] ++
+         ["*から毎日", "*は何曜日", "*の午前9時", "1日20ユーロ *まで", "*は営業日ですか"]}
+  }
+
+  # What has a word before the day already, after which another says nothing: `9am
+  # on by the 15th`.
+  @placed_already %{
+    en: ~r/^(?:at|on|by|due|rent|before)\b/iu,
+    de: ~r/^(?:am|bis|der|zum|Miete)\b/iu,
+    fr: ~r/^(?:au|avant|loyer|d'ici)\b/iu,
+    es: ~r/^(?:al|antes|alquiler|para)\b/iu,
+    ja: ~r/(?:に|まで|から)$/u
+  }
+
+  # `workdays until the first Monday after June 2` is refused, as
+  # `Reckon.Temporal.NestedWeekday` says and its own test shows.
+  @refused_beside [:weekday_after_date]
+
+  @in_already ~r/^(?:in|im|en|au)\s|に$/u
+
+  # What takes a day that has been, and a rate, which has no end.
+  @not_ahead ~r/since|seit|depuis|desde \*|から何日|€|ユーロ/u
+
+  @years %{"199X" => "199XY", "0000" => "0Y", "-0599" => "-599Y", "1955~" => "1955Y~"}
+
+  @doc """
+  The phrases whose tree is not that of their rule.
+
+  """
+  @spec wrong_trees(atom(), atom()) :: [tuple()]
+  def wrong_trees(section, locale) do
+    now = hd(@clocks)
+
+    for {rule, slots, phrases} <- cells(section, locale),
+        phrase <- phrases,
+        tree = Grammar.tree(rule, slots, Tags.language(locale)),
+        read = read(phrase, locale, now),
+        read != tree or not valid?(rule, tree) do
+      {rule.name, phrase, read: read, expected: tree}
+    end
+  end
+
+  @doc """
+  The phrases whose answer is not the one that `Reckon.Reference` works out.
+
+  """
+  @spec wrong_answers(atom(), atom()) :: [tuple()]
+  def wrong_answers(section, locale) do
+    for {rule, slots, [phrase | _others]} <- cells(section, locale),
+        now <- @clocks,
+        tree = Grammar.tree(rule, slots, Tags.language(locale)),
+        line = line(phrase, locale, now),
+        not right?(rule.name, slots, tree, line, %{now: now, locale: locale}) do
+      {rule.name, phrase, now, line.formatted || line.error}
+    end
+  end
+
+  @doc """
+  The phrases that a mark, a label or a capital makes something else of.
+
+  """
+  @spec wrong_variants(atom(), atom()) :: [tuple()]
+  def wrong_variants(section, locale) do
+    now = hd(@clocks)
+
+    for {rule, slots, [phrase | _others]} <- cells(section, locale),
+        not String.contains?(phrase, "\n"),
+        tree = Grammar.tree(rule, slots, Tags.language(locale)),
+        variant <- variants(phrase),
+        read = read(variant, locale, now),
+        read != tree do
+      {rule.name, variant, read: read, expected: tree}
+    end
+  end
+
+  # What is added to a phrase has to change what it says, or have it refused: a
+  # tree without it is an answer to something else.
+  @spec wrong_additions(atom(), atom()) :: [tuple()]
+  def wrong_additions(section, locale) do
+    now = hd(@clocks)
+
+    for {rule, slots, [phrase | _others]} <- cells(section, locale),
+        not String.contains?(phrase, "\n"),
+        tree = Grammar.tree(rule, slots, Tags.language(locale)),
+        tree != :refused,
+        addition <- [" * 2", " + 10%", " - 3", " + €7", " / (2 + 1)" | plus_five(locale)],
+        read(phrase <> addition, locale, now) == tree do
+      {rule.name, phrase <> addition, read: tree}
+    end
+  end
+
+  defp plus_five(locale) do
+    Map.fetch!(
+      %{en: [" plus 5"], de: [" plus 5"], fr: [" plus 5"], es: [" más 5"], ja: []},
+      locale
+    )
+  end
+
+  # What a rule says of numbers it says of money and of measures: the phrase with
+  # them in place of its numbers has the same tree with them in it, or is refused.
+  @spec wrong_kinds(atom(), atom()) :: [tuple()]
+  def wrong_kinds(section, locale) do
+    now = hd(@clocks)
+
+    for {rule, slots, phrases} <- cells(section, locale),
+        phrase <- phrases,
+        not String.contains?(phrase, "\n"),
+        tree = Grammar.tree(rule, slots, Tags.language(locale)),
+        tree != :refused,
+        kind <- [:money, :length],
+        {of_kind, expected} = with_kind(phrase, tree, kind, locale),
+        of_kind != phrase,
+        line = line(of_kind, locale, now),
+        not is_nil(line.formatted) and line.tree != expected do
+      {rule.name, of_kind, read: line.tree, expected: expected}
+    end
+  end
+
+  defp with_kind(phrase, tree, kind, locale) do
+    tree
+    |> whole_numbers()
+    |> Enum.uniq()
+    |> Enum.reduce({phrase, tree}, fn number, {phrase, tree} ->
+      pattern = alone(number, locale)
+
+      if phrase =~ pattern do
+        {Regex.replace(pattern, phrase, said_of(kind, number, locale)),
+         of_kind(tree, number, kind)}
+      else
+        {phrase, tree}
+      end
+    end)
+  end
+
+  # A period beside another phrase: `last day of` it and `days in` it have its
+  # tree, and inside a repeat and a countdown `every Monday in` it has the days of
+  # it, and `days until` it has its tree, or the line is refused. What the period
+  # is read as beside another phrase is where a part of it is most easily lost.
+  @spec wrong_periods(atom(), atom()) :: [tuple()]
+  def wrong_periods(section, locale) do
+    now = hd(@clocks)
+    language = Tags.language(locale)
+    {repeat, countdown} = Map.fetch!(@around_periods, language)
+    {ordinal, frames} = Map.fetch!(@with_periods, language)
+    holding = Enum.map(frames, &{&1, :holds})
+
+    for {rule, slots, phrases} <- cells(section, locale),
+        phrase <- phrases,
+        not String.contains?(phrase, "\n"),
+        tree = Grammar.tree(rule, slots, Tags.language(locale)),
+        period?(tree),
+        {:days, first, last} <- [Reference.value(tree, %{now: now, locale: locale})],
+        first != last,
+        {frame, law} <- [{repeat, :through}, {ordinal, :first}, {countdown, :until} | holding],
+        said = String.replace(frame, "*", phrase),
+        line = line(said, locale, now),
+        wrong_period?({frame, law, phrase}, line, tree, {first, last}, DateTime.to_date(now)) do
+      {rule.name, said, read: line.tree, days: {first, last}}
+    end
+  end
+
+  # A single day beside another phrase, which has the day in its tree or is
+  # refused.
+  @spec wrong_days(atom(), atom()) :: [tuple()]
+  def wrong_days(section, locale) do
+    now = hd(@clocks)
+    language = Tags.language(locale)
+    {monday, frames} = Map.fetch!(@with_days, language)
+    placed = Map.fetch!(@placed_already, language)
+
+    for {rule, slots, phrases} <- cells(section, locale),
+        phrase <- phrases,
+        not String.contains?(phrase, "\n") and not (phrase =~ placed),
+        rule.name not in @refused_beside,
+        tree = Grammar.tree(rule, slots, language),
+        day?(tree),
+        {:days, day, last} <- [Reference.value(tree, %{now: now, locale: locale})],
+        day == last,
+        {frame, law} <- [{monday, :monday_after} | Enum.map(frames, &{&1, :holds})],
+        said = String.replace(frame, "*", phrase),
+        line = line(said, locale, now),
+        wrong_day?({frame, law}, line, tree, {day, DateTime.to_date(now)}, language) do
+      {rule.name, said, read: line.tree, day: day}
+    end
+  end
+
+  # A plain day ahead is answered in every phrase but the ones that are always
+  # refused, so that a usual line is not lost to a refusal.
+  defp wrong_day?({frame, _law}, %{formatted: nil}, tree, {day, today}, _language) do
+    plain?(tree) and Date.diff(day, today) > 7 and not (frame =~ @not_ahead)
+  end
+
+  defp wrong_day?({_frame, law}, line, tree, {day, _today}, language) do
+    not of_day?(law, line.tree, tree, day, language)
+  end
+
+  defp plain?({:day, _which, _day}) do
+    true
+  end
+
+  defp plain?({:date, _year, _month, _day}) do
+    true
+  end
+
+  defp plain?(_tree) do
+    false
+  end
+
+  defp day?(tree) when is_tuple(tree) do
+    elem(tree, 0) in [:date, :weekday, :named_day, :relative, :nth, :weekday_in, :day]
+  end
+
+  defp day?(_tree) do
+    false
+  end
+
+  # `以降` has the day itself as well.
+  defp of_day?(:monday_after, read, tree, day, language) do
+    first =
+      if language == :ja do
+        0
+      else
+        1
+      end
+
+    holds?(read, tree) or
+      Enum.any?(coming(day), fn day ->
+        monday = Date.add(day, first + Integer.mod(1 - Date.day_of_week(day) - first, 7))
+
+        read == {:date, monday.year, monday.month, monday.day}
+      end)
+  end
+
+  # `every 2 weeks starting Monday` is on Mondays, from the coming one.
+  defp of_day?(:holds, {:repeat, _step, [weekdays: [{nil, weekday}]], []}, tree, day, _language) do
+    elem(tree, 0) == :weekday and weekday == Date.day_of_week(day)
+  end
+
+  # `every Monday until Friday` is all of the days from the one to the other.
+  defp of_day?(
+         :holds,
+         {:repeat, {1, "week"}, [weekdays: weekdays], []},
+         {:weekday, _, last},
+         _,
+         _
+       ) do
+    weekdays == for(weekday <- 1..last, do: {nil, weekday})
+  end
+
+  defp of_day?(:holds, read, tree, day, _language) do
+    holds?(read, tree) or Enum.any?(coming(day), &holds?(read, &1))
+  end
+
+  # A day with no year is the nearest alone, and the coming one in a repeat.
+  defp coming(day) do
+    [day, Date.shift(day, year: 1)]
+  end
+
+  # A whole month, quarter or year ahead is answered in every phrase, unless it
+  # has a word before it already: `days in in January`.
+  defp wrong_period?({frame, _law, phrase}, %{formatted: nil}, tree, {first, _last}, today) do
+    whole?(tree) and Date.after?(first, today) and
+      not (frame =~ @not_ahead or phrase =~ @in_already)
+  end
+
+  defp wrong_period?({_frame, law, _phrase}, line, tree, days, today) do
+    not all_of?(law, line.tree, tree, days, today)
+  end
+
+  defp whole?({:month, _year, _month}) do
+    true
+  end
+
+  # `the first quarter + 1 week` is no sum of days, where `Q1 2027` begins on one.
+  defp whole?({:quarter, year, _quarter}) do
+    is_integer(year)
+  end
+
+  defp whole?({:year, _year}) do
+    true
+  end
+
+  defp whole?({:relative, part, _offset}) when part in [:month, :quarter, :year] do
+    true
+  end
+
+  defp whole?(_tree) do
+    false
+  end
+
+  defp all_of?(:through, read, tree, {first, last}, today) do
+    through?(read, tree, first, last, today)
+  end
+
+  defp all_of?(:first, {:nth, 1, {:weekday, 1}, read}, tree, _days, _today) do
+    read == tree
+  end
+
+  defp all_of?(:first, read, tree, days, today) do
+    all_of?(:through, read, tree, days, today)
+  end
+
+  defp all_of?(:until, read, tree, _days, _today) do
+    read == {:until, "day", tree}
+  end
+
+  defp all_of?(:holds, read, tree, _days, _today) do
+    holds?(read, tree)
+  end
+
+  # The last day of a year is the last of its December.
+  defp holds?({:nth, -1, :day, {:month, year, 12}}, {:year, year}) do
+    true
+  end
+
+  defp holds?(tree, tree) do
+    true
+  end
+
+  defp holds?(%Date{}, _tree) do
+    false
+  end
+
+  defp holds?(read, tree) when is_tuple(read) do
+    read
+    |> Tuple.to_list()
+    |> holds?(tree)
+  end
+
+  defp holds?(read, tree) when is_list(read) do
+    Enum.any?(read, &holds?(&1, tree))
+  end
+
+  defp holds?(_read, _tree) do
+    false
+  end
+
+  # `週末の毎日` is every weekend.
+  defp period?({:relative, :weekend, 0}) do
+    false
+  end
+
+  defp period?(tree) when is_tuple(tree) do
+    elem(tree, 0) in [:month, :quarter, :half, :year, :relative, :nth, :stretch, :week_of]
+  end
+
+  defp period?(_tree) do
+    false
+  end
+
+  defp through?(_read, {:stretch, _part, _period}, _first, _last, _today) do
+    false
+  end
+
+  defp through?({:repeat, {1, _unit}, which, bounds}, _tree, first, last, today) do
+    case {Keyword.get(which, :months), Keyword.take(bounds, [:from, :until])} do
+      {nil, [from: from, until: until]} -> same_days?({from, until}, {first, last}, today)
+      {[month], []} -> month == first.month and last == Date.end_of_month(first)
+      {[month], [from: from, until: _]} -> month == first.month and from.year == first.year
+      _no_bounds -> false
+    end
+  end
+
+  defp through?(_read, _tree, _first, _last, _today) do
+    false
+  end
+
+  # A quarter with no year is the nearest alone, and in a repeat what is left of
+  # this one or the coming one.
+  defp same_days?({from, until}, {first, last}, today) do
+    {from, until} == {first, last} or
+      ({from, until} == {today, last} and not Date.before?(today, first)) or
+      {from, until} == {Date.shift(first, year: 1), Date.shift(last, year: 1)}
+  end
+
+  # Not a part of another number, and with nothing counted or measured after it.
+  defp alone(number, :ja) do
+    ~r/(?<![\d.,:\/€-])(?<!分の)#{number}(?![\d:%]|[.,\/]\d|\s?(?:ユーロ|時|分|日|月|年|人|個|km|キロ|泊))/u
+  end
+
+  defp alone(number, _locale) do
+    ~r/(?<![\d.,:\/€$£¥-])#{number}(?![\d:]|[.,\/]\d|\s?%|\s?[€\p{L}])/u
+  end
+
+  defp said_of(:length, number, _locale) do
+    "#{number} km"
+  end
+
+  defp said_of(:money, number, locale) when locale in [:en, :"en-GB", :"en-AU"] do
+    "€#{number}"
+  end
+
+  defp said_of(:money, number, :ja) do
+    "#{number}ユーロ"
+  end
+
+  defp said_of(:money, number, _locale) do
+    "#{number} €"
+  end
+
+  # The unit after a power may be of all of it, `5^2 km`, so only a root is asked
+  # about here.
+  defp whole_numbers({:pow, value, {:number, 0.5}}) do
+    whole_numbers(value)
+  end
+
+  defp whole_numbers({:pow, _value, _power}) do
+    []
+  end
+
+  defp whole_numbers({:number, number}) when is_integer(number) do
+    [number]
+  end
+
+  defp whole_numbers(tree) when is_tuple(tree) do
+    tree
+    |> Tuple.to_list()
+    |> whole_numbers()
+  end
+
+  defp whole_numbers(trees) when is_list(trees) do
+    Enum.flat_map(trees, &whole_numbers/1)
+  end
+
+  defp whole_numbers(_tree) do
+    []
+  end
+
+  defp of_kind({:number, number}, number, :money) do
+    {:money, :EUR, number}
+  end
+
+  defp of_kind({:number, number}, number, :length) do
+    {:quantity, number, "kilometer"}
+  end
+
+  defp of_kind(tree, number, kind) when is_tuple(tree) do
+    tree
+    |> Tuple.to_list()
+    |> of_kind(number, kind)
+    |> List.to_tuple()
+  end
+
+  defp of_kind(trees, number, kind) when is_list(trees) do
+    Enum.map(trees, &of_kind(&1, number, kind))
+  end
+
+  defp of_kind(tree, _number, _kind) do
+    tree
+  end
+
+  # A name reads as its value does: a phrase says the same with a name for its
+  # amount or its date.
+  @spec wrong_names(atom(), atom()) :: [tuple()]
+  def wrong_names(section, locale) do
+    now = hd(@clocks)
+
+    for {rule, slots, [phrase | _others]} <- cells(section, locale),
+        not String.contains?(phrase, "\n"),
+        rule.name not in @half_dates,
+        Grammar.tree(rule, slots, Tags.language(locale)) != :refused,
+        {value, named} <- named(phrase, locale),
+        said = line(phrase, locale, now),
+        by_name = line("#{name(locale)} = #{value}\n#{named}", locale, now),
+        by_name.formatted != said.formatted do
+      {rule.name, named, answer: by_name.formatted || by_name.error, expected: said.formatted}
+    end
+  end
+
+  # The first amount and the first date of a phrase, and the phrase without each.
+  defp named(phrase, locale) do
+    for pattern <- [amount(locale), date(locale)],
+        [value] <- [Regex.run(pattern, phrase)],
+        value != phrase do
+      {value, String.replace(phrase, value, name(locale), global: false)}
+    end
+  end
+
+  defp name(:ja) do
+    "予算"
+  end
+
+  defp name(_locale) do
+    "budget"
+  end
+
+  defp amount(locale) when locale in [:en, :ja] do
+    ~r/(?<![-−\p{L}])€\d+(?:,\d{3})*(?:\.\d+)?(?!\d|,\d)/u
+  end
+
+  defp amount(_locale) do
+    ~r/(?<![-−\d.,])(?:\d{1,3}(?:[.\s]\d{3})+|\d+)(?:,\d+)? ?€/u
+  end
+
+  defp date(:en) do
+    ~r/(?:January|March|May|June|December) \d{1,2}, \d{4}/
+  end
+
+  defp date(:de) do
+    ~r/(?<!\d)\d{1,2}\. (?:Januar|März|Mai|Juni|Dezember) \d{4}/u
+  end
+
+  defp date(:fr) do
+    ~r/(?<!\d)\d{1,2}(?:er)? (?:janvier|mars|mai|juin|décembre) \d{4}/u
+  end
+
+  defp date(:es) do
+    ~r/(?<!\d)\d{1,2} de (?:enero|marzo|mayo|junio|diciembre) de \d{4}/u
+  end
+
+  defp date(:ja) do
+    ~r/\d{4}年\d{1,2}月\d{1,2}日/u
+  end
+
+  defp cells(section, locale) do
+    for %{section: ^section} = rule <- Grammar.rules(),
+        slots <- Grammar.cells(rule),
+        phrases = Grammar.phrases(rule, slots, Tags.language(locale)),
+        is_list(phrases),
+        locale in Grammar.languages() or rule.name not in @regional do
+      {rule, slots, phrases}
+    end
+  end
+
+  defp variants(phrase) do
+    [
+      phrase <> ".",
+      phrase <> "?",
+      "Test: " <> phrase,
+      phrase <> " // test",
+      "  " <> phrase <> "  ",
+      String.replace(phrase, " ", "\u00A0"),
+      capitalized(phrase)
+    ] ++ exclaimed(phrase)
+  end
+
+  # `5!` is a factorial.
+  defp exclaimed(phrase) do
+    if phrase =~ ~r/[\d)]$/ do
+      []
+    else
+      [phrase <> "!"]
+    end
+  end
+
+  defp capitalized(phrase) do
+    {first, rest} = String.split_at(phrase, 1)
+
+    String.upcase(first) <> rest
+  end
+
+  # A line that needs a rate of exchange has a tree and, with no rates, no
+  # answer. The sheet keeps neither, so it is parsed here.
+  defp read(phrase, locale, now) do
+    case line(phrase, locale, now) do
+      %{formatted: nil, error: {:no_exchange_rate, _from, _to}} -> parsed(phrase, locale, now)
+      %{formatted: nil} -> :refused
+      line -> line.tree
+    end
+  end
+
+  defp parsed(phrase, locale, now) do
+    today = DateTime.to_date(now)
+    said = String.replace_suffix(phrase, " // test", "")
+    locale = Tags.tag(locale)
+    {:ok, tokens} = Tokenizer.tokenize(said, locale: locale)
+    {:ok, ast} = Parser.parse(tokens, locale: locale, reference_date: today)
+
+    Tree.from_ast(ast, today)
+  end
+
+  defp line(phrase, locale, now) do
+    phrase
+    |> Sheet.new(locale: locale, reference_datetime: now)
+    |> Map.fetch!(:lines)
+    |> List.last()
+  end
+
+  # A total has no tree, since it is of the lines above.
+  defp valid?(%{name: :total}, nil) do
+    true
+  end
+
+  defp valid?(_rule, tree) do
+    tree == :refused or Tree.valid?(tree)
+  end
+
+  defp right?(_name, _slots, :refused, line, _context) do
+    is_nil(line.formatted) and not is_nil(line.error)
+  end
+
+  defp right?(:money_in_currency, _slots, _tree, line, _context) do
+    not is_nil(line.formatted) or match?({:no_exchange_rate, :EUR, :USD}, line.error)
+  end
+
+  defp right?(:total, %{kind: kind}, _tree, line, _context) do
+    line.value == Map.fetch!(@totals, kind)
+  end
+
+  defp right?(_name, _slots, {:approximate, year}, line, _context) do
+    to_string(line.value) == Map.fetch!(@years, year)
+  end
+
+  defp right?(_name, _slots, {:sky, :moon_phase, {:date, year, month, day}, _zone}, line, _) do
+    phase = Astro.lunar_phase_at(DateTime.new!(Date.new!(year, month, day), ~T[12:00:00]))
+
+    line.formatted =~ Astro.lunar_phase_emoji(phase)
+  end
+
+  # The sunset may be after midnight, and the length is given to the minute.
+  defp right?(_name, _slots, {:sky, :daylight, {:date, year, month, day}, zone}, line, context) do
+    date = Date.new!(year, month, day)
+    {:ok, up} = Astro.sunrise(@tokyo, date, time_zone: zone)
+    {:ok, down} = Astro.sunset(@tokyo, date, time_zone: zone)
+    {:length, 0, seconds} = Reference.canonical(line.value, context.locale)
+
+    abs(DateTime.diff(down, up) - seconds) <= 120
+  end
+
+  # The moon is in the phase asked for, and is not in it again before.
+  defp right?(_name, _slots, {:sky, event, _month, _zone} = tree, line, context)
+       when is_map_key(@phases, event) do
+    {phase, sooner, later} = Map.fetch!(@phases, event)
+    start = phase_from(tree, context)
+    seconds = DateTime.diff(line.value.at, start)
+    off = abs(Astro.lunar_phase_at(line.value.at) - phase)
+
+    min(off, 360 - off) < 0.1 and seconds >= sooner and seconds <= later
+  end
+
+  # The middle of a city is not in one place in every table.
+  defp right?(_name, _slots, {:sky, event, {:date, year, month, day}, zone}, line, _context) do
+    {:ok, at} = in_the_sky(event, Date.new!(year, month, day), zone)
+
+    abs(DateTime.diff(line.value, at)) <= 60
+  end
+
+  defp right?(_name, _slots, tree, line, context) do
+    context = Map.merge(context, %{names: @declared, lines: %{1 => {:number, 12}}})
+
+    case Reference.value(tree, context) do
+      :refused -> is_nil(line.formatted)
+      expected -> answered?(expected, tree, line, context)
+    end
+  end
+
+  defp answered?(expected, tree, line, context) do
+    not is_nil(line.formatted) and unit?(tree, line.value) and
+      Reference.same?(expected, Reference.canonical(line.value, context.locale))
+  end
+
+  defp phase_from({:sky, _event, nil, _zone}, context) do
+    context.now
+  end
+
+  defp phase_from({:sky, _event, month, _zone}, context) do
+    {:days, first, _last} =
+      Reference.value(month, Map.merge(context, %{names: @declared, lines: %{}}))
+
+    DateTime.new!(first, ~T[00:00:00])
+  end
+
+  defp in_the_sky(:sunrise, date, zone) do
+    Astro.sunrise(@tokyo, date, time_zone: zone)
+  end
+
+  defp in_the_sky(:sunset, date, zone) do
+    Astro.sunset(@tokyo, date, time_zone: zone)
+  end
+
+  defp in_the_sky(:moonrise, date, zone) do
+    Astro.moonrise(@tokyo, date, time_zone: zone)
+  end
+
+  defp in_the_sky(:moonset, date, zone) do
+    Astro.moonset(@tokyo, date, time_zone: zone)
+  end
+
+  # The answer is in the unit that was asked for, except where the calendar
+  # leaves days over.
+  defp unit?({:convert, _value, {:unit, unit}}, %Localize.Unit{name: name}) do
+    unit == name
+  end
+
+  defp unit?({:convert, _value, {:unit, _unit}}, value) do
+    is_struct(value, Localize.Duration)
+  end
+
+  defp unit?(_tree, _value) do
+    true
+  end
+end

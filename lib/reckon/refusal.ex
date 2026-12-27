@@ -116,6 +116,21 @@ defmodule Reckon.Refusal do
     with_locale(options, fn -> ~t"that month has no day #{day = day}" end)
   end
 
+  # `10 days after mid-March`, `days until next month`.
+  def message(:not_a_day, options) do
+    with_locale(options, fn -> ~t"that is not one day — write a date" end)
+  end
+
+  # `€20 per day until Friday`.
+  def message(:dated_rate, options) do
+    with_locale(options, fn -> ~t"a rate is not added up to a date — multiply it instead" end)
+  end
+
+  # `the sixth week of March`.
+  def message({:no_such_week, week}, options) when is_integer(week) do
+    with_locale(options, fn -> ~t"that period has no week #{week = week}" end)
+  end
+
   # `5キロ`, which is as often a length as a weight.
   def message({:several_units, name, first, second}, options)
       when is_binary(name) and is_binary(first) and is_binary(second) do
@@ -176,6 +191,10 @@ defmodule Reckon.Refusal do
     with_locale(options, fn -> ~t"two zones in one span — write both ends in one" end)
   end
 
+  def message(:no_total, options) do
+    with_locale(options, fn -> ~t"nothing above that adds up to a total" end)
+  end
+
   def message(:no_dates, options) do
     with_locale(options, fn -> ~t"no dates before that end — write a later date" end)
   end
@@ -196,12 +215,8 @@ defmodule Reckon.Refusal do
   end
 
   defp with_locale(options, fun) do
-    locale =
-      case Keyword.fetch(options, :locale) do
-        {:ok, locale} -> locale
-        :error -> Localize.get_locale()
-      end
-
-    Reckon.Gettext.in_language(locale, fun)
+    options
+    |> Reckon.Locales.from()
+    |> Reckon.Gettext.in_language(fun)
   end
 end
