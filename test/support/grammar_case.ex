@@ -52,6 +52,8 @@ defmodule Reckon.GrammarCase do
     "消費税" => {:percent, 20}
   }
 
+  @unit_seconds %{"minute" => 60, "hour" => 3600, "day" => 86_400}
+
   # The answers that are stated here, since no arithmetic gives them.
   @totals %{sum: 90, average: 30, median: 20, count: 3, minimum: 10, maximum: 60}
 
@@ -740,6 +742,66 @@ defmodule Reckon.GrammarCase do
     to_string(line.value) == Map.fetch!(@years, year)
   end
 
+  # A length beside a time of the sky is taken off again, or put back, and what is left
+  # has to be the time.
+  defp right?(name, slots, {way, {:sky, _event, _day, _place} = sky, length}, line, context)
+       when way in [:add, :sub] do
+    {:quantity, count, unit} = length
+    back = if way == :add, do: -count, else: count
+    value = shift(line.value, back * Map.fetch!(@unit_seconds, unit))
+
+    right?(name, slots, sky, %{line | value: value}, context)
+  end
+
+  # The time that is as far off as was answered has to be the time of the event, and the
+  # next one. The moon is counted to in days.
+  defp right?(_name, _slots, {:until, _unit, {:sky, event, nil, nil}}, line, context) do
+    {phase, 0, _later} = Map.fetch!(@phases, event)
+    {:ok, at} = Astro.date_time_lunar_phase_at_or_after(context.now, phase)
+
+    line.value.value == Date.diff(DateTime.to_date(at), DateTime.to_date(context.now))
+  end
+
+  defp right?(_name, _slots, {:until, _unit, {:sky, event, nil, place}}, line, context) do
+    seconds = seconds(Reference.canonical(line.value, context.locale))
+    at = DateTime.add(context.now, seconds)
+    {_point, zone} = where(place)
+    day = DateTime.to_date(DateTime.shift_zone!(at, zone))
+    {:ok, sky} = in_the_sky(event, day, place)
+
+    seconds in 0..90_000 and abs(DateTime.diff(at, sky)) <= 90
+  end
+
+  # Six in the evening there is as far off as was answered.
+  defp right?(:how_long_until_time_there, _slots, {_until, _unit, there}, line, context) do
+    {:in_zone, {:time, hour, 0, 0}, zone} = there
+    {:length, 0, seconds} = Reference.canonical(line.value, context.locale)
+    at = DateTime.shift_zone!(DateTime.add(context.now, seconds), zone)
+
+    seconds in 0..86_400 and at.hour == hour and at.minute == 0
+  end
+
+  # On its side of now, and less than a day and a half away.
+  defp right?(_name, _slots, {:sky, event, side, place}, line, context)
+       when side in [:next, :last] do
+    {_point, zone} = where(place)
+    at = line.value.at
+    {:ok, sky} = in_the_sky(event, DateTime.to_date(DateTime.shift_zone!(at, zone)), place)
+    away = DateTime.diff(at, context.now)
+    ahead = if side == :next, do: away, else: -away
+
+    ahead in 0..129_600 and abs(DateTime.diff(at, sky)) <= 60
+  end
+
+  defp right?(_name, _slots, {:sky, event, nil, place}, line, context) when not is_nil(place) do
+    {_point, zone} = where(place)
+
+    {:ok, at} =
+      in_the_sky(event, DateTime.to_date(DateTime.shift_zone!(context.now, zone)), place)
+
+    abs(DateTime.diff(line.value, at)) <= 60
+  end
+
   # A day that is counted from another is worked out as a sum is, and asked for as a date.
   # Today is the day it is in the place.
   defp right?(name, slots, {:sky, event, {way, _from, _length} = day, place}, line, context)
@@ -793,6 +855,22 @@ defmodule Reckon.GrammarCase do
       :refused -> is_nil(line.formatted)
       expected -> answered?(expected, tree, line, context)
     end
+  end
+
+  defp seconds({:length, 0, seconds}) do
+    seconds
+  end
+
+  defp seconds({:quantity, seconds, %{time: 1}}) do
+    seconds
+  end
+
+  defp shift(%{at: at} = moment, seconds) do
+    %{moment | at: DateTime.add(at, seconds)}
+  end
+
+  defp shift(at, seconds) do
+    DateTime.add(at, seconds)
   end
 
   defp now_in(nil, now) do

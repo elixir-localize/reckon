@@ -10515,15 +10515,15 @@ Hours and a quarter of one.
 
 ### `quarter_of_an_hour`
 
-A quarter of an hour in one word.
+A quarter of an hour.
 
-* **English** — not said: said in several words, `a quarter of an hour`.
+* **English** — `[a] quarter of an hour`.
 
 * **German** — `[eine] Viertelstunde`.
 
-* **French** — not said: said in several words, `un quart d'heure`.
+* **French** — `[un] quart d'heure`.
 
-* **Spanish** — not said: said in several words, `un cuarto de hora`.
+* **Spanish** — `[un] cuarto de hora`.
 
 * **Japanese** — not said: said in minutes, `15分`.
 
@@ -10533,15 +10533,15 @@ A quarter of an hour in one word.
 
 ### `three_quarters_of_an_hour`
 
-Three quarters of an hour in one word.
+Three quarters of an hour.
 
-* **English** — not said: said in several words, `three quarters of an hour`.
+* **English** — `three quarters of an hour`.
 
 * **German** — `[eine] Dreiviertelstunde`; `drei viertel Stunden`.
 
-* **French** — not said: said in several words, `trois quarts d'heure`.
+* **French** — `trois quarts d'heure`.
 
-* **Spanish** — not said: said in several words, `tres cuartos de hora`.
+* **Spanish** — `tres cuartos de hora`.
 
 * **Japanese** — not said: said in minutes, `45分`.
 
@@ -11791,6 +11791,204 @@ When the moon is next full after a day that is counted from today.
 
 ```elixir
 {:sky, :next_full_moon, {:add, {:relative, :day, 0}, {:quantity, 2, "month"}}, nil}
+```
+
+### `before_sunset`
+
+A length of time before the sun sets, or after it rises.
+
+* **English** — `(1|an) hour before [the] sunset in Munich`; `sunset in Munich - 1 hour`.
+
+* **German** — `(1|eine) Stunde vor [dem] Sonnenuntergang in München`; `Sonnenuntergang in München - 1 Stunde`.
+
+* **French** — `(1|une) heure avant le coucher du soleil à Munich`; `coucher du soleil à Munich - 1 heure`.
+
+* **Spanish** — `(1|una) hora antes de la puesta del sol en Múnich`; `puesta del sol en Múnich - 1 hora`.
+
+* **Japanese** — `ミュンヘンの日の入りの1時間前`; `ミュンヘンの日の入り - 1時間`.
+
+```elixir
+{:sub, {:sky, :sunset, nil, {:point, {11.575, 48.1375}, "Europe/Berlin"}}, {:quantity, 1, "hour"}}
+```
+
+### `after_sunrise_on_a_day`
+
+A length of time after the sun rises on a day.
+
+* **English** — `30 minutes after sunrise in Tokyo on June 1, 2027`; `sunrise in Tokyo on June 1, 2027 + 30 minutes`.
+
+* **German** — `30 Minuten nach Sonnenaufgang in Tokio am 1. Juni 2027`.
+
+* **French** — `30 minutes après le lever du soleil à Tokyo le 1er juin 2027`.
+
+* **Spanish** — `30 minutos después del amanecer en Tokio el 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日の東京の日の出の30分後`.
+
+```elixir
+{:add, {:sky, :sunrise, {:date, 2027, 6, 1}, "Asia/Tokyo"}, {:quantity, 30, "minute"}}
+```
+
+### `next_sunset`
+
+When the sun next sets, which may be tomorrow.
+
+* **English** — `[the] next sunset in Tokyo`.
+
+* **German** — `nächster Sonnenuntergang in Tokio`.
+
+* **French** — `[le] prochain coucher du soleil à Tokyo`.
+
+* **Spanish** — `[la] próxima puesta del sol en Tokio`.
+
+* **Japanese** — `東京の次の日の入り`.
+
+```elixir
+{:sky, :sunset, :next, "Asia/Tokyo"}
+```
+
+### `last_sunrise`
+
+When the sun last rose, which may be yesterday.
+
+* **English** — `[the] (last|previous) sunrise in Tokyo`.
+
+* **German** — `letzter Sonnenaufgang in Tokio`.
+
+* **French** — `[le] dernier lever du soleil à Tokyo`.
+
+* **Spanish** — `último amanecer en Tokio`.
+
+* **Japanese** — `東京の前回の日の出`.
+
+```elixir
+{:sky, :sunrise, :last, "Asia/Tokyo"}
+```
+
+### `before_next_sunset`
+
+A length of time before the sun next sets.
+
+* **English** — `1 hour before the next sunset in Tokyo`.
+
+* **German** — `1 Stunde vor dem nächsten Sonnenuntergang in Tokio`.
+
+* **French** — `1 heure avant le prochain coucher du soleil à Tokyo`.
+
+* **Spanish** — `1 hora antes de la próxima puesta del sol en Tokio`.
+
+* **Japanese** — `東京の次の日の入りの1時間前`.
+
+```elixir
+{:sub, {:sky, :sunset, :next, "Asia/Tokyo"}, {:quantity, 1, "hour"}}
+```
+
+### `until_sunset`
+
+How long it is until the sun sets.
+
+* **English** — `(how long|time) until sunset in Munich[?]`.
+
+* **German** — `wie lange bis [zum] Sonnenuntergang in München`.
+
+* **French** — `combien de temps jusqu'au coucher du soleil à Munich`.
+
+* **Spanish** — `cuánto falta para la puesta del sol en Múnich`.
+
+* **Japanese** — not said: asked in a unit, `日の入りまで何分`.
+
+```elixir
+{:until, :length, {:sky, :sunset, nil, {:point, {11.575, 48.1375}, "Europe/Berlin"}}}
+```
+
+### `minutes_until_sunset`
+
+How many minutes it is until the sun sets.
+
+* **English** — `minutes until sunset in Munich`.
+
+* **German** — `Minuten bis [zum] Sonnenuntergang in München`.
+
+* **French** — `minutes jusqu'au coucher du soleil à Munich`.
+
+* **Spanish** — `minutos hasta la puesta del sol en Múnich`.
+
+* **Japanese** — `ミュンヘンの日の入りまで何分`.
+
+```elixir
+{:until, "minute", {:sky, :sunset, nil, {:point, {11.575, 48.1375}, "Europe/Berlin"}}}
+```
+
+### `days_until_full_moon`
+
+How many days it is until the moon is next full.
+
+* **English** — `days until [the next] full moon`.
+
+* **German** — `Tage bis [zum] Vollmond`.
+
+* **French** — `jours jusqu'à la [prochaine] pleine lune`.
+
+* **Spanish** — `días hasta la [próxima] luna llena`.
+
+* **Japanese** — `満月まで[あと]何日`.
+
+```elixir
+{:until, "day", {:sky, :next_full_moon, nil, nil}}
+```
+
+### `before_full_moon`
+
+The time that is some days before the moon is next full.
+
+* **English** — `3 days before [the next] full moon`.
+
+* **German** — `3 Tage vor [dem] Vollmond`.
+
+* **French** — `3 jours avant la [prochaine] pleine lune`.
+
+* **Spanish** — `3 días antes de la [próxima] luna llena`.
+
+* **Japanese** — `満月の3日前`.
+
+```elixir
+{:sub, {:sky, :next_full_moon, nil, nil}, {:quantity, 3, "day"}}
+```
+
+### `days_before_sunset`
+
+Some days before the sun sets, which is no one time.
+
+* **English** — `2 days before sunset in Berlin`.
+
+* **German** — `2 Tage vor Sonnenuntergang in Berlin`.
+
+* **French** — `2 jours avant le coucher du soleil à Berlin`.
+
+* **Spanish** — `2 días antes de la puesta del sol en Berlín`.
+
+* **Japanese** — `ベルリンの日の入りの2日前`.
+
+```elixir
+:refused
+```
+
+### `how_long_until_time_there`
+
+How long it is until a time in another place.
+
+* **English** — `how long until 6 pm (Berlin|in Berlin)`.
+
+* **German** — `wie lange bis 18 Uhr in Berlin`.
+
+* **French** — `combien de temps jusqu'à 18 h à Berlin`.
+
+* **Spanish** — `cuánto falta para las 18:00 en Berlín`.
+
+* **Japanese** — not said: asked in a unit, `ベルリンの18時まで何時間`.
+
+```elixir
+{:until, :length, {:in_zone, {:time, 18, 0, 0}, "Europe/Berlin"}}
 ```
 
 ### `moon_next`

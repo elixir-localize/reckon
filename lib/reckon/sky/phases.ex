@@ -85,6 +85,22 @@ defmodule Reckon.Sky.Phases do
     end
   end
 
+  @doc false
+  # Whether a phase is in the words.
+  @spec named?([String.t()], Locales.tag()) :: boolean()
+  def named?(words, locale) do
+    named(words, Locales.language(locale)) != :error
+  end
+
+  @doc false
+  # The last time of a phase that is asked of with no side: `days since full moon`.
+  @spec past(atom()) :: atom()
+  def past(event) do
+    {_side, phase} = Map.fetch!(@events, event)
+
+    last(phase)
+  end
+
   defp asked(words, language) do
     with {:ok, phase, rest} <- named(words, language) do
       cond do

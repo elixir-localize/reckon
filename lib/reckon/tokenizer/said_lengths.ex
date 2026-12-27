@@ -2,7 +2,7 @@ defmodule Reckon.Tokenizer.SaidLengths do
   @moduledoc false
 
   # Lengths that are said or written as something else is, put into figures and a
-  # unit: `Viertelstunde`, `hora y media` with no `una` before it, the hyphen of a
+  # unit: `Viertelstunde`, `a quarter of an hour`, `hora y media` with no `una` before it, the hyphen of a
   # `12-hour shift`, and what is written as a clock has it.
   #
   # `1:30` is a time of day, and a length only where nothing else can be meant:
@@ -14,6 +14,8 @@ defmodule Reckon.Tokenizer.SaidLengths do
 
   @lengths %{
     en: [
+      {~r/(?<![\p{L}\p{N}])(?:three|3)[ -]quarters of an hour(?!\p{L})/iu, "45 minutes"},
+      {~r/(?<![\p{L}\p{N}])(?:(?:a|one|1) )?quarter of an hour(?!\p{L})/iu, "15 minutes"},
       {~r/(?<=\d)-(?=(?:hour|minute|day|week|month|night|mile|km)\s+\p{L})/iu, " "}
     ],
     de: [
@@ -23,7 +25,13 @@ defmodule Reckon.Tokenizer.SaidLengths do
       {~r/(?<=\d)-(?=(?:Stunden|Minuten|Tage|Wochen|Monate|Nächte)-\p{Lu})/u, " "},
       {~r/(?<=\d-Stunden|\d-Minuten|\d-Tage|\d-Wochen|\d-Monate|\d-Nächte)-(?=\p{Lu})/u, " "}
     ],
+    fr: [
+      {~r/(?<![\p{L}\p{N}])(?:trois|3) quarts d['’]heure(?!\p{L})/iu, "45 minutes"},
+      {~r/(?<![\p{L}\p{N}])(?:(?:un|1) )?quart d['’]heure(?!\p{L})/iu, "15 minutes"}
+    ],
     es: [
+      {~r/(?<![\p{L}\p{N}])(?:tres|3) cuartos de hora(?!\p{L})/iu, "45 minutos"},
+      {~r/(?<![\p{L}\p{N}])(?:(?:un|1) )?cuarto de hora(?!\p{L})/iu, "15 minutos"},
       {~r/(?<![\p{L}\p{N}] )(?<!\p{L})(?=hora y (?:media|cuarto)(?!\p{L}))/iu, "una "}
     ]
   }

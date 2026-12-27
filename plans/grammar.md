@@ -116,7 +116,7 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **A month that comes round** — `every June` and `yearly in June` do not say which day, and are refused, where `every day in June` has thirty. `next week in the evening` has seven evenings, and is refused as well.
 
-* **Where the sun is** — a place has a time zone for its clock and coordinates for its sun. `{:sky, :sunset, day, "Europe/Berlin"}` is in the city the zone is named for, and `{:point, {longitude, latitude}, zone}` in another. A country or a state has many sunsets, and is refused. An airport is a point too. The day may be counted from another, `{:add, {:relative, :day, 0}, {:quantity, 5, "week"}}`, and a line that says more than its answer, such as `sunset in Berlin and Paris`, is refused.
+* **Where the sun is** — a place has a time zone for its clock and coordinates for its sun. `{:sky, :sunset, day, "Europe/Berlin"}` is in the city the zone is named for, and `{:point, {longitude, latitude}, zone}` in another. A country or a state has many sunsets, and is refused. An airport is a point too. The day may be counted from another, `{:add, {:relative, :day, 0}, {:quantity, 5, "week"}}`, and a line that says more than its answer, such as `sunset in Berlin and Paris`, is refused. A length can be added to a time of the sky or taken from it, `{:sub, {:sky, …}, {:quantity, 1, "hour"}}`, and it can be the end of a countdown, `{:until, :length, {:sky, …}}`. Days before a sunset are refused, since each day has its own.
 
 * **Midnight as hour 24** — `Friday at 24:00` is the end of the Friday, and 0:00 on the Saturday.
 

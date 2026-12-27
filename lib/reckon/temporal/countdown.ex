@@ -14,8 +14,8 @@ defmodule Reckon.Temporal.Countdown do
   # `June 1 to June 5 in hours` asks the same of two days that are given first.
 
   alias Localize.{Duration, Unit}
-  alias Reckon.{Lexicon, Locales, Temporal, Token}
-  alias Reckon.Temporal.{Moment, Remaining, Week, Within}
+  alias Reckon.{Lexicon, Locales, Sky, Temporal, Token}
+  alias Reckon.Temporal.{Moment, Remaining, Week, Within, Zones}
 
   @seconds %{"week" => 604_800, "day" => 86_400, "hour" => 3600, "minute" => 60, "second" => 1}
   @calendar_units ["month", "year"]
@@ -30,6 +30,8 @@ defmodule Reckon.Temporal.Countdown do
     "年数" => "year",
     "時間数" => "hour"
   }
+
+  @clock_events [:sunrise, :sunset, :moonrise, :moonset]
 
   @whole_days ["year", "month", "week", "day", :length]
 
@@ -50,10 +52,47 @@ defmodule Reckon.Temporal.Countdown do
       tokens
       |> Enum.reject(&(&1.source in @marks))
       |> Enum.map(&in_days/1)
+      |> in_place()
 
     with :error <- how_long(tokens, locale) do
       asked_in_unit(tokens, locale)
     end
+  end
+
+  # `how long until 6pm in Tokyo` is until it is six there.
+  defp in_place(tokens) do
+    if Enum.count(tokens, &(&1.kind == :temporal)) == 1 do
+      placed(tokens)
+    else
+      tokens
+    end
+  end
+
+  defp placed([
+         %Token{kind: :temporal, value: %{hour: _hour} = time} = at,
+         %Token{value: :to},
+         %Token{kind: :zone, value: %Zones{name: zone}} | rest
+       ])
+       when not is_map_key(time, :time_zone) do
+    [%{at | value: Map.put(time, :time_zone, zone)} | rest]
+  end
+
+  # `東京の18時まで`
+  defp placed([
+         %Token{kind: :zone, value: %Zones{name: zone}},
+         %Token{value: :of_reversed},
+         %Token{kind: :temporal, value: %{hour: _hour} = time} = at | rest
+       ])
+       when not is_map_key(time, :time_zone) do
+    [%{at | value: Map.put(time, :time_zone, zone)} | rest]
+  end
+
+  defp placed([token | rest]) do
+    [token | placed(rest)]
+  end
+
+  defp placed([]) do
+    []
   end
 
   # There are as many nights between two days as days from one to the other.
@@ -72,7 +111,18 @@ defmodule Reckon.Temporal.Countdown do
   end
 
   # `how long until 5pm`, `how old is someone born June 1, 1980`.
+  #
+  # `how long until sunset tomorrow` is not until tomorrow: `Sky` reads it, and asks again
+  # with a day in the place of the sunset.
   defp how_long(tokens, locale) do
+    if Sky.named?(tokens, locale) do
+      :error
+    else
+      how_long_to_day(tokens, locale)
+    end
+  end
+
+  defp how_long_to_day(tokens, locale) do
     words = Enum.map(tokens, &String.downcase(&1.source))
     moments = Enum.flat_map(tokens, &moment/1)
 
@@ -304,15 +354,63 @@ defmodule Reckon.Temporal.Countdown do
     count(midnight(first), midnight(Date.add(last, 1)), unit)
   end
 
+  def evaluate(:between, %{unit: unit, from: nil, to: {:sky, event, asked}}, options) do
+    with {:ok, at} <- Sky.nearest(:next, event, asked, options) do
+      to_sky(now(options), at, event, unit)
+    end
+  end
+
+  def evaluate(:between, %{unit: unit, from: {:sky, event, asked}, to: nil}, options) do
+    with {:ok, at} <- Sky.nearest(:last, event, asked, options) do
+      to_sky(at, now(options), event, unit)
+    end
+  end
+
   def evaluate(:between, %{unit: unit} = slots, options) do
     with {:ok, slots} <- without_parts(slots),
          {:ok, from} <- start(slots, options),
          {:ok, to} <- finish(slots, from, options),
-         {:ok, from} <- naive(from),
-         {:ok, to} <- naive(to),
+         {:ok, from} <- naive(from, options),
+         {:ok, to} <- naive(to, options),
          {:ok, from, to} <- in_order(from, to, slots.either?) do
       count(from, to, unit)
     end
+  end
+
+  # To the minute, since the middle of a city is no closer than that.
+  defp to_sky(from, to, event, unit) when event in @clock_events do
+    minutes = round(DateTime.diff(to, from) / 60)
+
+    if minutes < 0 do
+      {:error, {:interval, :order}}
+    else
+      from = DateTime.to_naive(from)
+
+      count(from, NaiveDateTime.add(from, minutes, :minute), unit)
+    end
+  end
+
+  # A phase is on a day, on the reader's calendar.
+  defp to_sky(from, to, _phase, unit) do
+    zone = if from.utc_offset == to.utc_offset, do: from.time_zone, else: to.time_zone
+
+    with {:ok, from} <- DateTime.shift_zone(from, zone),
+         {:ok, to} <- DateTime.shift_zone(to, zone),
+         {:ok, from, to} <- in_order(DateTime.to_naive(from), DateTime.to_naive(to), false) do
+      whole_days(from, to, unit)
+    end
+  end
+
+  defp whole_days(from, to, unit) when unit in @whole_days do
+    count(midnight(NaiveDateTime.to_date(from)), midnight(NaiveDateTime.to_date(to)), unit)
+  end
+
+  defp whole_days(from, to, unit) do
+    count(from, to, unit)
+  end
+
+  defp now(options) do
+    Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0)
   end
 
   # `days until Monday morning` is to the Monday. The hours until it are not known,
@@ -398,13 +496,21 @@ defmodule Reckon.Temporal.Countdown do
     |> Temporal.resolve(options)
   end
 
+  # `how long since 9am Berlin` is since it was last nine there.
+  defp start(%{from: %{hour: _hour, time_zone: _zone} = from, to: nil}, options)
+       when not is_map_key(from, :day) and not is_map_key(from, :day_of_week) do
+    now = DateTime.to_naive(now(options))
+
+    nearest(from, now, 1..-2//-1, &(not NaiveDateTime.after?(&1, now)), options)
+  end
+
   # `how long since 9am` is since the last time it was nine.
   defp start(%{from: %{hour: _hour} = from, to: nil}, options)
        when not is_map_key(from, :day) and not is_map_key(from, :day_of_week) do
     with {:ok, now} <- Temporal.resolve({:deictic, :now}, options),
-         {:ok, now} <- naive(now),
+         {:ok, now} <- naive(now, options),
          {:ok, start} <- Temporal.resolve(on(from, now), options),
-         {:ok, at} <- naive(start) do
+         {:ok, at} <- naive(start, options) do
       if NaiveDateTime.after?(at, now) do
         {:ok, NaiveDateTime.add(at, -1, :day)}
       else
@@ -442,13 +548,20 @@ defmodule Reckon.Temporal.Countdown do
     end
   end
 
+  defp finish(%{to: %{hour: _hour, time_zone: _zone} = to, from: nil}, _start, options)
+       when not is_map_key(to, :day) and not is_map_key(to, :day_of_week) do
+    now = DateTime.to_naive(now(options))
+
+    nearest(to, now, -1..2, &(not NaiveDateTime.before?(&1, now)), options)
+  end
+
   # A time with no day is on the day the count starts, or the next where that has
   # gone.
   defp finish(%{to: %{hour: _hour} = to}, start, options)
        when not is_map_key(to, :day) and not is_map_key(to, :day_of_week) do
-    with {:ok, from} <- naive(start),
+    with {:ok, from} <- naive(start, options),
          {:ok, finish} <- Temporal.resolve(on(to, from), options),
-         {:ok, at} <- naive(finish) do
+         {:ok, at} <- naive(finish, options) do
       if NaiveDateTime.before?(at, from) do
         {:ok, NaiveDateTime.add(at, 1, :day)}
       else
@@ -482,7 +595,7 @@ defmodule Reckon.Temporal.Countdown do
         Temporal.resolve(first, options)
 
       day ->
-        with {:ok, from} <- naive(start) do
+        with {:ok, from} <- naive(start, options) do
           Temporal.resolve_end(day, NaiveDateTime.to_date(from), options)
         end
     end
@@ -490,6 +603,20 @@ defmodule Reckon.Temporal.Countdown do
 
   defp finish(%{to: to}, _start, options) do
     Temporal.resolve(first_day(to), options)
+  end
+
+  # The first of the days around today on which the time in its place is on the side of
+  # now that is asked for.
+  defp nearest(time, now, days, side?, options) do
+    days
+    |> Enum.map(&there(time, NaiveDateTime.add(now, &1, :day), options))
+    |> Enum.find({:error, :not_a_day}, &(match?({:ok, _at}, &1) and side?.(elem(&1, 1))))
+  end
+
+  defp there(time, day, options) do
+    with {:ok, there} <- Temporal.resolve(on(time, day), options) do
+      naive(there, options)
+    end
   end
 
   # What is counted to a period or from one is to its first day or from it.
@@ -541,23 +668,26 @@ defmodule Reckon.Temporal.Countdown do
   end
 
   # A week is counted to from its first day.
-  defp naive(%Week{first: first}) do
+  defp naive(%Week{first: first}, _options) do
     NaiveDateTime.new(first, ~T[00:00:00])
   end
 
-  defp naive(%NaiveDateTime{} = at) do
+  defp naive(%NaiveDateTime{} = at, _options) do
     {:ok, at}
   end
 
-  defp naive(%Moment{at: at}) do
-    {:ok, DateTime.to_naive(at)}
+  defp naive(%Moment{at: at}, options) do
+    naive(at, options)
   end
 
-  defp naive(%DateTime{} = at) do
-    {:ok, DateTime.to_naive(at)}
+  # On the reader's clock, as now is.
+  defp naive(%DateTime{} = at, options) do
+    with {:ok, here} <- DateTime.shift_zone(at, now(options).time_zone) do
+      {:ok, DateTime.to_naive(here)}
+    end
   end
 
-  defp naive(%Tempo{} = value) do
+  defp naive(%Tempo{} = value, _options) do
     if is_nil(Tempo.hour(value)) do
       start_of(Tempo.to_date(value))
     else
@@ -565,7 +695,7 @@ defmodule Reckon.Temporal.Countdown do
     end
   end
 
-  defp naive(_value) do
+  defp naive(_value, _options) do
     {:error, :not_a_day}
   end
 

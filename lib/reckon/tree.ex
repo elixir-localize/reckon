@@ -140,7 +140,8 @@ defmodule Reckon.Tree do
 
   * `{:sky, event, day, zone}` is when the sun or the moon rises or sets, what the
     moon looks like, how much `:daylight` there is, or when the moon is next or
-    was last at a phase, `:next_full_moon`. The day and the zone are `nil` where the line has none.
+    was last at a phase, `:next_full_moon`. The day and the zone are `nil` where the line has none,
+    and the day of `next sunset` is `:next`.
     A city that no time zone is named for is `{:point, {longitude, latitude}, zone}`.
 
   ## What can be relied on
@@ -303,7 +304,8 @@ defmodule Reckon.Tree do
           | {:zone_difference, String.t(), String.t()}
           | {:per, t(), String.t()}
           | {:finance, atom(), map()}
-          | {:sky, atom(), t() | nil, String.t() | {:point, {float(), float()}, String.t()} | nil}
+          | {:sky, atom(), t() | :next | :last | nil,
+             String.t() | {:point, {float(), float()}, String.t()} | nil}
 
   @doc false
   # The tree of what `Reckon.Parser.parse/2` gives. `today` is taken out of the
@@ -610,6 +612,10 @@ defmodule Reckon.Tree do
 
   def valid?({:finance, kind, amounts}) do
     is_atom(kind) and is_map(amounts)
+  end
+
+  def valid?({:sky, event, side, zone}) when side in [:next, :last] do
+    valid?({:sky, event, nil, zone})
   end
 
   def valid?({:sky, event, day, zone}) do
@@ -990,6 +996,10 @@ defmodule Reckon.Tree do
     {:finance, kind, amounts}
   end
 
+  defp node({:sky, event, %{date: side, zone: zone}}, _today) when side in [:next, :last] do
+    {:sky, event, side, zone}
+  end
+
   defp node({:sky, event, %{date: date, zone: zone}}, _today) do
     {:sky, event, date && moment(date), zone}
   end
@@ -1220,6 +1230,10 @@ defmodule Reckon.Tree do
 
   defp moment({:stretch, part, period}) do
     {:stretch, part, moment(period)}
+  end
+
+  defp moment({:sky, _event, _slots} = event) do
+    node(event, nil)
   end
 
   defp moment({:counted, side, day, count, unit}) do

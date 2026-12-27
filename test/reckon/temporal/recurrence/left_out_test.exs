@@ -80,4 +80,11 @@ defmodule Reckon.Temporal.Recurrence.LeftOutTest do
 
     String.replace(written, ~r/[\x{A0}\x{202F}]/u, " ")
   end
+
+  test "a weekday that no month has is refused" do
+    for position <- ["0", "12", "12.51"] do
+      assert {:error, _reason} =
+               Reckon.calculate("第#{position}月曜日を除く毎週月曜日", locale: :ja)
+    end
+  end
 end

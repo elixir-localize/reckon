@@ -68,7 +68,7 @@ defmodule Reckon.Sky.Day do
       {run, left} = Enum.split(rest, size)
 
       if length(run) == size do
-        taken(read.(run), before, left)
+        taken(ends?(run, before, left) && read.(run), before, left)
       end
     end)
   end
@@ -77,8 +77,20 @@ defmodule Reckon.Sky.Day do
     {:ok, day, before ++ left}
   end
 
-  defp taken(nil, _before, _left) do
+  defp taken(_no_day, _before, _left) do
     nil
+  end
+
+  # The `2 days before` of `2 days before sunset` is of the sunset, where `2 days ago`
+  # is of today. In Japanese it is of what is before it, and `2日前の日の入り` has nothing.
+  defp ends?(run, before, left) do
+    %Token{value: way, source: source} = List.last(run)
+
+    cond do
+      way not in [:before, :after] or String.downcase(source) == "ago" -> true
+      String.match?(source, ~r/\p{Han}/u) -> Enum.empty?(before) or match?([_ | _], left)
+      true -> not match?([%Token{kind: kind} | _] when kind in [:word, :keyword], left)
+    end
   end
 
   # `2 days after June 1`, `2 Tage nach dem 1. Juni`, `a week on Friday`

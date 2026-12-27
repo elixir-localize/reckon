@@ -24,7 +24,7 @@ defmodule Reckon.Tokenizer.SharesTest do
             {"half of the 14 hours of work", :en, "7 hours"},
             {"half of $50", :en, "$25.00"},
             {"half of 10 kg in g", :en, "5,000 grams"},
-            {"a quarter of an hour", :en, "0.25 hours"},
+            {"a quarter of an hour", :en, "15 minutes"},
             {"half of 2 million", :en, "1,000,000"},
             {"die Hälfte von 50", :de, "25"},
             {"zwei Drittel von 90", :de, "60"},

@@ -352,26 +352,26 @@ defmodule Reckon.Grammar.Measures do
       },
       %{
         name: :quarter_of_an_hour,
-        means: "a quarter of an hour in one word",
+        means: "a quarter of an hour",
         slots: [],
         said: %{
-          en: {:not_said, "said in several words, `a quarter of an hour`"},
+          en: ["[a] quarter of an hour"],
           de: ["[eine] Viertelstunde"],
-          fr: {:not_said, "said in several words, `un quart d'heure`"},
-          es: {:not_said, "said in several words, `un cuarto de hora`"},
+          fr: ["[un] quart d'heure"],
+          es: ["[un] cuarto de hora"],
           ja: {:not_said, "said in minutes, `15分`"}
         },
         tree: {:quantity, 15, "minute"}
       },
       %{
         name: :three_quarters_of_an_hour,
-        means: "three quarters of an hour in one word",
+        means: "three quarters of an hour",
         slots: [],
         said: %{
-          en: {:not_said, "said in several words, `three quarters of an hour`"},
+          en: ["three quarters of an hour"],
           de: ["[eine] Dreiviertelstunde", "drei viertel Stunden"],
-          fr: {:not_said, "said in several words, `trois quarts d'heure`"},
-          es: {:not_said, "said in several words, `tres cuartos de hora`"},
+          fr: ["trois quarts d'heure"],
+          es: ["tres cuartos de hora"],
           ja: {:not_said, "said in minutes, `45分`"}
         },
         tree: {:quantity, 45, "minute"}

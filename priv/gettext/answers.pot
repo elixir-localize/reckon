@@ -91,47 +91,47 @@ msgstr ""
 msgid "the moon does not set there that day"
 msgstr ""
 
-#: lib/reckon/sky.ex:374
+#: lib/reckon/sky.ex:429
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr ""
 
-#: lib/reckon/sky.ex:382
+#: lib/reckon/sky.ex:437
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr ""
 
-#: lib/reckon/sky.ex:390
+#: lib/reckon/sky.ex:445
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr ""
 
-#: lib/reckon/sky.ex:366
+#: lib/reckon/sky.ex:421
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr ""
 
-#: lib/reckon/sky.ex:394
+#: lib/reckon/sky.ex:449
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr ""
 
-#: lib/reckon/sky.ex:386
+#: lib/reckon/sky.ex:441
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr ""
 
-#: lib/reckon/sky.ex:370
+#: lib/reckon/sky.ex:425
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr ""
 
-#: lib/reckon/sky.ex:378
+#: lib/reckon/sky.ex:433
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr ""
 
-#: lib/reckon/sky.ex:352
+#: lib/reckon/sky.ex:407
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr ""

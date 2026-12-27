@@ -11,6 +11,9 @@ defmodule Reckon.Sky do
       moon phase today
       next full moon
       day length in Oslo
+      1 hour before sunset
+      how long until sunset
+      next sunset
 
   ## Where the coordinates come from
 
@@ -71,8 +74,9 @@ defmodule Reckon.Sky do
 
   alias Almanac.Cities
   alias Localize.Duration
-  alias Reckon.{Lexicon, Temporal, Token}
-  alias Reckon.Sky.{Day, Phases, Place, Unread}
+  alias Reckon.{Lexicon, Locales, Temporal, Token}
+  alias Reckon.Sky.{Beside, Day, Phases, Place, Side, Unread}
+  alias Reckon.Temporal.Moment
 
   @typedoc "The events this module answers for."
   @type event ::
@@ -107,7 +111,10 @@ defmodule Reckon.Sky do
           locale: Localize.LanguageTag.t() | atom() | binary()
         }
 
-  @type node_type :: {:sky, event(), slots()}
+  @type node_type ::
+          {:sky, event(), slots()}
+          | {:binary, :add | :sub, node_type(), tuple()}
+          | {:countdown, :between, map()}
 
   @phases Phases.events()
 
@@ -152,7 +159,7 @@ defmodule Reckon.Sky do
 
   * `{:ok, value}` — a `t:DateTime.t/0` on the place's own clock for a rise or
     a set, a sentence for a phase, a `t:Reckon.Temporal.Moment.t/0` for when a
-    phase is reached, and a `t:Localize.Duration.t/0` for daylight.
+    phase is reached and for the next or the last rise or set, and a `t:Localize.Duration.t/0` for daylight.
 
   * `{:error, {:no_location, event}}` when the line named no place and the
     reader's zone is unknown.
@@ -200,12 +207,60 @@ defmodule Reckon.Sky do
     {:error, {:no_location, event}}
   end
 
+  # The next may be tomorrow's, so its day is part of the answer.
+  def evaluate(event, %{date: side} = slots, options) when side in [:next, :last] do
+    with {:ok, at} <- nearest(side, event, slots, options) do
+      {:ok, %Moment{at: at}}
+    end
+  end
+
   def evaluate(event, slots, options) do
     with {:ok, point} <- Place.coordinates(slots.zone),
          {:ok, date} <- date(slots, options) do
       event
       |> compute(point, date, Place.zone(slots.zone))
       |> report(event)
+    end
+  end
+
+  @doc false
+  # The next time an event is, or the last time it was, where the line has no day.
+  @spec nearest(:next | :last, event(), slots(), keyword()) ::
+          {:ok, DateTime.t()} | {:error, term()}
+  def nearest(_side, event, slots, options) when event in @phases do
+    with {:ok, %{at: at}} <- Phases.evaluate(event, slots, options) do
+      {:ok, at}
+    end
+  end
+
+  def nearest(_side, event, %{date: side} = slots, options) when side in [:next, :last] do
+    nearest(side, event, %{slots | date: nil}, options)
+  end
+
+  def nearest(side, event, %{date: nil} = slots, options) do
+    now = Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0)
+
+    days =
+      if side == :next,
+        do: [:today, :tomorrow, :day_after_tomorrow],
+        else: [:today, :yesterday, :day_before_yesterday]
+
+    found = Enum.map(days, &evaluate(event, %{slots | date: {:deictic, &1}}, options))
+
+    refused = Enum.find(found, {:error, {:no_event, event}}, &match?({:error, _reason}, &1))
+
+    Enum.find(found, refused, &(match?({:ok, _at}, &1) and side_of(elem(&1, 1), now) == side))
+  end
+
+  def nearest(_side, event, slots, options) do
+    evaluate(event, slots, options)
+  end
+
+  defp side_of(at, now) do
+    if DateTime.before?(at, now) do
+      :last
+    else
+      :next
     end
   end
 
@@ -449,17 +504,51 @@ defmodule Reckon.Sky do
   @spec match([Token.t()], keyword()) ::
           {:ok, node_type()} | {:error, {:unexpected, String.t()}} | :error
   def match(tokens, options) when is_list(tokens) do
-    words = Enum.map(tokens, &String.downcase(String.trim(&1.source)))
-
     locale = Keyword.fetch!(options, :locale)
+    words = words_of(tokens)
 
     # `Sonnenaufgang`, `lever du soleil`, `月の出` — the vocabulary is the
     # reader's, and lives with the rest of it in `Reckon.Lexicon`.
     case Lexicon.sky_events(words, locale) do
-      [] -> Phases.match(tokens, locale)
-      [{event, _form}] -> asked(event, tokens, options)
+      [] -> phase(tokens, words, options)
+      [{event, _form}] -> event_said(event, tokens, options)
       [_event, {_another, form} | _rest] -> {:error, {:unexpected, form}}
     end
+  end
+
+  @doc false
+  # Whether a line names the sun or the moon.
+  @spec named?([Token.t()], Locales.tag()) :: boolean()
+  def named?(tokens, locale) do
+    words = words_of(tokens)
+
+    match?([_ | _], Lexicon.sky_events(words, locale)) or Phases.named?(words, locale)
+  end
+
+  defp words_of(tokens) do
+    Enum.map(tokens, &String.downcase(String.trim(&1.source)))
+  end
+
+  defp phase(tokens, words, options) do
+    locale = Keyword.fetch!(options, :locale)
+
+    if Phases.named?(words, locale) do
+      with :error <- beside(tokens, options) do
+        Phases.match(tokens, locale)
+      end
+    else
+      :error
+    end
+  end
+
+  defp event_said(event, tokens, options) do
+    with :error <- beside(tokens, options) do
+      asked(event, tokens, options)
+    end
+  end
+
+  defp beside(tokens, options) do
+    Beside.match(tokens, Keyword.fetch!(options, :locale), &match(&1, options))
   end
 
   # `sunset dinner in Paris €50` is what the dinner cost.
@@ -474,12 +563,20 @@ defmodule Reckon.Sky do
   defp question(event, tokens, options) do
     locale = Keyword.fetch!(options, :locale)
     {date, tokens, rest} = date_said(tokens, locale)
-    slots = slots(date, tokens, options)
+    slots = slots(date || side(event, tokens, locale), tokens, options)
 
     case unread(event, slots, rest, locale) do
       nil -> {:ok, {:sky, event, slots}}
       %Token{source: source} -> {:error, {:unexpected, source}}
     end
+  end
+
+  defp side(event, tokens, locale) when event in [:sunrise, :sunset, :moonrise, :moonset] do
+    Side.said(tokens, locale)
+  end
+
+  defp side(_event, _tokens, _locale) do
+    nil
   end
 
   # The day, the line to find a place in and what is left of it without the day. The

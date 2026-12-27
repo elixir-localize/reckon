@@ -224,6 +224,166 @@ defmodule Reckon.Grammar.World do
         tree: {:sky, :next_full_moon, {:add, {:relative, :day, 0}, {:quantity, 2, "month"}}, nil}
       },
       %{
+        name: :before_sunset,
+        means: "a length of time before the sun sets, or after it rises",
+        slots: [],
+        said: %{
+          en: ["(1|an) hour before [the] sunset in Munich", "sunset in Munich - 1 hour"],
+          de: [
+            "(1|eine) Stunde vor [dem] Sonnenuntergang in München",
+            "Sonnenuntergang in München - 1 Stunde"
+          ],
+          fr: [
+            "(1|une) heure avant le coucher du soleil à Munich",
+            "coucher du soleil à Munich - 1 heure"
+          ],
+          es: [
+            "(1|una) hora antes de la puesta del sol en Múnich",
+            "puesta del sol en Múnich - 1 hora"
+          ],
+          ja: ["ミュンヘンの日の入りの1時間前", "ミュンヘンの日の入り - 1時間"]
+        },
+        tree:
+          {:sub, {:sky, :sunset, nil, {:point, {11.575, 48.1375}, "Europe/Berlin"}},
+           {:quantity, 1, "hour"}}
+      },
+      %{
+        name: :after_sunrise_on_a_day,
+        means: "a length of time after the sun rises on a day",
+        slots: [],
+        said: %{
+          en: [
+            "30 minutes after sunrise in Tokyo on June 1, 2027",
+            "sunrise in Tokyo on June 1, 2027 + 30 minutes"
+          ],
+          de: ["30 Minuten nach Sonnenaufgang in Tokio am 1. Juni 2027"],
+          fr: ["30 minutes après le lever du soleil à Tokyo le 1er juin 2027"],
+          es: ["30 minutos después del amanecer en Tokio el 1 de junio de 2027"],
+          ja: ["2027年6月1日の東京の日の出の30分後"]
+        },
+        tree:
+          {:add, {:sky, :sunrise, {:date, 2027, 6, 1}, "Asia/Tokyo"}, {:quantity, 30, "minute"}}
+      },
+      %{
+        name: :next_sunset,
+        means: "when the sun next sets, which may be tomorrow",
+        slots: [],
+        said: %{
+          en: ["[the] next sunset in Tokyo"],
+          de: ["nächster Sonnenuntergang in Tokio"],
+          fr: ["[le] prochain coucher du soleil à Tokyo"],
+          es: ["[la] próxima puesta del sol en Tokio"],
+          ja: ["東京の次の日の入り"]
+        },
+        tree: {:sky, :sunset, :next, "Asia/Tokyo"}
+      },
+      %{
+        name: :last_sunrise,
+        means: "when the sun last rose, which may be yesterday",
+        slots: [],
+        said: %{
+          en: ["[the] (last|previous) sunrise in Tokyo"],
+          de: ["letzter Sonnenaufgang in Tokio"],
+          fr: ["[le] dernier lever du soleil à Tokyo"],
+          es: ["último amanecer en Tokio"],
+          ja: ["東京の前回の日の出"]
+        },
+        tree: {:sky, :sunrise, :last, "Asia/Tokyo"}
+      },
+      %{
+        name: :before_next_sunset,
+        means: "a length of time before the sun next sets",
+        slots: [],
+        said: %{
+          en: ["1 hour before the next sunset in Tokyo"],
+          de: ["1 Stunde vor dem nächsten Sonnenuntergang in Tokio"],
+          fr: ["1 heure avant le prochain coucher du soleil à Tokyo"],
+          es: ["1 hora antes de la próxima puesta del sol en Tokio"],
+          ja: ["東京の次の日の入りの1時間前"]
+        },
+        tree: {:sub, {:sky, :sunset, :next, "Asia/Tokyo"}, {:quantity, 1, "hour"}}
+      },
+      %{
+        name: :until_sunset,
+        means: "how long it is until the sun sets",
+        slots: [],
+        said: %{
+          en: ["(how long|time) until sunset in Munich[?]"],
+          de: ["wie lange bis [zum] Sonnenuntergang in München"],
+          fr: ["combien de temps jusqu'au coucher du soleil à Munich"],
+          es: ["cuánto falta para la puesta del sol en Múnich"],
+          ja: {:not_said, "asked in a unit, `日の入りまで何分`"}
+        },
+        tree:
+          {:until, :length, {:sky, :sunset, nil, {:point, {11.575, 48.1375}, "Europe/Berlin"}}}
+      },
+      %{
+        name: :minutes_until_sunset,
+        means: "how many minutes it is until the sun sets",
+        slots: [],
+        said: %{
+          en: ["minutes until sunset in Munich"],
+          de: ["Minuten bis [zum] Sonnenuntergang in München"],
+          fr: ["minutes jusqu'au coucher du soleil à Munich"],
+          es: ["minutos hasta la puesta del sol en Múnich"],
+          ja: ["ミュンヘンの日の入りまで何分"]
+        },
+        tree:
+          {:until, "minute", {:sky, :sunset, nil, {:point, {11.575, 48.1375}, "Europe/Berlin"}}}
+      },
+      %{
+        name: :days_until_full_moon,
+        means: "how many days it is until the moon is next full",
+        slots: [],
+        said: %{
+          en: ["days until [the next] full moon"],
+          de: ["Tage bis [zum] Vollmond"],
+          fr: ["jours jusqu'à la [prochaine] pleine lune"],
+          es: ["días hasta la [próxima] luna llena"],
+          ja: ["満月まで[あと]何日"]
+        },
+        tree: {:until, "day", {:sky, :next_full_moon, nil, nil}}
+      },
+      %{
+        name: :before_full_moon,
+        means: "the time that is some days before the moon is next full",
+        slots: [],
+        said: %{
+          en: ["3 days before [the next] full moon"],
+          de: ["3 Tage vor [dem] Vollmond"],
+          fr: ["3 jours avant la [prochaine] pleine lune"],
+          es: ["3 días antes de la [próxima] luna llena"],
+          ja: ["満月の3日前"]
+        },
+        tree: {:sub, {:sky, :next_full_moon, nil, nil}, {:quantity, 3, "day"}}
+      },
+      %{
+        name: :days_before_sunset,
+        means: "some days before the sun sets, which is no one time",
+        slots: [],
+        said: %{
+          en: ["2 days before sunset in Berlin"],
+          de: ["2 Tage vor Sonnenuntergang in Berlin"],
+          fr: ["2 jours avant le coucher du soleil à Berlin"],
+          es: ["2 días antes de la puesta del sol en Berlín"],
+          ja: ["ベルリンの日の入りの2日前"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :how_long_until_time_there,
+        means: "how long it is until a time in another place",
+        slots: [],
+        said: %{
+          en: ["how long until 6 pm (Berlin|in Berlin)"],
+          de: ["wie lange bis 18 Uhr in Berlin"],
+          fr: ["combien de temps jusqu'à 18 h à Berlin"],
+          es: ["cuánto falta para las 18:00 en Berlín"],
+          ja: {:not_said, "asked in a unit, `ベルリンの18時まで何時間`"}
+        },
+        tree: {:until, :length, {:in_zone, {:time, 18, 0, 0}, "Europe/Berlin"}}
+      },
+      %{
         name: :moon_next,
         means: "when the moon is next full or new",
         slots: [phase: {:choice, [:full, :new]}],

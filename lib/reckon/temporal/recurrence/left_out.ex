@@ -358,7 +358,8 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   # ── One day ──
 
   # `第1月曜日`
-  defp one([%Token{source: "第"}, %Token{kind: :number, value: position} | rest], _opening, locale) do
+  defp one([%Token{source: "第"}, %Token{kind: :number, value: position} | rest], _opening, locale)
+       when position in 1..31 do
     placed(position, rest, locale)
   end
 
@@ -461,6 +462,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
     weekday = weekday(next, locale)
 
     cond do
+      not is_nil(weekday) and position not in -5..5 -> :error
       not is_nil(weekday) -> of_month({:weekday, position, weekday}, rest)
       next.kind == :unit and next.value == "day" -> day_of_month(position, rest)
       next.kind in [:unit, :temporal] -> :error
