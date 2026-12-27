@@ -854,7 +854,15 @@ defmodule Reckon.Tokenizer.PeriodParts do
   end
 
   defp week_of(period, position, locale) do
-    {:week_of, period, position, {first_day(locale), least_days(locale)}}
+    {:week_of, period, position, week_rule(locale)}
+  end
+
+  @doc false
+  # The day a week begins on, and how many of its days the first week of a year has
+  # to have in it.
+  @spec week_rule(Locales.tag()) :: {1..7, 1..7}
+  def week_rule(locale) do
+    {first_day(locale), least_days(locale)}
   end
 
   @doc false

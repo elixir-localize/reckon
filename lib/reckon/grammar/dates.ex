@@ -11,7 +11,16 @@ defmodule Reckon.Grammar.Dates do
 
   @doc false
   def rules do
-    List.flatten([from_now(), near(), weekdays(), calendar(), weeks(), inside(), moved()])
+    List.flatten([
+      from_now(),
+      near(),
+      weekdays(),
+      calendar(),
+      weeks(),
+      inside(),
+      moved(),
+      named()
+    ])
   end
 
   defp from_now do
@@ -41,6 +50,345 @@ defmodule Reckon.Grammar.Dates do
           ja: ["{length}前[に]"]
         },
         tree: {:sub, {:relative, :day, 0}, {:slot, :length}}
+      }
+    ]
+  end
+
+  defp named do
+    [
+      %{
+        name: :holiday,
+        means: "a day with a name, the nearest one there is",
+        slots: [
+          holiday: {:choice, ["Christmas Day", "Easter Sunday", "New Year’s Eve", "Halloween"]}
+        ],
+        said: %{
+          en: [
+            {[holiday: "Christmas Day"], ["[when is] Christmas[?]"]},
+            {[holiday: "Easter Sunday"], ["[when is] Easter[?]"]},
+            {[holiday: "New Year’s Eve"], ["[when is] New Year's Eve[?]"]},
+            {[holiday: "Halloween"], ["[when is] Halloween[?]"]}
+          ],
+          de: [
+            {[holiday: "Christmas Day"], ["[wann ist] Weihnachten[?]"]},
+            {[holiday: "Easter Sunday"], ["[wann ist] Ostern[?]"]},
+            {[holiday: "New Year’s Eve"], ["[wann ist] Silvester[?]"]},
+            {[holiday: "Halloween"], ["[wann ist] Halloween[?]"]}
+          ],
+          fr: [
+            {[holiday: "Christmas Day"], ["[quand est] Noël[ ?]"]},
+            {[holiday: "Easter Sunday"], ["[quand est] Pâques[ ?]"]},
+            {[holiday: "New Year’s Eve"], ["[quand est] la Saint-Sylvestre[ ?]"]},
+            {[holiday: "Halloween"], ["[quand est] Halloween[ ?]"]}
+          ],
+          es: [
+            {[holiday: "Christmas Day"], ["Navidad"]},
+            {[holiday: "Easter Sunday"], ["Pascua"]},
+            {[holiday: "New Year’s Eve"], ["Nochevieja"]},
+            {[holiday: "Halloween"], ["Halloween"]}
+          ],
+          ja: [
+            {[holiday: "Christmas Day"], ["クリスマス"]},
+            {[holiday: "Easter Sunday"], ["イースター"]},
+            {[holiday: "New Year’s Eve"], ["大晦日"]},
+            {[holiday: "Halloween"], ["ハロウィン"]}
+          ]
+        },
+        tree: {:holiday, :nearest, {:slot, :holiday}}
+      },
+      %{
+        name: :holiday_in_year,
+        means: "a day with a name, in a year",
+        slots: [
+          holiday: {:choice, ["Christmas Day", "Easter Sunday", "Halloween"]},
+          year: {:year, [2027, 2028, 2031]}
+        ],
+        said: %{
+          en: [
+            {[holiday: "Christmas Day"], ["Christmas [in] {year}"]},
+            {[holiday: "Easter Sunday"], ["Easter [in] {year}"]},
+            {[holiday: "Halloween"], ["Halloween [in] {year}"]}
+          ],
+          de: [
+            {[holiday: "Christmas Day"], ["Weihnachten {year}"]},
+            {[holiday: "Easter Sunday"], ["Ostern {year}"]},
+            {[holiday: "Halloween"], ["Halloween {year}"]}
+          ],
+          fr: [
+            {[holiday: "Christmas Day"], ["Noël {year}"]},
+            {[holiday: "Easter Sunday"], ["Pâques {year}"]},
+            {[holiday: "Halloween"], ["Halloween {year}"]}
+          ],
+          es: [
+            {[holiday: "Christmas Day"], ["Navidad [de] {year}"]},
+            {[holiday: "Easter Sunday"], ["Pascua [de] {year}"]},
+            {[holiday: "Halloween"], ["Halloween [de] {year}"]}
+          ],
+          ja: [
+            {[holiday: "Christmas Day"], ["{year}年のクリスマス"]},
+            {[holiday: "Easter Sunday"], ["{year}年のイースター"]},
+            {[holiday: "Halloween"], ["{year}年のハロウィン"]}
+          ]
+        },
+        tree: {:holiday, {:slot, :year}, {:slot, :holiday}}
+      },
+      %{
+        name: :holiday_next_year,
+        means: "a day with a name, in the year after this one",
+        slots: [holiday: {:choice, ["Christmas Day", "Easter Sunday", "Halloween"]}],
+        said: %{
+          en: [
+            {[holiday: "Christmas Day"], ["Christmas next year"]},
+            {[holiday: "Easter Sunday"], ["Easter next year"]},
+            {[holiday: "Halloween"], ["Halloween next year"]}
+          ],
+          de: [
+            {[holiday: "Christmas Day"], ["Weihnachten nächstes Jahr"]},
+            {[holiday: "Easter Sunday"], ["Ostern nächstes Jahr"]},
+            {[holiday: "Halloween"], ["Halloween nächstes Jahr"]}
+          ],
+          fr: [
+            {[holiday: "Christmas Day"], ["Noël l'année prochaine"]},
+            {[holiday: "Easter Sunday"], ["Pâques l'année prochaine"]},
+            {[holiday: "Halloween"], ["Halloween l'année prochaine"]}
+          ],
+          es: [
+            {[holiday: "Christmas Day"], ["Navidad del próximo año"]},
+            {[holiday: "Easter Sunday"], ["Pascua del próximo año"]},
+            {[holiday: "Halloween"], ["Halloween del próximo año"]}
+          ],
+          ja: [
+            {[holiday: "Christmas Day"], ["来年のクリスマス"]},
+            {[holiday: "Easter Sunday"], ["来年のイースター"]},
+            {[holiday: "Halloween"], ["来年のハロウィン"]}
+          ]
+        },
+        tree: {:holiday, {:relative, 1}, {:slot, :holiday}}
+      },
+      %{
+        name: :last_holiday,
+        means: "the last day of a name there was",
+        slots: [holiday: {:choice, ["Christmas Day", "Easter Sunday", "Halloween"]}],
+        said: %{
+          en: [
+            {[holiday: "Christmas Day"], ["last Christmas"]},
+            {[holiday: "Easter Sunday"], ["last Easter"]},
+            {[holiday: "Halloween"], ["last Halloween"]}
+          ],
+          de: [
+            {[holiday: "Christmas Day"], ["letztes Weihnachten"]},
+            {[holiday: "Easter Sunday"], ["letztes Ostern"]},
+            {[holiday: "Halloween"], ["letztes Halloween"]}
+          ],
+          fr: [
+            {[holiday: "Christmas Day"], ["Noël dernier"]},
+            {[holiday: "Easter Sunday"], ["Pâques dernier"]},
+            {[holiday: "Halloween"], ["Halloween dernier"]}
+          ],
+          es: [
+            {[holiday: "Christmas Day"], ["Navidad (pasado|pasada)"]},
+            {[holiday: "Easter Sunday"], ["Pascua (pasado|pasada)"]},
+            {[holiday: "Halloween"], ["Halloween (pasado|pasada)"]}
+          ],
+          ja: [
+            {[holiday: "Christmas Day"], ["前のクリスマス"]},
+            {[holiday: "Easter Sunday"], ["前のイースター"]},
+            {[holiday: "Halloween"], ["前のハロウィン"]}
+          ]
+        },
+        tree: {:holiday, :last, {:slot, :holiday}}
+      },
+      %{
+        name: :next_holiday,
+        means: "the next day of a name there is",
+        slots: [holiday: {:choice, ["Christmas Day", "Easter Sunday", "Halloween"]}],
+        said: %{
+          en: [
+            {[holiday: "Christmas Day"], ["next Christmas"]},
+            {[holiday: "Easter Sunday"], ["next Easter"]},
+            {[holiday: "Halloween"], ["next Halloween"]}
+          ],
+          de: [
+            {[holiday: "Christmas Day"], ["nächstes Weihnachten"]},
+            {[holiday: "Easter Sunday"], ["nächstes Ostern"]},
+            {[holiday: "Halloween"], ["nächstes Halloween"]}
+          ],
+          fr: [
+            {[holiday: "Christmas Day"], ["Noël prochain"]},
+            {[holiday: "Easter Sunday"], ["Pâques prochain"]},
+            {[holiday: "Halloween"], ["Halloween prochain"]}
+          ],
+          es: [
+            {[holiday: "Christmas Day"], ["(próximo|próxima) Navidad", "Navidad que viene"]},
+            {[holiday: "Easter Sunday"], ["(próximo|próxima) Pascua", "Pascua que viene"]},
+            {[holiday: "Halloween"], ["(próximo|próxima) Halloween", "Halloween que viene"]}
+          ],
+          ja: [
+            {[holiday: "Christmas Day"], ["次のクリスマス"]},
+            {[holiday: "Easter Sunday"], ["次のイースター"]},
+            {[holiday: "Halloween"], ["次のハロウィン"]}
+          ]
+        },
+        tree: {:holiday, :next, {:slot, :holiday}}
+      },
+      %{
+        name: :days_until_holiday,
+        means: "how many days it is until a day with a name",
+        slots: [
+          holiday: {:choice, ["Christmas Day", "Easter Sunday", "New Year’s Eve", "Halloween"]}
+        ],
+        said: %{
+          en: [
+            {[holiday: "Christmas Day"], ["[how many] days until Christmas[?]"]},
+            {[holiday: "Easter Sunday"], ["[how many] days until Easter[?]"]},
+            {[holiday: "New Year’s Eve"], ["[how many] days until New Year's Eve[?]"]},
+            {[holiday: "Halloween"], ["[how many] days until Halloween[?]"]}
+          ],
+          de: [
+            {[holiday: "Christmas Day"], ["[wie viele] Tage bis Weihnachten[?]"]},
+            {[holiday: "Easter Sunday"], ["[wie viele] Tage bis Ostern[?]"]},
+            {[holiday: "New Year’s Eve"], ["[wie viele] Tage bis Silvester[?]"]},
+            {[holiday: "Halloween"], ["[wie viele] Tage bis Halloween[?]"]}
+          ],
+          fr: [
+            {[holiday: "Christmas Day"], ["[combien de] jours (avant|jusqu'à) Noël"]},
+            {[holiday: "Easter Sunday"], ["[combien de] jours (avant|jusqu'à) Pâques"]},
+            {[holiday: "New Year’s Eve"],
+             ["[combien de] jours (avant|jusqu'à) la Saint-Sylvestre"]},
+            {[holiday: "Halloween"], ["[combien de] jours (avant|jusqu'à) Halloween"]}
+          ],
+          es: [
+            {[holiday: "Christmas Day"], ["[cuántos] días hasta Navidad"]},
+            {[holiday: "Easter Sunday"], ["[cuántos] días hasta Pascua"]},
+            {[holiday: "New Year’s Eve"], ["[cuántos] días hasta Nochevieja"]},
+            {[holiday: "Halloween"], ["[cuántos] días hasta Halloween"]}
+          ],
+          ja: [
+            {[holiday: "Christmas Day"], ["クリスマスまで[あと]何日"]},
+            {[holiday: "Easter Sunday"], ["イースターまで[あと]何日"]},
+            {[holiday: "New Year’s Eve"], ["大晦日まで[あと]何日"]},
+            {[holiday: "Halloween"], ["ハロウィンまで[あと]何日"]}
+          ]
+        },
+        tree: {:until, "day", {:holiday, :nearest, {:slot, :holiday}}}
+      },
+      %{
+        name: :after_holiday,
+        means: "a length of time after a day with a name",
+        slots: [
+          holiday: {:choice, ["Christmas Day", "Easter Sunday", "Halloween"]},
+          length: {:length, [{3, :day}, {2, :week}]}
+        ],
+        said: %{
+          en: [
+            {[holiday: "Christmas Day"], ["{length} after Christmas"]},
+            {[holiday: "Easter Sunday"], ["{length} after Easter"]},
+            {[holiday: "Halloween"], ["{length} after Halloween"]}
+          ],
+          de: [
+            {[holiday: "Christmas Day"], ["{length} nach Weihnachten"]},
+            {[holiday: "Easter Sunday"], ["{length} nach Ostern"]},
+            {[holiday: "Halloween"], ["{length} nach Halloween"]}
+          ],
+          fr: [
+            {[holiday: "Christmas Day"], ["{length} après Noël"]},
+            {[holiday: "Easter Sunday"], ["{length} après Pâques"]},
+            {[holiday: "Halloween"], ["{length} après Halloween"]}
+          ],
+          es: [
+            {[holiday: "Christmas Day"], ["{length} después de Navidad"]},
+            {[holiday: "Easter Sunday"], ["{length} después de Pascua"]},
+            {[holiday: "Halloween"], ["{length} después de Halloween"]}
+          ],
+          ja: [
+            {[holiday: "Christmas Day"], ["クリスマスの{length}後"]},
+            {[holiday: "Easter Sunday"], ["イースターの{length}後"]},
+            {[holiday: "Halloween"], ["ハロウィンの{length}後"]}
+          ]
+        },
+        tree: {:add, {:holiday, :nearest, {:slot, :holiday}}, {:slot, :length}}
+      },
+      %{
+        name: :before_holiday,
+        means: "a length of time before a day with a name",
+        slots: [
+          holiday: {:choice, ["Christmas Day", "Easter Sunday", "Halloween"]},
+          length: {:length, [{3, :day}, {2, :week}]}
+        ],
+        said: %{
+          en: [
+            {[holiday: "Christmas Day"], ["{length} before Christmas"]},
+            {[holiday: "Easter Sunday"], ["{length} before Easter"]},
+            {[holiday: "Halloween"], ["{length} before Halloween"]}
+          ],
+          de: [
+            {[holiday: "Christmas Day"], ["{length} vor Weihnachten"]},
+            {[holiday: "Easter Sunday"], ["{length} vor Ostern"]},
+            {[holiday: "Halloween"], ["{length} vor Halloween"]}
+          ],
+          fr: [
+            {[holiday: "Christmas Day"], ["{length} avant Noël"]},
+            {[holiday: "Easter Sunday"], ["{length} avant Pâques"]},
+            {[holiday: "Halloween"], ["{length} avant Halloween"]}
+          ],
+          es: [
+            {[holiday: "Christmas Day"], ["{length} antes de Navidad"]},
+            {[holiday: "Easter Sunday"], ["{length} antes de Pascua"]},
+            {[holiday: "Halloween"], ["{length} antes de Halloween"]}
+          ],
+          ja: [
+            {[holiday: "Christmas Day"], ["クリスマスの{length}前"]},
+            {[holiday: "Easter Sunday"], ["イースターの{length}前"]},
+            {[holiday: "Halloween"], ["ハロウィンの{length}前"]}
+          ]
+        },
+        tree: {:sub, {:holiday, :nearest, {:slot, :holiday}}, {:slot, :length}}
+      },
+      %{
+        name: :every_holiday,
+        means: "a day with a name, in every year",
+        slots: [holiday: {:choice, ["Christmas Day", "Easter Sunday", "Halloween"]}],
+        said: %{
+          en: [
+            {[holiday: "Christmas Day"], ["every Christmas", "Christmas every year"]},
+            {[holiday: "Easter Sunday"], ["every Easter", "Easter every year"]},
+            {[holiday: "Halloween"], ["every Halloween", "Halloween every year"]}
+          ],
+          de: [
+            {[holiday: "Christmas Day"], ["jedes Weihnachten"]},
+            {[holiday: "Easter Sunday"], ["jedes Ostern"]},
+            {[holiday: "Halloween"], ["jedes Halloween"]}
+          ],
+          fr: [
+            {[holiday: "Christmas Day"], ["chaque Noël"]},
+            {[holiday: "Easter Sunday"], ["chaque Pâques"]},
+            {[holiday: "Halloween"], ["chaque Halloween"]}
+          ],
+          es: [
+            {[holiday: "Christmas Day"], ["cada Navidad"]},
+            {[holiday: "Easter Sunday"], ["cada Pascua"]},
+            {[holiday: "Halloween"], ["cada Halloween"]}
+          ],
+          ja: [
+            {[holiday: "Christmas Day"], ["毎年クリスマス"]},
+            {[holiday: "Easter Sunday"], ["毎年イースター"]},
+            {[holiday: "Halloween"], ["毎年ハロウィン"]}
+          ]
+        },
+        tree: {:repeat, {1, "year"}, [holiday: {:slot, :holiday}], []}
+      },
+      %{
+        name: :mothers_day,
+        means: "a day whose date is that of the reader's territory",
+        slots: [year: {:year, [2027, 2028, 2031]}],
+        said: %{
+          en: ["Mother's Day {year}"],
+          de: ["Muttertag {year}"],
+          fr: ["fête des mères {year}"],
+          es: ["Día de la Madre {year}"],
+          ja: ["{year}年の母の日"]
+        },
+        tree: {:holiday, {:slot, :year}, "Mother’s Day"}
       }
     ]
   end

@@ -12,6 +12,8 @@ Reckon is a calculator that reads a line the way somebody would write it, in the
 
 * **Dates, times and time zones** — `6pm Sydney in Chicago`, `21st day of the year`, working days, and recurrences such as `every Friday the 13th`.
 
+* **Holidays and the calendar** — `days until Easter 2028`, `every Christmas`, Mother's Day on the date of the reader's own territory, week numbers and leap years.
+
 * **The sun and moon** — sunrise, sunset and the phase of the moon, for a place named in the reader's language.
 
 * **Sheets** — lines that refer to each other by name or number, with totals, averages and trips, and Markdown in and out.
@@ -32,7 +34,7 @@ def deps do
 end
 ```
 
-Reckon starts no process and reads no configuration of its own, but three of the libraries under it need some. Without the first two, nothing fails: the answers are wrong or missing instead.
+Reckon starts only an empty supervisor and reads no configuration of its own, but three of the libraries under it need some. Without the first two, nothing fails: the answers are wrong or missing instead.
 
 ```elixir
 # The locales you read. Their data is downloaded.
@@ -58,6 +60,10 @@ mix unicode.string.download.dictionaries
 ```
 
 Exchange rates come from [Money](https://hexdocs.pm/ex_money), which needs an [Open Exchange Rates](https://openexchangerates.org) app id. Without one, a line that converts a currency is refused and everything else is answered.
+
+### Starting it yourself
+
+The `:reckon` application registers [units that CLDR does not have](https://hexdocs.pm/reckon/Reckon.OwnUnits.html), such as `100 PS in kW`, with Localize, so `:localize` has to be started before it. As ordinary dependencies they are started in that order. An application that starts `Localize.Supervisor` in its own supervision tree sets `runtime: false` on `:localize` and `:reckon`, and calls `Reckon.OwnUnits.register/0` once that supervisor is up. Without that call those units are refused and every other line is answered.
 
 ## Quick start
 

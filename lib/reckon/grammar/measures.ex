@@ -609,6 +609,74 @@ defmodule Reckon.Grammar.Measures do
         tree: {:div, {:quantity, 8, "gigabyte"}, {:quantity, 100, "megabyte-per-second"}}
       },
       %{
+        name: :metric_horsepower,
+        means: "the power of an engine in metric horsepower, as kilowatts",
+        slots: [],
+        said: %{
+          en: ["100 PS in kW", "100 metric horsepower in kW"],
+          de: ["100 PS in kW", "100 Pferdestärken in kW"],
+          fr: ["100 (ch|chevaux) en kW"],
+          es: ["100 (CV|caballos) en kW"],
+          ja: ["100PSをkWで", "100馬力をkWで"]
+        },
+        tree: {:convert, {:quantity, 100, "metric-horsepower"}, {:unit, "kilowatt"}}
+      },
+      %{
+        name: :in_metric_horsepower,
+        means: "kilowatts as metric horsepower",
+        slots: [],
+        said: %{
+          en: ["75 kW in PS"],
+          de: ["75 kW in PS"],
+          fr: ["75 kW en ch"],
+          es: ["75 kW en CV"],
+          ja: ["75kWをPSで"]
+        },
+        tree: {:convert, {:quantity, 75, "kilowatt"}, {:unit, "metric-horsepower"}}
+      },
+      %{
+        name: :zentner,
+        means: "a German hundredweight, which is 50 kilograms",
+        slots: [],
+        said: %{
+          en: {:not_said, "has the hundredweight, of another size"},
+          de: ["3 (Zentner|Ztr.) in kg"],
+          fr: {:not_said, "has the quintal, of another size"},
+          es: {:not_said, "has the quintal, of another size"},
+          ja: {:not_said, "has no such unit"}
+        },
+        tree: {:convert, {:quantity, 3, "zentner"}, {:unit, "kilogram"}}
+      },
+      %{
+        name: :japanese_volume,
+        means: "rice and sake by the Japanese measure",
+        slots: [unit: {:choice, [:go, :sho]}],
+        said: %{
+          en: {:not_said, "has no such unit"},
+          de: {:not_said, "has no such unit"},
+          fr: {:not_said, "has no such unit"},
+          es: {:not_said, "has no such unit"},
+          ja: [{[unit: :go], ["2合をmlで"]}, {[unit: :sho], ["2升をmlで"]}]
+        },
+        tree: [
+          {[unit: :go], {:convert, {:quantity, 2, "go-jp"}, {:unit, "milliliter"}}},
+          {[unit: :sho], {:convert, {:quantity, 2, "sho-jp"}, {:unit, "milliliter"}}}
+        ]
+      },
+      %{
+        name: :japanese_area,
+        means: "land by the Japanese measure, as square meters",
+        slots: [],
+        said: %{
+          en: {:not_said, "has no such unit"},
+          de: {:not_said, "has no such unit"},
+          fr: {:not_said, "has no such unit"},
+          es: {:not_said, "has no such unit"},
+          ja: ["30坪を(平方メートル|平米)で"]
+        },
+        tree: {:convert, {:quantity, 30, "tsubo"}, {:unit, "square-meter"}}
+      },
+      %{
         name: :consumption_in_mpg,
         means: "a consumption in the other way of saying it",
         slots: [],

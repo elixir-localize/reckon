@@ -87,6 +87,7 @@ defmodule Reckon.Parser do
   }
 
   alias Reckon.Temporal.{
+    CalendarFact,
     Countdown,
     DayQuestion,
     NestedWeekday,
@@ -247,10 +248,12 @@ defmodule Reckon.Parser do
           | {:phrase, :of | :off | :on | :after | :before, ast(), ast()}
           | {:aggregate, Reckon.Lexicon.aggregate(), [ast()] | {:through, integer(), integer()}}
           | {:weekday_of, ast()}
+          | {:place_in_year, :week | :iso_week | :day, ast()}
+          | {:leap_year, integer()}
           | {:at_time, ast(), ast()}
           | {:finance, atom(), map()}
           | {:zone_difference, Reckon.Temporal.Zones.t(), Reckon.Temporal.Zones.t()}
-          | {:recurrence, String.t(), Date.t(), keyword()}
+          | {:recurrence, String.t() | tuple(), Date.t(), keyword()}
           | {:workdays, atom(), map()}
           | {:countdown, :between, map()}
           | {:occasions, 1..7, map()}
@@ -305,6 +308,30 @@ defmodule Reckon.Parser do
   """
   @spec parse([Token.t()], keyword()) :: {:ok, ast()} | {:error, atom()}
   def parse(tokens, options) when is_list(tokens) do
+    case CalendarFact.match(tokens, Keyword.fetch!(options, :locale)) do
+      {:ok, fact} -> calendar_fact(fact, options)
+      :error -> parse_sum(tokens, options)
+    end
+  end
+
+  # `what week is it`
+  defp calendar_fact({:place_in_year, part, []}, _options) do
+    {:ok, {:place_in_year, part, {:temporal, {:deictic, :today}}}}
+  end
+
+  # `week number of June 5, 2027`
+  defp calendar_fact({:place_in_year, part, day}, options) do
+    with {:ok, day} <- parse_sum(day, options) do
+      {:ok, {:place_in_year, part, day}}
+    end
+  end
+
+  # `is 2028 a leap year`
+  defp calendar_fact({:leap_year, year}, _options) do
+    {:ok, {:leap_year, year}}
+  end
+
+  defp parse_sum(tokens, options) do
     variables =
       options
       |> Keyword.get(:variables, [])

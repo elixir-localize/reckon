@@ -759,6 +759,85 @@ defmodule Reckon.Grammar.Repeats do
         tree:
           {:repeat, {1, "month"}, [weekdays: [{nil, 5}], days: [13]],
            [from: ~D[2027-01-01], until: ~D[2027-12-31]]}
+      },
+      %{
+        name: :every_other_date,
+        means: "a date, every second year",
+        slots: [],
+        said: %{
+          en: ["every (other|second) June 5"],
+          de: ["jeden zweiten 5. Juni"],
+          fr: ["un 5 juin sur deux"],
+          es: ["cada dos años el 5 de junio"],
+          ja: ["隔年6月5日"]
+        },
+        tree: {:repeat, {2, "year"}, [days: [5], months: [6]], []}
+      },
+      %{
+        name: :every_date_until_year,
+        means: "a date, every year before another year",
+        slots: [],
+        said: %{
+          en: ["every June 5 until 2030"],
+          de: ["jeden 5. Juni bis 2030"],
+          fr: ["chaque 5 juin jusqu'en 2030"],
+          es: ["cada 5 de junio hasta 2030"],
+          ja: {:not_said, "`2030年まで` takes in the year itself"}
+        },
+        tree: {:repeat, {1, "year"}, [days: [5], months: [6]], [until: ~D[2029-12-31]]}
+      },
+      %{
+        name: :every_weekday_between_dates,
+        means: "a weekday, from one date to another",
+        slots: [],
+        said: %{
+          en: [
+            "every Monday from June 1 (to|until) December 25, 2027",
+            "every Monday between June 1 and December 25, 2027"
+          ],
+          de: [
+            "jeden Montag vom 1. Juni bis 25. Dezember 2027",
+            "jeden Montag zwischen 1. Juni und 25. Dezember 2027"
+          ],
+          fr: [
+            "chaque lundi du 1er juin au 25 décembre 2027",
+            "chaque lundi entre le 1er juin et le 25 décembre 2027"
+          ],
+          es: [
+            "cada lunes del 1 de junio al 25 de diciembre de 2027",
+            "cada lunes entre el 1 de junio y el 25 de diciembre de 2027"
+          ],
+          ja: ["2027年6月1日から12月25日まで毎週月曜日"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}]],
+           [from: ~D[2027-06-01], until: ~D[2027-12-25]]}
+      },
+      %{
+        name: :every_other_holiday,
+        means: "a day with a name, every second year",
+        slots: [],
+        said: %{
+          en: ["every (other|second) Christmas"],
+          de: ["jedes zweite Weihnachten"],
+          fr: ["un Noël sur deux"],
+          es: ["cada dos años en Navidad"],
+          ja: ["隔年クリスマス"]
+        },
+        tree: {:repeat, {2, "year"}, [holiday: "Christmas Day"], []}
+      },
+      %{
+        name: :every_holiday_until_year,
+        means: "a day with a name, every year before another year",
+        slots: [],
+        said: %{
+          en: ["every Easter until 2030"],
+          de: ["jedes Ostern bis 2030"],
+          fr: ["chaque Pâques jusqu'en 2030"],
+          es: ["cada Pascua hasta 2030"],
+          ja: {:not_said, "`2030年まで` takes in the year itself"}
+        },
+        tree: {:repeat, {1, "year"}, [holiday: "Easter Sunday"], [until: ~D[2029-12-31]]}
       }
     ]
   end

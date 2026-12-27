@@ -37,9 +37,6 @@ defmodule Reckon.Tokenizer.SpokenSumsTest do
 
   test "what is asked of a year or a day and not worked out" do
     assert_answers([
-      {:en, "is 2028 a leap year", :refused},
-      {:de, "ist 2028 ein Schaltjahr", :refused},
-      {:en, "Easter 2027", :refused},
       {:ja, "週に2回", :refused}
     ])
   end

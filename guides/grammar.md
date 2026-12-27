@@ -3017,6 +3017,212 @@ So long after a day that is both.
 {:add, {:named_day, 5, {:day, :coming, 13}}, {:quantity, 3, "day"}}
 ```
 
+### `holiday`
+
+A day with a name, the nearest one there is.
+
+* `{holiday}` is a `choice`: `["Christmas Day", "Easter Sunday", "New Year’s Eve", "Halloween"]`.
+
+* **English** — where `holiday` is `"Christmas Day"`, `[when is] Christmas[?]`; where `holiday` is `"Easter Sunday"`, `[when is] Easter[?]`; where `holiday` is `"New Year’s Eve"`, `[when is] New Year's Eve[?]`; where `holiday` is `"Halloween"`, `[when is] Halloween[?]`.
+
+* **German** — where `holiday` is `"Christmas Day"`, `[wann ist] Weihnachten[?]`; where `holiday` is `"Easter Sunday"`, `[wann ist] Ostern[?]`; where `holiday` is `"New Year’s Eve"`, `[wann ist] Silvester[?]`; where `holiday` is `"Halloween"`, `[wann ist] Halloween[?]`.
+
+* **French** — where `holiday` is `"Christmas Day"`, `[quand est] Noël[ ?]`; where `holiday` is `"Easter Sunday"`, `[quand est] Pâques[ ?]`; where `holiday` is `"New Year’s Eve"`, `[quand est] la Saint-Sylvestre[ ?]`; where `holiday` is `"Halloween"`, `[quand est] Halloween[ ?]`.
+
+* **Spanish** — where `holiday` is `"Christmas Day"`, `Navidad`; where `holiday` is `"Easter Sunday"`, `Pascua`; where `holiday` is `"New Year’s Eve"`, `Nochevieja`; where `holiday` is `"Halloween"`, `Halloween`.
+
+* **Japanese** — where `holiday` is `"Christmas Day"`, `クリスマス`; where `holiday` is `"Easter Sunday"`, `イースター`; where `holiday` is `"New Year’s Eve"`, `大晦日`; where `holiday` is `"Halloween"`, `ハロウィン`.
+
+```elixir
+{:holiday, :nearest, {:slot, :holiday}}
+```
+
+### `holiday_in_year`
+
+A day with a name, in a year.
+
+* `{holiday}` is a `choice`: `["Christmas Day", "Easter Sunday", "Halloween"]`.
+
+* `{year}` is a `year`: `[2027, 2028, 2031]`.
+
+* **English** — where `holiday` is `"Christmas Day"`, `Christmas [in] {year}`; where `holiday` is `"Easter Sunday"`, `Easter [in] {year}`; where `holiday` is `"Halloween"`, `Halloween [in] {year}`.
+
+* **German** — where `holiday` is `"Christmas Day"`, `Weihnachten {year}`; where `holiday` is `"Easter Sunday"`, `Ostern {year}`; where `holiday` is `"Halloween"`, `Halloween {year}`.
+
+* **French** — where `holiday` is `"Christmas Day"`, `Noël {year}`; where `holiday` is `"Easter Sunday"`, `Pâques {year}`; where `holiday` is `"Halloween"`, `Halloween {year}`.
+
+* **Spanish** — where `holiday` is `"Christmas Day"`, `Navidad [de] {year}`; where `holiday` is `"Easter Sunday"`, `Pascua [de] {year}`; where `holiday` is `"Halloween"`, `Halloween [de] {year}`.
+
+* **Japanese** — where `holiday` is `"Christmas Day"`, `{year}年のクリスマス`; where `holiday` is `"Easter Sunday"`, `{year}年のイースター`; where `holiday` is `"Halloween"`, `{year}年のハロウィン`.
+
+```elixir
+{:holiday, {:slot, :year}, {:slot, :holiday}}
+```
+
+### `holiday_next_year`
+
+A day with a name, in the year after this one.
+
+* `{holiday}` is a `choice`: `["Christmas Day", "Easter Sunday", "Halloween"]`.
+
+* **English** — where `holiday` is `"Christmas Day"`, `Christmas next year`; where `holiday` is `"Easter Sunday"`, `Easter next year`; where `holiday` is `"Halloween"`, `Halloween next year`.
+
+* **German** — where `holiday` is `"Christmas Day"`, `Weihnachten nächstes Jahr`; where `holiday` is `"Easter Sunday"`, `Ostern nächstes Jahr`; where `holiday` is `"Halloween"`, `Halloween nächstes Jahr`.
+
+* **French** — where `holiday` is `"Christmas Day"`, `Noël l'année prochaine`; where `holiday` is `"Easter Sunday"`, `Pâques l'année prochaine`; where `holiday` is `"Halloween"`, `Halloween l'année prochaine`.
+
+* **Spanish** — where `holiday` is `"Christmas Day"`, `Navidad del próximo año`; where `holiday` is `"Easter Sunday"`, `Pascua del próximo año`; where `holiday` is `"Halloween"`, `Halloween del próximo año`.
+
+* **Japanese** — where `holiday` is `"Christmas Day"`, `来年のクリスマス`; where `holiday` is `"Easter Sunday"`, `来年のイースター`; where `holiday` is `"Halloween"`, `来年のハロウィン`.
+
+```elixir
+{:holiday, {:relative, 1}, {:slot, :holiday}}
+```
+
+### `last_holiday`
+
+The last day of a name there was.
+
+* `{holiday}` is a `choice`: `["Christmas Day", "Easter Sunday", "Halloween"]`.
+
+* **English** — where `holiday` is `"Christmas Day"`, `last Christmas`; where `holiday` is `"Easter Sunday"`, `last Easter`; where `holiday` is `"Halloween"`, `last Halloween`.
+
+* **German** — where `holiday` is `"Christmas Day"`, `letztes Weihnachten`; where `holiday` is `"Easter Sunday"`, `letztes Ostern`; where `holiday` is `"Halloween"`, `letztes Halloween`.
+
+* **French** — where `holiday` is `"Christmas Day"`, `Noël dernier`; where `holiday` is `"Easter Sunday"`, `Pâques dernier`; where `holiday` is `"Halloween"`, `Halloween dernier`.
+
+* **Spanish** — where `holiday` is `"Christmas Day"`, `Navidad (pasado|pasada)`; where `holiday` is `"Easter Sunday"`, `Pascua (pasado|pasada)`; where `holiday` is `"Halloween"`, `Halloween (pasado|pasada)`.
+
+* **Japanese** — where `holiday` is `"Christmas Day"`, `前のクリスマス`; where `holiday` is `"Easter Sunday"`, `前のイースター`; where `holiday` is `"Halloween"`, `前のハロウィン`.
+
+```elixir
+{:holiday, :last, {:slot, :holiday}}
+```
+
+### `next_holiday`
+
+The next day of a name there is.
+
+* `{holiday}` is a `choice`: `["Christmas Day", "Easter Sunday", "Halloween"]`.
+
+* **English** — where `holiday` is `"Christmas Day"`, `next Christmas`; where `holiday` is `"Easter Sunday"`, `next Easter`; where `holiday` is `"Halloween"`, `next Halloween`.
+
+* **German** — where `holiday` is `"Christmas Day"`, `nächstes Weihnachten`; where `holiday` is `"Easter Sunday"`, `nächstes Ostern`; where `holiday` is `"Halloween"`, `nächstes Halloween`.
+
+* **French** — where `holiday` is `"Christmas Day"`, `Noël prochain`; where `holiday` is `"Easter Sunday"`, `Pâques prochain`; where `holiday` is `"Halloween"`, `Halloween prochain`.
+
+* **Spanish** — where `holiday` is `"Christmas Day"`, `(próximo|próxima) Navidad`, `Navidad que viene`; where `holiday` is `"Easter Sunday"`, `(próximo|próxima) Pascua`, `Pascua que viene`; where `holiday` is `"Halloween"`, `(próximo|próxima) Halloween`, `Halloween que viene`.
+
+* **Japanese** — where `holiday` is `"Christmas Day"`, `次のクリスマス`; where `holiday` is `"Easter Sunday"`, `次のイースター`; where `holiday` is `"Halloween"`, `次のハロウィン`.
+
+```elixir
+{:holiday, :next, {:slot, :holiday}}
+```
+
+### `days_until_holiday`
+
+How many days it is until a day with a name.
+
+* `{holiday}` is a `choice`: `["Christmas Day", "Easter Sunday", "New Year’s Eve", "Halloween"]`.
+
+* **English** — where `holiday` is `"Christmas Day"`, `[how many] days until Christmas[?]`; where `holiday` is `"Easter Sunday"`, `[how many] days until Easter[?]`; where `holiday` is `"New Year’s Eve"`, `[how many] days until New Year's Eve[?]`; where `holiday` is `"Halloween"`, `[how many] days until Halloween[?]`.
+
+* **German** — where `holiday` is `"Christmas Day"`, `[wie viele] Tage bis Weihnachten[?]`; where `holiday` is `"Easter Sunday"`, `[wie viele] Tage bis Ostern[?]`; where `holiday` is `"New Year’s Eve"`, `[wie viele] Tage bis Silvester[?]`; where `holiday` is `"Halloween"`, `[wie viele] Tage bis Halloween[?]`.
+
+* **French** — where `holiday` is `"Christmas Day"`, `[combien de] jours (avant|jusqu'à) Noël`; where `holiday` is `"Easter Sunday"`, `[combien de] jours (avant|jusqu'à) Pâques`; where `holiday` is `"New Year’s Eve"`, `[combien de] jours (avant|jusqu'à) la Saint-Sylvestre`; where `holiday` is `"Halloween"`, `[combien de] jours (avant|jusqu'à) Halloween`.
+
+* **Spanish** — where `holiday` is `"Christmas Day"`, `[cuántos] días hasta Navidad`; where `holiday` is `"Easter Sunday"`, `[cuántos] días hasta Pascua`; where `holiday` is `"New Year’s Eve"`, `[cuántos] días hasta Nochevieja`; where `holiday` is `"Halloween"`, `[cuántos] días hasta Halloween`.
+
+* **Japanese** — where `holiday` is `"Christmas Day"`, `クリスマスまで[あと]何日`; where `holiday` is `"Easter Sunday"`, `イースターまで[あと]何日`; where `holiday` is `"New Year’s Eve"`, `大晦日まで[あと]何日`; where `holiday` is `"Halloween"`, `ハロウィンまで[あと]何日`.
+
+```elixir
+{:until, "day", {:holiday, :nearest, {:slot, :holiday}}}
+```
+
+### `after_holiday`
+
+A length of time after a day with a name.
+
+* `{holiday}` is a `choice`: `["Christmas Day", "Easter Sunday", "Halloween"]`.
+
+* `{length}` is a `length`: `[{3, :day}, {2, :week}]`.
+
+* **English** — where `holiday` is `"Christmas Day"`, `{length} after Christmas`; where `holiday` is `"Easter Sunday"`, `{length} after Easter`; where `holiday` is `"Halloween"`, `{length} after Halloween`.
+
+* **German** — where `holiday` is `"Christmas Day"`, `{length} nach Weihnachten`; where `holiday` is `"Easter Sunday"`, `{length} nach Ostern`; where `holiday` is `"Halloween"`, `{length} nach Halloween`.
+
+* **French** — where `holiday` is `"Christmas Day"`, `{length} après Noël`; where `holiday` is `"Easter Sunday"`, `{length} après Pâques`; where `holiday` is `"Halloween"`, `{length} après Halloween`.
+
+* **Spanish** — where `holiday` is `"Christmas Day"`, `{length} después de Navidad`; where `holiday` is `"Easter Sunday"`, `{length} después de Pascua`; where `holiday` is `"Halloween"`, `{length} después de Halloween`.
+
+* **Japanese** — where `holiday` is `"Christmas Day"`, `クリスマスの{length}後`; where `holiday` is `"Easter Sunday"`, `イースターの{length}後`; where `holiday` is `"Halloween"`, `ハロウィンの{length}後`.
+
+```elixir
+{:add, {:holiday, :nearest, {:slot, :holiday}}, {:slot, :length}}
+```
+
+### `before_holiday`
+
+A length of time before a day with a name.
+
+* `{holiday}` is a `choice`: `["Christmas Day", "Easter Sunday", "Halloween"]`.
+
+* `{length}` is a `length`: `[{3, :day}, {2, :week}]`.
+
+* **English** — where `holiday` is `"Christmas Day"`, `{length} before Christmas`; where `holiday` is `"Easter Sunday"`, `{length} before Easter`; where `holiday` is `"Halloween"`, `{length} before Halloween`.
+
+* **German** — where `holiday` is `"Christmas Day"`, `{length} vor Weihnachten`; where `holiday` is `"Easter Sunday"`, `{length} vor Ostern`; where `holiday` is `"Halloween"`, `{length} vor Halloween`.
+
+* **French** — where `holiday` is `"Christmas Day"`, `{length} avant Noël`; where `holiday` is `"Easter Sunday"`, `{length} avant Pâques`; where `holiday` is `"Halloween"`, `{length} avant Halloween`.
+
+* **Spanish** — where `holiday` is `"Christmas Day"`, `{length} antes de Navidad`; where `holiday` is `"Easter Sunday"`, `{length} antes de Pascua`; where `holiday` is `"Halloween"`, `{length} antes de Halloween`.
+
+* **Japanese** — where `holiday` is `"Christmas Day"`, `クリスマスの{length}前`; where `holiday` is `"Easter Sunday"`, `イースターの{length}前`; where `holiday` is `"Halloween"`, `ハロウィンの{length}前`.
+
+```elixir
+{:sub, {:holiday, :nearest, {:slot, :holiday}}, {:slot, :length}}
+```
+
+### `every_holiday`
+
+A day with a name, in every year.
+
+* `{holiday}` is a `choice`: `["Christmas Day", "Easter Sunday", "Halloween"]`.
+
+* **English** — where `holiday` is `"Christmas Day"`, `every Christmas`, `Christmas every year`; where `holiday` is `"Easter Sunday"`, `every Easter`, `Easter every year`; where `holiday` is `"Halloween"`, `every Halloween`, `Halloween every year`.
+
+* **German** — where `holiday` is `"Christmas Day"`, `jedes Weihnachten`; where `holiday` is `"Easter Sunday"`, `jedes Ostern`; where `holiday` is `"Halloween"`, `jedes Halloween`.
+
+* **French** — where `holiday` is `"Christmas Day"`, `chaque Noël`; where `holiday` is `"Easter Sunday"`, `chaque Pâques`; where `holiday` is `"Halloween"`, `chaque Halloween`.
+
+* **Spanish** — where `holiday` is `"Christmas Day"`, `cada Navidad`; where `holiday` is `"Easter Sunday"`, `cada Pascua`; where `holiday` is `"Halloween"`, `cada Halloween`.
+
+* **Japanese** — where `holiday` is `"Christmas Day"`, `毎年クリスマス`; where `holiday` is `"Easter Sunday"`, `毎年イースター`; where `holiday` is `"Halloween"`, `毎年ハロウィン`.
+
+```elixir
+{:repeat, {1, "year"}, [holiday: {:slot, :holiday}], []}
+```
+
+### `mothers_day`
+
+A day whose date is that of the reader's territory.
+
+* `{year}` is a `year`: `[2027, 2028, 2031]`.
+
+* **English** — `Mother's Day {year}`.
+
+* **German** — `Muttertag {year}`.
+
+* **French** — `fête des mères {year}`.
+
+* **Spanish** — `Día de la Madre {year}`.
+
+* **Japanese** — `{year}年の母の日`.
+
+```elixir
+{:holiday, {:slot, :year}, "Mother’s Day"}
+```
+
 ## Edges
 
 The start and the end of a period, which are days, and its early, middle and late parts, which are not.
@@ -5630,6 +5836,96 @@ The days of a year that are both.
  [from: ~D[2027-01-01], until: ~D[2027-12-31]]}
 ```
 
+### `every_other_date`
+
+A date, every second year.
+
+* **English** — `every (other|second) June 5`.
+
+* **German** — `jeden zweiten 5. Juni`.
+
+* **French** — `un 5 juin sur deux`.
+
+* **Spanish** — `cada dos años el 5 de junio`.
+
+* **Japanese** — `隔年6月5日`.
+
+```elixir
+{:repeat, {2, "year"}, [days: [5], months: [6]], []}
+```
+
+### `every_date_until_year`
+
+A date, every year before another year.
+
+* **English** — `every June 5 until 2030`.
+
+* **German** — `jeden 5. Juni bis 2030`.
+
+* **French** — `chaque 5 juin jusqu'en 2030`.
+
+* **Spanish** — `cada 5 de junio hasta 2030`.
+
+* **Japanese** — not said: `2030年まで` takes in the year itself.
+
+```elixir
+{:repeat, {1, "year"}, [days: [5], months: [6]], [until: ~D[2029-12-31]]}
+```
+
+### `every_weekday_between_dates`
+
+A weekday, from one date to another.
+
+* **English** — `every Monday from June 1 (to|until) December 25, 2027`; `every Monday between June 1 and December 25, 2027`.
+
+* **German** — `jeden Montag vom 1. Juni bis 25. Dezember 2027`; `jeden Montag zwischen 1. Juni und 25. Dezember 2027`.
+
+* **French** — `chaque lundi du 1er juin au 25 décembre 2027`; `chaque lundi entre le 1er juin et le 25 décembre 2027`.
+
+* **Spanish** — `cada lunes del 1 de junio al 25 de diciembre de 2027`; `cada lunes entre el 1 de junio y el 25 de diciembre de 2027`.
+
+* **Japanese** — `2027年6月1日から12月25日まで毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2027-06-01], until: ~D[2027-12-25]]}
+```
+
+### `every_other_holiday`
+
+A day with a name, every second year.
+
+* **English** — `every (other|second) Christmas`.
+
+* **German** — `jedes zweite Weihnachten`.
+
+* **French** — `un Noël sur deux`.
+
+* **Spanish** — `cada dos años en Navidad`.
+
+* **Japanese** — `隔年クリスマス`.
+
+```elixir
+{:repeat, {2, "year"}, [holiday: "Christmas Day"], []}
+```
+
+### `every_holiday_until_year`
+
+A day with a name, every year before another year.
+
+* **English** — `every Easter until 2030`.
+
+* **German** — `jedes Ostern bis 2030`.
+
+* **French** — `chaque Pâques jusqu'en 2030`.
+
+* **Spanish** — `cada Pascua hasta 2030`.
+
+* **Japanese** — not said: `2030年まで` takes in the year itself.
+
+```elixir
+{:repeat, {1, "year"}, [holiday: "Easter Sunday"], [until: ~D[2029-12-31]]}
+```
+
 ## Periods
 
 Weekends, weeks and halves of a year, decades and years before the common era.
@@ -5953,6 +6249,104 @@ Which weekday it will be or was.
 
 ```elixir
 {:weekday_of, {:add, {:relative, :day, 0}, {:quantity, 100, "day"}}}
+```
+
+### `week_number`
+
+The number of the week that a day is in, by the weeks of the reader's territory.
+
+* `{date}` is a `date`: `[{2027, 6, 5}, {2027, 1, 1}, {2026, 12, 28}]`.
+
+* **English** — `week number (of|for) {date.main}`; `what week (is|was) {date.main}[?]`.
+
+* **German** — `welche (Kalenderwoche|KW) ist der {date.main}[?]`; `(Kalenderwoche|KW) am {date.main}`.
+
+* **French** — `numéro de semaine du {date.main}`; `quelle semaine est le {date.main}[?]`.
+
+* **Spanish** — `número de semana del {date.main}`; `en qué semana cae el {date.main}[?]`.
+
+* **Japanese** — `{date.main}は(何週目|第何週)[ですか][?]`; `{date.main}の週番号`.
+
+```elixir
+{:place_in_year, :week, {:slot, :date}}
+```
+
+### `iso_week_number`
+
+The number of the week that a day is in, by ISO 8601.
+
+* `{date}` is a `date`: `[{2027, 6, 5}, {2027, 1, 1}]`.
+
+* **English** — `ISO week number of {date.main}`.
+
+* **German** — not said: `KW` is that week already.
+
+* **French** — `ISO numéro de semaine du {date.main}`.
+
+* **Spanish** — `ISO número de semana del {date.main}`.
+
+* **Japanese** — `ISO {date.main}の週番号`.
+
+```elixir
+{:place_in_year, :iso_week, {:slot, :date}}
+```
+
+### `week_number_now`
+
+The number of this week.
+
+* **English** — `what week (is it|number is it)[?]`; `current week number`.
+
+* **German** — `welche (Kalenderwoche|KW) haben wir[?]`; `aktuelle KW`.
+
+* **French** — `en quelle semaine sommes-nous`.
+
+* **Spanish** — `en qué semana estamos`.
+
+* **Japanese** — not said: names the day, `今日は第何週`.
+
+```elixir
+{:place_in_year, :week, {:relative, :day, 0}}
+```
+
+### `day_of_year`
+
+The number of a day in its year.
+
+* `{date}` is a `date`: `[{2027, 6, 5}, {2028, 12, 31}]`.
+
+* **English** — `what day of the year is {date.main}[?]`.
+
+* **German** — `welcher Tag des Jahres ist der {date.main}[?]`.
+
+* **French** — `quel jour de l'année est le {date.main}[?]`.
+
+* **Spanish** — `qué día del año es el {date.main}[?]`.
+
+* **Japanese** — `{date.main}は年の何日目[?]`.
+
+```elixir
+{:place_in_year, :day, {:slot, :date}}
+```
+
+### `leap_year`
+
+Whether a year is a leap year.
+
+* `{year}` is a `year`: `[2028, 2027, 2100, 2000]`.
+
+* **English** — `is {year} a leap year[?]`.
+
+* **German** — `ist {year} ein Schaltjahr[?]`.
+
+* **French** — `{year} est-elle [une année ]bissextile[?]`.
+
+* **Spanish** — `es {year} [un año ]bisiesto[?]`.
+
+* **Japanese** — `{year}年は(うるう年|閏年)[ですか][?]`.
+
+```elixir
+{:leap_year?, {:year, {:slot, :year}}}
 ```
 
 ### `time_until`
@@ -8857,6 +9251,102 @@ How long a transfer takes at a speed in bytes.
 {:div, {:quantity, 8, "gigabyte"}, {:quantity, 100, "megabyte-per-second"}}
 ```
 
+### `metric_horsepower`
+
+The power of an engine in metric horsepower, as kilowatts.
+
+* **English** — `100 PS in kW`; `100 metric horsepower in kW`.
+
+* **German** — `100 PS in kW`; `100 Pferdestärken in kW`.
+
+* **French** — `100 (ch|chevaux) en kW`.
+
+* **Spanish** — `100 (CV|caballos) en kW`.
+
+* **Japanese** — `100PSをkWで`; `100馬力をkWで`.
+
+```elixir
+{:convert, {:quantity, 100, "metric-horsepower"}, {:unit, "kilowatt"}}
+```
+
+### `in_metric_horsepower`
+
+Kilowatts as metric horsepower.
+
+* **English** — `75 kW in PS`.
+
+* **German** — `75 kW in PS`.
+
+* **French** — `75 kW en ch`.
+
+* **Spanish** — `75 kW en CV`.
+
+* **Japanese** — `75kWをPSで`.
+
+```elixir
+{:convert, {:quantity, 75, "kilowatt"}, {:unit, "metric-horsepower"}}
+```
+
+### `zentner`
+
+A German hundredweight, which is 50 kilograms.
+
+* **English** — not said: has the hundredweight, of another size.
+
+* **German** — `3 (Zentner|Ztr.) in kg`.
+
+* **French** — not said: has the quintal, of another size.
+
+* **Spanish** — not said: has the quintal, of another size.
+
+* **Japanese** — not said: has no such unit.
+
+```elixir
+{:convert, {:quantity, 3, "zentner"}, {:unit, "kilogram"}}
+```
+
+### `japanese_volume`
+
+Rice and sake by the Japanese measure.
+
+* `{unit}` is a `choice`: `[:go, :sho]`.
+
+* **English** — not said: has no such unit.
+
+* **German** — not said: has no such unit.
+
+* **French** — not said: has no such unit.
+
+* **Spanish** — not said: has no such unit.
+
+* **Japanese** — where `unit` is `:go`, `2合をmlで`; where `unit` is `:sho`, `2升をmlで`.
+
+```elixir
+# where unit is :go
+{:convert, {:quantity, 2, "go-jp"}, {:unit, "milliliter"}}
+
+# where unit is :sho
+{:convert, {:quantity, 2, "sho-jp"}, {:unit, "milliliter"}}
+```
+
+### `japanese_area`
+
+Land by the Japanese measure, as square meters.
+
+* **English** — not said: has no such unit.
+
+* **German** — not said: has no such unit.
+
+* **French** — not said: has no such unit.
+
+* **Spanish** — not said: has no such unit.
+
+* **Japanese** — `30坪を(平方メートル|平米)で`.
+
+```elixir
+{:convert, {:quantity, 30, "tsubo"}, {:unit, "square-meter"}}
+```
+
 ### `consumption_in_mpg`
 
 A consumption in the other way of saying it.
@@ -10060,17 +10550,17 @@ Hours as days of work, whose length nobody has said.
 
 ### `unknown_unit`
 
-A unit that neither CLDR nor Unity has.
+A unit that is not of one size, or whose size is not known.
 
-* **English** — `100 hp in PS`.
+* **English** — not said: has no such unit in common use.
 
-* **German** — `100 PS in kW`.
+* **German** — not said: has no such unit in common use.
 
-* **French** — `100 ch en kW`.
+* **French** — `8 CV en kW`.
 
-* **Spanish** — `100 CV en kW`.
+* **Spanish** — not said: has no such unit in common use.
 
-* **Japanese** — `6畳を平方メートルで`.
+* **Japanese** — `6畳を平方メートルで`; `3尺をメートルで`; `10里をkmで`.
 
 ```elixir
 :refused
@@ -10089,24 +10579,6 @@ Days as years, which are not all of one length.
 * **Spanish** — `100 días en años`.
 
 * **Japanese** — `100日を年で`.
-
-```elixir
-:refused
-```
-
-### `holiday`
-
-A day that has a name of its own.
-
-* **English** — `days until Christmas`; `Easter 2027`.
-
-* **German** — `Tage bis Weihnachten`; `Ostern 2027`.
-
-* **French** — `jours avant Noël`; `Pâques 2027`.
-
-* **Spanish** — `días hasta Navidad`; `Pascua 2027`.
-
-* **Japanese** — `クリスマスまで何日`.
 
 ```elixir
 :refused
@@ -10233,60 +10705,6 @@ So many days left, which says how many and asks nothing.
 * **Spanish** — `quedan 5 días hasta junio`.
 
 * **Japanese** — `6月まであと5日`.
-
-```elixir
-:refused
-```
-
-### `day_of_year`
-
-The number of a day in its year.
-
-* **English** — `what day of the year is June 5`.
-
-* **German** — `welcher Tag des Jahres ist der 5. Juni`.
-
-* **French** — `quel jour de l'année est le 5 juin`.
-
-* **Spanish** — `qué día del año es el 5 de junio`.
-
-* **Japanese** — `6月5日は年の何日目`.
-
-```elixir
-:refused
-```
-
-### `week_number`
-
-The number of the week a day is in.
-
-* **English** — `week number of June 5, 2027`; `what week is June 5`.
-
-* **German** — `welche Kalenderwoche ist der 5. Juni`.
-
-* **French** — `numéro de semaine du 5 juin`.
-
-* **Spanish** — `número de semana del 5 de junio`.
-
-* **Japanese** — `6月5日は何週目`.
-
-```elixir
-:refused
-```
-
-### `leap_year`
-
-Whether a year is a leap year.
-
-* **English** — `is 2028 a leap year`.
-
-* **German** — `ist 2028 ein Schaltjahr`.
-
-* **French** — `2028 est-elle bissextile`.
-
-* **Spanish** — `es 2028 bisiesto`.
-
-* **Japanese** — `2028年はうるう年`.
 
 ```elixir
 :refused

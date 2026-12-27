@@ -21,11 +21,4 @@ defmodule Reckon.Temporal.DayQuestionTest do
       {:ja, "100日後は何曜日", "火曜日"}
     ])
   end
-
-  test "the number of a day or a week is not worked out" do
-    assert_answers([
-      {:en, "what day of the year is June 5", :refused},
-      {:en, "week number of June 5, 2027", :refused}
-    ])
-  end
 end

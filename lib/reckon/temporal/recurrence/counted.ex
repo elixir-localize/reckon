@@ -161,6 +161,11 @@ defmodule Reckon.Temporal.Recurrence.Counted do
     true
   end
 
+  # `un 5 juin sur deux`, `un Noël sur deux`
+  defp repeats?(%Token{kind: :temporal, value: %{month: _month, day: _day}}) do
+    true
+  end
+
   defp repeats?(%Token{kind: :temporal, value: {:weekend, 0, _days}}) do
     true
   end

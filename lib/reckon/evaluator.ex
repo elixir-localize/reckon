@@ -39,6 +39,7 @@ defmodule Reckon.Evaluator do
   }
 
   alias Reckon.Temporal.{
+    CalendarFact,
     Calendars,
     Countdown,
     DayQuestion,
@@ -102,6 +103,7 @@ defmodule Reckon.Evaluator do
           | Rate.t()
           | SalesTax.t()
           | Window.t()
+          | Week.t()
           | boolean()
           | String.t()
           | Date.t()
@@ -264,6 +266,17 @@ defmodule Reckon.Evaluator do
     with {:ok, values} <- each_value(nodes, environment, options) do
       aggregated(wanted, values, Keyword.fetch!(options, :locale))
     end
+  end
+
+  defp value_of({:place_in_year, part, day}, environment, options) do
+    with {:ok, day} <- eval(day, environment, options),
+         {:ok, date} <- date_of(day) do
+      {:ok, CalendarFact.number(part, date, Keyword.fetch!(options, :locale))}
+    end
+  end
+
+  defp value_of({:leap_year, year}, _environment, _options) do
+    {:ok, Calendar.ISO.leap_year?(year)}
   end
 
   defp value_of({:weekday_of, day}, environment, options) do
@@ -777,6 +790,21 @@ defmodule Reckon.Evaluator do
   end
 
   # ── Arithmetic ──────────────────────────────────────────────────────────
+
+  # A week has the number of its first day, by weeks that begin on it.
+  defp date_of(%Week{first: first}) do
+    {:ok, first}
+  end
+
+  defp date_of(%Tempo{} = day) do
+    with {:error, _reason} <- Tempo.to_date(day) do
+      {:error, :not_a_day}
+    end
+  end
+
+  defp date_of(_value) do
+    {:error, :not_a_day}
+  end
 
   # `VAT = 25%` is the only way a sheet gets a rate. There is no configured
   # fallback, because a sheet is shared by URL and has to mean the same thing

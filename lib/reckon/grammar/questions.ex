@@ -191,6 +191,74 @@ defmodule Reckon.Grammar.Questions do
         tree: {:weekday_of, {:add, {:relative, :day, 0}, {:quantity, 100, "day"}}}
       },
       %{
+        name: :week_number,
+        means: "the number of the week that a day is in, by the weeks of the reader's territory",
+        slots: [date: {:date, [{2027, 6, 5}, {2027, 1, 1}, {2026, 12, 28}]}],
+        said: %{
+          en: ["week number (of|for) {date.main}", "what week (is|was) {date.main}[?]"],
+          de: [
+            "welche (Kalenderwoche|KW) ist der {date.main}[?]",
+            "(Kalenderwoche|KW) am {date.main}"
+          ],
+          fr: ["numéro de semaine du {date.main}", "quelle semaine est le {date.main}[?]"],
+          es: ["número de semana del {date.main}", "en qué semana cae el {date.main}[?]"],
+          ja: ["{date.main}は(何週目|第何週)[ですか][?]", "{date.main}の週番号"]
+        },
+        tree: {:place_in_year, :week, {:slot, :date}}
+      },
+      %{
+        name: :iso_week_number,
+        means: "the number of the week that a day is in, by ISO 8601",
+        slots: [date: {:date, [{2027, 6, 5}, {2027, 1, 1}]}],
+        said: %{
+          en: ["ISO week number of {date.main}"],
+          de: {:not_said, "`KW` is that week already"},
+          fr: ["ISO numéro de semaine du {date.main}"],
+          es: ["ISO número de semana del {date.main}"],
+          ja: ["ISO {date.main}の週番号"]
+        },
+        tree: {:place_in_year, :iso_week, {:slot, :date}}
+      },
+      %{
+        name: :week_number_now,
+        means: "the number of this week",
+        slots: [],
+        said: %{
+          en: ["what week (is it|number is it)[?]", "current week number"],
+          de: ["welche (Kalenderwoche|KW) haben wir[?]", "aktuelle KW"],
+          fr: ["en quelle semaine sommes-nous"],
+          es: ["en qué semana estamos"],
+          ja: {:not_said, "names the day, `今日は第何週`"}
+        },
+        tree: {:place_in_year, :week, {:relative, :day, 0}}
+      },
+      %{
+        name: :day_of_year,
+        means: "the number of a day in its year",
+        slots: [date: {:date, [{2027, 6, 5}, {2028, 12, 31}]}],
+        said: %{
+          en: ["what day of the year is {date.main}[?]"],
+          de: ["welcher Tag des Jahres ist der {date.main}[?]"],
+          fr: ["quel jour de l'année est le {date.main}[?]"],
+          es: ["qué día del año es el {date.main}[?]"],
+          ja: ["{date.main}は年の何日目[?]"]
+        },
+        tree: {:place_in_year, :day, {:slot, :date}}
+      },
+      %{
+        name: :leap_year,
+        means: "whether a year is a leap year",
+        slots: [year: {:year, [2028, 2027, 2100, 2000]}],
+        said: %{
+          en: ["is {year} a leap year[?]"],
+          de: ["ist {year} ein Schaltjahr[?]"],
+          fr: ["{year} est-elle [une année ]bissextile[?]"],
+          es: ["es {year} [un año ]bisiesto[?]"],
+          ja: ["{year}年は(うるう年|閏年)[ですか][?]"]
+        },
+        tree: {:leap_year?, {:year, {:slot, :year}}}
+      },
+      %{
         name: :time_until,
         means: "how long it is until a time of day",
         slots: [],

@@ -63,6 +63,13 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
     |> take([], [], context)
   end
 
+  @doc false
+  # Whether a word is the one of `3 times`.
+  @spec counting?(String.t(), Locales.tag()) :: boolean()
+  def counting?(word, locale) do
+    String.downcase(word) in Map.fetch!(@times, Locales.language(locale))
+  end
+
   defp every?(tokens, locale) do
     words = Enum.map(tokens, &spoken/1)
     pairs = Enum.zip_with(words, Enum.drop(words, 1), &"#{&1} #{&2}")

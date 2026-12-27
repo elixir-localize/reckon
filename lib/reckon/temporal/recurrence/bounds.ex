@@ -25,6 +25,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
 
   # What puts one weekday beside a date.
   @beside [:from, :after, :before, :by]
+  @links ~w(and und et y e)
   @dashes ["-", "–", "—", "~", "〜", "～"]
 
   # A leap day is eight years from the next one at the most.
@@ -421,6 +422,12 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   # The longest phrase the tokens open with. `to` and a dash end only what has
   # begun, and come first there: `bis` is `until` by itself.
   defp phrase([%Token{source: dash} | _rest], true, _phrases) when dash in @dashes do
+    {:to, 1}
+  end
+
+  # `between June 1 and December 25`
+  defp phrase([%Token{kind: :keyword, value: joining, source: source} | _rest], true, _phrases)
+       when joining in [:to, :intersect] and source in @links do
     {:to, 1}
   end
 

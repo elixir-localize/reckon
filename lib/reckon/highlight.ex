@@ -42,6 +42,7 @@ defmodule Reckon.Highlight do
 
   alias Almanac.Text
   alias Reckon.{Lexicon, Line, Locales, Options, Plain, Token, Tokenizer}
+  alias Reckon.Temporal.CalendarFact
 
   alias Reckon.Tokenizer.{
     AtRate,
@@ -363,6 +364,7 @@ defmodule Reckon.Highlight do
 
     {segments, cursor} =
       tokens
+      |> CalendarFact.worded(locale)
       |> Remainders.arrange(variables, locale)
       |> Factorials.arrange(variables, locale)
       |> OutOf.arrange(locale)

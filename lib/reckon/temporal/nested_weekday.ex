@@ -46,7 +46,8 @@ defmodule Reckon.Temporal.NestedWeekday do
     |> Enum.any?(fn index ->
       {before, rest} = Enum.split(tokens, index)
 
-      beside_a_date?(rest, before, Locales.language(locale), locale)
+      not repeated?(before, locale) and
+        beside_a_date?(rest, before, Locales.language(locale), locale)
     end) or (Lexicon.day_of_week?(said, locale) and beside_each_other?(tokens))
   end
 
@@ -68,10 +69,20 @@ defmodule Reckon.Temporal.NestedWeekday do
       {run, rest} = Enum.split(rest, length)
       day = one_day(run, options)
 
-      if not is_nil(day) do
+      if not is_nil(day) and not repeated?(before, options[:locale]) do
         {:ok, PeriodParts.weeks(at_its_time(before, day, rest), options[:locale])}
       end
     end)
+  end
+
+  # The Monday of `every other Monday from June 1 until December 25` is the one that
+  # comes round, and that of `every Friday until the first Monday after June 2` is
+  # where it ends.
+  defp repeated?(before, locale) do
+    before
+    |> Enum.reverse()
+    |> Enum.take_while(&(not bound?(&1, locale) and &1.value not in [:to | @sides]))
+    |> Enum.any?(&Lexicon.every?(String.downcase(&1.source), locale))
   end
 
   # `9am on` the day and the day `at 9am` are one moment, as they are beside a date.

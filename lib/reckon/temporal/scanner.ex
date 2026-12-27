@@ -165,7 +165,10 @@ defmodule Reckon.Temporal.Scanner do
   @closing ~r/["'“”‘’»」』\]},;:!?…，、。；：！？]+$/u
 
   # `June 15 a workday`, whose article is no era of the year 15.
-  @closing_article ~r/^\D+\s\d{1,2}(?:st|nd|rd|th)?\s+[ab]$/u
+  @closing_article ~r/^\D+\s(?:\d{1,2}(?:st|nd|rd|th)?|\d{4})\s+[ab]$/u
+
+  # The 3 of `June 5 3 tickets`, which is no year. `8年7月3日` has one.
+  @one_digit_last ~r/\s\d$/u
 
   @decimal_first ~r/^\d+[.,]\d+(?![.\d])/u
 
@@ -653,7 +656,8 @@ defmodule Reckon.Temporal.Scanner do
   # or the last by the time it is here. `0800-12-25` has the four of ISO 8601.
   defp of_a_day({:ok, %{year: year}} = parsed, source)
        when is_integer(year) and year in 0..999 do
-    if Regex.match?(@date_separated, source) and not Regex.match?(@four_digits, source) do
+    if (Regex.match?(@one_digit_last, source) or Regex.match?(@date_separated, source)) and
+         not Regex.match?(@four_digits, source) do
       :error
     else
       parsed

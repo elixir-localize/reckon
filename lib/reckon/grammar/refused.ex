@@ -176,14 +176,14 @@ defmodule Reckon.Grammar.Refused do
       },
       %{
         name: :unknown_unit,
-        means: "a unit that neither CLDR nor Unity has",
+        means: "a unit that is not of one size, or whose size is not known",
         slots: [],
         said: %{
-          en: ["100 hp in PS"],
-          de: ["100 PS in kW"],
-          fr: ["100 ch en kW"],
-          es: ["100 CV en kW"],
-          ja: ["6畳を平方メートルで"]
+          en: {:not_said, "has no such unit in common use"},
+          de: {:not_said, "has no such unit in common use"},
+          fr: ["8 CV en kW"],
+          es: {:not_said, "has no such unit in common use"},
+          ja: ["6畳を平方メートルで", "3尺をメートルで", "10里をkmで"]
         },
         tree: :refused
       },
@@ -197,19 +197,6 @@ defmodule Reckon.Grammar.Refused do
           fr: ["100 jours en années"],
           es: ["100 días en años"],
           ja: ["100日を年で"]
-        },
-        tree: :refused
-      },
-      %{
-        name: :holiday,
-        means: "a day that has a name of its own",
-        slots: [],
-        said: %{
-          en: ["days until Christmas", "Easter 2027"],
-          de: ["Tage bis Weihnachten", "Ostern 2027"],
-          fr: ["jours avant Noël", "Pâques 2027"],
-          es: ["días hasta Navidad", "Pascua 2027"],
-          ja: ["クリスマスまで何日"]
         },
         tree: :refused
       },
@@ -301,45 +288,6 @@ defmodule Reckon.Grammar.Refused do
           fr: ["5 jours restants avant juin", "il reste 5 jours avant juin"],
           es: ["quedan 5 días hasta junio"],
           ja: ["6月まであと5日"]
-        },
-        tree: :refused
-      },
-      %{
-        name: :day_of_year,
-        means: "the number of a day in its year",
-        slots: [],
-        said: %{
-          en: ["what day of the year is June 5"],
-          de: ["welcher Tag des Jahres ist der 5. Juni"],
-          fr: ["quel jour de l'année est le 5 juin"],
-          es: ["qué día del año es el 5 de junio"],
-          ja: ["6月5日は年の何日目"]
-        },
-        tree: :refused
-      },
-      %{
-        name: :week_number,
-        means: "the number of the week a day is in",
-        slots: [],
-        said: %{
-          en: ["week number of June 5, 2027", "what week is June 5"],
-          de: ["welche Kalenderwoche ist der 5. Juni"],
-          fr: ["numéro de semaine du 5 juin"],
-          es: ["número de semana del 5 de junio"],
-          ja: ["6月5日は何週目"]
-        },
-        tree: :refused
-      },
-      %{
-        name: :leap_year,
-        means: "whether a year is a leap year",
-        slots: [],
-        said: %{
-          en: ["is 2028 a leap year"],
-          de: ["ist 2028 ein Schaltjahr"],
-          fr: ["2028 est-elle bissextile"],
-          es: ["es 2028 bisiesto"],
-          ja: ["2028年はうるう年"]
         },
         tree: :refused
       },

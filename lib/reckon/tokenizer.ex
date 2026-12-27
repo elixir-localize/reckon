@@ -67,6 +67,7 @@ defmodule Reckon.Tokenizer do
     EveryPeriod,
     FromDay,
     HalvedMonths,
+    HolidayNames,
     ImpossibleDates,
     JapaneseKilos,
     LengthMarks,
@@ -304,6 +305,7 @@ defmodule Reckon.Tokenizer do
       |> place_chunks(locale)
       |> DeclaredNames.join(Keyword.get(options, :variables, []), input)
       |> NamedValues.put(Keyword.get(options, :values, %{}))
+      |> HolidayNames.join(locale, options)
       |> ImpossibleDates.join()
       |> WrittenYears.join(locale)
       |> mark_weeks(locale)

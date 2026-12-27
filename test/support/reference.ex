@@ -64,6 +64,12 @@ defmodule Reckon.Reference do
     "gallon" => {3.785411784, :volume},
     "mile-per-gallon" => {1609.344 / 3.785411784, %{length: 1, volume: -1}},
     "watt" => {1, :power},
+    "kilowatt" => {1000, :power},
+    "metric-horsepower" => {75 * 9.80665, :power},
+    "zentner" => {50, :mass},
+    "go-jp" => {0.18039068, :volume},
+    "sho-jp" => {1.8039068, :volume},
+    "tsubo" => {400 / 121, {:length, 2}},
     "watt-hour" => {3600, %{power: 1, time: 1}},
     "kilowatt-hour" => {3_600_000, %{power: 1, time: 1}},
     "square-meter" => {1, {:length, 2}},
@@ -257,6 +263,26 @@ defmodule Reckon.Reference do
     day(dated(year, context, &Date.new!(&1, month, day)))
   end
 
+  def value({:holiday, side, name}, context) when side in [:next, :last] do
+    today = today(context)
+    days = Enum.map((today.year - 1)..(today.year + 1), &holiday(name, &1, context.locale))
+
+    day =
+      if side == :next do
+        Enum.find(days, &Date.after?(&1, today))
+      else
+        days
+        |> Enum.reverse()
+        |> Enum.find(&Date.before?(&1, today))
+      end
+
+    {:days, day, day}
+  end
+
+  def value({:holiday, year, name}, context) do
+    day(dated(year, context, &holiday(name, &1, context.locale)))
+  end
+
   def value({:day, :coming, number}, context) do
     context
     |> today()
@@ -425,6 +451,36 @@ defmodule Reckon.Reference do
     monday = Enum.at(weeks, index)
 
     {:days, monday, Date.add(monday, 6)}
+  end
+
+  # A day's place among the weeks is the one whose first and last day it is between.
+  def value({:place_in_year, :day, day}, context) do
+    {:days, day, day} = value(day, context)
+
+    {:number, Date.diff(day, Date.new!(day.year - 1, 12, 31))}
+  end
+
+  def value({:place_in_year, :iso_week, day}, context) do
+    {:days, day, day} = value(day, context)
+    {_year, week} = :calendar.iso_week_number(Date.to_erl(day))
+
+    {:number, week}
+  end
+
+  def value({:place_in_year, :week, day}, context) do
+    {:days, day, day} = value(day, context)
+    {first_day, enough} = Map.fetch!(@weeks, context.locale)
+
+    # The week belongs to the year that has the day which is the last that may be in
+    # the year before.
+    start = Date.beginning_of_week(day, starting(first_day))
+    decides = Date.add(start, 7 - enough)
+
+    {:number, div(Date.day_of_year(decides) - 1, 7) + 1}
+  end
+
+  def value({:leap_year?, {:year, year}}, _context) do
+    (rem(year, 4) == 0 and rem(year, 100) != 0) or rem(year, 400) == 0
   end
 
   def value({:weekday_of, day}, context) do
@@ -599,6 +655,24 @@ defmodule Reckon.Reference do
 
   # ── Days that come round ──
 
+  def value({:repeat, {interval, "year"}, [holiday: name], bounds}, context) do
+    today = today(context)
+    until = Keyword.get(bounds, :until)
+
+    dates =
+      today.year
+      |> Stream.iterate(&(&1 + 1))
+      |> Stream.map(&holiday(name, &1, context.locale))
+      |> Stream.reject(&Date.before?(&1, today))
+      |> Stream.take_every(interval)
+
+    if is_nil(until) do
+      {:dates, Enum.take(dates, Keyword.get(bounds, :times, 5))}
+    else
+      {:dates, Enum.take_while(dates, &(not Date.after?(&1, until)))}
+    end
+  end
+
   def value({:repeat, {interval, unit}, which, bounds}, context) do
     today = today(context)
     from = Keyword.get(bounds, :from, today)
@@ -606,7 +680,7 @@ defmodule Reckon.Reference do
     until =
       case Keyword.get(bounds, :for) do
         {count, unit} -> Date.add(later(from, count, unit), -1)
-        nil -> Keyword.get(bounds, :until, Date.add(from, 366 * 6))
+        nil -> Keyword.get(bounds, :until, Date.add(from, 366 * 6 * years(interval, unit)))
       end
 
     dates =
@@ -622,6 +696,54 @@ defmodule Reckon.Reference do
     else
       {:dates, Enum.take(dates, Keyword.get(bounds, :times, 5))}
     end
+  end
+
+  # ── Days with a name ──
+
+  defp holiday("Christmas Day", year, _locale) do
+    Date.new!(year, 12, 25)
+  end
+
+  defp holiday("New Year’s Eve", year, _locale) do
+    Date.new!(year, 12, 31)
+  end
+
+  defp holiday("Halloween", year, _locale) do
+    Date.new!(year, 10, 31)
+  end
+
+  # The anonymous Gregorian computus, as Meeus gives it.
+  defp holiday("Easter Sunday", year, _locale) do
+    a = rem(year, 19)
+    {b, c} = {div(year, 100), rem(year, 100)}
+    {d, e} = {div(b, 4), rem(b, 4)}
+    g = div(8 * b + 13, 25)
+    h = rem(19 * a + b - d - g + 15, 30)
+    {i, k} = {div(c, 4), rem(c, 4)}
+    l = rem(32 + 2 * e + 2 * i - h - k, 7)
+    m = div(a + 11 * h + 22 * l, 451)
+    n = h + l - 7 * m + 114
+
+    Date.new!(year, div(n, 31), rem(n, 31) + 1)
+  end
+
+  # The fourth Sunday of Lent in Britain, and a Sunday of May elsewhere.
+  defp holiday("Mother’s Day", year, :"en-GB") do
+    Date.add(holiday("Easter Sunday", year, :"en-GB"), -21)
+  end
+
+  defp holiday("Mother’s Day", year, locale) do
+    sundays = Enum.filter(Date.range(Date.new!(year, 5, 1), Date.new!(year, 5, 31)), &sunday?/1)
+
+    case locale do
+      :fr -> List.last(sundays)
+      :es -> List.first(sundays)
+      _second -> Enum.at(sundays, 1)
+    end
+  end
+
+  defp sunday?(date) do
+    Date.day_of_week(date) == 7
   end
 
   # ── Helpers ──
@@ -1207,6 +1329,10 @@ defmodule Reckon.Reference do
     {:date, :future, quarter * 3 - 2, 1}
   end
 
+  defp future({:holiday, :nearest, name}) do
+    {:holiday, :future, name}
+  end
+
   defp future({:date, :nearest, month, day}) do
     {:date, :future, month, day}
   end
@@ -1221,6 +1347,10 @@ defmodule Reckon.Reference do
 
   defp past({:quarter, :nearest, quarter}) do
     {:date, :past, quarter * 3 - 2, 1}
+  end
+
+  defp past({:holiday, :nearest, name}) do
+    {:holiday, :past, name}
   end
 
   defp past({:date, :nearest, month, day}) do
@@ -1462,6 +1592,19 @@ defmodule Reckon.Reference do
     dates
   end
 
+  defp spaced(dates, interval, "year", _weekdays?) do
+    dates
+    |> Stream.transform(nil, fn day, first ->
+      first = first || day.year
+
+      if rem(day.year - first, interval) == 0 do
+        {[day], first}
+      else
+        {[], first}
+      end
+    end)
+  end
+
   defp spaced(dates, interval, "month", _weekdays?) do
     dates
     |> Stream.transform(nil, fn day, first ->
@@ -1496,6 +1639,14 @@ defmodule Reckon.Reference do
         {[], first}
       end
     end)
+  end
+
+  defp years(interval, "year") do
+    interval
+  end
+
+  defp years(_interval, _unit) do
+    1
   end
 
   # ── Reckon's own values, in the same terms ──

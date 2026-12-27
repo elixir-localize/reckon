@@ -10,17 +10,21 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **Places that Almanac does not know** — some cities, and the states that have one time zone. Blocked on an Almanac release.
 
-* [ ] **Metric horsepower** — `100 PS in kW`. Blocked on CLDR, which has no such unit.
+* [ ] **Japanese lengths** — `6尺をメートルで` is refused. Blocked on CLDR, whose shaku is 4/121 of a meter where it is 10/33; a test fails when that is right.
 
 ## Deferred
 
 * [ ] **Prove the grammar with Lynx** — the rules and trees are in the form a proof would start from. Design in [plans/grammar.md](plans/grammar.md).
 
-* [ ] **Holidays by name** — `days until Christmas` needs a source of holidays, which is a dependency to choose.
-
-* [ ] **Facts about the calendar** — the week number of a date, the days in a year, and whether a year is a leap year. They are questions and not sums, and none is read.
-
 ## Done
+
+* [x] **Holidays by name** — `days until Easter 2028`, `every Christmas` and `Mother's Day` are read in every language, each territory with its own days from Tempo Holidays. 2026-12-27.
+
+* [x] **Facts about the calendar** — the week number of a date, the day of the year, the days in a year and whether it is a leap year. 2026-12-27.
+
+* [x] **Metric horsepower** — `100 PS in kW`, with the Zentner, 坪, 升 and 合, which CLDR does not have. 2026-12-27.
+
+* [x] **Repeats between dates** — `every Monday between June 1 and December 25`, `every other June 5` and `every June 5 until 2030`. 2026-12-27.
 
 * [x] **A weekday beside a day of the month** — `Friday 15th`, `vendredi 13` and `13日の金曜日` are the next day that is both, and every weekday and date with an ordinal is one day. 2026-12-27.
 

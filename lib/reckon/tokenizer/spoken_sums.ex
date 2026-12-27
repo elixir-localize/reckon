@@ -912,6 +912,16 @@ defmodule Reckon.Tokenizer.SpokenSums do
     end
   end
 
+  # `every June 5 until 2030` ends with a year.
+  defp apart([%Token{value: %{day: _day} = fields} = day, %Token{} = until, year | rest], _after?)
+       when not is_map_key(fields, :hour) and year.kind == :number and year.value in 1901..9999 do
+    if String.downcase(until.source) in @until do
+      [day, until | apart([year | rest], false)]
+    else
+      [day | apart([until, year | rest], true)]
+    end
+  end
+
   # `18:00 antes de 19:00`
   defp apart([%Token{} = word, %Token{value: :of} = of, %Token{} = next | rest], true) do
     if moment?(next) and String.downcase(word.source) in @no_span do

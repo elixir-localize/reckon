@@ -182,7 +182,7 @@ defmodule Reckon.Temporal.Recurrence.BoundsTest do
     end
 
     test "is refused where the line names no date" do
-      assert match("last Friday before Christmas", :en) == :error
+      assert match("last Friday before the wedding", :en) == :error
       assert match("6月1日から5日", :ja) == :error
       assert match("6月から8月", :ja) == :error
     end

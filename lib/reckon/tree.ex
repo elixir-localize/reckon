@@ -32,6 +32,9 @@ defmodule Reckon.Tree do
     `{:quarter, year, quarter}` and `{:year, year}` are what they say. The year is
     a `t:year/0`, since a reader seldom gives it.
 
+  * `{:holiday, year, name}` is a day that has a name, by its English one, in a
+    year: `{:holiday, 2027, "Easter Sunday"}`.
+
   * `{:day, :coming, day}` is the next day of a month with that number, `the 15th`.
 
   * `{:weekday, side, day}` is a weekday from 1, a Monday, to 7. The side is
@@ -96,12 +99,14 @@ defmodule Reckon.Tree do
     many of one weekday there are, and a weekend is counted by its first day.
 
   * `{:workday?, day}` is whether a day is a working day, and `{:weekday_of, day}`
-    which weekday it is.
+    which weekday it is. `{:place_in_year, part, day}` is the number, in its year, of
+    the `:day` or of the `:week` it is in, or the `:iso_week`, and `{:leap_year?,
+    year}` whether a year is one.
 
   * `{:repeat, {interval, unit}, which, bounds}` is a day that comes round. `which`
     has the `:weekdays`, as pairs of a position or `nil` and a day, the `:days` of
-    the month, the `:months` and the `:position` among them. `bounds` has the days
-    it runs `:from` and `:until`, the length it goes on `:for`, as a number and a
+    the month, the `:months` and the `:position` among them, or the `:holiday` by
+    its name. `bounds` has the days it runs `:from` and `:until`, the length it goes on `:for`, as a number and a
     unit, and how many `:times` it comes.
 
   * `{:what_percent, kind, part, whole}`, `{:whole, part, rate}`,
@@ -148,6 +153,7 @@ defmodule Reckon.Tree do
   @sides [:coming, :next, :last]
   @moments [
     :date,
+    :holiday,
     :month,
     :quarter,
     :half,
@@ -188,6 +194,8 @@ defmodule Reckon.Tree do
            :weekdays_between,
            :workday?,
            :weekday_of,
+           :place_in_year,
+           :leap_year?,
            :repeat,
            :what_percent,
            :whole,
@@ -210,6 +218,7 @@ defmodule Reckon.Tree do
   @type moment ::
           :now
           | {:date, year(), 1..13, 1..31}
+          | {:holiday, year(), String.t()}
           | {:day, :coming | :last, 1..31}
           | {:month, year(), 1..13}
           | {:quarter, year(), 1..4}
@@ -264,6 +273,8 @@ defmodule Reckon.Tree do
           | {:weekdays_between, 1..7, t(), t()}
           | {:workday?, t()}
           | {:weekday_of, t()}
+          | {:place_in_year, :week | :iso_week | :day, t()}
+          | {:leap_year?, t()}
           | {:repeat, {pos_integer(), String.t()}, keyword(), keyword()}
           | {:what_percent, atom(), t(), t()}
           | {:whole, t(), t()}
@@ -432,6 +443,10 @@ defmodule Reckon.Tree do
     year?(year) and month in 1..13 and day in 1..31
   end
 
+  def valid?({:holiday, year, name}) do
+    year?(year) and is_binary(name)
+  end
+
   def valid?({:day, side, day}) do
     side in [:coming, :last] and day in 1..31
   end
@@ -507,6 +522,14 @@ defmodule Reckon.Tree do
 
   def valid?({kind, value}) when kind in [:neg, :factorial, :week_of, :workday?, :weekday_of] do
     valid?(value)
+  end
+
+  def valid?({:place_in_year, part, day}) do
+    part in [:day, :week, :iso_week] and valid?(day)
+  end
+
+  def valid?({:leap_year?, year}) do
+    match?({:year, _year}, year) and valid?(year)
   end
 
   def valid?({kind, unit, moment}) when kind in [:until, :since] do
@@ -772,6 +795,14 @@ defmodule Reckon.Tree do
 
   defp node({:at_time, day, {:temporal, time}}, today) do
     {:at, node(day, today), time(time)}
+  end
+
+  defp node({:place_in_year, part, day}, today) do
+    {:place_in_year, part, node(day, today)}
+  end
+
+  defp node({:leap_year, year}, _today) do
+    {:leap_year?, {:year, year}}
   end
 
   defp node({:weekday_of, day}, today) do
@@ -1126,6 +1157,10 @@ defmodule Reckon.Tree do
     {:time, hour, fields[:minute] || 0, fields[:second] || 0}
   end
 
+  defp day(%{holiday: {name, _territory}} = fields) do
+    {:holiday, year(fields), name}
+  end
+
   defp day(%{day_of_week: day, day: _day} = fields) do
     {:named_day, day, day(Map.delete(fields, :day_of_week))}
   end
@@ -1192,6 +1227,16 @@ defmodule Reckon.Tree do
   end
 
   # ── What repeats ──
+
+  defp repeat({:holiday, {name, _territory}, interval, bound}, stated) do
+    until =
+      case bound do
+        {:until, date} -> Date.to_iso8601(date)
+        {:count, _count} -> nil
+      end
+
+    {:repeat, {interval, "year"}, [holiday: name], bounds(until, stated)}
+  end
 
   defp repeat(rule, stated) do
     parts =

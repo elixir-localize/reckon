@@ -82,6 +82,18 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **A time in a place** — `6pm in Sydney` may be the reader's time or the place's. `6pm Sydney` is the place's.
 
+* **A week number** — `week number of June 5` is by the reader's own weeks, so it is 23 in the United States and 22 in Germany. `ISO week number` is 22 for both.
+
+* **A holiday** — it is the reader's own territory's: Mother's Day is in March in Britain and in May in the United States. It is on its own date and not on the Monday it is observed on.
+
+* **A name before a noun** — `Christmas dinner $80` is $80, and `Christmas + 3 days` a date.
+
+* **Horsepower** — `PS`, `ch` and `CV` are the metric one in German, French and Spanish. `hp` is the imperial one everywhere.
+
+* **A Zentner** — 50 kg, as in Germany. It is 100 kg in Austria and Switzerland.
+
+* **A repeat between two dates with no year** — `every Monday from June 1 until December 25` begins on the next June 1, though it may be July already.
+
 * **`1 month in days`** — a month has no one number of days.
 
 ### Odd, and left as they are

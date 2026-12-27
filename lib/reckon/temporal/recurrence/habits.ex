@@ -152,6 +152,8 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
   @links ~w(and und et y ,)
 
+  @between ~w(between zwischen entre)
+
   # Beside the words that bound a repeat.
   @around ~w(at in of during the from um im in von de du des en à a las del dans pendant durante)
 
@@ -539,6 +541,14 @@ defmodule Reckon.Temporal.Recurrence.Habits do
   defp bounding?(rest, context) do
     bounding =
       for {phrase, _kind} <- Lexicon.bounds(context.locale).words, word <- phrase, do: word
+
+    # `Mondays between June 1 and June 20`
+    bounding =
+      if Enum.any?(rest, &(spoken(&1) in @between)) do
+        @links ++ Lexicon.date_articles(context.locale) ++ bounding
+      else
+        bounding
+      end
 
     Enum.all?(rest, &(&1.kind == :temporal or spoken(&1) in bounding or spoken(&1) in @around))
   end

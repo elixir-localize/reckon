@@ -28,6 +28,7 @@ defmodule Reckon.MixProject do
 
   def application do
     [
+      mod: {Reckon.Application, []},
       extra_applications: [:logger]
     ]
   end
@@ -67,6 +68,9 @@ defmodule Reckon.MixProject do
       {:unity, "~> 1.4"},
       {:ex_money, "~> 6.6"},
       {:astro, "~> 2.12"},
+
+      # The days that have a name, in every territory.
+      {:tempo_holidays, "~> 0.7"},
 
       # UAX #29 word segmentation, with dictionaries for the scripts written
       # without spaces.
@@ -137,6 +141,9 @@ defmodule Reckon.MixProject do
         Reckon.Sheet,
         Reckon.Value
       ],
+      Units: [
+        Reckon.OwnUnits
+      ],
       Presentation: [
         Reckon.Highlight,
         Reckon.Locales,
@@ -149,7 +156,7 @@ defmodule Reckon.MixProject do
         Reckon.Tree
       ],
       Internals: [
-        ~r/^Reckon\.(?!Line$|Sheet$|Value$|Highlight$|Locales$|Refusal$|Telemetry$|Timeline$|Grammar$|Tree$)/
+        ~r/^Reckon\.(?!OwnUnits$|Line$|Sheet$|Value$|Highlight$|Locales$|Refusal$|Telemetry$|Timeline$|Grammar$|Tree$)/
       ]
     ]
   end

@@ -100,6 +100,7 @@ defmodule Reckon.Temporal.Recurrence do
     Counted,
     Excluded,
     Habits,
+    HolidayRepeats,
     Lasting,
     MonthDays,
     PeriodEnds,
@@ -169,7 +170,7 @@ defmodule Reckon.Temporal.Recurrence do
   ### Returns
 
   * `{:ok, {:recurrence, rule, from, stated}}` where `rule` is an RFC 5545 rule
-    string, `from` is the date to start searching at and `stated` is a keyword
+    string or the holiday that comes round, `from` is the date to start searching at and `stated` is a keyword
     list of what the line says of its bounds: the days it is `:from` and
     `:until`, the length it goes on `:for` and how many `:times` it comes.
 
@@ -192,7 +193,7 @@ defmodule Reckon.Temporal.Recurrence do
 
   """
   @spec match([Token.t()], keyword()) ::
-          {:ok, {:recurrence, String.t(), Date.t(), keyword()} | {:temporal, map()}}
+          {:ok, {:recurrence, String.t() | tuple(), Date.t(), keyword()} | {:temporal, map()}}
           | {:error, term()}
           | :error
   def match(tokens, options) when is_list(tokens) do
@@ -572,6 +573,59 @@ defmodule Reckon.Temporal.Recurrence do
 
     {spacing, spent} = find_spacing(tokens, locale)
 
+    case holiday(spend(tokens, spent), locale) do
+      {:ok, nil} -> build(tokens, {spacing, spent}, bounds, locale, reference)
+      {:ok, holiday} -> each_year(holiday, tokens, spacing, bounds, reference)
+      {:error, _reason} = error -> error
+    end
+  end
+
+  # `last Christmas` is one day.
+  defp holiday(tokens, locale) do
+    if repeats?(tokens, locale) do
+      HolidayRepeats.holiday(tokens)
+    else
+      {:ok, nil}
+    end
+  end
+
+  # `every Easter until 2035`
+  defp each_year(holiday, tokens, spacing, bounds, reference) do
+    begins = bounds.start || start_date(tokens)
+    from = begins || reference
+
+    with {:ok, interval} <- years_apart(spacing),
+         {:ok, bound} <- bound("INTERVAL=", bounds, from, tokens),
+         {:ok, bound} <- last_of(bound) do
+      rule = {:holiday, holiday, interval, bound}
+
+      {:ok, {:recurrence, rule, from, stated(begins, bounds)}}
+    end
+  end
+
+  defp years_apart(nil) do
+    {:ok, 1}
+  end
+
+  defp years_apart({"YEARLY", interval}) do
+    {:ok, interval}
+  end
+
+  defp years_apart(_spacing) do
+    {:error, :not_a_day}
+  end
+
+  defp last_of("COUNT=" <> count) do
+    {:ok, {:count, String.to_integer(count)}}
+  end
+
+  defp last_of("UNTIL=" <> date) do
+    with {:ok, date} <- Date.from_iso8601(date) do
+      {:ok, {:until, date}}
+    end
+  end
+
+  defp build(tokens, {spacing, spent}, bounds, locale, reference) do
     with {:ok, facts} <- facts(spend(tokens, spent), spacing, locale),
          {:ok, {frequency, parts}} <- compose(facts),
          {:ok, frequency, interval} <- space(frequency, facts) do
@@ -1090,7 +1144,33 @@ defmodule Reckon.Temporal.Recurrence do
 
     case period || {nil, nil} do
       {{_frequency, interval}, _spent} when interval > 1 -> period
-      other -> weekday_spacing(tokens, locale) || other
+      other -> weekday_spacing(tokens, locale) || date_spacing(tokens, locale) || other
+    end
+  end
+
+  # `every other June 5` and `jedes zweite Weihnachten` count years.
+  defp date_spacing(tokens, locale) do
+    tokens
+    |> Enum.with_index()
+    |> Enum.chunk_every(3, 1, :discard)
+    |> Enum.find_value(fn [{every, _first}, {apart, index}, {date, _last}] ->
+      if every?(every, locale) and match?(%{month: _month, day: _day}, date.value) do
+        interval = interval(apart, locale)
+
+        interval && {{"YEARLY", interval}, index}
+      end
+    end)
+  end
+
+  defp interval(%Token{kind: kind, value: position}, _locale)
+       when kind in [:ordinal, :number] and position in 2..100 do
+    position
+  end
+
+  defp interval(%Token{source: source}, locale) do
+    case Lexicon.interval(String.downcase(source), locale) do
+      {:ok, interval} when interval > 1 -> interval
+      _no_interval -> nil
     end
   end
 
@@ -1399,7 +1479,8 @@ defmodule Reckon.Temporal.Recurrence do
 
   ### Arguments
 
-  * `rule` is an RFC 5545 rule string.
+  * `rule` is an RFC 5545 rule string, or `{:holiday, holiday, interval, bound}`
+    for a day with a name, whose date no such rule can give.
 
   * `from` is the date to start searching at.
 
@@ -1422,7 +1503,16 @@ defmodule Reckon.Temporal.Recurrence do
       {:ok, "Jun 5, 2026, Jun 12, 2026"}
 
   """
-  @spec occurrences(String.t(), Date.t()) :: {:ok, Tempo.t()} | {:error, term()}
+  @spec occurrences(
+          String.t()
+          | {:holiday, {name :: String.t(), territory :: atom()}, pos_integer(),
+             {:count, pos_integer()} | {:until, Date.t()}},
+          Date.t()
+        ) :: {:ok, Tempo.t()} | {:error, term()}
+  def occurrences({:holiday, _holiday, _interval, _bound} = rule, %Date{} = from) do
+    HolidayRepeats.days(rule, from)
+  end
+
   def occurrences(rule, %Date{} = from) do
     # Tempo 2 returns a tuple from every conversion that can fail, so the
     # starting date is unwrapped before the rule is built. Passed through as a

@@ -200,6 +200,7 @@ defmodule Reckon.Lexicon do
       # begun, and `pair` begins only what ends. `skip` may stand in between.
       bounds: %{
         from: ["from", "starting", "beginning", "on or after"],
+        pair: ["between"],
         by: ["on or before"],
         after: ["after"],
         before: ["before"],
@@ -259,7 +260,7 @@ defmodule Reckon.Lexicon do
       links: %{join: ["und", "oder", "sowie", "am", "den"], span: ["bis"]},
       bounds: %{
         from: ["ab"],
-        pair: ["von", "vom"],
+        pair: ["von", "vom", "zwischen"],
         after: ["nach"],
         before: ["vor"],
         until: ["bis"],
@@ -319,7 +320,7 @@ defmodule Reckon.Lexicon do
       },
       bounds: %{
         from: ["à partir de", "à partir du", "à partir d'", "dès", "depuis"],
-        pair: ["de", "du", "d'"],
+        pair: ["de", "du", "d'", "entre"],
         after: ["après"],
         before: ["avant"],
         until: ["jusqu'à", "jusqu'au", "jusqu'en"],
@@ -362,7 +363,7 @@ defmodule Reckon.Lexicon do
       links: %{join: ["y", "e", "o", "u", "el", "los"], span: ["a", "al", "hasta"]},
       bounds: %{
         from: ["desde", "a partir de", "a partir del"],
-        pair: ["de", "del"],
+        pair: ["de", "del", "entre"],
         after: ["después de", "después del"],
         before: ["antes de", "antes del"],
         until: ["hasta"],
@@ -1170,20 +1171,40 @@ defmodule Reckon.Lexicon do
     de: %{
       before:
         Map.merge(
-          Map.new(~w(letzter letzten letztem), &{&1, :last}),
+          Map.new(~w(letzter letzten letztem letztes), &{&1, :last}),
           Map.merge(
-            Map.new(~w(dieser diesen diesem), &{&1, :this}),
-            Map.new(~w(nächster nächsten nächstem), &{&1, :next})
+            Map.new(~w(dieser diesen diesem dieses), &{&1, :this}),
+            Map.new(~w(nächster nächsten nächstem nächstes), &{&1, :next})
           )
         )
     },
     fr: %{
-      before: %{"ce" => :this},
-      after: %{"dernier" => :last, "passé" => :last, "prochain" => :next}
+      before: %{"ce" => :this, "cette" => :this},
+      after: %{
+        "dernier" => :last,
+        "dernière" => :last,
+        "passé" => :last,
+        "passée" => :last,
+        "prochain" => :next,
+        "prochaine" => :next
+      }
     },
     es: %{
-      before: %{"pasado" => :last, "este" => :this, "próximo" => :next},
-      after: %{"pasado" => :last, "próximo" => :next, "que viene" => :next}
+      before: %{
+        "pasado" => :last,
+        "pasada" => :last,
+        "este" => :this,
+        "esta" => :this,
+        "próximo" => :next,
+        "próxima" => :next
+      },
+      after: %{
+        "pasado" => :last,
+        "pasada" => :last,
+        "próximo" => :next,
+        "próxima" => :next,
+        "que viene" => :next
+      }
     },
     ja: %{before: %{"前" => :last, "この" => :this, "今度" => :next, "次" => :next}}
   }
@@ -1445,6 +1466,10 @@ defmodule Reckon.Lexicon do
       "std." => "hour",
       "stdn." => "hour",
       "min." => "minute",
+      "ps" => "metric-horsepower",
+      "zentner" => "zentner",
+      "ztr" => "zentner",
+      "ztr." => "zentner",
       "sek" => "second",
       "sek." => "second"
     },
@@ -1458,10 +1483,20 @@ defmodule Reckon.Lexicon do
       "ko" => "kilobyte",
       "mo" => "megabyte",
       "go" => "gigabyte",
-      "to" => "terabyte"
+      "to" => "terabyte",
+      "ch" => "metric-horsepower",
+      "chevaux" => "metric-horsepower"
     },
-    es: %{"min." => "minute", "mbit" => "megabit"},
+    es: %{
+      "min." => "minute",
+      "mbit" => "megabit",
+      "cv" => "metric-horsepower",
+      "caballos" => "metric-horsepower"
+    },
     ja: %{
+      "坪" => "tsubo",
+      "升" => "sho-jp",
+      "合" => "go-jp",
       "平米" => "square-meter",
       "センチ" => "centimeter",
       "ミリ" => "millimeter",

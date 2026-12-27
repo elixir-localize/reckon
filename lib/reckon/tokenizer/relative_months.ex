@@ -66,6 +66,18 @@ defmodule Reckon.Tokenizer.RelativeMonths do
     after_year(rest, offset, 2)
   end
 
+  # `2027年の6月5日`
+  defp in_year(
+         [
+           %Token{kind: :temporal, value: %{year: year} = named},
+           %Token{value: :of_reversed} | rest
+         ],
+         _locale
+       )
+       when map_size(named) == 2 do
+    after_year(rest, {:in, year}, 2)
+  end
+
   defp in_year([%Token{value: {:deictic, {:year, offset}}} | rest], _locale) do
     after_year(rest, offset, 1)
   end
@@ -101,6 +113,19 @@ defmodule Reckon.Tokenizer.RelativeMonths do
     case side_before(word, month, locale) do
       {:ok, month, side} -> [named(month, side, [word, of, month]) | said_months(rest, locale)]
       :error -> [word | said_months([of, month | rest], locale)]
+    end
+  end
+
+  # `el junio que viene`
+  defp said_months(
+         [month, %Token{source: "que"} = that, %Token{source: comes} = coming | rest],
+         locale
+       )
+       when comes in ["viene", "entra"] do
+    if month?(month) do
+      [named(month, :next, [month, that, coming]) | said_months(rest, locale)]
+    else
+      [month, that, coming | said_months(rest, locale)]
     end
   end
 
@@ -150,8 +175,16 @@ defmodule Reckon.Tokenizer.RelativeMonths do
   # June 5 last year` would be read as a position.
   defp in_its_year(month, offset, covered) do
     :temporal
-    |> Token.new(Map.put(month.value, :relative, {:year, offset}), month.source)
+    |> Token.new(of_year(month.value, offset), month.source)
     |> Token.covering(covered)
+  end
+
+  defp of_year(fields, {:in, year}) do
+    Map.put(fields, :year, year)
+  end
+
+  defp of_year(fields, offset) do
+    Map.put(fields, :relative, {:year, offset})
   end
 
   defp named(month, side, tokens) do

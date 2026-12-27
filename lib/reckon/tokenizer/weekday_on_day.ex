@@ -37,15 +37,18 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
   @spec apart(Token.t()) :: [Token.t()]
   def apart(%Token{value: %{day_of_week: _, day: day} = fields, source: source} = token)
       when not is_map_key(fields, :month) do
-    if source =~ @begins_with_number and not String.contains?(source, "日") do
-      [token]
-    else
-      [weekday] = Regex.run(@weekday, source)
+    numbered? = source =~ @begins_with_number and not String.contains?(source, "日")
 
-      [
-        %{token | value: Map.delete(fields, :day), source: weekday},
-        Token.new(:ordinal, day, "#{day}th")
-      ]
+    case Regex.run(@weekday, source) do
+      [weekday] when not numbered? ->
+        [
+          %{token | value: Map.delete(fields, :day), source: weekday},
+          Token.new(:ordinal, day, "#{day}th")
+        ]
+
+      # `13` alone, which is a day by what was written beside it.
+      _no_weekday ->
+        [token]
     end
   end
 

@@ -46,7 +46,7 @@ defmodule Reckon.Tokenizer.EverydayUnits do
     ja: ~w(で)
   }
 
-  @power_units ~w(watt kilowatt megawatt horsepower)
+  @power_units ~w(watt kilowatt megawatt horsepower metric-horsepower)
 
   # `5 km = ? miles`, `5 km sind wie viele Meilen`.
   @asking %{
@@ -68,15 +68,20 @@ defmodule Reckon.Tokenizer.EverydayUnits do
   # Before its number: `大さじ2`.
   @spoons ~w(大さじ 小さじ)
 
-  # Units that neither CLDR nor Unity has. A line that converts to or from one is
-  # refused, and not answered without it.
-  @unknown %{
-    en: [],
-    de: ~w(ps zentner),
-    fr: ~w(ch cv),
-    es: ~w(cv),
-    ja: ~w(畳 坪 合 升 尺 寸)
-  }
+  # Units whose size is not one, which a line that converts to or from them is
+  # refused for: the fiscal `CV`, and the mat of a Japanese room, which differs by
+  # region.
+  @unknown %{en: [], de: [], fr: ~w(cv), es: [], ja: ~w(畳)}
+
+  # CLDR 48 gives the Japanese foot as 4/121 of a metre where it is 10/33, and all
+  # of these are worked out from it.
+  @wrong_in_cldr ~w(rin sun shaku-length shaku-cloth ken jo-jp ri-jp)
+
+  # Where a Zentner is 100 kilograms and not 50.
+  @heavy_zentner [:AT, :CH]
+
+  # What a `PS` is beside, in the languages it does not belong to.
+  @power_symbol "PS"
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -92,7 +97,7 @@ defmodule Reckon.Tokenizer.EverydayUnits do
     }
 
     tokens
-    |> unknown(Map.fetch!(@unknown, language))
+    |> unknown(Map.fetch!(@unknown, language), language)
     |> joined(nil, context)
   end
 
@@ -104,15 +109,26 @@ defmodule Reckon.Tokenizer.EverydayUnits do
     false
   end
 
-  defp unknown(tokens, names) do
+  # Only a line that converts depends on how large they are.
+  defp unknown(tokens, names, language) do
     if Enum.any?(tokens, &(&1.value == :to)) do
-      Enum.map(tokens, &refused(&1, names))
+      Enum.map(tokens, &refused(&1, names, language))
     else
       tokens
     end
   end
 
-  defp refused(%Token{kind: :word, source: source} = token, names) do
+  defp refused(%Token{kind: :unit, value: name} = token, _names, _language)
+       when name in @wrong_in_cldr do
+    %{token | kind: :malformed}
+  end
+
+  defp refused(%Token{kind: :word, source: @power_symbol} = token, _names, language)
+       when language in [:en, :ja] do
+    unit("metric-horsepower", [token])
+  end
+
+  defp refused(%Token{kind: :word, source: source} = token, names, _language) do
     if String.downcase(source) in names do
       %{token | kind: :malformed}
     else
@@ -120,7 +136,7 @@ defmodule Reckon.Tokenizer.EverydayUnits do
     end
   end
 
-  defp refused(token, _names) do
+  defp refused(token, _names, _language) do
     token
   end
 
@@ -137,6 +153,38 @@ defmodule Reckon.Tokenizer.EverydayUnits do
   end
 
   # ── Names ──
+
+  # `metric horsepower`
+  defp read(
+         [
+           %Token{source: metric} = word,
+           %Token{kind: :unit, value: "horsepower"} = unit | rest
+         ],
+         _before,
+         %{language: :en}
+       )
+       when metric in ["metric", "Metric"] do
+    {:ok, [unit("metric-horsepower", [word, unit])], rest}
+  end
+
+  defp read(
+         [%Token{kind: :unit, value: "zentner"} = unit | rest],
+         _before,
+         %{locale: %{territory: territory}}
+       )
+       when territory in @heavy_zentner do
+    {:ok, [%{unit | kind: :malformed}], rest}
+  end
+
+  # `Pferdestärken` and `馬力` are the metric ones, and only `hp` is the other.
+  defp read(
+         [%Token{kind: :unit, value: "horsepower", source: source} = unit | rest],
+         _before,
+         %{language: language}
+       )
+       when language != :en and source not in ["hp", "HP"] do
+    {:ok, [unit("metric-horsepower", [unit])], rest}
+  end
 
   # `11 stone 4`, whose second number is pounds.
   defp read(

@@ -24,9 +24,6 @@ defmodule Reckon.Tokenizer.UnknownTargets do
 
   @working_days ~w(Arbeitstagen Arbeitstage Werktagen Werktage workdays weekdays 営業日 平日)
 
-  # A metric horsepower, which no unit here is.
-  @horses ~w(PS ps)
-
   @code ~r/(?:^|[^\p{L}])\p{Lu}{3}(?:$|[^\p{L}])/u
 
   @doc false
@@ -60,15 +57,6 @@ defmodule Reckon.Tokenizer.UnknownTargets do
   defp target([_to, %Token{source: word}], _before, _variables, _locale)
        when word in @working_days do
     {:error, {:unknown_target, word, nil}}
-  end
-
-  defp target([_to, %Token{source: word}], [_ | _] = before, _variables, _locale)
-       when word in @horses do
-    if match?(%Token{kind: :unit}, List.last(before)) do
-      {:error, {:unknown_target, word, nil}}
-    else
-      :ok
-    end
   end
 
   defp target(tokens, before, variables, locale) do

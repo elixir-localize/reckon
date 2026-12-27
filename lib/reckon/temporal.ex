@@ -25,7 +25,7 @@ defmodule Reckon.Temporal do
 
   """
 
-  alias Reckon.Temporal.{Moment, Week, Window, Zones}
+  alias Reckon.Temporal.{Holidays, Moment, Week, Window, Zones}
 
   @type fields :: map()
 
@@ -314,6 +314,18 @@ defmodule Reckon.Temporal do
     |> resolve(options)
   end
 
+  # `Christmas`, whose day is worked out in the year that is asked for.
+  def resolve(%{holiday: holiday} = fields, options) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    year = fields[:year] || fields[:relative] || :nearest
+
+    with {:ok, date} <- Holidays.day(holiday, year, reference) do
+      fields
+      |> on_date(date)
+      |> resolve(options)
+    end
+  end
+
   # `Friday, June 5, 2026`, which has to be a Friday. One with no year is the
   # nearest that is.
   def resolve(%{day_of_week: weekday, month: _month, day: _day} = fields, options) do
@@ -390,6 +402,12 @@ defmodule Reckon.Temporal do
           apply_parsed_zone(tempo, Map.get(fields, :time_zone), options)
         end
     end
+  end
+
+  defp on_date(fields, date) do
+    fields
+    |> Map.drop([:holiday, :relative])
+    |> Map.merge(%{year: date.year, month: date.month, day: date.day})
   end
 
   # No two months together are without a 31st, and four years hold every weekday
@@ -655,6 +673,15 @@ defmodule Reckon.Temporal do
   @spec resolve_end(fields(), Date.t(), keyword()) ::
           {:ok, Tempo.t() | DateTime.t() | Moment.t()} | {:error, term()}
   def resolve_end(fields, start, options \\ [])
+
+  def resolve_end(%{holiday: holiday} = fields, %Date{} = start, options)
+      when not is_map_key(fields, :year) and not is_map_key(fields, :relative) do
+    with {:ok, date} <- Holidays.on_or_after(holiday, start) do
+      fields
+      |> on_date(date)
+      |> resolve(options)
+    end
+  end
 
   # Each end of a span was completed against today, independently, so the two
   # could land in different years and leave the span inverted: asked on 1
