@@ -361,7 +361,7 @@ defmodule Reckon.ParserTest do
     end
 
     test "leftovers that never began as prose are still an error" do
-      assert reads("2 (1 + 1)") == {:unexpected, "("}
+      assert reads("2 km (1 + 1)") == {:unexpected, "("}
     end
   end
 
@@ -509,9 +509,13 @@ defmodule Reckon.ParserTest do
     end
 
     test "is refused where of has a value after it" do
-      for source <- ["3 of 5", "20 of the 50", "$5 of $20", "5 kg of 3", "30 minutes of 2 hours"] do
-        assert {:unsupported_phrase, :of, _left, _right} = calculated(source, :en), source
-      end
+      assert {:unsupported_phrase, :of, _left, _right} = calculated("5 kg of 3", :en)
+    end
+
+    test "is a share where both are of a kind" do
+      assert calculated("3 of 5", :en) == "60%"
+      assert calculated("$5 of $20", :en) == "25%"
+      assert calculated("30 minutes of 2 hours", :en) == "25%"
     end
 
     test "is refused where a share is of something unknown" do

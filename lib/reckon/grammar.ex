@@ -32,6 +32,7 @@ defmodule Reckon.Grammar do
 
   alias Reckon.Grammar.{
     Amounts,
+    Arithmetic,
     Counting,
     Counts,
     Dates,
@@ -40,6 +41,7 @@ defmodule Reckon.Grammar do
     Finance,
     Measures,
     Periods,
+    Prices,
     Questions,
     Refused,
     Repeats,
@@ -122,6 +124,7 @@ defmodule Reckon.Grammar do
   defp modules do
     [
       amounts: Amounts,
+      arithmetic: Arithmetic,
       dates: Dates,
       edges: Edges,
       times: Times,
@@ -133,6 +136,7 @@ defmodule Reckon.Grammar do
       spoken: Spoken,
       everyday: Everyday,
       measures: Measures,
+      prices: Prices,
       finance: Finance,
       world: World,
       sheets: Sheets,

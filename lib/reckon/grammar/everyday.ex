@@ -537,6 +537,84 @@ defmodule Reckon.Grammar.Everyday do
           ja: ["昼食( - | – )€4"]
         },
         tree: {:money, :EUR, 4}
+      },
+      %{
+        name: :half_past_noon,
+        means: "half an hour after noon",
+        slots: [],
+        said: %{
+          en: ["[at] half past (noon|midday)"],
+          de: {:not_said, "said as an hour of the clock, `halb eins`"},
+          fr: ["[à] midi et (demi|demie)"],
+          es: {:not_said, "said with the figures of a clock, `las doce y media`"},
+          ja: {:not_said, "said as an hour of the clock, `12時半`"}
+        },
+        tree: {:time, 12, 30, 0}
+      },
+      %{
+        name: :quarter_past_midnight,
+        means: "a quarter of an hour after midnight",
+        slots: [],
+        said: %{
+          en: ["[a] quarter past midnight"],
+          de: ["Viertel nach Mitternacht"],
+          fr: ["minuit et quart"],
+          es: {:not_said, "said with the figures of a clock, `las doce y media`"},
+          ja: {:not_said, "said as an hour of the clock, `12時半`"}
+        },
+        tree: {:time, 0, 15, 0}
+      },
+      %{
+        name: :quarter_to_noon,
+        means: "a quarter of an hour before noon",
+        slots: [],
+        said: %{
+          en: ["[a] quarter to noon"],
+          de: {:not_said, "said as an hour of the clock, `halb eins`"},
+          fr: ["midi moins le quart"],
+          es: {:not_said, "said with the figures of a clock, `las doce y media`"},
+          ja: {:not_said, "said as an hour of the clock, `12時半`"}
+        },
+        tree: {:time, 11, 45, 0}
+      },
+      %{
+        name: :minutes_to_midnight,
+        means: "some minutes before midnight",
+        slots: [],
+        said: %{
+          en: ["(10|ten) [minutes] to midnight"],
+          de: ["(10|zehn) [Minuten] vor Mitternacht"],
+          fr: ["minuit moins dix"],
+          es: {:not_said, "said with the figures of a clock, `las doce y media`"},
+          ja: {:not_said, "said as an hour of the clock, `12時半`"}
+        },
+        tree: {:time, 23, 50, 0}
+      },
+      %{
+        name: :minutes_past_noon,
+        means: "some minutes after noon",
+        slots: [],
+        said: %{
+          en: ["(10|ten) [minutes] past noon"],
+          de: {:not_said, "said as an hour of the clock, `halb eins`"},
+          fr: ["midi dix"],
+          es: {:not_said, "said with the figures of a clock, `las doce y media`"},
+          ja: {:not_said, "said as an hour of the clock, `12時半`"}
+        },
+        tree: {:time, 12, 10, 0}
+      },
+      %{
+        name: :minutes_to_in_words,
+        means: "a few minutes before an hour, with no word for minutes",
+        slots: [],
+        said: %{
+          en: ["[at|it's] ten to seven"],
+          de: ["[um|es ist] zehn vor sieben"],
+          fr: ["[à] sept heures moins dix"],
+          es: ["[a] las siete menos diez"],
+          ja: ["7時10分前"]
+        },
+        tree: {:time, 6, 50, 0}
       }
     ]
   end

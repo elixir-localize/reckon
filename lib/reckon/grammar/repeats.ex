@@ -660,6 +660,77 @@ defmodule Reckon.Grammar.Repeats do
           ja: {:not_said, "written as months, `6か月ごと`"}
         },
         tree: {:repeat, {6, "month"}, [], [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
+      },
+      %{
+        name: :days_until_weekday_after_date,
+        means: "how long it is until the first weekday after a date",
+        slots: [],
+        said: %{
+          en: ["days until the first Monday after June 2, 2027"],
+          de: ["Tage bis zum ersten Montag nach dem 2. Juni 2027"],
+          fr: ["jours jusqu'au premier lundi après le 2 juin 2027"],
+          es: ["días hasta el primer lunes después del 2 de junio de 2027"],
+          ja: ["2027年6月2日の後の最初の月曜日まで何日"]
+        },
+        tree: {:until, "day", {:date, 2027, 6, 7}}
+      },
+      %{
+        name: :workdays_until_weekday_after_date,
+        means: "how many working days there are until the first weekday after a date",
+        slots: [],
+        said: %{
+          en: ["workdays until the first Monday after June 2, 2027"],
+          de: ["Arbeitstage bis zum ersten Montag nach dem 2. Juni 2027"],
+          fr: ["jours ouvrables jusqu'au premier lundi après le 2 juin 2027"],
+          es: ["días laborables hasta el primer lunes después del 2 de junio de 2027"],
+          ja: ["2027年6月2日の後の最初の月曜日までの営業日数"]
+        },
+        tree: {:workdays_between, {:relative, :day, 0}, {:date, 2027, 6, 7}}
+      },
+      %{
+        name: :after_weekday_after_date,
+        means: "so many days after the first weekday after a date",
+        slots: [],
+        said: %{
+          en: ["3 days after the first Monday after June 2, 2027"],
+          de: ["3 Tage nach dem ersten Montag nach dem 2. Juni 2027"],
+          fr: ["3 jours après le premier lundi après le 2 juin 2027"],
+          es: ["3 días después del primer lunes después del 2 de junio de 2027"],
+          ja: ["2027年6月2日の後の最初の月曜日の3日後"]
+        },
+        tree: {:add, {:date, 2027, 6, 7}, {:quantity, 3, "day"}}
+      },
+      %{
+        name: :time_on_weekday_after_date,
+        means: "a time on the first weekday after a date",
+        slots: [],
+        said: %{
+          en: [
+            "9am on the first Monday after June 2, 2027",
+            "the first Monday after June 2, 2027 at 9am"
+          ],
+          de: ["9 Uhr am ersten Montag nach dem 2. Juni 2027"],
+          fr: ["le premier lundi après le 2 juin 2027 à 9 h"],
+          es: [
+            "9:00 el primer lunes después del 2 de junio de 2027",
+            "el primer lunes después del 2 de junio de 2027 a las 9:00"
+          ],
+          ja: ["2027年6月2日の後の最初の月曜日の午前9時"]
+        },
+        tree: {:at, {:date, 2027, 6, 7}, {:time, 9, 0, 0}}
+      },
+      %{
+        name: :days_of_every_month,
+        means: "several days of every month, said by the first and the last",
+        slots: [],
+        said: %{
+          en: ["every month from the 1st to the 5th"],
+          de: ["jeden Monat vom 1. bis [zum] 5."],
+          fr: ["(tous les mois|chaque mois) du 1er au 5"],
+          es: ["(cada mes|todos los meses) del 1 al 5"],
+          ja: ["毎月1日から5日まで"]
+        },
+        tree: {:repeat, {1, "month"}, [days: [1, 2, 3, 4, 5]], []}
       }
     ]
   end

@@ -16,6 +16,8 @@ defmodule Reckon.Tokenizer.LetterTimes do
   # What a line holds that can be multiplied.
   @values [:number, :money, :percentage, :share, :line_ref]
 
+  @clock ~r/^\d{1,2}:\d\d(?::\d\d)?$/
+
   @doc false
   @spec mark([Token.t()], MapSet.t(String.t())) :: [Token.t()]
   def mark(tokens, variables) do
@@ -33,6 +35,17 @@ defmodule Reckon.Tokenizer.LetterTimes do
       [%{token | kind: :operator, value: :times} | mark_after(rest, false)]
     else
       [token | mark_after(rest, true)]
+    end
+  end
+
+  # `1:30 x €2` is no less a product for being one of a time, and is refused as
+  # `1:30 * €2` is, instead of being read as the €2.
+  defp mark_after([%Token{source: source} = clock, %Token{} = letter | rest], after_value?)
+       when is_binary(source) do
+    if letter?(letter) and value_first?(rest) and Regex.match?(@clock, source) do
+      [clock, %{letter | kind: :operator, value: :times} | mark_after(rest, false)]
+    else
+      [clock | mark_after([letter | rest], after_value?(clock, after_value?))]
     end
   end
 

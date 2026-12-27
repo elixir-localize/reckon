@@ -47,10 +47,10 @@ defmodule Reckon.Parser do
   * `{:calendar, module}` and `{:preference, usage, system}` — conversion
     targets, `in Hebrew` and `in local units`.
 
-  * `{:neg, expr}`
+  * `{:neg, expr}`, and `{:factorial, expr}`.
 
   * `{:binary, operator, left, right}` where operator is `:add`, `:sub`,
-    `:mul`, `:div` or `:pow`, or one that joins dates and spans of time: `:to`,
+    `:mul`, `:div`, `:mod` or `:pow`, or one that joins dates and spans of time: `:to`,
     `:after`, `:before` or `:intersect`.
 
   * `{:convert, expr, target}` — `3 m to ft`.
@@ -101,17 +101,23 @@ defmodule Reckon.Parser do
 
   alias Reckon.Tokenizer.{
     AtRate,
+    BesideBrackets,
     Brackets,
     DatedRates,
+    Factorials,
     JapaneseKilos,
     LetterTimes,
     MixedUnits,
     MovedDates,
+    OutOf,
     Places,
+    Remainders,
     Scales,
+    SeveralPrices,
     SharedCurrencies,
     SpanYears,
     SpokenSums,
+    TimesEach,
     ToldSums,
     UncountedLengths,
     UnknownTargets,
@@ -133,6 +139,7 @@ defmodule Reckon.Parser do
     minus: {5, 6},
     times: {7, 8},
     divide: {7, 8},
+    modulo: {7, 8},
     per: {7, 8},
     # `8 hours at $20/hour`.
     at: {7, 8},
@@ -156,6 +163,10 @@ defmodule Reckon.Parser do
   # Juxtaposition binds tighter than explicit `*` and `/`, so `kg m / s` parses
   # as `(kg × m) / s` — matching GNU `units`, and matching what people mean.
   @juxtaposition {9, 10}
+
+  # A factorial has nothing after it, and is of the number before it alone:
+  # `2^3!` is 2^6.
+  @factorial_binding_power 14
 
   # Unary minus binds tighter than any infix operator except exponentiation.
   @prefix_binding_power 11
@@ -182,6 +193,7 @@ defmodule Reckon.Parser do
     minus: :sub,
     times: :mul,
     divide: :div,
+    modulo: :mod,
     power: :pow
   }
   # Commentary is text with no quantity in it. A trailing *unit* is not
@@ -229,10 +241,11 @@ defmodule Reckon.Parser do
           | {:calendar, module()}
           | {:preference, term(), atom()}
           | {:neg, ast()}
+          | {:factorial, ast()}
           | {:binary, atom(), ast(), ast()}
           | {:convert, ast(), ast()}
           | {:phrase, :of | :off | :on | :after | :before, ast(), ast()}
-          | {:aggregate, Reckon.Lexicon.aggregate(), [ast()]}
+          | {:aggregate, Reckon.Lexicon.aggregate(), [ast()] | {:through, integer(), integer()}}
           | {:weekday_of, ast()}
           | {:at_time, ast(), ast()}
           | {:finance, atom(), map()}
@@ -304,14 +317,21 @@ defmodule Reckon.Parser do
       tokens
       |> without_stop()
       |> Brackets.without_remarks(variables)
+      |> Remainders.arrange(variables, locale)
+      |> Factorials.arrange(variables, locale)
+      |> BesideBrackets.arrange(variables)
+      |> OutOf.arrange(locale)
       |> ToldSums.arrange(locale)
 
-    with :ok <- numbers_read(UnreadSums.mark(tokens, locale), names),
-         :ok <- SharedCurrencies.check(tokens, variables, locale),
+    # `100 EUR in francs` is refused before its last words are a remark.
+    with :ok <- SharedCurrencies.check(tokens, variables, locale),
          :ok <- UnknownTargets.check(tokens, variables, locale),
+         tokens = with_prices(tokens, variables, locale),
+         :ok <- numbers_read(UnreadSums.mark(tokens, locale), names),
          :ok <- JapaneseKilos.check(tokens, variables),
-         :ok <- DatedRates.check(tokens, locale),
-         :ok <- Magnitude.check_tokens(tokens) do
+         :ok <- Magnitude.check_tokens(tokens),
+         {:ok, tokens} <- NestedWeekday.arrange(tokens, options),
+         :none <- DatedRates.match(tokens, locale) do
       tokens
       |> measured(variables)
       |> Scales.apart(variables)
@@ -325,6 +345,12 @@ defmodule Reckon.Parser do
       |> SpokenSums.apart()
       |> recognise(variables, options)
     end
+  end
+
+  defp with_prices(tokens, variables, locale) do
+    tokens
+    |> SeveralPrices.arrange(variables, locale)
+    |> TimesEach.arrange(locale)
   end
 
   # `3 hours` is a length on a sheet with `hours = 6.5`. Shorter names multiply,
@@ -426,7 +452,7 @@ defmodule Reckon.Parser do
   end
 
   # What a calculator with those keys would work out, and this one does not. The
-  # number beside it is no answer: `sqrt(16)` is not 16, nor `10 mod 3` ten.
+  # number beside it is no answer: `sin(16)` is not 16, nor `2 pi` two.
   defp marks_read([
          %Token{kind: :word, source: name} = function,
          %Token{value: :lparen} = bracket | rest
@@ -454,7 +480,7 @@ defmodule Reckon.Parser do
     :ok
   end
 
-  # `5!`, `2 pi`, `10 mod 3` and `0x1F`.
+  # `5!` in a line of prose, `2 pi` and `0x1F`.
   defp keyed?(number, %Token{source: "!"} = mark, rest) do
     Token.flush?(number, mark) and not match?([%Token{kind: :word} | _more], rest)
   end
@@ -468,8 +494,8 @@ defmodule Reckon.Parser do
       Token.flush?(hexadecimal, next)
   end
 
-  defp keyed?(_number, %Token{source: source}, [%Token{kind: kind} | _rest]) do
-    String.downcase(source) == "mod" and kind == :number
+  defp keyed?(_number, _word, _rest) do
+    false
   end
 
   # Financial phrases have three or four slots and no fixed word order, so they
@@ -479,7 +505,7 @@ defmodule Reckon.Parser do
     options = Keyword.take(options, [:locale, :reference_date, :zone])
     locale = Keyword.fetch!(options, :locale)
 
-    case one_question(tokens, variables, options) do
+    case whole_line(tokens, variables, options) do
       {:ok, node} -> all_read(node, tokens, locale, &whole_line(&1, variables, options))
       :error -> sum(tokens, variables, locale)
       refused -> refused
@@ -506,14 +532,6 @@ defmodule Reckon.Parser do
 
       :error ->
         {:ok, node}
-    end
-  end
-
-  defp one_question(tokens, variables, options) do
-    if NestedWeekday.nested?(tokens, Keyword.fetch!(options, :locale)) do
-      {:error, :not_a_day}
-    else
-      whole_line(tokens, variables, options)
     end
   end
 
@@ -671,11 +689,11 @@ defmodule Reckon.Parser do
   # `-2^2` is what is taken from nothing, so it is -4, where `(-2)^2` is 4. The
   # sign is part of the number to the scanner.
   defp parse_prefix(
-         [%Token{kind: :number, value: value} = number, %Token{value: :power} = power | rest],
+         [%Token{kind: :number, value: value} = number, %Token{value: role} = power | rest],
          variables,
          binding_power
        )
-       when is_number(value) and value < 0 do
+       when is_number(value) and value < 0 and role in [:power, :factorial] do
     minus = %{number | kind: :operator, value: :minus}
 
     parse_prefix([minus, %{number | value: -value}, power | rest], variables, binding_power)
@@ -830,6 +848,16 @@ defmodule Reckon.Parser do
 
   defp parse_prefix([token | _rest], _variables, _binding_power) do
     {:error, {:unexpected, token.source}}
+  end
+
+  defp parse_infix(
+         left,
+         [%Token{kind: :operator, value: :factorial} | rest],
+         minimum_binding_power,
+         variables
+       )
+       when minimum_binding_power <= @factorial_binding_power do
+    parse_infix({:factorial, left}, rest, minimum_binding_power, variables)
   end
 
   # An infix position is where an operator is expected. `in` read here is the

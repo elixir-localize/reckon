@@ -121,9 +121,9 @@ defmodule Reckon.Refusal do
     with_locale(options, fn -> ~t"that is not one day — write a date" end)
   end
 
-  # `€20 per day until Friday`.
+  # `€20 per day from June 1 to June 5`, `€900 per month until June 5`.
   def message(:dated_rate, options) do
-    with_locale(options, fn -> ~t"a rate is not added up to a date — multiply it instead" end)
+    with_locale(options, fn -> ~t"how much of it is paid is not clear — multiply it instead" end)
   end
 
   # `the sixth week of March`.

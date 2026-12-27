@@ -138,7 +138,8 @@ defmodule Reckon.Connectives do
       minus: ["-"],
       less: ["minus"],
       times: ["×", "times"],
-      divided: ["/", "÷", "divided by", "per"],
+      divided: ["/", "÷", "divided by"],
+      per: ["per"],
       of: ["of", "out of"],
       on: ["on"],
       off: ["off"],
@@ -152,7 +153,8 @@ defmodule Reckon.Connectives do
       by: ["by"],
       more: ["more than"],
       beside: ["with", "without", "over", "or", "than"],
-      nothing: ["and", "as"],
+      listed: ["and"],
+      nothing: ["as"],
       comma: [","]
     ],
     de: [
@@ -160,7 +162,8 @@ defmodule Reckon.Connectives do
       minus: ["-"],
       less: ["minus"],
       times: ["×", "mal"],
-      divided: ["/", "geteilt durch", "durch", "pro"],
+      divided: ["/", "geteilt durch", "durch"],
+      per: ["pro"],
       of: ["von"],
       surface: ["auf"],
       at: ["bei"],
@@ -173,7 +176,7 @@ defmodule Reckon.Connectives do
       before: ["vor"],
       more: ["mehr als"],
       beside: ["ohne", "seit", "gegen", "zum", "oder"],
-      nothing: ["und"],
+      listed: ["und"],
       comma: [","]
     ],
     fr: [
@@ -191,7 +194,7 @@ defmodule Reckon.Connectives do
       before: ["avant"],
       more: ["de plus que"],
       beside: ["avec", "sans", "depuis", "dès", "ou"],
-      nothing: ["et"],
+      listed: ["et"],
       comma: [","]
     ],
     es: [
@@ -210,7 +213,7 @@ defmodule Reckon.Connectives do
       more: ["más que"],
       beside: ["o"],
       without: ["sin"],
-      nothing: ["y"],
+      listed: ["y"],
       comma: [","]
     ],
     ja: [
@@ -219,9 +222,11 @@ defmodule Reckon.Connectives do
       divided: ["÷"],
       of_reversed: ["の"],
       for: ["で"],
-      beside: ["が", "以内", "へ", "、"],
+      beside: ["が", "以内", "へ"],
+      pause: ["、"],
       topic: ["は"],
-      nothing: ["と", "後", "前"]
+      listed: ["と"],
+      nothing: ["後", "前"]
     ]
   }
 
@@ -257,6 +262,18 @@ defmodule Reckon.Connectives do
        {:div, {:money, :EUR, 1250}, {:unit, "day"}}}
   }
 
+  # Where one of two amounts of a kind is said to be so much of the other, `20 of
+  # 30`.
+  @share [en: :of, de: :of, es: :of, fr: :surface]
+
+  # What so much an hour comes to by a time or a day.
+  @ended ~w(speed-clock speed-date rate-clock rate-date)a
+
+  @alike ~w(number-number money-money length-length time-time)a
+
+  # Before what so many cost together, `3 for €10`.
+  @together ~w(number-money length-money time-money)a
+
   # The pairs that one language does not join though the others do: `20 à 30 €` is
   # from twenty to thirty, and `5. Juni 2027 zu 19 Uhr` is nothing.
   @unjoined %{
@@ -272,6 +289,7 @@ defmodule Reckon.Connectives do
     less: :sub,
     times: :mul,
     divided: :div,
+    per: :div,
     of: :of,
     on: :on,
     surface: :on,
@@ -422,21 +440,98 @@ defmodule Reckon.Connectives do
     pair = :"#{left_kind}-#{right_kind}"
     left = value(set, left_kind, 1)
     right = value(set, right_kind, 2)
+    {first, _second} = written(locale, {set, left_kind})
+    {_first, second} = written(locale, {set, right_kind})
 
+    as_lengths(role, pair, {hours(first, left), hours(second, right)}) ||
+      in_language(locale, role, pair, {left, right}) ||
+      of_amounts(role, pair, left, right) ||
+      in_general(role, pair, left, right)
+  end
+
+  # What is said in some of the languages and not in the others.
+  defp in_language(locale, role, pair, {left, right}) do
     cond do
       pair in Map.get(@unjoined, {locale, role}, []) ->
         :refused
 
-      # `20時間で30km` is a speed with its time first.
-      {locale, role, pair} == {:ja, :for, :"time-length"} ->
-        {:div, right, left}
+      # `10 m sur 12 m` is an area.
+      {locale, role} in @share and pair in @alike and {locale, pair} != {:fr, :"length-length"} ->
+        {:what_percent, :percent_of, left, right}
 
-      pair in joined(role) ->
-        operation(Map.fetch!(@operations, role), left, right)
+      role == :for ->
+        for_so_many(locale, pair, left, right)
+
+      # `bis` is until, and is to where there is a beginning.
+      {locale, role} == {:de, :to} and pair in @ended ->
+        other(:until, pair, left, right)
 
       true ->
-        other(role, pair, left, right)
+        nil
     end
+  end
+
+  # `20時間で30km` is a speed with its time first.
+  defp for_so_many(:ja, :"time-length", left, right) do
+    {:div, right, left}
+  end
+
+  defp for_so_many(locale, pair, _left, right) when locale != :ja and pair in @together do
+    right
+  end
+
+  defp for_so_many(_locale, _pair, _left, _right) do
+    nil
+  end
+
+  defp of_amounts(role, :"money-money", left, right) when role in [:listed, :comma, :pause] do
+    {:add, left, right}
+  end
+
+  defp of_amounts(_role, _pair, _left, _right) do
+    nil
+  end
+
+  defp in_general(role, pair, left, right) do
+    if pair in joined(role) do
+      operation(Map.fetch!(@operations, role), left, right)
+    else
+      other(role, pair, left, right)
+    end
+  end
+
+  # `18:30 + 19:45` are no times of a day. One with a word for the hour is.
+  defp hours(written, {:time, hour, minute, 0} = time) do
+    cond do
+      not (written =~ ~r/^\d+:\d\d$/) -> time
+      minute == 0 -> {:quantity, hour, "hour"}
+      true -> {:quantity, hour + minute / 60, "hour"}
+    end
+  end
+
+  defp hours(_written, value) do
+    value
+  end
+
+  defp as_lengths(:plus, :"clock-clock", {{:quantity, _, _} = left, {:quantity, _, _} = right}) do
+    {:add, left, right}
+  end
+
+  defp as_lengths(role, :"clock-number", {{:quantity, _, _} = left, right})
+       when role in [:times, :divided] do
+    {Map.fetch!(@operations, role), left, right}
+  end
+
+  defp as_lengths(:times, :"number-clock", {left, {:quantity, _, _} = right}) do
+    {:mul, left, right}
+  end
+
+  defp as_lengths(_role, _pair, _values) do
+    nil
+  end
+
+  defp joined(:per) do
+    joined(:divided)
   end
 
   defp joined(:less) do
@@ -512,19 +607,23 @@ defmodule Reckon.Connectives do
   end
 
   defp other(role, pair, left, _right)
-       when role in [:at, :for, :by, :surface, :starting, :beside] and pair in @first do
+       when role in [:at, :for, :by, :surface, :starting, :beside, :pause] and pair in @first do
     left
   end
 
   defp other(role, pair, _left, right)
-       when role in [:at, :for, :by, :surface, :starting, :beside] and pair in @second do
+       when role in [:at, :for, :by, :surface, :starting, :beside, :pause] and pair in @second do
     right
   end
 
-  # `€20/hour until 7pm` is a sum of money that nothing adds up.
-  defp other(:until, pair, _left, _right)
-       when pair in [:"speed-clock", :"speed-date", :"rate-clock", :"rate-date"] do
-    :refused
+  # `€20/hour until 7pm`, for as many hours as that is from now.
+  # Nothing says what a part of a day is paid.
+  defp other(:until, pair, {:div, _amount, {:unit, unit}} = left, right) when pair in @ended do
+    if {unit, elem(right, 0)} == {"day", :time} do
+      :refused
+    else
+      {:mul, left, {:until, unit, right}}
+    end
   end
 
   defp other(role, pair, left, _right)

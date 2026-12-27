@@ -16,7 +16,7 @@ defmodule Reckon.Tokenizer.SaidWithTest do
 
   test "a measure of a smaller one, or with no thing to count, is not" do
     assert_answers([
-      {:en, "2 minutes of 3 hours", :refused},
+      {:en, "2 minutes of 3 hours", "1.111111%"},
       {:en, "page 3 of 5 kg", :refused},
       {:de, "10 km zu Meilen", "6,213712 Meilen"}
     ])
@@ -35,7 +35,7 @@ defmodule Reckon.Tokenizer.SaidWithTest do
       {:en, "€120, 25% off", "€90.00"},
       {:de, "120 €, 25 % Rabatt", "90,00 €"},
       {:en, "€120, 25%", :refused},
-      {:en, "€20, 10% tip", :refused}
+      {:en, "€20, 10% tip", "€22.00"}
     ])
   end
 

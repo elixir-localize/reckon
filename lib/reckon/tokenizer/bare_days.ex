@@ -81,6 +81,18 @@ defmodule Reckon.Tokenizer.BareDays do
     [on_day(day, [number, unit]), %{last | kind: :word, alternatives: []}]
   end
 
+  # `1日20ユーロ 15日まで`
+  defp days(
+         [%Token{value: 1} = one, %Token{source: "日"} = unit, paid | [_, _, _ | _] = rest],
+         nil,
+         :ja
+       )
+       when paid.kind in [:number, :currency] do
+    {more, last} = Enum.split(rest, -3)
+
+    [one, unit, paid | more] ++ days(last, nil, :ja)
+  end
+
   # `15日は何曜日`, `15日の午前9時`, `15日の3日後`, `15日まで何日`
   defp days(
          [
@@ -134,6 +146,11 @@ defmodule Reckon.Tokenizer.BareDays do
 
   defp japanese_day?("まで", [%Token{source: "何"} | _rest]) do
     true
+  end
+
+  # `15日まで1日20ユーロ`
+  defp japanese_day?("まで", rest) do
+    match?([%Token{value: 1}, %Token{source: "日"}, _amount, _currency | _more], rest)
   end
 
   defp japanese_day?("の", [%Token{kind: :temporal, value: %{hour: _hour}} | _rest]) do

@@ -71,6 +71,7 @@ defmodule Reckon.Tokenizer do
     JapaneseKilos,
     LengthMarks,
     MoneyPeriods,
+    MonthDaySpans,
     NamedDays,
     OperatorWords,
     PeriodDays,
@@ -81,6 +82,7 @@ defmodule Reckon.Tokenizer do
     Points,
     Punctuation,
     RelativeMonths,
+    SaidLengths,
     SaidWith,
     Scales,
     Sentence,
@@ -395,13 +397,15 @@ defmodule Reckon.Tokenizer do
       |> Plain.plain()
       |> LengthMarks.words()
 
-    {said, sentence} = Sentence.digits(marked, locale, Keyword.get(options, :variables, []))
+    {monthly, days} = MonthDaySpans.digits(marked, locale)
+    {told, lengths} = SaidLengths.digits(monthly, locale)
+    {said, sentence} = Sentence.digits(told, locale, Keyword.get(options, :variables, []))
     {dated, months} = ShortDates.digits(said, locale)
     {ranged, ranges} = DayRanges.digits(dated, locale)
     {counted, ordinals} = WrittenOrdinals.digits(ranged, locale)
 
     {PeriodParts.middle_apart(counted, locale),
-     [ordinals, ranges, months, sentence, marks, Plain.replaced(written)]}
+     [ordinals, ranges, months, sentence, lengths, days, marks, Plain.replaced(written)]}
   end
 
   # `two hours` as `2 hours`, with where each number was written.

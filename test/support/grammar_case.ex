@@ -137,14 +137,13 @@ defmodule Reckon.GrammarCase do
     ja: ~r/(?:に|まで|から)$/u
   }
 
-  # `workdays until the first Monday after June 2` is refused, as
-  # `Reckon.Temporal.NestedWeekday` says and its own test shows.
-  @refused_beside [:weekday_after_date]
-
   @in_already ~r/^(?:in|im|en|au)\s|に$/u
 
-  # What takes a day that has been, and a rate, which has no end.
-  @not_ahead ~r/since|seit|depuis|desde \*|から何日|€|ユーロ/u
+  # What takes a day that has been.
+  @not_ahead ~r/since|seit|depuis|desde \*|から何日/u
+
+  # A rate in a period is not one for all of it.
+  @with_a_rate ~r/€|ユーロ/u
 
   @years %{"199X" => "199XY", "0000" => "0Y", "-0599" => "-599Y", "1955~" => "1955Y~"}
 
@@ -233,12 +232,28 @@ defmodule Reckon.GrammarCase do
         tree = Grammar.tree(rule, slots, Tags.language(locale)),
         tree != :refused,
         kind <- [:money, :length],
-        {of_kind, expected} = with_kind(phrase, tree, kind, locale),
+        {of_kind, factorial} = with_kind(phrase, tree, kind, locale),
+        expected = said_loudly(factorial),
         of_kind != phrase,
         line = line(of_kind, locale, now),
         not is_nil(line.formatted) and line.tree != expected do
       {rule.name, of_kind, read: line.tree, expected: expected}
     end
+  end
+
+  # `€5!` and `(€2 + €1)!` have no factorial, and are euros said loudly.
+  defp said_loudly({:factorial, {kind, _code, _amount} = value})
+       when kind in [:money, :quantity] do
+    value
+  end
+
+  defp said_loudly({:factorial, {:add, {kind, _, _}, _right} = sum})
+       when kind in [:money, :quantity] do
+    sum
+  end
+
+  defp said_loudly(tree) do
+    tree
   end
 
   defp with_kind(phrase, tree, kind, locale) do
@@ -296,7 +311,6 @@ defmodule Reckon.GrammarCase do
     for {rule, slots, phrases} <- cells(section, locale),
         phrase <- phrases,
         not String.contains?(phrase, "\n") and not (phrase =~ placed),
-        rule.name not in @refused_beside,
         tree = Grammar.tree(rule, slots, language),
         day?(tree),
         {:days, day, last} <- [Reference.value(tree, %{now: now, locale: locale})],
@@ -385,7 +399,7 @@ defmodule Reckon.GrammarCase do
   # has a word before it already: `days in in January`.
   defp wrong_period?({frame, _law, phrase}, %{formatted: nil}, tree, {first, _last}, today) do
     whole?(tree) and Date.after?(first, today) and
-      not (frame =~ @not_ahead or phrase =~ @in_already)
+      not (frame =~ @not_ahead or frame =~ @with_a_rate or phrase =~ @in_already)
   end
 
   defp wrong_period?({_frame, law, _phrase}, line, tree, days, today) do

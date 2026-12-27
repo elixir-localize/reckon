@@ -50,31 +50,7 @@ Each of these is held for every phrase of every rule, in every language, and not
 
 ## Phrases that are refused
 
-None of these is answered wrongly. Each is something people write that has no rule yet, or that may mean two things.
-
-### No rule yet
-
-* **Several prices in one sentence** — `3 coffees at €4.50 and 2 cakes at €6`, `rent €1200, utilities €150`, `€45 to Sam and €30 to Kim`.
-
-* **A price for several** — `3 for €10`, `3個で450円`, `りんご3個300円`, `卵3個で1個30円`.
-
-* **A tip or a discount after a sentence** — `bill was €64.20, tip 18%`, `€50 split 3 ways with 15% tip`, `64ユーロにチップ18%`.
-
-* **Time for each thing** — `100 pages at 2 min per page`, `pace 5:30 per km`, `12-hour shift at €20/hour`.
-
-* **Lengths written as times** — `1:30 + 0:45`, `2:30 in minutes`.
-
-* **Spoken numbers and times** — `ten to seven`, `Dreiviertelstunde`, `midi moins le quart`, `midi et demi`, `hora y media`, `une dizaine`.
-
-* **Arithmetic of other kinds** — `10 mod 3`, `3!`, `30 out of 120`, `2(3 + 4)`, `sum of 1 to 10`.
-
-* **Japanese degrees and speeds** — `25度は華氏何度`, `60kmを時速80km`, `消費税10%込みで1100円`.
-
-* **A weekday beside a date, in a longer phrase** — `workdays until the first Monday after June 2`. `the first Monday after June 2` is answered by itself.
-
-* **A rate with an end** — `€20 per day until Friday`, `1日20ユーロ 6月5日まで`.
-
-* **So many days of each month** — `every month from the 1st to the 5th`.
+Each of these may mean two things, and is refused unless the reading it has is given here. A phrase that somebody finds and that has no rule is listed here until it has one.
 
 ### May mean two things
 
@@ -82,11 +58,21 @@ None of these is answered wrongly. Each is something people write that has no ru
 
 * **A weekday until another** — `every Monday until Friday` is answered as Monday to Friday, every week.
 
-* **A price with its tax in it** — `€120 incl. 20% VAT` does not say which of three amounts is wanted.
+* **A price with its tax in it** — `€120 incl. 20% VAT` and `消費税10%込みで1100円` do not say which of three amounts is wanted.
 
 * **A price for people and for nights** — `€45 per person for 3 people for 2 nights` does not say whether it is paid each night.
 
 * **A price with no unit after a measure** — `40 l × €1.80`, `40 liters at €1.80`, which may be of all of it.
+
+* **A rate from one day to another** — `€20 per day from June 1 to June 5` is four nights or five days of work. `€20 per day until June 5` leaves the last day out, as `days until June 5` does.
+
+* **A rate for a part of a month** — `€900 per month until June 5` does not say what a part of a month costs. Weeks and years are the same.
+
+* **Spanish `por` between a number and a price** — `12 por 5 €` is twelve times €5 or the price of twelve. `3 cafés por 10 €` is the price.
+
+* **Amounts that are not of the same** — `was €100, now €80`, `salary €3000, rent €1200` and `€5 or €10` are not added up.
+
+* **A product beside a division** — `6/2(1+2)` is 9 or 1.
 
 * **A power of a measure in words** — `3 m squared` and `√16 m²` may be of the number alone.
 

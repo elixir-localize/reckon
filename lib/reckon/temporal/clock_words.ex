@@ -138,14 +138,40 @@ defmodule Reckon.Temporal.ClockWords do
     ja: []
   }
 
+  # `half past noon`, `ten to midnight`, `midi et quart`. The middle of the day is
+  # said there as an hour is.
+  @beside_middles %{
+    en: [
+      {~r/(?<![\p{L}\p{N}])half past (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu, 30},
+      {~r/(?<![\p{L}\p{N}])(?:a )?quarter (?<way>past|to) (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu,
+       15},
+      {~r/(?<![\p{L}\p{N}-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five)(?: min(?:ute)?s?)? (?<way>past|to) (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu,
+       0}
+    ],
+    de: [
+      {~r/(?<![\p{L}\p{N}])Viertel (?<way>nach|vor) Mitternacht(?![\p{L}\p{N}-])/iu, 15},
+      {~r/(?<![\p{L}\p{N}-])(?<count>\d{1,2}|fünf|zehn|zwanzig|fünfundzwanzig)(?: Min(?:uten|\.)?)? (?<way>nach|vor) Mitternacht(?![\p{L}\p{N}-])/iu,
+       0}
+    ],
+    fr: [
+      {~r/(?<![\p{L}\p{N}-])(?:(?<noon>midi)|minuit) et demie?(?!\p{L})/iu, 30},
+      {~r/(?<![\p{L}\p{N}-])(?:(?<noon>midi)|minuit) et quart(?!\p{L})/iu, 15},
+      {~r/(?<![\p{L}\p{N}-])(?:(?<noon>midi)|minuit) (?<way>moins) le quart(?!\p{L})/iu, 15},
+      {~r/(?<![\p{L}\p{N}-])(?:(?<noon>midi)|minuit) (?:(?<way>moins) )?(?<count>cinq|dix|vingt|vingt[- ]cinq)(?![\p{L}\p{N}-])(?! \p{L})/iu,
+       0}
+    ]
+  }
+
   # `ten past three`, `cinq heures moins dix`: the minutes, whether they are after
-  # the hour or before it, and the hour. `ten to five` alone is two numbers, so
-  # it has to say `minutes`.
+  # the hour or before it, and the hour. `10 to 5` is two numbers, so it has to say
+  # `minutes`. `ten to five` in words is a time where it is all there is or where a
+  # word for a moment is before it.
   @minutes_past %{
     en: [
       ~r/(?<![\p{L}\p{N}-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five)(?: min(?:ute)?s?)? (?<way>past) (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
       ~r/(?<![\p{L}\p{N}-])(?<count>five|ten|twenty|twenty[- ]five) (?<way>to) (?!(?:12|twelve) ?[ap]\.?m)(?<hour>\d{1,2}|\p{L}+)(?= ?[ap]\.?m)/iu,
-      ~r/(?<![\p{L}\p{N}-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five) min(?:ute)?s? (?<way>to) (?<hour>\d{1,2}|\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu
+      ~r/(?<![\p{L}\p{N}-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five) min(?:ute)?s? (?<way>to) (?<hour>\d{1,2}|\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu,
+      ~r/(?:^|(?<=\bat |\bby |\buntil |\btill |\bbefore |\bafter |\bis |['’]s ))(?<count>five|ten|twenty|twenty[- ]five) (?<way>to) (?<hour>\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu
     ],
     de: [
       ~r/(?<![\p{L}\p{N}-])(?<count>5|10|20|25|fünf|zehn|zwanzig|fünfundzwanzig)(?: Min(?:uten|\.)?)? (?<way>nach|vor) (?<half>halb )?(?<hour>\d{1,2}|\p{L}+)(?: Uhr)?(?=\s*(?:$|[,;.!?)]))/iu
@@ -214,6 +240,7 @@ defmodule Reckon.Temporal.ClockWords do
 
     [
       middles(text, language),
+      beside_middles(text, language, locale),
       near_parts(text, language),
       parts_of_day(text, language),
       spoken(text, language, locale),
@@ -247,6 +274,53 @@ defmodule Reckon.Temporal.ClockWords do
         not Regex.match?(@amount_next, rest_after(text, start + length)) do
       {start, length, time}
     end
+  end
+
+  defp beside_middles(text, language, locale) do
+    for {pattern, minutes} <- Map.get(@beside_middles, language, []),
+        match <- matches(pattern, text),
+        not Regex.match?(@priced, text),
+        {:ok, count} <- [minutes_beside(match["count"], minutes, locale)] do
+      {match.start, match.length,
+       beside_middle(match["noon"], signed(match["way"], count), language)}
+    end
+  end
+
+  defp minutes_beside(nil, minutes, _locale) do
+    {:ok, minutes}
+  end
+
+  defp minutes_beside(count, _minutes, locale) do
+    count_named(count, locale)
+  end
+
+  # Midnight has no group of its own.
+  defp beside_middle(noon, minutes, language) do
+    middle =
+      if noon in [nil, ""] do
+        0
+      else
+        @noon * 60
+      end
+
+    time = Integer.mod(middle + minutes, 1440)
+
+    on_the_clock(div(time, 60), rem(time, 60), language)
+  end
+
+  defp on_the_clock(hour, minute, :en) do
+    half =
+      if hour < @noon do
+        "am"
+      else
+        "pm"
+      end
+
+    "#{in_figures(Integer.mod(hour - 1, 12) + 1, minute)} #{half}"
+  end
+
+  defp on_the_clock(hour, minute, _language) do
+    in_figures(hour, minute)
   end
 
   defp parts_of_day(text, language) do

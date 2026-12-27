@@ -459,12 +459,12 @@ defmodule Reckon.Tokenizer.AroundAmounts do
     end
   end
 
-  # `una docena de huevos`
+  # `una docena de huevos`, `una veintena de huevos`
   defp portion(
          [%Token{kind: :number, value: dozens} = number, %Token{source: "de"} = of, egg | rest],
          _names
        )
-       when is_integer(dozens) and rem(dozens, 12) == 0 do
+       when is_integer(dozens) and (rem(dozens, 12) == 0 or rem(dozens, 10) == 0) do
     if egg.kind == :word do
       [number, word(of), egg | rest]
     else

@@ -368,7 +368,7 @@ defmodule Reckon.Lexicon do
         until: ["hasta"],
         through: ["hasta finales de", "hasta el final de", "hasta fin de", "hasta el fin de"],
         to: ["a", "al", "hasta"],
-        skip: ["el", "la"]
+        skip: ["el", "la", "las"]
       },
       weekday: ["laborable", "laborables", "hábil", "hábiles"],
       day_of_week: [["día", "semana"], ["qué", "día", "es"], ["qué", "día", "fue"]],
@@ -1557,7 +1557,8 @@ defmodule Reckon.Lexicon do
 
   # Words that make a number larger, and by how much. German, French and
   # Spanish count a billion as a million million. French `cent` is left out,
-  # since `5 cents` are coins, and Spanish `miles`, which are a distance.
+  # since `5 cents` are coins, and Spanish `miles`, which are a distance. A
+  # `quinzaine` and a `quincena` are two weeks.
   @scales %{
     en: %{
       12 => ~w(dozen),
@@ -1578,14 +1579,24 @@ defmodule Reckon.Lexicon do
       1_000_000_000_000 => ~w(billion billionen)
     },
     fr: %{
+      10 => ~w(dizaine dizaines),
       12 => ~w(douzaine douzaines),
+      20 => ~w(vingtaine),
+      30 => ~w(trentaine),
+      40 => ~w(quarantaine),
+      50 => ~w(cinquantaine),
+      60 => ~w(soixantaine),
+      100 => ~w(centaine centaines),
       1_000 => ~w(mille millier milliers),
       1_000_000 => ~w(million millions),
       1_000_000_000 => ~w(milliard milliards md mds),
       1_000_000_000_000 => ~w(billion billions)
     },
     es: %{
+      10 => ~w(decena decenas),
       12 => ~w(docena docenas),
+      20 => ~w(veintena),
+      100 => ~w(centenar centenares),
       1_000 => ~w(mil),
       1_000_000 => ~w(millón millones),
       1_000_000_000_000 => ~w(billón billones)

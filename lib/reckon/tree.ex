@@ -66,8 +66,10 @@ defmodule Reckon.Tree do
   ## Operations
 
   * `{:add, left, right}`, `{:sub, left, right}`, `{:mul, left, right}`,
-    `{:div, left, right}`, `{:pow, left, right}` and `{:neg, value}` are
-    arithmetic. A date takes a length of time to the right of `:add` and `:sub`.
+    `{:div, left, right}`, `{:mod, left, right}`, `{:pow, left, right}`,
+    `{:neg, value}` and `{:factorial, value}` are arithmetic. A date takes a length
+    of time to the right of `:add` and `:sub`. `:mod` is what is left after a
+    division, and has the sign of what is divided by.
 
   * `{:of, rate, value}`, `{:on, rate, value}` and `{:off, rate, value}` take, add
     and leave out a percentage or a tax.
@@ -107,7 +109,8 @@ defmodule Reckon.Tree do
   * `{:difference, a, b}` is how far apart two values are, whichever is larger.
 
   * `{:aggregate, wanted, values}` is the `:sum`, the `:average`, the `:median`,
-    the `:minimum` or the `:maximum` of the values listed on one line.
+    the `:minimum` or the `:maximum` of the values listed on one line, or of the
+    whole numbers `{:through, from, to}`.
 
   * `{:zone_difference, a, b}` is how far apart the clocks of two time zones are.
 
@@ -134,7 +137,7 @@ defmodule Reckon.Tree do
 
   @powers %{2 => "square-", 3 => "cubic-"}
 
-  @arithmetic [:add, :sub, :mul, :div, :pow]
+  @arithmetic [:add, :sub, :mul, :div, :mod, :pow]
   @proportions [:of, :on, :off]
   @periods [:day, :week, :weekend, :month, :quarter, :year]
   @comparisons [:percent_of, :percent_off, :percent_more, :percent_less]
@@ -174,6 +177,7 @@ defmodule Reckon.Tree do
            :nth,
            :weekday_in,
            :neg,
+           :factorial,
            :convert,
            :until,
            :since,
@@ -244,7 +248,8 @@ defmodule Reckon.Tree do
           | {:line, pos_integer()}
           | moment()
           | {:neg, t()}
-          | {:add | :sub | :mul | :div | :pow, t(), t()}
+          | {:factorial, t()}
+          | {:add | :sub | :mul | :div | :mod | :pow, t(), t()}
           | {:of | :on | :off, t(), t()}
           | {:at_price, t(), t()}
           | {:convert, t(), target()}
@@ -262,7 +267,7 @@ defmodule Reckon.Tree do
           | {:whole, t(), t()}
           | {:proportion, t(), t(), t()}
           | {:difference, t(), t()}
-          | {:aggregate, atom(), [t()]}
+          | {:aggregate, atom(), [t()] | {:through, integer(), integer()}}
           | {:zone_difference, String.t(), String.t()}
           | {:per, t(), String.t()}
           | {:finance, atom(), map()}
@@ -498,7 +503,7 @@ defmodule Reckon.Tree do
     valid?(left) and valid?(right)
   end
 
-  def valid?({kind, value}) when kind in [:neg, :week_of, :workday?, :weekday_of] do
+  def valid?({kind, value}) when kind in [:neg, :factorial, :week_of, :workday?, :weekday_of] do
     valid?(value)
   end
 
@@ -529,6 +534,10 @@ defmodule Reckon.Tree do
 
   def valid?({:difference, a, b}) do
     valid?(a) and valid?(b)
+  end
+
+  def valid?({:aggregate, wanted, {:through, from, to}}) do
+    wanted in @aggregates and is_integer(from) and is_integer(to) and from < to
   end
 
   def valid?({:aggregate, wanted, values}) do
@@ -797,6 +806,14 @@ defmodule Reckon.Tree do
 
   defp node({:inversion, kind, %{part: part, whole: whole}}, _today) do
     {:what_percent, kind, amount(part), amount(whole)}
+  end
+
+  defp node({:factorial, value}, today) do
+    {:factorial, node(value, today)}
+  end
+
+  defp node({:aggregate, _wanted, {:through, _from, _to}} = aggregate, _today) do
+    aggregate
   end
 
   defp node({:aggregate, wanted, values}, today) do

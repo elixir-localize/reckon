@@ -1632,6 +1632,262 @@ An amount shared by two, with nobody named.
 {:div, {:money, :EUR, 90}, {:number, 2}}
 ```
 
+## Arithmetic
+
+Remainders, factorials, parts of a whole and products with no sign.
+
+### `remainder`
+
+What is left when one number is divided by another.
+
+* **English** — `10 (mod|modulo) 3`; `[the] remainder of 10 (divided by|/|÷) 3`.
+
+* **German** — `10 (mod|modulo) 3`; `[der] Rest von 10 (geteilt durch|durch|÷) 3`.
+
+* **French** — `10 (mod|modulo) 3`; `[le] reste de 10 (divisé par|÷) 3`.
+
+* **Spanish** — `10 (mod|módulo) 3`; `[el] resto de 10 (dividido por|entre|÷) 3`.
+
+* **Japanese** — `10 mod 3`; `10÷3の余り`.
+
+```elixir
+{:mod, {:number, 10}, {:number, 3}}
+```
+
+### `remainder_of_a_negative`
+
+The remainder of a negative number, which has the sign of what it is divided by.
+
+* **English** — `-7 mod 3`.
+
+* **German** — `-7 mod 3`.
+
+* **French** — `-7 mod 3`.
+
+* **Spanish** — `-7 mod 3`.
+
+* **Japanese** — `-7 mod 3`.
+
+```elixir
+{:mod, {:number, -7}, {:number, 3}}
+```
+
+### `remainder_in_a_sum`
+
+A remainder is taken before a sum is made.
+
+* **English** — `20 + 10 mod 3`.
+
+* **German** — `20 + 10 mod 3`.
+
+* **French** — `20 + 10 mod 3`.
+
+* **Spanish** — `20 + 10 mod 3`.
+
+* **Japanese** — `20 + 10 mod 3`.
+
+```elixir
+{:add, {:number, 20}, {:mod, {:number, 10}, {:number, 3}}}
+```
+
+### `factorial`
+
+The product of the numbers up to one.
+
+* **English** — `5!`; `5 factorial`; `[the] factorial of 5`.
+
+* **German** — `5!`; `5 Fakultät`; `[die] Fakultät von 5`.
+
+* **French** — `5!`; `[la] factorielle de 5`; `factorielle 5`.
+
+* **Spanish** — `5!`; `5 factorial`; `[el] factorial de 5`.
+
+* **Japanese** — `5!`; `5の階乗`.
+
+```elixir
+{:factorial, {:number, 5}}
+```
+
+### `factorials_divided`
+
+A sum of factorials.
+
+* **English** — `5! / 3!`; `5!/3!`.
+
+* **German** — `5! / 3!`; `5!/3!`.
+
+* **French** — `5! / 3!`; `5!/3!`.
+
+* **Spanish** — `5! / 3!`; `5!/3!`.
+
+* **Japanese** — `5! / 3!`; `5!/3!`.
+
+```elixir
+{:div, {:factorial, {:number, 5}}, {:factorial, {:number, 3}}}
+```
+
+### `factorial_of_a_sum`
+
+The factorial of what is in brackets.
+
+* **English** — `\(2 + 1\)!`.
+
+* **German** — `\(2 + 1\)!`.
+
+* **French** — `\(2 + 1\)!`.
+
+* **Spanish** — `\(2 + 1\)!`.
+
+* **Japanese** — `\(2 + 1\)!`.
+
+```elixir
+{:factorial, {:add, {:number, 2}, {:number, 1}}}
+```
+
+### `factorial_and_power`
+
+A factorial is worked out before a power, and before a sign.
+
+* **English** — `2^3!`.
+
+* **German** — `2^3!`.
+
+* **French** — `2^3!`.
+
+* **Spanish** — `2^3!`.
+
+* **Japanese** — `2^3!`.
+
+```elixir
+{:pow, {:number, 2}, {:factorial, {:number, 3}}}
+```
+
+### `sign_of_factorial`
+
+The sign is of the factorial.
+
+* **English** — `-3!`.
+
+* **German** — `-3!`.
+
+* **French** — `-3!`.
+
+* **Spanish** — `-3!`.
+
+* **Japanese** — `-3!`.
+
+```elixir
+{:neg, {:factorial, {:number, 3}}}
+```
+
+### `number_beside_brackets`
+
+A product whose sign is left out.
+
+* **English** — `2\(3 + 4\)`; `2 \(3 + 4\)`.
+
+* **German** — `2\(3 + 4\)`; `2 \(3 + 4\)`.
+
+* **French** — `2\(3 + 4\)`; `2 \(3 + 4\)`.
+
+* **Spanish** — `2\(3 + 4\)`; `2 \(3 + 4\)`.
+
+* **Japanese** — `2\(3 + 4\)`; `2（3＋4）`.
+
+```elixir
+{:mul, {:number, 2}, {:add, {:number, 3}, {:number, 4}}}
+```
+
+### `brackets_beside_brackets`
+
+Two sums in brackets with no sign between.
+
+* **English** — `\(2 + 3\)\(4 + 5\)`; `\(2 + 3\) \(4 + 5\)`.
+
+* **German** — `\(2 + 3\)\(4 + 5\)`; `\(2 + 3\) \(4 + 5\)`.
+
+* **French** — `\(2 + 3\)\(4 + 5\)`; `\(2 + 3\) \(4 + 5\)`.
+
+* **Spanish** — `\(2 + 3\)\(4 + 5\)`; `\(2 + 3\) \(4 + 5\)`.
+
+* **Japanese** — `\(2 + 3\)\(4 + 5\)`; `\(2 + 3\) \(4 + 5\)`.
+
+```elixir
+{:mul, {:add, {:number, 2}, {:number, 3}}, {:add, {:number, 4}, {:number, 5}}}
+```
+
+### `out_of`
+
+How large a part one number is of another.
+
+* **English** — `30 (out of|of) 120`; `30 out of 120 people`; `score 30 out of 120`.
+
+* **German** — `30 von 120 [Personen]`.
+
+* **French** — `30 sur 120 [personnes]`.
+
+* **Spanish** — `30 de 120 [personas]`.
+
+* **Japanese** — `120(のうち|中)30`; `120人(のうち|中)30人`.
+
+```elixir
+{:what_percent, :percent_of, {:number, 30}, {:number, 120}}
+```
+
+### `money_out_of_money`
+
+How large a part one amount is of another.
+
+* **English** — `€30 out of €120`.
+
+* **German** — `30 € von 120 €`.
+
+* **French** — `30 € sur 120 €`.
+
+* **Spanish** — `30 € de 120 €`.
+
+* **Japanese** — `120ユーロ(のうち|中)30ユーロ`.
+
+```elixir
+{:what_percent, :percent_of, {:money, :EUR, 30}, {:money, :EUR, 120}}
+```
+
+### `sum_of_numbers_through`
+
+The sum of the whole numbers from one to another.
+
+* **English** — `[the] sum of 1 to 10`; `sum of the [whole] numbers [from] 1 to 10`; `sum from 1 to 10`.
+
+* **German** — `[die] Summe von 1 bis 10`; `Summe der Zahlen von 1 bis 10`.
+
+* **French** — `[la] somme de 1 à 10`; `somme des [nombres] entiers de 1 à 10`.
+
+* **Spanish** — `[la] suma de 1 a 10`; `suma de los números [enteros] del 1 al 10`.
+
+* **Japanese** — `1から10[まで]の合計`.
+
+```elixir
+{:aggregate, :sum, {:through, 1, 10}}
+```
+
+### `average_of_numbers_through`
+
+The average of the whole numbers from one to another.
+
+* **English** — `average of 1 to 10`.
+
+* **German** — `Durchschnitt von 1 bis 10`.
+
+* **French** — `moyenne de 1 à 10`.
+
+* **Spanish** — `promedio de 1 a 10`.
+
+* **Japanese** — `1から10[まで]の平均`.
+
+```elixir
+{:aggregate, :average, {:through, 1, 10}}
+```
+
 ## Dates
 
 Days, weeks, months, quarters and years, and what is counted from them.
@@ -5157,6 +5413,96 @@ Every second quarter of a year.
 {:repeat, {6, "month"}, [], [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
 ```
 
+### `days_until_weekday_after_date`
+
+How long it is until the first weekday after a date.
+
+* **English** — `days until the first Monday after June 2, 2027`.
+
+* **German** — `Tage bis zum ersten Montag nach dem 2. Juni 2027`.
+
+* **French** — `jours jusqu'au premier lundi après le 2 juin 2027`.
+
+* **Spanish** — `días hasta el primer lunes después del 2 de junio de 2027`.
+
+* **Japanese** — `2027年6月2日の後の最初の月曜日まで何日`.
+
+```elixir
+{:until, "day", {:date, 2027, 6, 7}}
+```
+
+### `workdays_until_weekday_after_date`
+
+How many working days there are until the first weekday after a date.
+
+* **English** — `workdays until the first Monday after June 2, 2027`.
+
+* **German** — `Arbeitstage bis zum ersten Montag nach dem 2. Juni 2027`.
+
+* **French** — `jours ouvrables jusqu'au premier lundi après le 2 juin 2027`.
+
+* **Spanish** — `días laborables hasta el primer lunes después del 2 de junio de 2027`.
+
+* **Japanese** — `2027年6月2日の後の最初の月曜日までの営業日数`.
+
+```elixir
+{:workdays_between, {:relative, :day, 0}, {:date, 2027, 6, 7}}
+```
+
+### `after_weekday_after_date`
+
+So many days after the first weekday after a date.
+
+* **English** — `3 days after the first Monday after June 2, 2027`.
+
+* **German** — `3 Tage nach dem ersten Montag nach dem 2. Juni 2027`.
+
+* **French** — `3 jours après le premier lundi après le 2 juin 2027`.
+
+* **Spanish** — `3 días después del primer lunes después del 2 de junio de 2027`.
+
+* **Japanese** — `2027年6月2日の後の最初の月曜日の3日後`.
+
+```elixir
+{:add, {:date, 2027, 6, 7}, {:quantity, 3, "day"}}
+```
+
+### `time_on_weekday_after_date`
+
+A time on the first weekday after a date.
+
+* **English** — `9am on the first Monday after June 2, 2027`; `the first Monday after June 2, 2027 at 9am`.
+
+* **German** — `9 Uhr am ersten Montag nach dem 2. Juni 2027`.
+
+* **French** — `le premier lundi après le 2 juin 2027 à 9 h`.
+
+* **Spanish** — `9:00 el primer lunes después del 2 de junio de 2027`; `el primer lunes después del 2 de junio de 2027 a las 9:00`.
+
+* **Japanese** — `2027年6月2日の後の最初の月曜日の午前9時`.
+
+```elixir
+{:at, {:date, 2027, 6, 7}, {:time, 9, 0, 0}}
+```
+
+### `days_of_every_month`
+
+Several days of every month, said by the first and the last.
+
+* **English** — `every month from the 1st to the 5th`.
+
+* **German** — `jeden Monat vom 1. bis [zum] 5.`.
+
+* **French** — `(tous les mois|chaque mois) du 1er au 5`.
+
+* **Spanish** — `(cada mes|todos los meses) del 1 al 5`.
+
+* **Japanese** — `毎月1日から5日まで`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [1, 2, 3, 4, 5]], []}
+```
+
 ## Periods
 
 Weekends, weeks and halves of a year, decades and years before the common era.
@@ -6756,6 +7102,78 @@ A price for some people for some nights, which may be for each night or for them
 :refused
 ```
 
+### `about_ten`
+
+Ten of something, as one word.
+
+* **English** — not said: has no such word.
+
+* **German** — not said: has no such word.
+
+* **French** — `une dizaine [d'œufs]`.
+
+* **Spanish** — `una decena [de huevos]`.
+
+* **Japanese** — not said: has no such word.
+
+```elixir
+{:number, 10}
+```
+
+### `about_twenty`
+
+Twenty of something, as one word.
+
+* **English** — not said: has no such word.
+
+* **German** — not said: has no such word.
+
+* **French** — `une vingtaine [d'œufs]`.
+
+* **Spanish** — `una veintena [de huevos]`.
+
+* **Japanese** — not said: has no such word.
+
+```elixir
+{:number, 20}
+```
+
+### `about_fifty`
+
+Fifty of something, as one word.
+
+* **English** — not said: has no such word.
+
+* **German** — not said: has no such word.
+
+* **French** — `une cinquantaine [d'œufs]`.
+
+* **Spanish** — not said: has no such word.
+
+* **Japanese** — not said: has no such word.
+
+```elixir
+{:number, 50}
+```
+
+### `hundreds_of`
+
+Two hundred, as a word for a hundred of something.
+
+* **English** — `two hundred`.
+
+* **German** — `zweihundert`.
+
+* **French** — `deux centaines`.
+
+* **Spanish** — `dos centenares`.
+
+* **Japanese** — `二百`.
+
+```elixir
+{:number, 200}
+```
+
 ## Everyday
 
 What is said rather than written: the clock read aloud, sizes and speeds.
@@ -7476,6 +7894,114 @@ A label and its price with a dash between them.
 {:money, :EUR, 4}
 ```
 
+### `half_past_noon`
+
+Half an hour after noon.
+
+* **English** — `[at] half past (noon|midday)`.
+
+* **German** — not said: said as an hour of the clock, `halb eins`.
+
+* **French** — `[à] midi et (demi|demie)`.
+
+* **Spanish** — not said: said with the figures of a clock, `las doce y media`.
+
+* **Japanese** — not said: said as an hour of the clock, `12時半`.
+
+```elixir
+{:time, 12, 30, 0}
+```
+
+### `quarter_past_midnight`
+
+A quarter of an hour after midnight.
+
+* **English** — `[a] quarter past midnight`.
+
+* **German** — `Viertel nach Mitternacht`.
+
+* **French** — `minuit et quart`.
+
+* **Spanish** — not said: said with the figures of a clock, `las doce y media`.
+
+* **Japanese** — not said: said as an hour of the clock, `12時半`.
+
+```elixir
+{:time, 0, 15, 0}
+```
+
+### `quarter_to_noon`
+
+A quarter of an hour before noon.
+
+* **English** — `[a] quarter to noon`.
+
+* **German** — not said: said as an hour of the clock, `halb eins`.
+
+* **French** — `midi moins le quart`.
+
+* **Spanish** — not said: said with the figures of a clock, `las doce y media`.
+
+* **Japanese** — not said: said as an hour of the clock, `12時半`.
+
+```elixir
+{:time, 11, 45, 0}
+```
+
+### `minutes_to_midnight`
+
+Some minutes before midnight.
+
+* **English** — `(10|ten) [minutes] to midnight`.
+
+* **German** — `(10|zehn) [Minuten] vor Mitternacht`.
+
+* **French** — `minuit moins dix`.
+
+* **Spanish** — not said: said with the figures of a clock, `las doce y media`.
+
+* **Japanese** — not said: said as an hour of the clock, `12時半`.
+
+```elixir
+{:time, 23, 50, 0}
+```
+
+### `minutes_past_noon`
+
+Some minutes after noon.
+
+* **English** — `(10|ten) [minutes] past noon`.
+
+* **German** — not said: said as an hour of the clock, `halb eins`.
+
+* **French** — `midi dix`.
+
+* **Spanish** — not said: said with the figures of a clock, `las doce y media`.
+
+* **Japanese** — not said: said as an hour of the clock, `12時半`.
+
+```elixir
+{:time, 12, 10, 0}
+```
+
+### `minutes_to_in_words`
+
+A few minutes before an hour, with no word for minutes.
+
+* **English** — `[at|it's] ten to seven`.
+
+* **German** — `[um|es ist] zehn vor sieben`.
+
+* **French** — `[à] sept heures moins dix`.
+
+* **Spanish** — `[a] las siete menos diez`.
+
+* **Japanese** — `7時10分前`.
+
+```elixir
+{:time, 6, 50, 0}
+```
+
 ## Measures
 
 Units as they are typed, and speeds, consumption and power.
@@ -7858,6 +8384,661 @@ Hours and a quarter of one.
 
 ```elixir
 {:quantity, 2.25, "hour"}
+```
+
+### `quarter_of_an_hour`
+
+A quarter of an hour in one word.
+
+* **English** — not said: said in several words, `a quarter of an hour`.
+
+* **German** — `[eine] Viertelstunde`.
+
+* **French** — not said: said in several words, `un quart d'heure`.
+
+* **Spanish** — not said: said in several words, `un cuarto de hora`.
+
+* **Japanese** — not said: said in minutes, `15分`.
+
+```elixir
+{:quantity, 15, "minute"}
+```
+
+### `three_quarters_of_an_hour`
+
+Three quarters of an hour in one word.
+
+* **English** — not said: said in several words, `three quarters of an hour`.
+
+* **German** — `[eine] Dreiviertelstunde`; `drei viertel Stunden`.
+
+* **French** — not said: said in several words, `trois quarts d'heure`.
+
+* **Spanish** — not said: said in several words, `tres cuartos de hora`.
+
+* **Japanese** — not said: said in minutes, `45分`.
+
+```elixir
+{:quantity, 45, "minute"}
+```
+
+### `hour_and_a_half`
+
+An hour and a half with no article.
+
+* **English** — `an hour and a half`.
+
+* **German** — `anderthalb Stunden`; `eineinhalb Stunden`.
+
+* **French** — `une heure et demie`.
+
+* **Spanish** — `[una] hora y media`.
+
+* **Japanese** — `1時間半`.
+
+```elixir
+{:quantity, 1.5, "hour"}
+```
+
+### `time_for_each`
+
+How long each of several things takes.
+
+* **English** — `100 pages at 2 min (per page|each)`.
+
+* **German** — `100 Seiten zu 2 min pro Seite`.
+
+* **French** — `100 pages à 2 min par page`.
+
+* **Spanish** — `100 páginas a 2 min (por|cada) página`.
+
+* **Japanese** — `100ページを1ページ2分で`.
+
+```elixir
+{:at_price, {:number, 100}, {:quantity, 2, "minute"}}
+```
+
+### `weight_for_each`
+
+How much each of several things weighs.
+
+* **English** — `5 boxes at 3 kg (per box|each)`.
+
+* **German** — `5 Kisten zu 3 kg pro Kiste`.
+
+* **French** — `5 boîtes à 3 kg par boîte`.
+
+* **Spanish** — `5 cajas a 3 kg por caja`.
+
+* **Japanese** — `5箱を1箱3 kgで`.
+
+```elixir
+{:at_price, {:number, 5}, {:quantity, 3, "kilogram"}}
+```
+
+### `time_and_a_count`
+
+How long one thing takes, and how many there are.
+
+* **English** — not said: said with a word for each.
+
+* **German** — not said: said with a word for each.
+
+* **French** — not said: said with a word for each.
+
+* **Spanish** — not said: said with a word for each.
+
+* **Japanese** — `1ページ2分で100ページ`.
+
+```elixir
+{:mul, {:quantity, 2, "minute"}, {:number, 100}}
+```
+
+### `pace`
+
+Minutes and seconds for each kilometre.
+
+* **English** — `[pace] 5:30 per km`; `5:30/km`.
+
+* **German** — `5:30 pro km`; `5:30/km`.
+
+* **French** — `5:30 par km`; `5:30/km`.
+
+* **Spanish** — `5:30 por km`; `5:30/km`.
+
+* **Japanese** — `5:30/km`.
+
+```elixir
+{:div, {:quantity, 5.5, "minute"}, {:unit, "kilometer"}}
+```
+
+### `distance_at_pace`
+
+How long a distance takes at a pace.
+
+* **English** — `10 km at 5:30 per km`; `10 km at 5:30/km`.
+
+* **German** — `10 km bei 5:30 pro km`.
+
+* **French** — `10 km à 5:30 par km`.
+
+* **Spanish** — `10 km a 5:30 por km`.
+
+* **Japanese** — `10km @ 5:30/km`.
+
+```elixir
+{:at_price, {:quantity, 10, "kilometer"},
+ {:div, {:quantity, 5.5, "minute"}, {:unit, "kilometer"}}}
+```
+
+### `hyphenated_length`
+
+A length of time written as one word with what it is of.
+
+* **English** — `12-hour shift at €20/hour`.
+
+* **German** — `12-Stunden-Schicht zu 20 €/Stunde`.
+
+* **French** — `poste de 12 heures à 20 €/heure`.
+
+* **Spanish** — `turno de 12 horas a 20 €/hora`.
+
+* **Japanese** — not said: said with what is paid for an hour first, `時給20ユーロで12時間`.
+
+```elixir
+{:at_price, {:quantity, 12, "hour"}, {:div, {:money, :EUR, 20}, {:unit, "hour"}}}
+```
+
+### `clock_lengths_added`
+
+Two lengths written as a clock has them, which are no times where one is added to the other.
+
+* **English** — `1:30 + 0:45`.
+
+* **German** — `1:30 + 0:45`.
+
+* **French** — `1:30 + 0:45`.
+
+* **Spanish** — `1:30 + 0:45`.
+
+* **Japanese** — `1:30 + 0:45`.
+
+```elixir
+{:add, {:quantity, 1.5, "hour"}, {:quantity, 0.75, "hour"}}
+```
+
+### `clock_length_converted`
+
+A length written as a clock has it, in minutes.
+
+* **English** — `2:30 (in|to) minutes`.
+
+* **German** — `2:30 in Minuten`.
+
+* **French** — `2:30 en minutes`.
+
+* **Spanish** — `2:30 en minutos`.
+
+* **Japanese** — `2:30は何分`.
+
+```elixir
+{:convert, {:quantity, 2.5, "hour"}, {:unit, "minute"}}
+```
+
+### `clock_length_multiplied`
+
+A length written as a clock has it, so many times.
+
+* **English** — `1:30 * 2`; `1:30 x 2`.
+
+* **German** — `1:30 * 2`; `1:30 x 2`.
+
+* **French** — `1:30 * 2`; `1:30 x 2`.
+
+* **Spanish** — `1:30 * 2`; `1:30 x 2`.
+
+* **Japanese** — `1:30 * 2`; `1:30 x 2`.
+
+```elixir
+{:mul, {:quantity, 1.5, "hour"}, {:number, 2}}
+```
+
+### `degrees_asked`
+
+What a temperature is on another scale.
+
+* **English** — `25 °C in °F`.
+
+* **German** — `25 °C in °F`.
+
+* **French** — `25 °C en °F`.
+
+* **Spanish** — `25 °C en °F`.
+
+* **Japanese** — `25度は華氏何度[ですか]`.
+
+```elixir
+{:convert, {:quantity, 25, "celsius"}, {:unit, "fahrenheit"}}
+```
+
+### `distance_at_speed_said_first`
+
+How long a distance takes at a speed.
+
+* **English** — `60 km at 80 km/h`.
+
+* **German** — `60 km bei 80 km/h`.
+
+* **French** — `60 km à 80 km/h`.
+
+* **Spanish** — `60 km a 80 km/h`.
+
+* **Japanese** — `60kmを時速80km[で]`.
+
+```elixir
+{:at_price, {:quantity, 60, "kilometer"}, {:div, {:quantity, 80, "kilometer"}, {:unit, "hour"}}}
+```
+
+### `speed_until`
+
+How far something goes by a time of day.
+
+* **English** — `60 km/h until 5pm`.
+
+* **German** — `60 km/h bis 17 Uhr`.
+
+* **French** — `60 km/h jusqu'à 17 h`.
+
+* **Spanish** — `60 km/h hasta las 17:00`.
+
+* **Japanese** — `17時まで時速60km`.
+
+```elixir
+{:mul, {:div, {:quantity, 60, "kilometer"}, {:unit, "hour"}}, {:until, "hour", {:time, 17, 0, 0}}}
+```
+
+### `speed_between_times`
+
+How far something goes from one time of a day to another.
+
+* **English** — `60 km/h from 9am to 5pm`.
+
+* **German** — `60 km/h von 9 Uhr bis 17 Uhr`.
+
+* **French** — `60 km/h de 9 h à 17 h`.
+
+* **Spanish** — `60 km/h de 9:00 a 17:00`.
+
+* **Japanese** — `9時から17時まで時速60km`.
+
+```elixir
+{:at_price, {:sub, {:time, 9, 0, 0}, {:time, 17, 0, 0}},
+ {:div, {:quantity, 60, "kilometer"}, {:unit, "hour"}}}
+```
+
+### `hours_a_day_until`
+
+How long so many hours a day come to by a day.
+
+* **English** — `2 hours (a|per) day until June 5`.
+
+* **German** — `2 Stunden pro Tag bis 5. Juni`.
+
+* **French** — `2 heures par jour jusqu'au 5 juin`.
+
+* **Spanish** — `2 horas al día hasta el 5 de junio`.
+
+* **Japanese** — not said: `1日2時間` is one day and two hours.
+
+```elixir
+{:mul, {:div, {:quantity, 2, "hour"}, {:unit, "day"}}, {:until, "day", {:date, :nearest, 6, 5}}}
+```
+
+## Prices
+
+Prices in a list or for several things, tips and discounts.
+
+### `price_together`
+
+What several things cost together.
+
+* **English** — `3 [eggs] for €10`.
+
+* **German** — `3 [Eier] für 10 €`.
+
+* **French** — `3 [œufs] pour 10 €`.
+
+* **Spanish** — `3 huevos por 10 €`.
+
+* **Japanese** — `3個で10ユーロ`; `卵3個[で]10ユーロ`.
+
+```elixir
+{:money, :EUR, 10}
+```
+
+### `nights_together`
+
+What several nights or days cost together.
+
+* **English** — `3 nights for €100`.
+
+* **German** — `3 Nächte für 100 €`.
+
+* **French** — `3 nuits pour 100 €`.
+
+* **Spanish** — `3 noches por 100 €`.
+
+* **Japanese** — `3泊で100ユーロ`.
+
+```elixir
+{:money, :EUR, 100}
+```
+
+### `price_for_each`
+
+Several things at a price for each.
+
+* **English** — `3 tickets for €10 each`.
+
+* **German** — `3 Karten für 10 € pro Stück`.
+
+* **French** — `3 billets pour 10 € chacun`.
+
+* **Spanish** — `3 entradas por 10 € cada (una|uno)`.
+
+* **Japanese** — not said: the price of one is said with a count of one, `1枚10ユーロ`.
+
+```elixir
+{:at_price, {:number, 3}, {:money, :EUR, 10}}
+```
+
+### `one_price_and_a_count`
+
+The price of one thing, and how many there are.
+
+* **English** — not said: said with a word for each.
+
+* **German** — not said: said with a word for each.
+
+* **French** — not said: said with a word for each.
+
+* **Spanish** — not said: said with a word for each.
+
+* **Japanese** — `1個30円の卵3個`.
+
+```elixir
+{:mul, {:money, :JPY, 30}, {:number, 3}}
+```
+
+### `count_and_one_price`
+
+How many things there are, and the price of one.
+
+* **English** — not said: said with a word for each.
+
+* **German** — not said: said with a word for each.
+
+* **French** — not said: said with a word for each.
+
+* **Spanish** — not said: said with a word for each.
+
+* **Japanese** — `卵3個で1個30円`.
+
+```elixir
+{:mul, {:number, 3}, {:money, :JPY, 30}}
+```
+
+### `two_prices`
+
+Two prices, each with what it is for.
+
+* **English** — `coffee €4 (and|,) cake €6`; `€4 for a coffee and €6 for a cake`.
+
+* **German** — `Kaffee 4 € und Kuchen 6 €`; `Kaffee 4 €, Kuchen 6 €`.
+
+* **French** — `café 4 € et gâteau 6 €`; `café 4 €, gâteau 6 €`.
+
+* **Spanish** — `café 4 € y pastel 6 €`; `café 4 €, pastel 6 €`.
+
+* **Japanese** — `コーヒー4ユーロ(と|、)ケーキ6ユーロ`.
+
+```elixir
+{:add, {:money, :EUR, 4}, {:money, :EUR, 6}}
+```
+
+### `two_bare_prices`
+
+Two prices and nothing else.
+
+* **English** — `€45 and €30`.
+
+* **German** — `45 € und 30 €`.
+
+* **French** — `45 € et 30 €`.
+
+* **Spanish** — `45 € y 30 €`.
+
+* **Japanese** — `45ユーロと30ユーロ`.
+
+```elixir
+{:add, {:money, :EUR, 45}, {:money, :EUR, 30}}
+```
+
+### `three_prices`
+
+Three prices in a list.
+
+* **English** — `€45, €30 and €5`; `rent €45, food €30 and coffee €5`.
+
+* **German** — `45 €, 30 € und 5 €`.
+
+* **French** — `45 €, 30 € et 5 €`.
+
+* **Spanish** — `45 €, 30 € y 5 €`.
+
+* **Japanese** — `45ユーロ、30ユーロ、5ユーロ`.
+
+```elixir
+{:add, {:add, {:money, :EUR, 45}, {:money, :EUR, 30}}, {:money, :EUR, 5}}
+```
+
+### `prices_to_people`
+
+What is paid to each of two people.
+
+* **English** — `€45 (to|for) Sam and €30 (to|for) Kim`.
+
+* **German** — `45 € (an|für) Sam und 30 € (an|für) Kim`.
+
+* **French** — `45 € (à|pour) Sam et 30 € (à|pour) Kim`.
+
+* **Spanish** — `45 € (a|para) Sam y 30 € (a|para) Kim`.
+
+* **Japanese** — `サムに45ユーロ、キムに30ユーロ`.
+
+```elixir
+{:add, {:money, :EUR, 45}, {:money, :EUR, 30}}
+```
+
+### `several_at_prices`
+
+Several things at one price and several at another.
+
+* **English** — `3 coffees at €4 and 2 cakes at €6`.
+
+* **German** — `3 Kaffee zu 4 € und 2 Kuchen zu 6 €`.
+
+* **French** — `3 cafés à 4 € et 2 gâteaux à 6 €`.
+
+* **Spanish** — `3 cafés a 4 € y 2 pasteles a 6 €`.
+
+* **Japanese** — not said: the price of one is said with a count of one, `1杯4ユーロ`.
+
+```elixir
+{:add, {:at_price, {:number, 3}, {:money, :EUR, 4}}, {:at_price, {:number, 2}, {:money, :EUR, 6}}}
+```
+
+### `several_together`
+
+What two lots of things cost together.
+
+* **English** — `3 coffees for €12 and 2 cakes for €6`.
+
+* **German** — `3 Kaffee für 12 € und 2 Kuchen für 6 €`.
+
+* **French** — `3 cafés pour 12 € et 2 gâteaux pour 6 €`.
+
+* **Spanish** — `3 cafés por 12 € y 2 pasteles por 6 €`.
+
+* **Japanese** — `コーヒー3杯12ユーロとケーキ2個6ユーロ`.
+
+```elixir
+{:add, {:money, :EUR, 12}, {:money, :EUR, 6}}
+```
+
+### `tip_after`
+
+A bill, and a tip said after it.
+
+* **English** — `[the] bill was €64, tip 18%`; `€64, 18% tip`; `€64 (with|plus) tip 18%`.
+
+* **German** — `Rechnung 64 €, Trinkgeld 18 %`; `64 € mit 18 % Trinkgeld`.
+
+* **French** — `addition 64 €, pourboire 18 %`; `64 € avec 18 % de pourboire`.
+
+* **Spanish** — `cuenta 64 €, propina 18 %`; `64 € con 18 % de propina`.
+
+* **Japanese** — `64ユーロ(に|と|、)チップ18%`.
+
+```elixir
+{:add, {:money, :EUR, 64}, {:percent, 18}}
+```
+
+### `discount_after_prices`
+
+A price, and a discount said after it.
+
+* **English** — `jacket €80, discount 25%`; `€80, 25% discount`.
+
+* **German** — `Jacke 80 €, Rabatt 25 %`.
+
+* **French** — `veste 80 €, remise 25 %`.
+
+* **Spanish** — `chaqueta 80 €, descuento 25 %`.
+
+* **Japanese** — `80ユーロ、割引25%`.
+
+```elixir
+{:sub, {:money, :EUR, 80}, {:percent, 25}}
+```
+
+### `split_with_tip`
+
+A bill that is split and has a tip on it.
+
+* **English** — `€50 split 3 ways with [a] 15% tip`.
+
+* **German** — `50 € geteilt durch 3 mit 15 % Trinkgeld`.
+
+* **French** — `50 € divisé par 3 avec 15 % de pourboire`.
+
+* **Spanish** — `50 € dividido entre 3 con 15 % de propina`.
+
+* **Japanese** — `50ユーロ÷3にチップ15%`.
+
+```elixir
+{:add, {:div, {:money, :EUR, 50}, {:number, 3}}, {:percent, 15}}
+```
+
+### `rate_until_a_day`
+
+What so much a day comes to by a day, which is not itself paid for.
+
+* **English** — `€20 (per|a) day until June 5`; `€20/day until June 5`.
+
+* **German** — `20 € pro Tag bis [zum] 5. Juni`; `20 €/Tag bis 5. Juni`.
+
+* **French** — `20 € par jour jusqu'au 5 juin`; `20 €/jour jusqu'au 5 juin`.
+
+* **Spanish** — `20 € (al|por) día hasta el 5 de junio`; `20 €/día hasta el 5 de junio`.
+
+* **Japanese** — `1日20ユーロ 6月5日まで`; `1日20ユーロ、6月5日まで`; `6月5日まで1日20ユーロ`.
+
+```elixir
+{:mul, {:div, {:money, :EUR, 20}, {:unit, "day"}}, {:until, "day", {:date, :nearest, 6, 5}}}
+```
+
+### `rate_until_a_weekday`
+
+What so much a day comes to by a day of the week.
+
+* **English** — `€20 per day until Friday`.
+
+* **German** — `20 € pro Tag bis Freitag`.
+
+* **French** — `20 € par jour jusqu'à vendredi`.
+
+* **Spanish** — `20 € al día hasta el viernes`.
+
+* **Japanese** — `金曜日まで1日20ユーロ`.
+
+```elixir
+{:mul, {:div, {:money, :EUR, 20}, {:unit, "day"}}, {:until, "day", {:weekday, :coming, 5}}}
+```
+
+### `nights_until`
+
+What so much a night comes to by a day.
+
+* **English** — `€100 (per|a) night until Friday`; `€100/night until Friday`.
+
+* **German** — `100 € pro Nacht bis Freitag`.
+
+* **French** — `100 € par nuit jusqu'à vendredi`.
+
+* **Spanish** — `100 € por noche hasta el viernes`.
+
+* **Japanese** — `金曜日まで1泊100ユーロ`.
+
+```elixir
+{:mul, {:div, {:money, :EUR, 100}, {:unit, "night"}}, {:until, "night", {:weekday, :coming, 5}}}
+```
+
+### `wage_until`
+
+What so much an hour comes to by a time of day.
+
+* **English** — `€20 per hour until 5pm`; `€20/hour until 5pm`.
+
+* **German** — `20 € pro Stunde bis 17 Uhr`; `20 €/Stunde bis 17 Uhr`.
+
+* **French** — `20 € par heure jusqu'à 17 h`; `20 €/heure jusqu'à 17 h`.
+
+* **Spanish** — `20 € por hora hasta las 17:00`; `20 €/hora hasta las 17:00`.
+
+* **Japanese** — `17時まで時給20ユーロ`; `時給20ユーロで17時まで`.
+
+```elixir
+{:mul, {:div, {:money, :EUR, 20}, {:unit, "hour"}}, {:until, "hour", {:time, 17, 0, 0}}}
+```
+
+### `wage_between_times`
+
+What so much an hour comes to from one time of a day to another.
+
+* **English** — `€20 per hour from 9am to 5pm`; `€20/hour from 9am to 5pm`.
+
+* **German** — `20 €/Stunde von 9 [Uhr] bis 17 Uhr`.
+
+* **French** — `20 €/heure de 9 h à 17 h`.
+
+* **Spanish** — `20 €/hora de 9:00 a 17:00`; `20 €/hora de las 9:00 a las 17:00`.
+
+* **Japanese** — `9時から17時まで時給20ユーロ`; `時給20ユーロで9時から17時まで`.
+
+```elixir
+{:at_price, {:sub, {:time, 9, 0, 0}, {:time, 17, 0, 0}},
+ {:div, {:money, :EUR, 20}, {:unit, "hour"}}}
 ```
 
 ## Finance
@@ -8519,15 +9700,15 @@ Lines that have a number in them and no answer.
 
 A function that is not worked out here.
 
-* **English** — `5!`; `7 factorial`; `cube root of 27`; `10 mod 3`; `0x1F`; `2 pi`; `sine of 30`; `sin 30`; `remainder of 10 divided by 3`; `absolute value of -5`.
+* **English** — `cube root of 27`; `0x1F`; `2 pi`; `sine of 30`; `sin 30`; `absolute value of -5`.
 
-* **German** — `5!`; `7 Fakultät`; `Kubikwurzel aus 27`; `10 mod 3`; `Sinus von 30`; `Rest von 10 durch 3`; `Betrag von -5`.
+* **German** — `Kubikwurzel aus 27`; `Sinus von 30`; `Betrag von -5`.
 
-* **French** — `5!`; `factorielle 7`; `racine cubique de 27`; `10 mod 3`; `sinus de 30`; `reste de 10 divisé par 3`; `valeur absolue de -5`.
+* **French** — `racine cubique de 27`; `sinus de 30`; `valeur absolue de -5`.
 
-* **Spanish** — `5!`; `7 factorial`; `raíz cúbica de 27`; `10 mod 3`; `seno de 30`; `resto de 10 dividido por 3`; `valor absoluto de -5`.
+* **Spanish** — `raíz cúbica de 27`; `seno de 30`; `valor absoluto de -5`.
 
-* **Japanese** — `5!`; `7の階乗`; `27の立方根`; `10 mod 3`; `sin 30`; `-5の絶対値`.
+* **Japanese** — `27の立方根`; `sin 30`; `-5の絶対値`.
 
 ```elixir
 :refused
@@ -8541,7 +9722,7 @@ A number that is to be rounded, halved or written another way.
 
 * **German** — `runde 3,7`; `3,7 gerundet`; `Hälfte 9`; `10 über 2`; `31 in hex`.
 
-* **French** — `arrondir 3,7`; `3,7 arrondi`; `moitié 9`; `15 sur 20`; `3 par 4`.
+* **French** — `arrondir 3,7`; `3,7 arrondi`; `moitié 9`; `3 par 4`.
 
 * **Spanish** — `redondear 3,7`; `3,7 redondeado`; `mitad 9`; `10 sobre 2`.
 
@@ -8708,24 +9889,6 @@ Days as years, which are not all of one length.
 * **Spanish** — `100 días en años`.
 
 * **Japanese** — `100日を年で`.
-
-```elixir
-:refused
-```
-
-### `two_clock_times`
-
-Two times of day added up.
-
-* **English** — `1:20 + 0:45`.
-
-* **German** — `1:20 + 0:45`.
-
-* **French** — `1:20 + 0:45`.
-
-* **Spanish** — `1:20 + 0:45`.
-
-* **Japanese** — `1:20 + 0:45`.
 
 ```elixir
 :refused
@@ -9302,6 +10465,150 @@ A part of a month that no value here is.
 * **Spanish** — `primera (mitad|quincena) de junio`.
 
 * **Japanese** — `6月(前半|後半)`.
+
+```elixir
+:refused
+```
+
+### `unclear_product`
+
+A product with no sign after a division or a power, which may be of either.
+
+* **English** — `6/2\(1 + 2\)`; `2^3\(4 + 5\)`.
+
+* **German** — `6/2\(1 + 2\)`; `2^3\(4 + 5\)`.
+
+* **French** — `6/2\(1 + 2\)`; `2^3\(4 + 5\)`.
+
+* **Spanish** — `6/2\(1 + 2\)`; `2^3\(4 + 5\)`.
+
+* **Japanese** — `6/2\(1 + 2\)`; `2^3\(4 + 5\)`.
+
+```elixir
+:refused
+```
+
+### `factorial_of_no_number`
+
+A factorial or a remainder of what is no whole number.
+
+* **English** — `2.5!`; `70!`; `10 km mod 3`; `factorial of 5 km`.
+
+* **German** — `2,5!`; `70!`; `10 km mod 3`.
+
+* **French** — `2,5!`; `70!`; `10 km mod 3`.
+
+* **Spanish** — `2,5!`; `70!`; `10 km mod 3`.
+
+* **Japanese** — `2.5!`; `70!`; `10km mod 3`.
+
+```elixir
+:refused
+```
+
+### `exclaimed_number`
+
+A number that ends a sentence and an exclamation.
+
+* **English** — `dinner for 3!`.
+
+* **German** — `Abendessen für 3!`.
+
+* **French** — `dîner pour 3!`.
+
+* **Spanish** — `cena para 3!`.
+
+* **Japanese** — not said: the mark ends the sentence, and is no part of the number.
+
+```elixir
+:refused
+```
+
+### `prices_not_added`
+
+Two amounts that are no parts of one sum.
+
+* **English** — `was €100, now €80`; `salary €3000, rent €1200`; `€5 or €10`; `between €5 and €10`; `€5 and €10 each`; `€100, deposit €20`.
+
+* **German** — `war 100 €, jetzt 80 €`; `Gehalt 3000 €, Miete 1200 €`; `5 € oder 10 €`; `zwischen 5 € und 10 €`.
+
+* **French** — `était 100 €, maintenant 80 €`; `salaire 3000 €, loyer 1200 €`; `5 € ou 10 €`; `entre 5 € et 10 €`.
+
+* **Spanish** — `era 100 €, ahora 80 €`; `salario 3000 €, alquiler 1200 €`; `5 € o 10 €`; `entre 5 € y 10 €`.
+
+* **Japanese** — `前100ユーロ、今80ユーロ`; `給料3000ユーロ、家賃1200ユーロ`; `5ユーロまたは10ユーロ`.
+
+```elixir
+:refused
+```
+
+### `rate_between_days`
+
+A rate from one day to another, whose last day may be paid or not.
+
+* **English** — `€20 per day from June 1 to June 5`; `€20 per day from Monday to Friday`.
+
+* **German** — `20 € pro Tag vom 1. bis 5. Juni`.
+
+* **French** — `20 € par jour du 1er au 5 juin`.
+
+* **Spanish** — `20 € al día del 1 al 5 de junio`.
+
+* **Japanese** — `6月1日から6月5日まで1日20ユーロ`.
+
+```elixir
+:refused
+```
+
+### `rate_for_part_of_a_month`
+
+A rate by the month until a day in the middle of one.
+
+* **English** — `€900 per month until June 5`.
+
+* **German** — `900 € pro Monat bis 5. Juni`.
+
+* **French** — `900 € par mois jusqu'au 5 juin`.
+
+* **Spanish** — `900 € al mes hasta el 5 de junio`.
+
+* **Japanese** — `6月5日まで月900ユーロ`.
+
+```elixir
+:refused
+```
+
+### `several_or_times`
+
+A price for so many, or so many times a price.
+
+* **English** — not said: said the way that a product is in Spanish alone.
+
+* **German** — not said: said the way that a product is in Spanish alone.
+
+* **French** — not said: said the way that a product is in Spanish alone.
+
+* **Spanish** — `12 por 5 €`.
+
+* **Japanese** — not said: said the way that a product is in Spanish alone.
+
+```elixir
+:refused
+```
+
+### `price_with_tax_in_it`
+
+A price that has its tax in it already.
+
+* **English** — `€120 incl. 20% VAT`.
+
+* **German** — `120 € inkl. 20 % MwSt`.
+
+* **French** — `120 € TVA 20 % incluse`.
+
+* **Spanish** — `120 € IVA 21 % incluido`.
+
+* **Japanese** — `消費税10%込みで1100円`.
 
 ```elixir
 :refused

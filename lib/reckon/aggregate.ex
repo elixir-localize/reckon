@@ -9,6 +9,26 @@ defmodule Reckon.Aggregate do
 
   @type value :: number() | Decimal.t() | Unit.t() | Money.t()
 
+  # The whole numbers from one to another, `sum of 1 to 100`, which are as far
+  # apart as they are written and so are never listed.
+  @doc false
+  @spec through(Reckon.Lexicon.aggregate(), integer(), integer()) :: {:ok, number()}
+  def through(:sum, from, to) do
+    {:ok, div((from + to) * (to - from + 1), 2)}
+  end
+
+  def through(:minimum, from, _to) do
+    {:ok, from}
+  end
+
+  def through(:maximum, _from, to) do
+    {:ok, to}
+  end
+
+  def through(wanted, from, to) when wanted in [:average, :median] do
+    {:ok, (from + to) / 2}
+  end
+
   # Three shapes combine: numbers, quantities of one kind, and money. Anything
   # else is a page of unlike things, and a page of unlike things has no answer
   # — not a partial one taken over whichever values happened to agree with the

@@ -16,45 +16,29 @@ defmodule Reckon.Grammar.Refused do
         slots: [],
         said: %{
           en: [
-            "5!",
-            "7 factorial",
             "cube root of 27",
-            "10 mod 3",
             "0x1F",
             "2 pi",
             "sine of 30",
             "sin 30",
-            "remainder of 10 divided by 3",
             "absolute value of -5"
           ],
           de: [
-            "5!",
-            "7 Fakultät",
             "Kubikwurzel aus 27",
-            "10 mod 3",
             "Sinus von 30",
-            "Rest von 10 durch 3",
             "Betrag von -5"
           ],
           fr: [
-            "5!",
-            "factorielle 7",
             "racine cubique de 27",
-            "10 mod 3",
             "sinus de 30",
-            "reste de 10 divisé par 3",
             "valeur absolue de -5"
           ],
           es: [
-            "5!",
-            "7 factorial",
             "raíz cúbica de 27",
-            "10 mod 3",
             "seno de 30",
-            "resto de 10 dividido por 3",
             "valor absoluto de -5"
           ],
-          ja: ["5!", "7の階乗", "27の立方根", "10 mod 3", "sin 30", "-5の絶対値"]
+          ja: ["27の立方根", "sin 30", "-5の絶対値"]
         },
         tree: :refused
       },
@@ -74,7 +58,7 @@ defmodule Reckon.Grammar.Refused do
             "31 in binary"
           ],
           de: ["runde 3,7", "3,7 gerundet", "Hälfte 9", "10 über 2", "31 in hex"],
-          fr: ["arrondir 3,7", "3,7 arrondi", "moitié 9", "15 sur 20", "3 par 4"],
+          fr: ["arrondir 3,7", "3,7 arrondi", "moitié 9", "3 par 4"],
           es: ["redondear 3,7", "3,7 redondeado", "mitad 9", "10 sobre 2"],
           ja: ["四捨五入 3.7", "半分 9"]
         },
@@ -213,19 +197,6 @@ defmodule Reckon.Grammar.Refused do
           fr: ["100 jours en années"],
           es: ["100 días en años"],
           ja: ["100日を年で"]
-        },
-        tree: :refused
-      },
-      %{
-        name: :two_clock_times,
-        means: "two times of day added up",
-        slots: [],
-        said: %{
-          en: ["1:20 + 0:45"],
-          de: ["1:20 + 0:45"],
-          fr: ["1:20 + 0:45"],
-          es: ["1:20 + 0:45"],
-          ja: ["1:20 + 0:45"]
         },
         tree: :refused
       },
@@ -651,6 +622,132 @@ defmodule Reckon.Grammar.Refused do
           fr: ["(première moitié|première quinzaine) de juin"],
           es: ["primera (mitad|quincena) de junio"],
           ja: ["6月(前半|後半)"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :unclear_product,
+        means: "a product with no sign after a division or a power, which may be of either",
+        slots: [],
+        said: %{
+          en: ["6/2\\(1 + 2\\)", "2^3\\(4 + 5\\)"],
+          de: ["6/2\\(1 + 2\\)", "2^3\\(4 + 5\\)"],
+          fr: ["6/2\\(1 + 2\\)", "2^3\\(4 + 5\\)"],
+          es: ["6/2\\(1 + 2\\)", "2^3\\(4 + 5\\)"],
+          ja: ["6/2\\(1 + 2\\)", "2^3\\(4 + 5\\)"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :factorial_of_no_number,
+        means: "a factorial or a remainder of what is no whole number",
+        slots: [],
+        said: %{
+          en: ["2.5!", "70!", "10 km mod 3", "factorial of 5 km"],
+          de: ["2,5!", "70!", "10 km mod 3"],
+          fr: ["2,5!", "70!", "10 km mod 3"],
+          es: ["2,5!", "70!", "10 km mod 3"],
+          ja: ["2.5!", "70!", "10km mod 3"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :exclaimed_number,
+        means: "a number that ends a sentence and an exclamation",
+        slots: [],
+        said: %{
+          en: ["dinner for 3!"],
+          de: ["Abendessen für 3!"],
+          fr: ["dîner pour 3!"],
+          es: ["cena para 3!"],
+          ja: {:not_said, "the mark ends the sentence, and is no part of the number"}
+        },
+        tree: :refused
+      },
+      %{
+        name: :prices_not_added,
+        means: "two amounts that are no parts of one sum",
+        slots: [],
+        said: %{
+          en: [
+            "was €100, now €80",
+            "salary €3000, rent €1200",
+            "€5 or €10",
+            "between €5 and €10",
+            "€5 and €10 each",
+            "€100, deposit €20"
+          ],
+          de: [
+            "war 100 €, jetzt 80 €",
+            "Gehalt 3000 €, Miete 1200 €",
+            "5 € oder 10 €",
+            "zwischen 5 € und 10 €"
+          ],
+          fr: [
+            "était 100 €, maintenant 80 €",
+            "salaire 3000 €, loyer 1200 €",
+            "5 € ou 10 €",
+            "entre 5 € et 10 €"
+          ],
+          es: [
+            "era 100 €, ahora 80 €",
+            "salario 3000 €, alquiler 1200 €",
+            "5 € o 10 €",
+            "entre 5 € y 10 €"
+          ],
+          ja: ["前100ユーロ、今80ユーロ", "給料3000ユーロ、家賃1200ユーロ", "5ユーロまたは10ユーロ"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :rate_between_days,
+        means: "a rate from one day to another, whose last day may be paid or not",
+        slots: [],
+        said: %{
+          en: ["€20 per day from June 1 to June 5", "€20 per day from Monday to Friday"],
+          de: ["20 € pro Tag vom 1. bis 5. Juni"],
+          fr: ["20 € par jour du 1er au 5 juin"],
+          es: ["20 € al día del 1 al 5 de junio"],
+          ja: ["6月1日から6月5日まで1日20ユーロ"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :rate_for_part_of_a_month,
+        means: "a rate by the month until a day in the middle of one",
+        slots: [],
+        said: %{
+          en: ["€900 per month until June 5"],
+          de: ["900 € pro Monat bis 5. Juni"],
+          fr: ["900 € par mois jusqu'au 5 juin"],
+          es: ["900 € al mes hasta el 5 de junio"],
+          ja: ["6月5日まで月900ユーロ"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :several_or_times,
+        means: "a price for so many, or so many times a price",
+        slots: [],
+        said: %{
+          en: {:not_said, "said the way that a product is in Spanish alone"},
+          de: {:not_said, "said the way that a product is in Spanish alone"},
+          fr: {:not_said, "said the way that a product is in Spanish alone"},
+          es: ["12 por 5 €"],
+          ja: {:not_said, "said the way that a product is in Spanish alone"}
+        },
+        tree: :refused
+      },
+      %{
+        name: :price_with_tax_in_it,
+        means: "a price that has its tax in it already",
+        slots: [],
+        said: %{
+          en: ["€120 incl. 20% VAT"],
+          de: ["120 € inkl. 20 % MwSt"],
+          fr: ["120 € TVA 20 % incluse"],
+          es: ["120 € IVA 21 % incluido"],
+          ja: ["消費税10%込みで1100円"]
         },
         tree: :refused
       }

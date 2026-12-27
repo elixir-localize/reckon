@@ -14,6 +14,7 @@ defmodule Reckon.GrammarGuide do
 
   @sections %{
     amounts: "Numbers, units, percentages and money.",
+    arithmetic: "Remainders, factorials, parts of a whole and products with no sign.",
     dates: "Days, weeks, months, quarters and years, and what is counted from them.",
     edges:
       "The start and the end of a period, which are days, and its early, middle and late parts, which are not.",
@@ -26,6 +27,7 @@ defmodule Reckon.GrammarGuide do
     spoken: "Sums said in words.",
     everyday: "What is said rather than written: the clock read aloud, sizes and speeds.",
     measures: "Units as they are typed, and speeds, consumption and power.",
+    prices: "Prices in a list or for several things, tips and discounts.",
     finance: "Pay, taxes and what they come to.",
     world: "The clocks of other places, the sun and the moon.",
     sheets: "What depends on the lines above, the sky, and other calendars.",

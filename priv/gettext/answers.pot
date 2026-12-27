@@ -228,5 +228,5 @@ msgstr ""
 
 #: lib/reckon/refusal.ex:126
 #, elixir-autogen, icu-format
-msgid "a rate is not added up to a date — multiply it instead"
+msgid "how much of it is paid is not clear — multiply it instead"
 msgstr ""

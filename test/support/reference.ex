@@ -194,6 +194,16 @@ defmodule Reckon.Reference do
     {:percent, (whole - part) / whole * 100}
   end
 
+  def value({:factorial, value}, context) do
+    {:number, number} = value(value, context)
+
+    {:number, Enum.reduce(1..number//1, 1, &(&1 * &2))}
+  end
+
+  def value({:aggregate, wanted, {:through, from, to}}, _context) do
+    {:number, aggregate(wanted, Enum.to_list(from..to))}
+  end
+
   def value({:aggregate, wanted, values}, context) do
     values = Enum.map(values, &value(&1, context))
     numbers = Enum.map(values, &elem(&1, tuple_size(&1) - 1 - measured(&1)))
@@ -228,7 +238,8 @@ defmodule Reckon.Reference do
     {:number, b * c / a}
   end
 
-  def value({operation, left, right}, context) when operation in [:add, :sub, :mul, :div, :pow] do
+  def value({operation, left, right}, context)
+      when operation in [:add, :sub, :mul, :div, :mod, :pow] do
     arithmetic(operation, value(left, context), value(right, context), context)
   end
 
@@ -484,6 +495,12 @@ defmodule Reckon.Reference do
     {:rate, code, amount * 365.2425 * 86_400 / 12, %{months: 1}}
   end
 
+  def value({:until, "night", moment}, context) do
+    {:quantity, seconds, _time} = value({:until, "day", moment}, context)
+
+    {:quantity, seconds / 86_400, %{night: 1}}
+  end
+
   def value({:until, unit, moment}, context) do
     to = ahead(moment, context)
     {from, to} = clocked(start_of(to, context), to, unit, context)
@@ -527,7 +544,11 @@ defmodule Reckon.Reference do
     {:days, first, _last} = value(from, context)
     {:days, _first, last} = value(to, context)
 
-    {:number, Enum.count(Date.range(first, last), &workday?/1)}
+    if Date.before?(last, first) do
+      :refused
+    else
+      {:number, Enum.count(Date.range(first, last), &workday?/1)}
+    end
   end
 
   def value({:workdays, count, from}, context) do
@@ -590,6 +611,11 @@ defmodule Reckon.Reference do
     arithmetic(:div, distance, speed, context)
   end
 
+  # `€20/hour from 9am to 5pm`
+  defp at_price({:length, 0, seconds}, price, context) do
+    at_price({:quantity, seconds, %{time: 1}}, price, context)
+  end
+
   defp at_price(count, price, context) do
     arithmetic(:mul, count, price, context)
   end
@@ -623,9 +649,12 @@ defmodule Reckon.Reference do
     Enum.sum(numbers) / length(numbers)
   end
 
-  # The rules list an odd number of values.
+  # The middle one, or half way between the two that are.
   defp aggregate(:median, numbers) do
-    Enum.at(Enum.sort(numbers), div(length(numbers), 2))
+    sorted = Enum.sort(numbers)
+    count = length(numbers)
+
+    (Enum.at(sorted, div(count - 1, 2)) + Enum.at(sorted, div(count, 2))) / 2
   end
 
   defp aggregate(:minimum, numbers) do
@@ -786,6 +815,15 @@ defmodule Reckon.Reference do
 
   defp arithmetic(:sub, base, {:percent, rate}, _context) do
     scale(base, 1 - rate / 100)
+  end
+
+  # Taken away, or added, for as long as it takes.
+  defp arithmetic(:mod, {:number, left}, {:number, right} = by, context) do
+    cond do
+      left >= right -> arithmetic(:mod, {:number, left - right}, by, context)
+      left < 0 -> arithmetic(:mod, {:number, left + right}, by, context)
+      true -> {:number, left}
+    end
   end
 
   defp arithmetic(operation, {:number, left}, {:number, right}, _context) do
@@ -1095,7 +1133,8 @@ defmodule Reckon.Reference do
   end
 
   # Hours to a day are counted from this moment to its midnight.
-  defp clocked(_today, {:days, day, _}, unit, context) when unit in ["hour", "minute"] do
+  defp clocked(_today, {:days, day, _}, unit, context)
+       when unit in ["hour", "minute", "second"] do
     {{:moment, DateTime.to_naive(context.now)}, {:moment, NaiveDateTime.new!(day, ~T[00:00:00])}}
   end
 

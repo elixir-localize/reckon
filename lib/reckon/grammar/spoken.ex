@@ -1081,6 +1081,58 @@ defmodule Reckon.Grammar.Spoken do
           ja: ["1人45ユーロで3人で2泊"]
         },
         tree: :refused
+      },
+      %{
+        name: :about_ten,
+        means: "ten of something, as one word",
+        slots: [],
+        said: %{
+          en: {:not_said, "has no such word"},
+          de: {:not_said, "has no such word"},
+          fr: ["une dizaine [d'œufs]"],
+          es: ["una decena [de huevos]"],
+          ja: {:not_said, "has no such word"}
+        },
+        tree: {:number, 10}
+      },
+      %{
+        name: :about_twenty,
+        means: "twenty of something, as one word",
+        slots: [],
+        said: %{
+          en: {:not_said, "has no such word"},
+          de: {:not_said, "has no such word"},
+          fr: ["une vingtaine [d'œufs]"],
+          es: ["una veintena [de huevos]"],
+          ja: {:not_said, "has no such word"}
+        },
+        tree: {:number, 20}
+      },
+      %{
+        name: :about_fifty,
+        means: "fifty of something, as one word",
+        slots: [],
+        said: %{
+          en: {:not_said, "has no such word"},
+          de: {:not_said, "has no such word"},
+          fr: ["une cinquantaine [d'œufs]"],
+          es: {:not_said, "has no such word"},
+          ja: {:not_said, "has no such word"}
+        },
+        tree: {:number, 50}
+      },
+      %{
+        name: :hundreds_of,
+        means: "two hundred, as a word for a hundred of something",
+        slots: [],
+        said: %{
+          en: ["two hundred"],
+          de: ["zweihundert"],
+          fr: ["deux centaines"],
+          es: ["dos centenares"],
+          ja: ["二百"]
+        },
+        tree: {:number, 200}
       }
     ]
   end

@@ -5,8 +5,8 @@ defmodule Reckon.Tokenizer.SpokenSums do
   # `square root of 16`, `split $90 between 3 people`, `increase 100 by 20%`. Read
   # as remarks, their words left a number that was no answer.
   #
-  # The words for what is not worked out here, `7 factorial` and `cube root of
-  # 27`, make a `:malformed` token, which refuses the line.
+  # The words for what is not worked out here, `cube root of 27` and `log 100`,
+  # make a `:malformed` token, which refuses the line.
   #
   # An operator that nobody wrote has an empty source and no place.
 
@@ -129,15 +129,12 @@ defmodule Reckon.Tokenizer.SpokenSums do
       "sine",
       "cosine",
       "tangent",
-      "remainder",
       "absolute value",
       "ln",
-      "factorial",
       "choose",
       "cube root",
       "logarithm",
       "log",
-      "modulo",
       "as a decimal",
       "as decimal",
       "as a fraction"
@@ -154,14 +151,11 @@ defmodule Reckon.Tokenizer.SpokenSums do
       "sinus",
       "kosinus",
       "tangens",
-      "rest von",
       "betrag von",
       "ln",
-      "fakultät",
       "kubikwurzel",
       "logarithmus",
       "log",
-      "modulo",
       "als dezimalzahl",
       "als bruch"
     ],
@@ -175,14 +169,11 @@ defmodule Reckon.Tokenizer.SpokenSums do
       "sinus",
       "cosinus",
       "tangente",
-      "reste de",
       "valeur absolue",
       "ln",
-      "factorielle",
       "racine cubique",
       "logarithme",
       "log",
-      "modulo",
       "en décimal",
       "en décimale",
       "en fraction"
@@ -197,14 +188,11 @@ defmodule Reckon.Tokenizer.SpokenSums do
       "seno",
       "coseno",
       "tangente",
-      "resto de",
       "valor absoluto",
       "ln",
-      "factorial",
       "raíz cúbica",
       "logaritmo",
       "log",
-      "módulo",
       "en decimal",
       "como decimal",
       "como fracción"
@@ -218,11 +206,9 @@ defmodule Reckon.Tokenizer.SpokenSums do
       "sin",
       "cos",
       "tan",
-      "階乗",
       "立方根",
       "対数",
       "絶対値",
-      "余り",
       "小数",
       "分数"
     ]

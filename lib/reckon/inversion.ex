@@ -120,8 +120,31 @@ defmodule Reckon.Inversion do
     end
   end
 
-  # `20 as a percentage of 200`, which has no hole.
+  # `30 out of 120`, which `Reckon.Tokenizer.OutOf` has found, and `20 as a
+  # percentage of 200`, which has no hole.
   defp expressed(tokens, words, question) do
+    case Enum.split_while(tokens, &(&1.value != :out_of)) do
+      {_tokens, []} -> in_percent(tokens, words, question)
+      {first, [_out_of | second]} -> part_of(first, second, question)
+    end
+  end
+
+  # In Japanese the whole is first.
+  defp part_of(first, second, question) do
+    with {:ok, first} <- only_value(first),
+         {:ok, second} <- only_value(second) do
+      {part, whole} =
+        if Locales.language(question.locale) == :ja do
+          {second, first}
+        else
+          {first, second}
+        end
+
+      {:ok, {:inversion, :percent_of, %{part: part, whole: whole, locale: question.locale}}}
+    end
+  end
+
+  defp in_percent(tokens, words, question) do
     with {:ok, before, rest} <- split_at(tokens, words, question.expressed),
          {:ok, part} <- only_value(before),
          {:ok, whole} <- only_value(rest) do

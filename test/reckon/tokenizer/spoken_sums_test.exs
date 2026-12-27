@@ -18,9 +18,7 @@ defmodule Reckon.Tokenizer.SpokenSumsTest do
   test "a function that is not worked out" do
     assert_answers([
       {:en, "sin(30)", :refused},
-      {:en, "5 factorial", :refused},
-      {:en, "10 choose 2", :refused},
-      {:en, "17 modulo 5", :refused}
+      {:en, "10 choose 2", :refused}
     ])
   end
 

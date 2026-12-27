@@ -19,7 +19,16 @@ defmodule Reckon.Listed do
   }
 
   # Between the word and the values.
-  @of ~w(of from between von aus zwischen de des entre)
+  @of ~w(of from between von aus zwischen de des entre der)
+
+  # Before the first of the numbers from one to another.
+  @numbers %{
+    en: ~w(the all whole numbers integers from),
+    de: ~w(der den aller allen ganzen zahlen von),
+    fr: ~w(tous les des nombres entiers de),
+    es: ~w(todos los números enteros del de),
+    ja: []
+  }
 
   @products %{
     en: "product",
@@ -40,9 +49,48 @@ defmodule Reckon.Listed do
     tokens = Enum.reject(tokens, &(&1.source in ["?", "？", "="]))
 
     with {:ok, wanted, values} <- wanted(tokens, language, locale),
-         {:ok, nodes} <- listed(values, []) do
+         {:ok, nodes} <- values(values, language) do
       together(wanted, nodes)
     end
+  end
+
+  defp values(tokens, language) do
+    with :error <- through(tokens, language) do
+      listed(tokens, [])
+    end
+  end
+
+  # `sum of 1 to 10`, `sum of the numbers from 1 to 10`, `1から10までの合計`
+  defp through([%Token{} = from, %Token{source: "から"}, %Token{} = to | rest], :ja) do
+    if Enum.all?(rest, &(&1.source == "まで")) do
+      whole_numbers(from, to)
+    else
+      :error
+    end
+  end
+
+  defp through(tokens, language) do
+    words = Map.fetch!(@numbers, language)
+
+    case Enum.drop_while(tokens, &(spoken(&1) in words)) do
+      [%Token{} = from, %Token{value: :to}, %Token{} = to] -> whole_numbers(from, to)
+      _another -> :error
+    end
+  end
+
+  defp whole_numbers(%Token{kind: :number, value: from}, %Token{kind: :number, value: to})
+       when is_integer(from) and is_integer(to) and from < to do
+    {:ok, {:through, from, to}}
+  end
+
+  # `del 1 al 10`, which Spanish says of days too.
+  defp whole_numbers(%Token{value: %{day: from} = first}, %Token{value: %{day: to} = last})
+       when map_size(first) == 2 and map_size(last) == 2 and from < to do
+    {:ok, {:through, from, to}}
+  end
+
+  defp whole_numbers(_from, _to) do
+    :error
   end
 
   # Whether a line lists values, so that `10 km and 600 m` in it are two.
@@ -140,6 +188,11 @@ defmodule Reckon.Listed do
   end
 
   defp one(_tokens) do
+    :error
+  end
+
+  # `7 factorial` says the product.
+  defp together(:product, {:through, _from, _to}) do
     :error
   end
 

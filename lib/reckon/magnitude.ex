@@ -29,6 +29,9 @@ defmodule Reckon.Magnitude do
   # is rounded, and `check/1` has the last word on the answer itself.
   @most_digits 101
 
+  # 70! is over 1e100.
+  @largest_factorial 69
+
   @doc """
   Whether a value is one a line can be answered with.
 
@@ -94,6 +97,47 @@ defmodule Reckon.Magnitude do
     else
       {:error, :out_of_range}
     end
+  end
+
+  @doc """
+  The product of the whole numbers from one to a number.
+
+  ### Arguments
+
+  * `value` is anything `Reckon.Evaluator.eval/3` can answer with.
+
+  ### Returns
+
+  * `{:ok, integer}`, or
+
+  * `{:error, :out_of_range}` when the answer is too large, or
+
+  * `{:error, {:unexpected, "!"}}` for what is not a whole number from zero up.
+
+  ### Examples
+
+      iex> Reckon.Magnitude.factorial(5)
+      {:ok, 120}
+
+      iex> Reckon.Magnitude.factorial(70)
+      {:error, :out_of_range}
+
+      iex> Reckon.Magnitude.factorial(2.5)
+      {:error, {:unexpected, "!"}}
+
+  """
+  @spec factorial(term()) ::
+          {:ok, pos_integer()} | {:error, :out_of_range | {:unexpected, String.t()}}
+  def factorial(value) when is_number(value) and value > @largest_factorial do
+    {:error, :out_of_range}
+  end
+
+  def factorial(value) when is_number(value) and value >= 0 and trunc(value) == value do
+    {:ok, Enum.product(1..trunc(value)//1)}
+  end
+
+  def factorial(_value) do
+    {:error, {:unexpected, "!"}}
   end
 
   @doc """

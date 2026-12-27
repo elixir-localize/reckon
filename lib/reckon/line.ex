@@ -634,6 +634,12 @@ defmodule Reckon.Line do
     end
   end
 
+  defp resolve_line_references({:factorial, expression}, answers) do
+    with {:ok, expression} <- resolve_line_references(expression, answers) do
+      {:ok, {:factorial, expression}}
+    end
+  end
+
   defp resolve_line_references(node, _answers) do
     {:ok, node}
   end
@@ -710,6 +716,10 @@ defmodule Reckon.Line do
   end
 
   defp references({:neg, expression}) do
+    references(expression)
+  end
+
+  defp references({:factorial, expression}) do
     references(expression)
   end
 

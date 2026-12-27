@@ -42,7 +42,17 @@ defmodule Reckon.Highlight do
 
   alias Almanac.Text
   alias Reckon.{Lexicon, Line, Locales, Options, Plain, Token, Tokenizer}
-  alias Reckon.Tokenizer.{AtRate, LetterTimes, Scales}
+
+  alias Reckon.Tokenizer.{
+    AtRate,
+    Factorials,
+    LetterTimes,
+    OutOf,
+    Remainders,
+    Scales,
+    SeveralPrices,
+    TimesEach
+  }
 
   @type segment :: {atom() | [atom()] | nil, String.t()}
 
@@ -353,6 +363,11 @@ defmodule Reckon.Highlight do
 
     {segments, cursor} =
       tokens
+      |> Remainders.arrange(variables, locale)
+      |> Factorials.arrange(variables, locale)
+      |> OutOf.arrange(locale)
+      |> SeveralPrices.arrange(variables, locale)
+      |> TimesEach.arrange(locale)
       |> Scales.apart(variables)
       |> LetterTimes.mark(variables)
       |> AtRate.mark(variables, locale)

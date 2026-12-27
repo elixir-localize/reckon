@@ -229,5 +229,5 @@ msgstr "das ist kein einzelner Tag — schreibe ein Datum"
 
 #: lib/reckon/refusal.ex:126
 #, elixir-autogen, icu-format
-msgid "a rate is not added up to a date — multiply it instead"
-msgstr "ein Satz wird nicht bis zu einem Datum summiert — multipliziere ihn stattdessen"
+msgid "how much of it is paid is not clear — multiply it instead"
+msgstr "es ist nicht klar, wie viel bezahlt wird — multipliziere stattdessen"

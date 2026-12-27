@@ -243,7 +243,7 @@ defmodule Reckon.Temporal.Recurrence.BoundsTest do
     end
 
     test "is refused where a part of it is left" do
-      assert match("every month from the 1st to the 5th", :en) == {:error, :not_a_day}
+      assert match("every month from the 5th to the 1st", :en) == {:error, :not_a_day}
     end
   end
 end

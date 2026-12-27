@@ -349,6 +349,238 @@ defmodule Reckon.Grammar.Measures do
           ja: ["2.25時間"]
         },
         tree: {:quantity, 2.25, "hour"}
+      },
+      %{
+        name: :quarter_of_an_hour,
+        means: "a quarter of an hour in one word",
+        slots: [],
+        said: %{
+          en: {:not_said, "said in several words, `a quarter of an hour`"},
+          de: ["[eine] Viertelstunde"],
+          fr: {:not_said, "said in several words, `un quart d'heure`"},
+          es: {:not_said, "said in several words, `un cuarto de hora`"},
+          ja: {:not_said, "said in minutes, `15分`"}
+        },
+        tree: {:quantity, 15, "minute"}
+      },
+      %{
+        name: :three_quarters_of_an_hour,
+        means: "three quarters of an hour in one word",
+        slots: [],
+        said: %{
+          en: {:not_said, "said in several words, `three quarters of an hour`"},
+          de: ["[eine] Dreiviertelstunde", "drei viertel Stunden"],
+          fr: {:not_said, "said in several words, `trois quarts d'heure`"},
+          es: {:not_said, "said in several words, `tres cuartos de hora`"},
+          ja: {:not_said, "said in minutes, `45分`"}
+        },
+        tree: {:quantity, 45, "minute"}
+      },
+      %{
+        name: :hour_and_a_half,
+        means: "an hour and a half with no article",
+        slots: [],
+        said: %{
+          en: ["an hour and a half"],
+          de: ["anderthalb Stunden", "eineinhalb Stunden"],
+          fr: ["une heure et demie"],
+          es: ["[una] hora y media"],
+          ja: ["1時間半"]
+        },
+        tree: {:quantity, 1.5, "hour"}
+      },
+      %{
+        name: :time_for_each,
+        means: "how long each of several things takes",
+        slots: [],
+        said: %{
+          en: ["100 pages at 2 min (per page|each)"],
+          de: ["100 Seiten zu 2 min pro Seite"],
+          fr: ["100 pages à 2 min par page"],
+          es: ["100 páginas a 2 min (por|cada) página"],
+          ja: ["100ページを1ページ2分で"]
+        },
+        tree: {:at_price, {:number, 100}, {:quantity, 2, "minute"}}
+      },
+      %{
+        name: :weight_for_each,
+        means: "how much each of several things weighs",
+        slots: [],
+        said: %{
+          en: ["5 boxes at 3 kg (per box|each)"],
+          de: ["5 Kisten zu 3 kg pro Kiste"],
+          fr: ["5 boîtes à 3 kg par boîte"],
+          es: ["5 cajas a 3 kg por caja"],
+          ja: ["5箱を1箱3 kgで"]
+        },
+        tree: {:at_price, {:number, 5}, {:quantity, 3, "kilogram"}}
+      },
+      %{
+        name: :time_and_a_count,
+        means: "how long one thing takes, and how many there are",
+        slots: [],
+        said: %{
+          en: {:not_said, "said with a word for each"},
+          de: {:not_said, "said with a word for each"},
+          fr: {:not_said, "said with a word for each"},
+          es: {:not_said, "said with a word for each"},
+          ja: ["1ページ2分で100ページ"]
+        },
+        tree: {:mul, {:quantity, 2, "minute"}, {:number, 100}}
+      },
+      %{
+        name: :pace,
+        means: "minutes and seconds for each kilometre",
+        slots: [],
+        said: %{
+          en: ["[pace] 5:30 per km", "5:30/km"],
+          de: ["5:30 pro km", "5:30/km"],
+          fr: ["5:30 par km", "5:30/km"],
+          es: ["5:30 por km", "5:30/km"],
+          ja: ["5:30/km"]
+        },
+        tree: {:div, {:quantity, 5.5, "minute"}, {:unit, "kilometer"}}
+      },
+      %{
+        name: :distance_at_pace,
+        means: "how long a distance takes at a pace",
+        slots: [],
+        said: %{
+          en: ["10 km at 5:30 per km", "10 km at 5:30/km"],
+          de: ["10 km bei 5:30 pro km"],
+          fr: ["10 km à 5:30 par km"],
+          es: ["10 km a 5:30 por km"],
+          ja: ["10km @ 5:30/km"]
+        },
+        tree:
+          {:at_price, {:quantity, 10, "kilometer"},
+           {:div, {:quantity, 5.5, "minute"}, {:unit, "kilometer"}}}
+      },
+      %{
+        name: :hyphenated_length,
+        means: "a length of time written as one word with what it is of",
+        slots: [],
+        said: %{
+          en: ["12-hour shift at €20/hour"],
+          de: ["12-Stunden-Schicht zu 20 €/Stunde"],
+          fr: ["poste de 12 heures à 20 €/heure"],
+          es: ["turno de 12 horas a 20 €/hora"],
+          ja: {:not_said, "said with what is paid for an hour first, `時給20ユーロで12時間`"}
+        },
+        tree: {:at_price, {:quantity, 12, "hour"}, {:div, {:money, :EUR, 20}, {:unit, "hour"}}}
+      },
+      %{
+        name: :clock_lengths_added,
+        means:
+          "two lengths written as a clock has them, which are no times where one is added to the other",
+        slots: [],
+        said: %{
+          en: ["1:30 + 0:45"],
+          de: ["1:30 + 0:45"],
+          fr: ["1:30 + 0:45"],
+          es: ["1:30 + 0:45"],
+          ja: ["1:30 + 0:45"]
+        },
+        tree: {:add, {:quantity, 1.5, "hour"}, {:quantity, 0.75, "hour"}}
+      },
+      %{
+        name: :clock_length_converted,
+        means: "a length written as a clock has it, in minutes",
+        slots: [],
+        said: %{
+          en: ["2:30 (in|to) minutes"],
+          de: ["2:30 in Minuten"],
+          fr: ["2:30 en minutes"],
+          es: ["2:30 en minutos"],
+          ja: ["2:30は何分"]
+        },
+        tree: {:convert, {:quantity, 2.5, "hour"}, {:unit, "minute"}}
+      },
+      %{
+        name: :clock_length_multiplied,
+        means: "a length written as a clock has it, so many times",
+        slots: [],
+        said: %{
+          en: ["1:30 * 2", "1:30 x 2"],
+          de: ["1:30 * 2", "1:30 x 2"],
+          fr: ["1:30 * 2", "1:30 x 2"],
+          es: ["1:30 * 2", "1:30 x 2"],
+          ja: ["1:30 * 2", "1:30 x 2"]
+        },
+        tree: {:mul, {:quantity, 1.5, "hour"}, {:number, 2}}
+      },
+      %{
+        name: :degrees_asked,
+        means: "what a temperature is on another scale",
+        slots: [],
+        said: %{
+          en: ["25 °C in °F"],
+          de: ["25 °C in °F"],
+          fr: ["25 °C en °F"],
+          es: ["25 °C en °F"],
+          ja: ["25度は華氏何度[ですか]"]
+        },
+        tree: {:convert, {:quantity, 25, "celsius"}, {:unit, "fahrenheit"}}
+      },
+      %{
+        name: :distance_at_speed_said_first,
+        means: "how long a distance takes at a speed",
+        slots: [],
+        said: %{
+          en: ["60 km at 80 km/h"],
+          de: ["60 km bei 80 km/h"],
+          fr: ["60 km à 80 km/h"],
+          es: ["60 km a 80 km/h"],
+          ja: ["60kmを時速80km[で]"]
+        },
+        tree:
+          {:at_price, {:quantity, 60, "kilometer"},
+           {:div, {:quantity, 80, "kilometer"}, {:unit, "hour"}}}
+      },
+      %{
+        name: :speed_until,
+        means: "how far something goes by a time of day",
+        slots: [],
+        said: %{
+          en: ["60 km/h until 5pm"],
+          de: ["60 km/h bis 17 Uhr"],
+          fr: ["60 km/h jusqu'à 17 h"],
+          es: ["60 km/h hasta las 17:00"],
+          ja: ["17時まで時速60km"]
+        },
+        tree:
+          {:mul, {:div, {:quantity, 60, "kilometer"}, {:unit, "hour"}},
+           {:until, "hour", {:time, 17, 0, 0}}}
+      },
+      %{
+        name: :speed_between_times,
+        means: "how far something goes from one time of a day to another",
+        slots: [],
+        said: %{
+          en: ["60 km/h from 9am to 5pm"],
+          de: ["60 km/h von 9 Uhr bis 17 Uhr"],
+          fr: ["60 km/h de 9 h à 17 h"],
+          es: ["60 km/h de 9:00 a 17:00"],
+          ja: ["9時から17時まで時速60km"]
+        },
+        tree:
+          {:at_price, {:sub, {:time, 9, 0, 0}, {:time, 17, 0, 0}},
+           {:div, {:quantity, 60, "kilometer"}, {:unit, "hour"}}}
+      },
+      %{
+        name: :hours_a_day_until,
+        means: "how long so many hours a day come to by a day",
+        slots: [],
+        said: %{
+          en: ["2 hours (a|per) day until June 5"],
+          de: ["2 Stunden pro Tag bis 5. Juni"],
+          fr: ["2 heures par jour jusqu'au 5 juin"],
+          es: ["2 horas al día hasta el 5 de junio"],
+          ja: {:not_said, "`1日2時間` is one day and two hours"}
+        },
+        tree:
+          {:mul, {:div, {:quantity, 2, "hour"}, {:unit, "day"}},
+           {:until, "day", {:date, :nearest, 6, 5}}}
       }
     ]
   end

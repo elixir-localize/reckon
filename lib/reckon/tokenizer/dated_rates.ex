@@ -1,26 +1,128 @@
 defmodule Reckon.Tokenizer.DatedRates do
   @moduledoc false
 
-  # `€20 per day until Friday` is a sum of money, which nothing here adds up, and
-  # answering it with the rate would leave out its end. `rent €900 per month from
-  # June` has no end and is a rate with a note.
+  # `€20 per day until Friday` is the rate for as many days as `days until Friday`
+  # answers, and `€20/hour from 9am to 5pm` for the hours from one to the other.
+  #
+  # The end of such a line is never left out. A rate from one day to another is
+  # refused, as `June 1 to June 5` is four nights and five days of work. A line that
+  # says more than the rate and its ends is refused, and so is one whose weeks,
+  # months or years do not come out whole, since nothing says what a part of one is
+  # paid. `rent €900 per month from June` has no end and is a rate with a note.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Lexicon, Locales, Parser, Token}
 
   @per [:per, :divide]
-  @lengths_of_time ~w(year quarter month week day hour minute second)
+  @lengths_of_time ~w(year quarter month week day night hour minute second)
   @ends [:until, :through, :to]
 
   @doc false
-  @spec check([Token.t()], Locales.tag()) :: :ok | {:error, :dated_rate}
-  def check(tokens, locale) do
+  @spec match([Token.t()], Locales.tag()) :: {:ok, Parser.ast()} | {:error, :dated_rate} | :none
+  def match(tokens, locale) do
     %{side: side} = bounds = Lexicon.bounds(locale)
 
-    if ended?(side, tokens, bounds) do
-      {:error, :dated_rate}
-    else
-      :ok
+    cond do
+      not rate?(tokens) or not ended?(side, tokens, bounds) -> :none
+      side == :before and bound_by?(tokens, bounds, [:through]) -> {:error, :dated_rate}
+      true -> added_up(tokens, bounds)
     end
+  end
+
+  # `through June 5` has the day in it, which `days until June 5` has not.
+  defp bound_by?([_first | rest] = tokens, bounds, kinds) do
+    after_bound(tokens, bounds, kinds) != :error or bound_by?(rest, bounds, kinds)
+  end
+
+  defp bound_by?([], _bounds, _kinds) do
+    false
+  end
+
+  # The rate and the one or two moments beside it, with words for bounds and
+  # nothing else around them.
+  defp added_up(tokens, bounds) do
+    {before, rest} =
+      Enum.split_while(tokens, &(after_rate([&1 | following(tokens, &1)]) == :error))
+
+    with {:ok, rate, unit, after_rate} <- rate(rest),
+         {:ok, ends} <- ends(before ++ after_rate, bounds) do
+      if match?([_to], ends) and not until?(tokens, bounds) do
+        {:error, :dated_rate}
+      else
+        for_ends(ends, rate, unit)
+      end
+    end
+  end
+
+  # `20 €/heure à 19:00` is the rate at seven as much as the rate until then.
+  defp until?(tokens, %{side: side} = bounds) do
+    side == :after or bound_by?(tokens, bounds, [:until])
+  end
+
+  defp following(tokens, token) do
+    tokens
+    |> Enum.drop_while(&(&1 != token))
+    |> Enum.drop(1)
+  end
+
+  defp rate([%Token{kind: :money, value: money}, _per, %Token{value: unit} | rest]) do
+    {:ok, {:binary, :div, {:money, money}, {:unit, unit}}, unit, rest}
+  end
+
+  defp rate([
+         %Token{kind: :number, value: number},
+         %Token{kind: :unit, value: of},
+         _per,
+         %Token{value: unit} | rest
+       ]) do
+    amount = {:binary, :mul, {:number, number}, {:unit, of}}
+
+    {:ok, {:binary, :div, amount, {:unit, unit}}, unit, rest}
+  end
+
+  defp rate(_tokens) do
+    {:error, :dated_rate}
+  end
+
+  defp ends(tokens, bounds) do
+    {moments, words} = Enum.split_with(tokens, &(&1.kind == :temporal))
+    spoken = Enum.map(moments, & &1.value)
+
+    if Enum.all?(words, &said?(&1, bounds)) and Enum.count(moments) in 1..2 do
+      {:ok, spoken}
+    else
+      {:error, :dated_rate}
+    end
+  end
+
+  # A word for a bound may be read as an operator, as a dash is. `17時までの時給` is
+  # the wage until then, and no sum.
+  defp said?(%Token{kind: :word}, _bounds) do
+    true
+  end
+
+  defp said?(%Token{kind: kind, source: source}, bounds) do
+    word = String.downcase(source)
+
+    kind in [:keyword, :operator] and word != "の" and
+      (word in bounds.skip or Enum.any?(bounds.words, fn {words, _kind} -> word in words end))
+  end
+
+  defp for_ends([to], rate, unit) do
+    slots = %{unit: unit, from: nil, to: to, either?: false}
+
+    {:ok, {:binary, :mul, rate, {:countdown, :between, slots}}}
+  end
+
+  # From one time of a day to another.
+  defp for_ends([%{hour: _from} = from, %{hour: _to} = to], rate, _unit)
+       when not is_map_key(from, :day) and not is_map_key(to, :day) and
+              not is_map_key(from, :day_of_week) and not is_map_key(to, :day_of_week) do
+    {:ok, {:binary, :at, {:binary, :sub, {:temporal, from}, {:temporal, to}}, rate}}
+  end
+
+  # `from June 1 to June 5` is five days of work and four nights.
+  defp for_ends(_days, _rate, _unit) do
+    {:error, :dated_rate}
   end
 
   defp ended?(_side, [], _bounds) do
@@ -40,25 +142,20 @@ defmodule Reckon.Tokenizer.DatedRates do
   end
 
   # `1日20ユーロ 6月5日まで`, `1日20ユーロ 月末まで` and `6月5日まで1日20ユーロ`.
-  defp ends?(:after, [%Token{kind: :temporal} | rest], bounds) do
-    case after_bound(rest, bounds, @ends) do
-      {:ok, rest} -> rate_next?(rest)
-      :error -> false
-    end
+  defp ends?(:after, [%Token{kind: kind} | rest], bounds) when kind in [:temporal, :word] do
+    after_bound(rest, bounds, @ends) != :error
   end
 
-  defp ends?(:after, tokens, bounds) do
-    case after_rate(tokens) do
-      {:ok, [%Token{kind: kind} | rest]} when kind in [:temporal, :word] ->
-        after_bound(rest, bounds, @ends) != :error
-
-      _no_day ->
-        false
-    end
+  defp ends?(:after, _tokens, _bounds) do
+    false
   end
 
-  defp rate_next?(tokens) do
-    Enum.any?([tokens, Enum.drop(tokens, 1)], &(after_rate(&1) != :error))
+  defp rate?([_first | rest] = tokens) do
+    after_rate(tokens) != :error or rate?(rest)
+  end
+
+  defp rate?([]) do
+    false
   end
 
   defp after_rate([

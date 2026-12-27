@@ -250,6 +250,16 @@ defmodule Reckon.Evaluator do
     Inversion.evaluate(kind, slots)
   end
 
+  defp value_of({:factorial, node}, environment, options) do
+    with {:ok, value} <- eval(node, environment, options) do
+      Magnitude.factorial(value)
+    end
+  end
+
+  defp value_of({:aggregate, wanted, {:through, from, to}}, _environment, _options) do
+    Aggregate.through(wanted, from, to)
+  end
+
   defp value_of({:aggregate, wanted, nodes}, environment, options) do
     with {:ok, values} <- each_value(nodes, environment, options) do
       aggregated(wanted, values, Keyword.fetch!(options, :locale))
@@ -369,6 +379,14 @@ defmodule Reckon.Evaluator do
     end
   end
 
+  # `€20 per day until Friday`
+  defp value_of({:binary, :mul, rate, {:countdown, kind, %{unit: unit} = slots}}, env, options) do
+    with {:ok, length} <- eval({:countdown, kind, days_to(slots)}, env, options),
+         {:ok, length} <- paid_for(length, unit) do
+      value_of({:binary, :mul, rate, length}, env, options)
+    end
+  end
+
   # `8 hours a day for 5 days` is forty hours, whose two units of time would
   # otherwise cancel.
   defp value_of(
@@ -473,10 +491,40 @@ defmodule Reckon.Evaluator do
     end
   end
 
+  # Part of an hour is paid for as a part of one. Nothing says what a part of a
+  # week or of a month is paid.
+  defp paid_for(%Unit{value: value}, unit) when is_number(value) do
+    if unit in ["hour", "minute", "second"] or trunc(value) == value do
+      {:ok, {:binary, :mul, {:number, value}, {:unit, unit}}}
+    else
+      {:error, :dated_rate}
+    end
+  end
+
+  defp paid_for(_parts, _unit) do
+    {:error, :dated_rate}
+  end
+
+  # A night is counted as a day is.
+  defp days_to(%{unit: "night"} = slots) do
+    %{slots | unit: "day"}
+  end
+
+  defp days_to(slots) do
+    slots
+  end
+
   # Hours at so much an hour, or at so many kilometres an hour. A distance at a
   # speed is a time, and one at so many miles a gallon is fuel, so both divide.
   defp at_rate(%struct{} = quantity, %Rate{} = rate, options) when struct in [Unit, Window] do
     combine(:mul, quantity, rate, options)
+  end
+
+  # `60 km/h from 9am to 5pm`
+  defp at_rate(%Window{} = window, %Unit{} = rate, options) do
+    with {:ok, length} <- Window.length(window) do
+      at_rate(length, rate, options)
+    end
   end
 
   defp at_rate(%Unit{} = quantity, %Unit{name: name} = rate, options) do
@@ -505,6 +553,15 @@ defmodule Reckon.Evaluator do
   defp at_rate(%Unit{name: name, value: count}, %Money{} = price, _options)
        when name in ["night", "item"] do
     Money.mult(price, count)
+  end
+
+  # `100 pages at 2 min per page`. No number is at a speed.
+  defp at_rate(count, %Unit{name: name} = each, options) when is_number(count) do
+    if String.contains?(name, "-per-") do
+      {:error, {:unsupported_operation, :at, :number, name}}
+    else
+      combine(:mul, each, count, options)
+    end
   end
 
   # `3 nights at rate`, where the rate is $100 a night.
@@ -762,6 +819,20 @@ defmodule Reckon.Evaluator do
 
   defp apply_operator(:div, left, right) when is_number(left) and is_number(right) do
     {:ok, left / right}
+  end
+
+  # What is left has the sign of what is divided by, as the clock has it: three
+  # hours before one is ten.
+  defp apply_operator(:mod, _left, right) when right == 0 do
+    {:error, :division_by_zero}
+  end
+
+  defp apply_operator(:mod, left, right) when is_integer(left) and is_integer(right) do
+    {:ok, Integer.mod(left, right)}
+  end
+
+  defp apply_operator(:mod, left, right) when is_number(left) and is_number(right) do
+    {:ok, left - right * Float.floor(left / right)}
   end
 
   defp apply_operator(:pow, left, right) when is_number(left) and is_number(right) do

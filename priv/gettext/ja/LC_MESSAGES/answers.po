@@ -229,5 +229,5 @@ msgstr "1日に決まりません — 日付を書いてください"
 
 #: lib/reckon/refusal.ex:126
 #, elixir-autogen, icu-format
-msgid "a rate is not added up to a date — multiply it instead"
-msgstr "単価は日付までの合計になりません。掛け算にしてください"
+msgid "how much of it is paid is not clear — multiply it instead"
+msgstr "支払う回数がはっきりしません。掛け算にしてください"
