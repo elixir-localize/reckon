@@ -768,8 +768,6 @@ defmodule Reckon.RecurrenceTest do
 
     test "but anything else left out is refused rather than ignored" do
       for source <- [
-            "every day except June",
-            "every Monday except in June",
             "every Monday except the first",
             "every day except Friday the 13th",
             "every weekday except Friday the 13th",

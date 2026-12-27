@@ -144,7 +144,6 @@ defmodule Reckon.Value do
     dates =
       set
       |> Tempo.IntervalSet.members()
-      |> Enum.map(&Tempo.Interval.from/1)
 
     formatted =
       dates
@@ -251,7 +250,7 @@ defmodule Reckon.Value do
     parts =
       set
       |> Tempo.IntervalSet.members()
-      |> Enum.map(&format_occurrence(Tempo.Interval.from(&1), locale))
+      |> Enum.map(&format_occurrence(&1, locale))
       |> Enum.reject(&is_nil/1)
 
     {:ok, parts}
@@ -371,17 +370,51 @@ defmodule Reckon.Value do
   # Localize spells the option `:max_fractional_digits`; this module's own
   # option follows the house convention of complete words, so translate at the
   # boundary rather than leaking the abbreviation into the public API.
-  defp format_occurrence(tempo, locale) do
-    case occurrence(tempo, locale) do
+  defp format_occurrence(interval, locale) do
+    case occurrence(interval, locale) do
       {:ok, formatted} -> formatted
       _not_a_day -> nil
     end
   end
 
-  defp occurrence(tempo, locale) do
-    with {:ok, date} <- Tempo.to_date(tempo) do
-      Localize.Date.to_string(date, locale: locale, format: :medium)
+  # A day, a day with a time, or the hours from one time to another.
+  defp occurrence(interval, locale) do
+    first = Tempo.Interval.from(interval)
+
+    case Tempo.to_elixir(first) do
+      {:ok, %NaiveDateTime{} = from} ->
+        with {:ok, written} <- moment(from, locale),
+             {:ok, ending} <-
+               ending(from, Tempo.to_elixir(Tempo.Interval.to(interval)), locale) do
+          {:ok, written <> ending}
+        end
+
+      _a_day ->
+        with {:ok, date} <- Tempo.to_date(first) do
+          Localize.Date.to_string(date, locale: locale, format: :medium)
+        end
     end
+  end
+
+  defp moment(moment, locale) do
+    Localize.DateTime.to_string(moment, locale: locale, date_format: :medium, time_format: :short)
+  end
+
+  # The time alone, on whichever day it is: `10:00 PM – 2:00 AM`.
+  defp ending(from, {:ok, %NaiveDateTime{} = to}, locale) do
+    if NaiveDateTime.diff(to, from) > 1 do
+      time = NaiveDateTime.to_time(to)
+
+      with {:ok, written} <- Localize.Time.to_string(time, locale: locale, format: :short) do
+        {:ok, " – " <> written}
+      end
+    else
+      {:ok, ""}
+    end
+  end
+
+  defp ending(_from, _no_time, _locale) do
+    {:ok, ""}
   end
 
   defp summarise([], _count, _locale) do
@@ -392,7 +425,7 @@ defmodule Reckon.Value do
   # the right, so "5 dates · Nov 13 …" still says how many there are while
   # "Nov 13, Aug 13, Oct 13 …" loses the only part that was not visible anyway.
   defp summarise(formatted, count, locale) do
-    listed = Enum.join(formatted, ", ")
+    listed = Enum.join(formatted, separator(formatted))
 
     if count > length(formatted) do
       # The count goes in as a number, since the translations choose their plural by
@@ -400,6 +433,15 @@ defmodule Reckon.Value do
       with_locale([locale: locale], fn -> ~t"#{count = count} dates · #{listed} …" end)
     else
       listed
+    end
+  end
+
+  # A comma is inside each `Dec 28, 2026, 6:00 PM`.
+  defp separator([first | _rest]) do
+    if first =~ ":" do
+      "; "
+    else
+      ", "
     end
   end
 

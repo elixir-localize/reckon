@@ -244,10 +244,10 @@ defmodule Reckon.Grammar.Refused do
         means: "how often something is done in each length of time",
         slots: [],
         said: %{
-          en: ["every week 3 times", "3 times every Monday"],
-          de: ["jede Woche 3 Mal"],
-          fr: ["chaque semaine 3 fois"],
-          es: ["cada semana 3 veces"],
+          en: ["every (week|day) (3 times|twice)", "(3 times|twice) every Monday"],
+          de: ["jede Woche 3 Mal", "(3 Mal|dreimal) jeden Montag"],
+          fr: ["chaque semaine 3 fois", "3 fois chaque lundi"],
+          es: ["cada semana 3 veces", "3 veces cada lunes"],
           ja: ["毎週3回"]
         },
         tree: :refused

@@ -102,9 +102,11 @@ defmodule Reckon.Temporal.Recurrence do
     Habits,
     HolidayRepeats,
     Lasting,
+    LeftOut,
     MonthDays,
     PeriodEnds,
     Positions,
+    TimesOfDay,
     WeekdayList
   }
 
@@ -172,7 +174,8 @@ defmodule Reckon.Temporal.Recurrence do
   * `{:ok, {:recurrence, rule, from, stated}}` where `rule` is an RFC 5545 rule
     string or the holiday that comes round, `from` is the date to start searching at and `stated` is a keyword
     list of what the line says of its bounds: the days it is `:from` and
-    `:until`, the length it goes on `:for` and how many `:times` it comes.
+    `:until`, the length it goes on `:for`, how many `:times` it comes, the time it
+    is `:at` or the two it lasts `:during`, and the days it leaves out, `:except`.
 
   * `{:ok, {:temporal, fields}}` for one weekday beside a date, `last Friday
     before June 1`.
@@ -545,7 +548,25 @@ defmodule Reckon.Temporal.Recurrence do
     %{calendar: Calendar.ISO, year: year, month: month, day: day}
   end
 
+  # A time and the dates that are left out are no part of the rule.
   defp bounded(tokens, locale, options) do
+    {tokens, except} = LeftOut.split(tokens, locale)
+
+    with {:ok, tokens, time} <- TimesOfDay.split(tokens),
+         {:ok, {:recurrence, rule, from, stated}} <- ruled(tokens, locale, options) do
+      {:ok, {:recurrence, rule, from, stated ++ time ++ excepted(except)}}
+    end
+  end
+
+  defp excepted([]) do
+    []
+  end
+
+  defp excepted(days) do
+    [except: days]
+  end
+
+  defp ruled(tokens, locale, options) do
     reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
 
     with {:ok, tokens, length} <- Lasting.split(tokens, locale),

@@ -97,4 +97,30 @@ defmodule Reckon.Temporal.ScannerTest do
       {:en, "10:30 + 45 min", "11:15 AM"}
     ])
   end
+
+  describe "an era" do
+    test "is read before the year and after it" do
+      for {locale, source, year} <- [
+            {:en, "June 5 AD 325", 325},
+            {:en, "June 5, CE 325", 325},
+            {:"en-GB", "June 5, AD 325", 325},
+            {:"en-GB", "June 5, 44 BC", -43},
+            {:"en-AU", "June 5th, 44 BCE", -43},
+            {:es, "5 de junio de 325 d. C.", 325},
+            {:es, "5 de junio de 44 a.C.", -43}
+          ] do
+        assert [{:temporal, %{year: ^year, month: 6, day: 5}, ^source}] =
+                 Scanner.scan(source, locale: Reckon.Tags.tag(locale))
+      end
+    end
+
+    test "is written with a year before the common one" do
+      Reckon.Answers.assert_answers([
+        {:en, "March 15, 44 BC", "March 15, 44 BC"},
+        {:en, "March 15, 44 BC + 1 month", "April 15, 44 BC"},
+        {:en, "6 PM June 5, 44 BC", "Jun 5, 44 BC, 6:00 PM"},
+        {:ja, "紀元前44年3月15日", "紀元前44年3月15日"}
+      ])
+    end
+  end
 end

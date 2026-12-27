@@ -83,7 +83,10 @@ defmodule Reckon.Temporal.Uncertain do
   end
 
   # `紀元前600年`, which the date parser reads whole.
-  defp named_before_era([%Token{kind: :temporal, source: "紀元前" <> _, value: %{year: year}}]) do
+  defp named_before_era([
+         %Token{kind: :temporal, source: "紀元前" <> _, value: %{year: year} = fields}
+       ])
+       when not is_map_key(fields, :month) do
     1 - year
   end
 

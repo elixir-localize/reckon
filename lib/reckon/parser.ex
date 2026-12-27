@@ -550,8 +550,7 @@ defmodule Reckon.Parser do
   defp all_read(node, tokens, locale, read) do
     case Unread.last_value(tokens, locale) do
       {:ok, value, before} ->
-        if not Unread.remark?(value, node, tokens) and
-             Enum.any?(before, &Unread.same?(read.(&1), node)) do
+        if Enum.any?(before, &Unread.same?(read.(&1), node)) do
           {:error, {:unexpected, value.source}}
         else
           {:ok, node}

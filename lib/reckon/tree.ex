@@ -106,8 +106,11 @@ defmodule Reckon.Tree do
   * `{:repeat, {interval, unit}, which, bounds}` is a day that comes round. `which`
     has the `:weekdays`, as pairs of a position or `nil` and a day, the `:days` of
     the month, the `:months` and the `:position` among them, or the `:holiday` by
-    its name. `bounds` has the days it runs `:from` and `:until`, the length it goes on `:for`, as a number and a
-    unit, and how many `:times` it comes.
+    its name. `bounds` has the days it runs `:from` and `:until`, the length it goes
+    on `:for`, as a number and a unit, and how many `:times` it comes. It has the
+    time it is `:at`, or the pair it lasts `:during`, and the days it leaves out,
+    `:except`, each a day as above that may be of `:every` year, `{:year, year}` or
+    `{:weekday, day}`.
 
   * `{:what_percent, kind, part, whole}`, `{:whole, part, rate}`,
     `{:proportion, a, b, c}` and `{:per, value, unit}` have an unknown: `20 is what
@@ -1284,10 +1287,43 @@ defmodule Reckon.Tree do
   # The end that a named year has is in the rule alone. The one that a length has
   # follows from the length.
   defp bounds(until, stated) do
+    stated = Enum.map(stated, &bound/1)
+
     if is_nil(until) or Keyword.has_key?(stated, :until) or Keyword.has_key?(stated, :for) do
       stated
     else
       stated ++ [until: Date.from_iso8601!(until)]
     end
+  end
+
+  defp bound({:at, {hour, minute, second}}) do
+    {:at, {:time, hour, minute, second}}
+  end
+
+  defp bound({:during, {from, to}}) do
+    {:at, from} = bound({:at, from})
+    {:at, to} = bound({:at, to})
+
+    {:during, {from, to}}
+  end
+
+  defp bound({:except, days}) do
+    {:except, Enum.map(days, &left_out/1)}
+  end
+
+  defp bound(stated) do
+    stated
+  end
+
+  defp left_out(%Date{} = date) do
+    {:date, date.year, date.month, date.day}
+  end
+
+  defp left_out({:holiday, :every, {name, _territory}}) do
+    {:holiday, :every, name}
+  end
+
+  defp left_out(day) do
+    day
   end
 end

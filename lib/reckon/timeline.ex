@@ -206,8 +206,14 @@ defmodule Reckon.Timeline do
   end
 
   defp tempo_instant(%Tempo{} = tempo) do
-    with {:ok, date} <- Tempo.to_date(tempo) do
-      midnight(date)
+    case Tempo.to_elixir(tempo) do
+      {:ok, %NaiveDateTime{} = moment} ->
+        DateTime.from_naive(moment, "Etc/UTC")
+
+      _a_day ->
+        with {:ok, date} <- Tempo.to_date(tempo) do
+          midnight(date)
+        end
     end
   end
 

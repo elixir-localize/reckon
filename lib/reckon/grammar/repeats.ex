@@ -6,7 +6,7 @@ defmodule Reckon.Grammar.Repeats do
 
   @doc false
   def rules do
-    List.flatten([weekly(), monthly(), others(), bounded()])
+    List.flatten([weekly(), monthly(), others(), bounded(), timed(), left_out()])
   end
 
   defp weekly do
@@ -59,7 +59,7 @@ defmodule Reckon.Grammar.Repeats do
         means: "every working day",
         slots: [],
         said: %{
-          en: ["every (workday|weekday|working day|business day)"],
+          en: ["every (workday|weekday|working day|business day)", "on weekdays"],
           de: ["jeden (Werktag|Arbeitstag)"],
           fr: ["chaque jour (ouvrable|ouvré)", "tous les jours (ouvrables|ouvrés)"],
           es: ["cada día (laborable|hábil)", "todos los días (laborables|hábiles)"],
@@ -511,6 +511,45 @@ defmodule Reckon.Grammar.Repeats do
         tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [times: 4]}
       },
       %{
+        name: :weekday_once,
+        means: "a weekday that comes once",
+        slots: [],
+        said: %{
+          en: ["every Monday (once|1 time)"],
+          de: ["jeden Montag (einmal|1 Mal)"],
+          fr: ["chaque lundi (une|1) fois"],
+          es: ["cada lunes (una|1) vez"],
+          ja: ["毎週月曜日(1|一)回"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [times: 1]}
+      },
+      %{
+        name: :weekday_twice,
+        means: "a weekday that comes twice",
+        slots: [],
+        said: %{
+          en: ["every Monday twice"],
+          de: ["jeden Montag zweimal"],
+          fr: ["chaque lundi deux fois"],
+          es: ["cada lunes dos veces"],
+          ja: ["毎週月曜日(2|二)回"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [times: 2]}
+      },
+      %{
+        name: :once_each_weekday,
+        means: "once on each of a weekday, which is every one",
+        slots: [],
+        said: %{
+          en: ["once every Monday"],
+          de: ["einmal jeden Montag"],
+          fr: ["une fois chaque lundi"],
+          es: ["una vez cada lunes"],
+          ja: {:not_said, "as every Monday, `毎週月曜日`"}
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], []}
+      },
+      %{
         name: :next_weekdays,
         means: "so many of a weekday that are coming",
         slots: [],
@@ -541,20 +580,20 @@ defmodule Reckon.Grammar.Repeats do
         means: "a part of every day",
         slots: [],
         said: %{
-          en: ["every (morning|evening|night)[ at 7]", "daily at 7"],
+          en: ["every (morning|evening|night) at 7", "daily at 7"],
           de: ["jeden (Morgen|Abend) um 7", "täglich um 7"],
-          fr: ["chaque (matin|soir)[ à 7h]", "tous les (matins|soirs)[ à 7h]"],
-          es: ["(cada noche|todas las noches|a diario)[ a las 7]", "cada mañana a las 7"],
-          ja: ["(毎朝|毎晩)[7時]"]
+          fr: ["chaque (matin|soir) à 7h", "tous les (matins|soirs) à 7h"],
+          es: ["(cada noche|todas las noches|a diario) a las 7", "cada mañana a las 7"],
+          ja: ["(毎朝|毎晩)7時"]
         },
-        tree: {:repeat, {1, "day"}, [], []}
+        tree: {:repeat, {1, "day"}, [], [at: {:time, 7, 0, 0}]}
       },
       %{
         name: :on_working_days,
-        means: "the days of work as a repeat",
+        means: "the days of work at a time",
         slots: [],
         said: %{
-          en: ["on weekdays", "weekdays at (8|8am)"],
+          en: ["weekdays at (8|8am)"],
           de: ["werktags um 8[ Uhr]", "wochentags um 8[ Uhr]"],
           fr: ["en semaine à 8h", "les jours ouvrés à 8h"],
           es: ["entre semana a las 8"],
@@ -562,7 +601,7 @@ defmodule Reckon.Grammar.Repeats do
         },
         tree:
           {:repeat, {1, "week"}, [weekdays: [{nil, 1}, {nil, 2}, {nil, 3}, {nil, 4}, {nil, 5}]],
-           []}
+           [at: {:time, 8, 0, 0}]}
       },
       %{
         name: :fourteen_days,
@@ -838,6 +877,316 @@ defmodule Reckon.Grammar.Repeats do
           ja: {:not_said, "`2030年まで` takes in the year itself"}
         },
         tree: {:repeat, {1, "year"}, [holiday: "Easter Sunday"], [until: ~D[2029-12-31]]}
+      }
+    ]
+  end
+
+  defp timed do
+    [
+      %{
+        name: :every_weekday_at,
+        means: "a weekday of every week at a time",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: ["(every|each) {day} at (6pm|18:00)"],
+          de: ["jeden {day} um 18[:00] Uhr"],
+          fr: ["chaque {day} à (18h|18:00)", "tous les {day.many} à 18h"],
+          es: ["cada {day} a las 18:00", "todos los {day.many} a las 18:00"],
+          ja: ["毎週{day}(18時|18:00)"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]], [at: {:time, 18, 0, 0}]}
+      },
+      %{
+        name: :every_day_at,
+        means: "every day at a time",
+        slots: [],
+        said: %{
+          en: ["every day at (9am|9)", "daily at 9am"],
+          de: ["(jeden Tag|täglich) um 9[ Uhr]"],
+          fr: ["(chaque jour|tous les jours) à 9h"],
+          es: ["(cada día|todos los días) a las 9:00"],
+          ja: ["毎日(9時|9:00)"]
+        },
+        tree: {:repeat, {1, "day"}, [], [at: {:time, 9, 0, 0}]}
+      },
+      %{
+        name: :every_weekday_during,
+        means: "a weekday of every week from one time to another",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: [
+            "every {day} from 9am to 5pm",
+            "every {day} between 9am and 5pm",
+            "every {day} 9am-5pm"
+          ],
+          de: ["jeden {day} [von ]9 bis 17 Uhr", "jeden {day} zwischen 9 und 17 Uhr"],
+          fr: ["chaque {day} de 9h à 17h", "chaque {day} entre 9h et 17h"],
+          es: ["cada {day} de 9:00 a 17:00", "cada {day} entre las 9:00 y las 17:00"],
+          ja: ["毎週{day}9時から17時[まで]"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]],
+           [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+      },
+      %{
+        name: :every_weekday_over_midnight,
+        means: "a weekday of every week from one time to one on the next day",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: ["every {day} from 10pm to 2am"],
+          de: ["jeden {day} von 22 bis 2 Uhr"],
+          fr: ["chaque {day} de 22h à 2h"],
+          es: ["cada {day} de 22:00 a 2:00"],
+          ja: ["毎週{day}22時から2時まで"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]],
+           [during: {{:time, 22, 0, 0}, {:time, 2, 0, 0}}]}
+      },
+      %{
+        name: :every_weekday_at_until,
+        means: "a weekday of every week at a time, until a date",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: [
+            "every {day} at 6pm until December 15, 2028",
+            "every {day} until December 15, 2028 at 6pm"
+          ],
+          de: ["jeden {day} um 18 Uhr bis 15. Dezember 2028"],
+          fr: ["chaque {day} à 18h jusqu'au 15 décembre 2028"],
+          es: ["cada {day} a las 18:00 hasta el 15 de diciembre de 2028"],
+          ja: ["2028年12月15日まで毎週{day}18時"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]],
+           [until: ~D[2028-12-15], at: {:time, 18, 0, 0}]}
+      },
+      %{
+        name: :so_many_weekdays_at,
+        means: "so many of a weekday at a time",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: ["every {day} at 9am 3 times", "every {day} 3 times at 9am"],
+          de: ["jeden {day} um 9 Uhr dreimal", "jeden {day} dreimal um 9 Uhr"],
+          fr: ["chaque {day} à 9h 3 fois"],
+          es: ["cada {day} a las 9:00 3 veces"],
+          ja: ["毎週{day}9時3回"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]],
+           [times: 3, at: {:time, 9, 0, 0}]}
+      },
+      %{
+        name: :every_holiday_at,
+        means: "a day with a name in every year, at a time",
+        slots: [],
+        said: %{
+          en: ["every Christmas [Day] at 6pm"],
+          de: ["jedes Weihnachten um 18 Uhr"],
+          fr: ["chaque Noël à 18h"],
+          es: ["cada Navidad a las 18:00"],
+          ja: ["毎年クリスマス18時"]
+        },
+        tree: {:repeat, {1, "year"}, [holiday: "Christmas Day"], [at: {:time, 18, 0, 0}]}
+      }
+    ]
+  end
+
+  defp left_out do
+    [
+      %{
+        name: :weekdays_of_two_months,
+        means: "a weekday of two months of every year",
+        slots: [second: {:choice, [7, 8]}],
+        said: %{
+          en: [
+            {[second: 7], ["(Mondays|every Monday) in June and July"]},
+            {[second: 8], ["(Mondays|every Monday) in June and August"]}
+          ],
+          de: [
+            {[second: 7], ["(montags|jeden Montag) im Juni und Juli"]},
+            {[second: 8], ["(montags|jeden Montag) im Juni und August"]}
+          ],
+          fr: [
+            {[second: 7], ["(les lundis|chaque lundi) de juin et juillet"]},
+            {[second: 8], ["(les lundis|chaque lundi) de juin et août"]}
+          ],
+          es: [
+            {[second: 7], ["(los lunes|cada lunes) de junio y julio"]},
+            {[second: 8], ["(los lunes|cada lunes) de junio y agosto"]}
+          ],
+          ja: [
+            {[second: 7], ["6月と7月の毎週月曜日"]},
+            {[second: 8], ["6月と8月の毎週月曜日"]}
+          ]
+        },
+        tree: [
+          {[second: 7], {:repeat, {1, "year"}, [weekdays: [{nil, 1}], months: [6, 7]], []}},
+          {[second: 8], {:repeat, {1, "year"}, [weekdays: [{nil, 1}], months: [6, 8]], []}}
+        ]
+      },
+      %{
+        name: :every_weekday_but_one,
+        means: "a weekday of every week without a day of the year",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: [
+            "every {day} (except|but not|excluding) [on ]January 4",
+            "every {day} \\(except January 4\\)"
+          ],
+          de: ["jeden {day} außer [am] 4. Januar"],
+          fr: ["chaque {day} sauf le 4 janvier"],
+          es: ["cada {day} (excepto|salvo) el 4 de enero"],
+          ja: ["1月4日(以外の|を除く)毎週{day}"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]],
+           [except: [{:date, :every, 1, 4}]]}
+      },
+      %{
+        name: :every_weekday_but_two,
+        means: "a weekday of every week without two days",
+        slots: [],
+        said: %{
+          en: ["every Monday except January 4 and January 18"],
+          de: ["jeden Montag außer am 4. Januar und 18. Januar"],
+          fr: ["chaque lundi sauf le 4 janvier et le 18 janvier"],
+          es: ["cada lunes excepto el 4 de enero y el 18 de enero"],
+          ja: ["1月4日と1月18日を除く毎週月曜日"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}]],
+           [except: [{:date, :every, 1, 4}, {:date, :every, 1, 18}]]}
+      },
+      %{
+        name: :every_weekday_but_days_of_a_month,
+        means: "a weekday of every week without days that say their month once",
+        slots: [],
+        said: %{
+          en: [
+            "every Monday except January 4 and 11",
+            "every Monday except January 4 and January 11"
+          ],
+          de: ["jeden Montag außer am 4. und 11. Januar"],
+          fr: ["chaque lundi sauf les 4 et 11 janvier"],
+          es: ["cada lunes excepto el 4 y el 11 de enero"],
+          ja: ["1月4日と11日を除く毎週月曜日"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}]],
+           [except: [{:date, :every, 1, 4}, {:date, :every, 1, 11}]]}
+      },
+      %{
+        name: :every_date_but_a_year,
+        means: "a day of every year but one",
+        slots: [],
+        said: %{
+          en: ["every June 5 except [in ]2028"],
+          de: ["jeden 5. Juni außer 2028"],
+          fr: ["chaque 5 juin sauf [en ]2028"],
+          es: ["cada 5 de junio excepto [en ]2028"],
+          ja: ["2028年を除く毎年6月5日"]
+        },
+        tree: {:repeat, {1, "year"}, [days: [5], months: [6]], [except: [{:year, 2028}]]}
+      },
+      %{
+        name: :every_holiday_but_a_year,
+        means: "a day with a name in every year but one",
+        slots: [],
+        said: %{
+          en: ["every Christmas except [in ]2028"],
+          de: ["jedes Weihnachten außer 2028"],
+          fr: ["chaque Noël sauf [en ]2028"],
+          es: ["cada Navidad excepto [en ]2028"],
+          ja: ["2028年を除く毎年クリスマス"]
+        },
+        tree: {:repeat, {1, "year"}, [holiday: "Christmas Day"], [except: [{:year, 2028}]]}
+      },
+      %{
+        name: :every_weekday_but_a_dated_day,
+        means: "a weekday of every week without a day of one year",
+        slots: [],
+        said: %{
+          en: ["every Monday except January 4, 2027"],
+          de: ["jeden Montag außer am 4. Januar 2027"],
+          fr: ["chaque lundi sauf le 4 janvier 2027"],
+          es: ["cada lunes excepto el 4 de enero de 2027"],
+          ja: ["2027年1月4日を除く毎週月曜日"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [except: [{:date, 2027, 1, 4}]]}
+      },
+      %{
+        name: :every_weekday_but_a_month,
+        means: "a weekday of every week without a month",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: ["every {day} except [in] January"],
+          de: ["jeden {day} außer im Januar"],
+          fr: ["chaque {day} sauf en janvier"],
+          es: ["cada {day} excepto en enero"],
+          ja: ["1月(以外の|を除く)毎週{day}"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]],
+           [except: [{:month, :every, 1}]]}
+      },
+      %{
+        name: :every_workday_but_a_holiday,
+        means: "every working day without a day with a name",
+        slots: [],
+        said: %{
+          en: ["every (weekday|workday) except Christmas"],
+          de: ["jeden Werktag außer Weihnachten"],
+          fr: ["chaque jour ouvré sauf Noël"],
+          es: ["cada día laborable excepto Navidad"],
+          ja: ["クリスマス以外の毎営業日"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}, {nil, 2}, {nil, 3}, {nil, 4}, {nil, 5}]],
+           [except: [{:holiday, :every, "Christmas Day"}]]}
+      },
+      %{
+        name: :every_day_but_weekday_and_date,
+        means: "every day without a weekday and a day of the year",
+        slots: [],
+        said: %{
+          en: ["every day except Sunday and January 1"],
+          de: ["jeden Tag außer Sonntag und 1. Januar"],
+          fr: ["tous les jours sauf le dimanche et le 1er janvier"],
+          es: ["todos los días excepto el domingo y el 1 de enero"],
+          ja: ["日曜日と1月1日を除く毎日"]
+        },
+        tree: {:repeat, {1, "day"}, [], [except: [{:weekday, 7}, {:date, :every, 1, 1}]]}
+      },
+      %{
+        name: :so_many_weekdays_but_one,
+        means: "so many of a weekday, none of them a day that is left out",
+        slots: [],
+        said: %{
+          en: ["every Monday 3 times except January 4"],
+          de: ["jeden Montag dreimal außer am 4. Januar"],
+          fr: ["chaque lundi 3 fois sauf le 4 janvier"],
+          es: ["cada lunes 3 veces excepto el 4 de enero"],
+          ja: {:not_said, "said with the count last"}
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}]],
+           [times: 3, except: [{:date, :every, 1, 4}]]}
+      },
+      %{
+        name: :every_weekday_at_but_one,
+        means: "a weekday of every week at a time, without a day of the year",
+        slots: [],
+        said: %{
+          en: ["every Monday at 6pm except January 4", "every Monday except January 4 at 6pm"],
+          de: ["jeden Montag um 18 Uhr außer am 4. Januar"],
+          fr: ["chaque lundi à 18h sauf le 4 janvier"],
+          es: ["cada lunes a las 18:00 excepto el 4 de enero"],
+          ja: ["1月4日を除く毎週月曜日18時"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}]],
+           [at: {:time, 18, 0, 0}, except: [{:date, :every, 1, 4}]]}
       }
     ]
   end

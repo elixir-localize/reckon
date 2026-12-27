@@ -665,6 +665,42 @@ defmodule Reckon.Grammar.Dates do
         tree: {:slot, :date}
       },
       %{
+        name: :date_of_an_era,
+        means: "a day of a year in the common era, or before it",
+        slots: [year: {:choice, [325, -43]}],
+        said: %{
+          en: [
+            {[year: 325],
+             ["June 5[,] AD 325", "June 5, 325 (AD|CE)", "June 5[,] CE 325", "5 June 325 AD"]},
+            {[year: -43], ["June 5, 44 (BC|BCE)", "5 June 44 BC"]}
+          ],
+          de: [{[year: 325], ["5. Juni 325 n. Chr."]}, {[year: -43], ["5. Juni 44 v. Chr."]}],
+          fr: [{[year: 325], ["5 juin 325 ap. J.-C."]}, {[year: -43], ["5 juin 44 av. J.-C."]}],
+          es: [
+            {[year: 325], ["5 de junio de 325 (d. C.|d.C.)"]},
+            {[year: -43], ["5 de junio de 44 (a. C.|a.C.)"]}
+          ],
+          ja: [{[year: 325], ["西暦325年6月5日"]}, {[year: -43], ["紀元前44年6月5日"]}]
+        },
+        tree: [
+          {[year: 325], {:date, 325, 6, 5}},
+          {[year: -43], {:date, -43, 6, 5}}
+        ]
+      },
+      %{
+        name: :month_of_an_era,
+        means: "a month of a year before the common era",
+        slots: [],
+        said: %{
+          en: ["March 44 (BC|BCE)"],
+          de: ["März 44 v. Chr."],
+          fr: ["mars 44 av. J.-C."],
+          es: ["marzo de 44 (a. C.|a.C.)"],
+          ja: ["紀元前44年3月"]
+        },
+        tree: {:month, -43, 3}
+      },
+      %{
         name: :impossible_date,
         means: "a day that the month does not have, which is refused",
         slots: [

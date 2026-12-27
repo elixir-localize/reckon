@@ -60,6 +60,9 @@ defmodule Reckon.Temporal.TimeRange do
   # What makes a number after a range an amount of something else.
   @measured ~r/^\s*[%°*\/×÷^\p{Sc}]|^[\s.,]\d{3}(?!\d)/u
 
+  # `18 Uhr bis 15. Dezember`
+  @day_of_month ~r/^\.\s?(\p{L}+)/u
+
   # `9:00-1700`, whose far end is on the clock of twenty-four hours. A nought
   # before it could be an offset from UTC, `6:00-0800`.
   @compact ~r/(?<![\p{N}:.])(\d{1,2}):[0-5]\d(\s*[-–—−~]\s*)((1\d|2[0-3])([0-5]\d))(?![\p{L}\p{N}:]|[.,]\d|\s*[%°*\/×÷^\p{Sc}]|\s+\p{L})/u
@@ -312,14 +315,14 @@ defmodule Reckon.Temporal.TimeRange do
 
     Regex.match?(@opens, before) and not Regex.match?(@part_of_a_sum, before) and
       not (Locales.language(locale) == :fr and Regex.match?(@day_article, before)) and
-      not after_month?(Regex.run(@last_word, before), locale)
+      not month?(Regex.run(@last_word, before), locale)
   end
 
-  defp after_month?([_all, word], locale) do
+  defp month?([_all, word], locale) do
     match?({:ok, _month}, Months.resolve(word, locale))
   end
 
-  defp after_month?(nil, _locale) do
+  defp month?(nil, _locale) do
     false
   end
 
@@ -327,6 +330,7 @@ defmodule Reckon.Temporal.TimeRange do
   defp closes?(%{kind: :bare, word: word, finish: finish}, text, locale) do
     not Regex.match?(@measured, after_byte(text, finish)) and
       not match?({:ok, _month}, Months.resolve(word, locale)) and
+      not month?(Regex.run(@day_of_month, after_byte(text, finish)), locale) and
       not measure?(word, locale)
   end
 

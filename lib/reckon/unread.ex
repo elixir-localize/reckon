@@ -11,8 +11,6 @@ defmodule Reckon.Unread do
 
   @longest_day 6
 
-  @time [:hour, :minute, :second, :calendar]
-
   # Today is what a phrase is counted from where nothing is said.
   @understood [{:deictic, :today}, {:deictic, :now}]
 
@@ -35,24 +33,6 @@ defmodule Reckon.Unread do
   # the line.
   defp ends(slots) do
     Map.get_lazy(slots, :said, fn -> {Map.get(slots, :from), Map.get(slots, :to)} end)
-  end
-
-  # Whether a value left out of an answer is a remark there. The answer to a
-  # repeat is its days, so `every Monday at 9` says when on them.
-  @spec remark?(Token.t(), term(), [Token.t()]) :: boolean()
-  def remark?(
-        %Token{kind: :temporal, value: %{hour: _hour} = time} = value,
-        {:recurrence, _, _, _},
-        tokens
-      ) do
-    before = Enum.take_while(tokens, &(&1 != value))
-
-    Enum.empty?(Map.keys(time) -- @time) and
-      not match?(%Token{value: :minus}, List.last(before))
-  end
-
-  def remark?(_value, _node, _tokens) do
-    false
   end
 
   # The value, and what may be left of the line without it: `前` ends a phrase of

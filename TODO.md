@@ -18,6 +18,12 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **Repeats with a time, and with days left out** — `every Monday at 6pm`, `every Christmas from 9am to 5pm`, `every Monday except June 7 and 14` and `Mondays in June and July`, in every language. 2026-12-27.
+
+* [x] **Once and twice** — `every Monday twice` is two Mondays, and `twice every Monday` is refused. 2026-12-27.
+
+* [x] **Years of an era** — `June 5 AD 325`, `March 15, 44 BC` and `紀元前44年3月15日`, in every language. 2026-12-27.
+
 * [x] **Holidays by name** — `days until Easter 2028`, `every Christmas` and `Mother's Day` are read in every language, each territory with its own days from Tempo Holidays. 2026-12-27.
 
 * [x] **Facts about the calendar** — the week number of a date, the day of the year, the days in a year and whether it is a leap year. 2026-12-27.

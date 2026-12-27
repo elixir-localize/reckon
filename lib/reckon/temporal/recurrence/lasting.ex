@@ -31,11 +31,17 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   }
 
   @times %{
-    en: ~w(times x),
+    en: ~w(time times x),
     de: ~w(mal x),
     fr: ~w(fois x),
-    es: ~w(veces x),
+    es: ~w(vez veces x),
     ja: ~w(回)
+  }
+
+  # How often in one word. `once every Monday` is every Monday.
+  @in_a_word %{
+    en: %{"once" => 1, "twice" => 2, "thrice" => 3},
+    de: %{"einmal" => 1}
   }
 
   @units ["day", "week", "month", "quarter", "year"]
@@ -183,8 +189,22 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   end
 
   # `every Monday 4 times` counts them. `3 times every Monday` is how often on one.
-  defp unmarked({:times, _count} = length, taken, [_ | _], _context, _tokens) do
-    said(length, taken)
+  # `every day once` and `once every Monday` are every one of them.
+  defp unmarked({:times, 1}, _taken, [], _context, _tokens) do
+    :error
+  end
+
+  defp unmarked({:times, 1}, _taken, [%Token{kind: :unit} | _], _context, _tokens) do
+    :error
+  end
+
+  # `every Monday 3 times`, where `3 times every Monday` is how often on each.
+  defp unmarked({:times, count} = length, taken, [_ | _] = seen, context, tokens) do
+    cond do
+      begun?(seen, context) -> said(length, taken)
+      count == 1 -> :error
+      true -> {:error, {:unexpected, hd(tokens).source}}
+    end
   end
 
   # `June 15th + 1 day` is a sum, and no repeat.
@@ -194,6 +214,11 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
     else
       :error
     end
+  end
+
+  # Whether the repeat, or its day, is among the tokens before, last first.
+  defp begun?(seen, context) do
+    Enum.any?(seen, &(&1.kind == :temporal)) or every?(Enum.reverse(seen), context.locale)
   end
 
   # The number of tokens in the words before a length.
@@ -266,7 +291,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
 
   defp amount([number, %Token{} = unit | _rest], context) do
     cond do
-      times?(unit, context) -> counted(count(number, context), :times, 2)
+      times?(unit, context) -> times(number, context)
       unit.kind == :unit and unit.value in @units -> lasting(number, unit, context)
       true -> times_in_word(number, context)
     end
@@ -280,6 +305,14 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
     :error
   end
 
+  defp times(number, context) do
+    if spoken(number) in Map.fetch!(@one, context.language) do
+      {:ok, {:times, 1}, 2}
+    else
+      counted(count(number, context), :times, 2)
+    end
+  end
+
   defp lasting(number, unit, context) do
     if spoken(number) in Map.fetch!(@one, context.language) do
       {:ok, {:for, {1, unit.value}}, 2}
@@ -290,10 +323,21 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
     end
   end
 
-  # `viermal`
-  defp times_in_word(%Token{kind: :word} = word, %{language: :de} = context) do
+  defp times_in_word(%Token{kind: :word} = word, context) do
     said = spoken(word)
 
+    case @in_a_word[context.language][said] do
+      nil -> many_times(said, context)
+      count -> {:ok, {:times, count}, 1}
+    end
+  end
+
+  defp times_in_word(_token, _context) do
+    :error
+  end
+
+  # `viermal`
+  defp many_times(said, %{language: :de} = context) do
     if String.ends_with?(said, "mal") do
       counted(Lexicon.interval(String.trim_trailing(said, "mal"), context.locale), :times, 1)
     else
@@ -301,7 +345,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
     end
   end
 
-  defp times_in_word(_token, _context) do
+  defp many_times(_said, _context) do
     :error
   end
 

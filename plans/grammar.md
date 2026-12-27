@@ -94,6 +94,16 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **A repeat between two dates with no year** — `every Monday from June 1 until December 25` begins on the next June 1, though it may be July already.
 
+* **A day left out of a repeat** — with no year, `every Monday except June 7` leaves it out in every year. With one, only in that.
+
+* **A repeat with a time** — a time that is over today is not one of it, unless the line says that it begins today. `from 10pm to 2am` ends on the next day.
+
+* **How often in each** — `twice every Monday` and `every day 3 times` do not say when, and are refused. `every Monday twice` is two Mondays, and `once every Monday` every one.
+
+* **A repeat with more than that** — `every Monday except the first`, `every Monday except June 7 to June 21`, `every Monday at 9am and 5pm` and `every Monday at 6pm Sydney` are refused.
+
+* **A part of the day in a repeat** — `every Monday morning` and `jeden Montag mittags` are answered with the Mondays alone.
+
 * **`1 month in days`** — a month has no one number of days.
 
 ### Odd, and left as they are

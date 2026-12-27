@@ -1212,7 +1212,7 @@ defmodule Reckon.Temporal do
         Localize.Time.to_string(time, locale: locale, format: :short)
 
       {_no_time, {:ok, %Date{} = date}} ->
-        Localize.Date.to_string(date, locale: locale, format: :long)
+        Localize.Date.to_string(date, locale: locale, format: with_era(:long, date))
 
       {_no_time, {:ok, %NaiveDateTime{} = naive}} ->
         # `:short` for the time, as the time-only branch above asks for. The
@@ -1220,7 +1220,7 @@ defmodule Reckon.Temporal do
         # `10:43:00 AM`, claiming a precision the value does not carry. Tempo 2
         # reaches this branch for values that used to fall through to
         # `format_from_parts/2`, which had always asked for a short time.
-        Localize.DateTime.to_string(naive, locale: locale, time_format: :short)
+        Localize.DateTime.to_string(naive, [locale: locale, time_format: :short] ++ era(naive))
 
       _other ->
         format_from_parts(tempo, locale)
@@ -1229,6 +1229,23 @@ defmodule Reckon.Temporal do
 
   def format(other, _options) do
     {:error, {:unformattable, other}}
+  end
+
+  # `March 15, 44 BC`
+  defp with_era(_format, %Date{year: year}) when year < 1 do
+    :GyMMMMd
+  end
+
+  defp with_era(format, _date) do
+    format
+  end
+
+  defp era(%NaiveDateTime{year: year}) when year < 1 do
+    [date_format: :GyMMMd]
+  end
+
+  defp era(_naive) do
+    []
   end
 
   defp in_words(units, locale) do
@@ -1320,6 +1337,10 @@ defmodule Reckon.Temporal do
   # `600 BC`, which is not the year 600.
   defp period_to_string(:year, %Date{year: year} = date, locale) when year < 1 do
     Localize.Date.to_string(date, locale: locale, format: :Gy)
+  end
+
+  defp period_to_string(:month, %Date{year: year} = date, locale) when year < 1 do
+    Localize.Date.to_string(date, locale: locale, format: :GyMMMM)
   end
 
   defp period_to_string(resolution, %Date{} = date, locale) do

@@ -17,7 +17,7 @@ defmodule Reckon.Tokenizer.Sentence do
   @last ~r/(\S*?)([.!?。…]+)(["'”’»)\]]*)\s*$/u
 
   # The end of a sentence that another comes after.
-  @inner ~r/(?<=\s)([\p{L}\p{Sc}%°²³\/]+)([.!?。])(?=\s+\p{Lu})/u
+  @inner ~r/(?<=\s)(?!d\.\sC\.)([\p{L}\p{Sc}%°²³\/]+)([.!?。])(?=\s+\p{Lu})/u
 
   # What a line of a list begins with. A number and a point is a day in German,
   # `1. Juni`.

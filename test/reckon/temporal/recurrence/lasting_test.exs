@@ -25,10 +25,25 @@ defmodule Reckon.Temporal.Recurrence.LastingTest do
     ])
   end
 
+  test "once and twice are so many times" do
+    assert_answers([
+      {:en, "every Monday once", "Dec 28, 2026"},
+      {:en, "every Monday twice", "Dec 28, 2026, Jan 4, 2027"},
+      {:en, "every other Monday twice", "Dec 28, 2026, Jan 11, 2027"},
+      {:de, "jeden Montag einmal", "28.12.2026"},
+      {:fr, "chaque lundi une fois", "28 déc. 2026"},
+      {:es, "cada lunes una vez", "28 dic 2026"},
+      {:ja, "毎週月曜日1回", "2026/12/28"}
+    ])
+  end
+
   test "how often in each is not how many" do
     assert_answers([
       {:en, "every week 3 times", :refused},
-      {:en, "3 times every Monday", :refused}
+      {:en, "3 times every Monday", :refused},
+      {:en, "gym twice every Monday", :refused},
+      {:en, "every day twice", :refused},
+      {:de, "Sport dreimal jeden Montag", :refused}
     ])
   end
 

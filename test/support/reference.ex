@@ -20,7 +20,8 @@ defmodule Reckon.Reference do
 
   * `{:length, months, seconds}` for the time between two others.
 
-  * `{:dates, dates}`, `{:weekday, number}`, `{:rate, money, dimensions}` and
+  * `{:dates, dates}`, whose members are days, moments, or pairs of the moments
+    something begins and ends at, `{:weekday, number}`, `{:rate, money, dimensions}` and
     `true` or `false`.
 
   """
@@ -665,11 +666,12 @@ defmodule Reckon.Reference do
       |> Stream.map(&holiday(name, &1, context.locale))
       |> Stream.reject(&Date.before?(&1, today))
       |> Stream.take_every(interval)
+      |> kept(bounds, context)
 
     if is_nil(until) do
       {:dates, Enum.take(dates, Keyword.get(bounds, :times, 5))}
     else
-      {:dates, Enum.take_while(dates, &(not Date.after?(&1, until)))}
+      {:dates, Enum.take_while(dates, &(not Date.after?(on_day(&1), until)))}
     end
   end
 
@@ -690,6 +692,7 @@ defmodule Reckon.Reference do
       |> Stream.chunk_by(&period(&1, unit))
       |> Stream.flat_map(& &1)
       |> spaced(interval, unit, Keyword.has_key?(which, :weekdays))
+      |> kept(bounds, context)
 
     if Keyword.has_key?(bounds, :until) or Keyword.has_key?(bounds, :for) do
       {:dates, Enum.to_list(dates)}
@@ -1531,6 +1534,92 @@ defmodule Reckon.Reference do
     DateTime.from_naive!(at, zone, @zone_database)
   end
 
+  # The days that are not left out, at the time they come. One whose time is over is
+  # not one of them, unless the repeat says what it begins on.
+  defp kept(dates, bounds, context) do
+    except = Keyword.get(bounds, :except, [])
+    now = still_to_come(bounds, context)
+
+    dates
+    |> Stream.reject(fn date -> Enum.any?(except, &left_out?(&1, date, context)) end)
+    |> Stream.map(&timed(&1, bounds[:at], bounds[:during]))
+    |> Stream.reject(&over?(&1, now))
+  end
+
+  defp still_to_come(bounds, context) do
+    if not Keyword.has_key?(bounds, :from) do
+      context.now
+    end
+  end
+
+  defp left_out?({:date, year, month, day}, date, _context) do
+    {date.month, date.day} == {month, day} and year in [:every, date.year]
+  end
+
+  defp left_out?({:month, year, month}, date, _context) do
+    date.month == month and year in [:every, date.year]
+  end
+
+  defp left_out?({:year, year}, date, _context) do
+    date.year == year
+  end
+
+  defp left_out?({:weekday, weekday}, date, _context) do
+    Date.day_of_week(date) == weekday
+  end
+
+  defp left_out?({:holiday, :every, name}, date, context) do
+    holiday(name, date.year, context.locale) == date
+  end
+
+  defp timed(date, nil, nil) do
+    date
+  end
+
+  defp timed(date, {:time, hour, minute, second}, nil) do
+    moment(date, hour * 3600 + minute * 60 + second)
+  end
+
+  # What ends before it begins ends on the next day.
+  defp timed(date, nil, {start, finish}) do
+    from = timed(date, start, nil)
+    to = timed(date, finish, nil)
+
+    if NaiveDateTime.after?(to, from) do
+      {from, to}
+    else
+      {from, timed(Date.add(date, 1), finish, nil)}
+    end
+  end
+
+  defp over?(_value, nil) do
+    false
+  end
+
+  defp over?(%Date{}, _now) do
+    false
+  end
+
+  defp over?({_from, to}, now) do
+    NaiveDateTime.before?(to, now)
+  end
+
+  defp over?(at, now) do
+    NaiveDateTime.before?(at, now)
+  end
+
+  defp on_day({from, _to}) do
+    on_day(from)
+  end
+
+  defp on_day(%NaiveDateTime{} = at) do
+    NaiveDateTime.to_date(at)
+  end
+
+  defp on_day(%Date{} = day) do
+    day
+  end
+
   defp workday?(day) do
     Date.day_of_week(day) in 1..5
   end
@@ -1759,33 +1848,51 @@ defmodule Reckon.Reference do
        |> String.trim("{")
        |> String.trim("}")
        |> String.split(",")
-       |> Enum.map(&first_day/1)}
+       |> Enum.map(&member/1)}
     else
       iso(written)
     end
   end
 
-  defp first_day(written) do
-    {:days, first, _last} =
-      written
-      |> String.split("/")
-      |> hd()
-      |> iso()
+  # `2027Y6M7D/2027Y6M8D` is a day, and `2027Y6M7DT9H/T17H` two moments, the second
+  # on the day of the first where it says none. What lasts a second or a minute is
+  # one moment.
+  defp member(written) do
+    [from | to] = Enum.map(String.split(written, "/"), &parts/1)
 
-    first
+    case Enum.map([from | Enum.map(to, &completed(&1, from))], &found/1) do
+      [{:days, first, _last} | _rest] -> first
+      [{:moment, at}] -> at
+      [{:moment, from}, {:moment, to}] -> lasting(from, to, NaiveDateTime.diff(to, from))
+    end
+  end
+
+  # What is left out before the first part that is written is as it was.
+  defp completed(parts, from) do
+    ["year", "month", "day", "hour", "minute"]
+    |> Enum.take_while(&is_nil(parts[&1]))
+    |> Enum.reduce(parts, &Map.put(&2, &1, from[&1]))
+  end
+
+  defp lasting(from, _to, seconds) when seconds in [1, 60] do
+    from
+  end
+
+  defp lasting(from, to, _seconds) do
+    {from, to}
   end
 
   # The ISO 8601-2 that a value is written in: `2027Y6M5D`, `2027Y33M`, `T9H30M`.
   defp iso(written) do
-    parts =
-      Regex.named_captures(
-        ~r/^(?:(?<year>\d+)Y)?(?:(?<month>\d+)M)?(?:(?<day>-?\d+)D)?(?:T(?:(?<hour>\d+)H)?(?:(?<minute>\d+)M)?(?:(?<second>\d+)S)?)?(?:Z.*|\[.*)?$/,
-        written
-      )
-
-    parts
-    |> Map.new(fn {name, digits} -> {name, integer(digits)} end)
+    written
+    |> parts()
     |> found()
+  end
+
+  defp parts(written) do
+    ~r/^(?:(?<year>-?\d+)Y)?(?:(?<month>\d+)M)?(?:(?<day>-?\d+)D)?(?:T(?:(?<hour>\d+)H)?(?:(?<minute>\d+)M)?(?:(?<second>\d+)S)?)?(?:Z.*|\[.*)?$/
+    |> Regex.named_captures(written)
+    |> Map.new(fn {name, digits} -> {name, integer(digits)} end)
   end
 
   defp integer("") do

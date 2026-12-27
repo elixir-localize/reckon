@@ -26,6 +26,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   # What puts one weekday beside a date.
   @beside [:from, :after, :before, :by]
   @links ~w(and und et y e)
+  @between ~w(between zwischen entre)
   @dashes ["-", "–", "—", "~", "〜", "～"]
 
   # A leap day is eight years from the next one at the most.
@@ -313,7 +314,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   defp at(tokens, index, previous, %{side: :before} = phrases, locale) do
     rest = Enum.drop(tokens, index)
 
-    case phrase(rest, starting?(previous), phrases) do
+    case phrase(rest, begun(previous, tokens), phrases) do
       {kind, taken} ->
         {skipped, rest} = skip(Enum.drop(rest, taken), phrases.skip)
 
@@ -334,7 +335,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
       {target, length} ->
         rest
         |> Enum.drop(length)
-        |> phrase(starting?(previous), phrases)
+        |> phrase(begun(previous, tokens), phrases)
         |> bound_after(target, index, length, {tokens, locale})
 
       nil ->
@@ -411,31 +412,47 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     Enum.any?(tokens, &((&1.kind == :unit and &1.value == "day") or &1.source == "毎日"))
   end
 
-  defp starting?({kind, _target, _range}) do
-    kind in @starts
+  # What a bound begins, for the word that ends it.
+  defp begun({kind, _target, range}, tokens) when kind in @starts do
+    if word(Enum.at(tokens, range.first)) in @between do
+      :between
+    else
+      true
+    end
   end
 
-  defp starting?(nil) do
+  defp begun(_no_beginning, _tokens) do
     false
   end
 
   # The longest phrase the tokens open with. `to` and a dash end only what has
   # begun, and come first there: `bis` is `until` by itself.
-  defp phrase([%Token{source: dash} | _rest], true, _phrases) when dash in @dashes do
+  defp phrase([%Token{source: dash} | _rest], begun, _phrases)
+       when begun != false and dash in @dashes do
     {:to, 1}
   end
 
   # `between June 1 and December 25`
-  defp phrase([%Token{kind: :keyword, value: joining, source: source} | _rest], true, _phrases)
+  defp phrase(
+         [%Token{kind: :keyword, value: joining, source: source} | _rest],
+         :between,
+         _phrases
+       )
        when joining in [:to, :intersect] and source in @links do
     {:to, 1}
+  end
+
+  # `les lundis de juin et août` is in two months, and not from one to the other.
+  defp phrase([%Token{kind: :keyword, source: source} | _rest], true, _phrases)
+       when source in @links do
+    nil
   end
 
   defp phrase(tokens, begun?, %{words: words}) do
     Enum.find_value(words, fn {phrase, kind} ->
       taken = Enum.take(tokens, length(phrase))
 
-      if Enum.map(taken, &word/1) == phrase and (kind != :to or begun?) do
+      if Enum.map(taken, &word/1) == phrase and (kind != :to or begun? != false) do
         {kind, length(phrase)}
       end
     end)

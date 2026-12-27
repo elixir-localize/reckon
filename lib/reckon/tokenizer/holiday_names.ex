@@ -53,7 +53,7 @@ defmodule Reckon.Tokenizer.HolidayNames do
         locale: locale,
         every?: Enum.any?(tokens, &Lexicon.every?(String.downcase(&1.source), locale)),
         variables: Enum.map(Keyword.get(options, :variables, []), &spaced/1),
-        follows: Map.fetch!(@follows, Locales.language(locale)),
+        follows: Map.fetch!(@follows, Locales.language(locale)) ++ excepting(locale),
         in_year: Map.fetch!(@in_year, Locales.language(locale)),
         today: Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
       }
@@ -61,6 +61,13 @@ defmodule Reckon.Tokenizer.HolidayNames do
       joined(tokens, context)
     else
       tokens
+    end
+  end
+
+  # `every Christmas except 2028`
+  defp excepting(locale) do
+    for {[word | _more], _kind} <- Lexicon.exceptions(locale), word != "を" do
+      word
     end
   end
 

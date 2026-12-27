@@ -38,6 +38,8 @@ defmodule Reckon.Evaluator do
     Temporal
   }
 
+  alias Reckon.Temporal.Recurrence.Kept
+
   alias Reckon.Temporal.{
     CalendarFact,
     Calendars,
@@ -45,7 +47,6 @@ defmodule Reckon.Evaluator do
     DayQuestion,
     Moment,
     Occasions,
-    Recurrence,
     Uncertain,
     Week,
     Window,
@@ -224,8 +225,8 @@ defmodule Reckon.Evaluator do
     Finance.evaluate(kind, slots)
   end
 
-  defp value_of({:recurrence, rule, from, _stated}, _environment, _options) do
-    Recurrence.occurrences(rule, from)
+  defp value_of({:recurrence, rule, from, stated}, _environment, options) do
+    Kept.days(rule, from, stated, options)
   end
 
   defp value_of({:workdays, kind, slots}, _environment, options) do

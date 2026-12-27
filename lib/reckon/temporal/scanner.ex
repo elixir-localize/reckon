@@ -144,7 +144,7 @@ defmodule Reckon.Temporal.Scanner do
   # A time is carved out as well, since `18時に` is otherwise one word that no
   # parser reads, and the line answered 18. `3時間` is three hours, and `18時半`
   # is half past, so it keeps its half.
-  @date_cjk_span ~r/\d+\s*年\s*\d+\s*月\s*\d+\s*日|\d+\s*月\s*\d+\s*日|(?:\d+\s*年\s*)?\d+\s*月(?=の|に|末|最終|最後|最初|から|まで|以降|は|と|、|・|第|[上中下初]旬|初め|半ば|頭)|(?<=から|と|、|・|次の|前の|今度の|この)\d+\s*月(?![\p{Han}\d]|\s*\d)|(?<!\d)\d{4}\s*年(?=の|に|末|最終|最初|最後|から|まで|以降|第)|(?<![\d\/-])\d{4}([\/-])\d{1,2}\1\d{1,2}(?=[#{@cjk}])|(?<=[#{@cjk}])\d{4}([\/-])\d{1,2}\2\d{1,2}(?!\d)|(?:午[前後]\s*)?\d+\s*時(?:\s*半|\s*\d+\s*分)?(?![\d間半])|(?<=[#{@cjk}])\d+:\d+|\d+:\d+(?=[#{@cjk}])/u
+  @date_cjk_span ~r/\d+\s*年\s*\d+\s*月\s*\d+\s*日|\d+\s*月\s*\d+\s*日|(?:\d+\s*年\s*)?\d+\s*月(?=の|に|末|最終|最後|最初|から|まで|以降|以外|を除|は|と|、|・|第|[上中下初]旬|初め|半ば|頭)|(?<=から|と|、|・|次の|前の|今度の|この)\d+\s*月(?![\p{Han}\d]|\s*\d)|(?<!\d)\d{4}\s*年(?=の|に|末|最終|最初|最後|から|まで|以降|以外|を除|第)|(?<![\d\/-])\d{4}([\/-])\d{1,2}\1\d{1,2}(?=[#{@cjk}])|(?<=[#{@cjk}])\d{4}([\/-])\d{1,2}\2\d{1,2}(?!\d)|(?:午[前後]\s*)?\d+\s*時(?:\s*半|\s*\d+\s*分)?(?![間半]|\d(?!\d*\s*回))|(?<=[#{@cjk}])\d+:\d+|\d+:\d+(?=[#{@cjk}])/u
 
   # A bracket, or the comma of `9:00,17:00`. One with a space after it may be
   # part of a date, `June 15, 2026`.
@@ -169,6 +169,13 @@ defmodule Reckon.Temporal.Scanner do
 
   # The 3 of `June 5 3 tickets`, which is no year. `8年7月3日` has one.
   @one_digit_last ~r/\s\d$/u
+
+  # An era that a language writes after the year in more words than one, or with no
+  # space in it where CLDR has one, and English's that stands before the year.
+  @era_next ~r/^[ad]\.\s?C\./u
+  @era_unspaced ~r/(?<=\d\s)([ad]\.)C\.$/u
+  @month_before_era ~r/^(\p{L}+\.?)\s(\d{1,2})(?:st|nd|rd|th)?,?\s(\d{1,4}\s(?:AD|CE|BCE?))$/u
+  @era_first ~r/\b(AD|A\.D\.|CE)\s(\d{1,4})$/u
 
   @decimal_first ~r/^\d+[.,]\d+(?![.\d])/u
 
@@ -334,6 +341,7 @@ defmodule Reckon.Temporal.Scanner do
       text
       |> widest_match(words, context, available)
       |> whole_time(text, words, context)
+      |> with_era(text, words, context)
     else
       :error
     end
@@ -361,6 +369,35 @@ defmodule Reckon.Temporal.Scanner do
 
   defp whole_time(match, _text, _words, _context) do
     match
+  end
+
+  # `5 de junio de 325 d. C.`, whose era is past the window.
+  defp with_era({:ok, %{year: _year}, _source, window} = match, text, words, context) do
+    if era_next?(text, Enum.drop(words, window)) do
+      Enum.find_value(2..1//-1, match, &longer_match(text, words, context, window + &1))
+    else
+      match
+    end
+  end
+
+  defp with_era(match, _text, _words, _context) do
+    match
+  end
+
+  defp era_next?(_text, []) do
+    false
+  end
+
+  defp era_next?(text, words) do
+    after_it = window_source(text, words, min(2, length(words)))
+
+    Regex.match?(@era_next, after_it)
+  end
+
+  defp longer_match(text, words, context, window) do
+    if window <= length(words) do
+      window_match(text, words, context, window)
+    end
   end
 
   defp same_zone({:ok, %{hour: _hour} = longer, _source, _window} = match, fields) do
@@ -479,7 +516,8 @@ defmodule Reckon.Temporal.Scanner do
     last = List.last(String.split(source))
 
     if Regex.match?(@amount_after_day, last) and Regex.match?(@day_and_number, source) and
-         measured?(Enum.at(words, window), text, locale) do
+         measured?(Enum.at(words, window), text, locale) and
+         not era_next?(text, Enum.drop(words, window)) do
       nil
     else
       not_a_price(match, text, words, locale)
@@ -707,7 +745,9 @@ defmodule Reckon.Temporal.Scanner do
   # `as: :map` is what makes a partial date usable — `May 5` has no year, and
   # deciding which year it means is a policy question for the evaluator, not
   # something to have guessed here.
-  defp parse(source, options) do
+  defp parse(written, options) do
+    source = era_last(written)
+
     case Calendrical.parse(source, options) do
       {:ok, fields} -> {:ok, fields}
       {:error, reason} -> parse_era(source, options, reason)
@@ -716,6 +756,14 @@ defmodule Reckon.Temporal.Scanner do
     # The parser is not supposed to raise, but this sits on the render path of
     # a live document and a malformed span must never take a sheet down.
     _exception -> :error
+  end
+
+  # `June 5, AD 325` as `5 June 325 AD`, which every English sheet reads.
+  defp era_last(source) do
+    source
+    |> String.replace(@era_first, "\\2 AD")
+    |> String.replace(@month_before_era, "\\2 \\1 \\3")
+    |> String.replace(@era_unspaced, "\\1 C.")
   end
 
   # `令和8年7月3日` is Reiwa 8, and the Gregorian calendar has no idea what that

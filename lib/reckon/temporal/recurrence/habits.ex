@@ -10,7 +10,7 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
   alias Almanac.Weekdays
   alias Reckon.{Lexicon, Locales, Token}
-  alias Reckon.Temporal.Recurrence.Lasting
+  alias Reckon.Temporal.Recurrence.{Lasting, LeftOut}
 
   @every %{en: "every", de: "jeden", fr: "chaque", es: "cada"}
 
@@ -151,6 +151,7 @@ defmodule Reckon.Temporal.Recurrence.Habits do
   @on ~w(on the am ab le dès el)
 
   @links ~w(and und et y ,)
+  @month_links ~w(and or und oder et ou y o ,)
 
   @between ~w(between zwischen entre)
 
@@ -278,7 +279,7 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
     rest = Enum.drop(tokens, length(phrase || []))
 
-    if not is_nil(phrase) and repeated?(phrase, rest) and bounds?(rest, context) do
+    if not is_nil(phrase) and repeated?(phrase, rest, context) and bounds?(rest, context) do
       [Map.fetch!(@every, context.language) | Map.fetch!(@every_workday, context.language)]
       |> Enum.map(&day_word/1)
       |> Enum.concat(rest)
@@ -296,9 +297,14 @@ defmodule Reckon.Temporal.Recurrence.Habits do
     said == phrase
   end
 
-  defp repeated?(phrase, rest) do
-    phrase not in @counted_days or Enum.empty?(rest) or
+  defp repeated?(phrase, rest, context) do
+    phrase not in @counted_days or Enum.empty?(rest) or excepted?(rest, context) or
       Enum.any?(rest, &is_map_key(fields(&1), :hour)) or without_hour(rest) != :error
+  end
+
+  # `weekdays except December 25`
+  defp excepted?(rest, context) do
+    match?({_rest, [_ | _]}, LeftOut.split(rest, context.locale))
   end
 
   defp fields(%Token{value: %{} = fields}) do
@@ -500,10 +506,34 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
   # `Mondays for 3 weeks` has a length and no day, and `at 8` is an hour.
   defp bounds?(rest, context) do
+    {rest, _except} = LeftOut.split(rest, context.locale)
+    rest = months_in_one(rest)
+
     case without_hour(rest) do
       {:ok, rest} -> bounding?(rest, context) or bounds_alone?(rest, context)
       :error -> bounds_alone?(rest, context)
     end
+  end
+
+  # `Mondays in June and July`
+  defp months_in_one([%Token{} = month, %Token{} = link, %Token{} = next | rest]) do
+    if month?(month) and month?(next) and spoken(link) in @month_links do
+      months_in_one([next | rest])
+    else
+      [month | months_in_one([link, next | rest])]
+    end
+  end
+
+  defp months_in_one(tokens) do
+    tokens
+  end
+
+  defp month?(%Token{kind: :temporal, value: %{month: _month} = fields}) do
+    not is_map_key(fields, :day)
+  end
+
+  defp month?(_token) do
+    false
   end
 
   defp without_hour([%Token{} = at, %Token{kind: :number, value: hour} | rest]) do

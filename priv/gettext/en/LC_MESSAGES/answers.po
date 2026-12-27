@@ -11,17 +11,17 @@ msgstr ""
 "Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/reckon/value.ex:166
+#: lib/reckon/value.ex:165
 #, elixir-autogen, icu-format
 msgid "no"
 msgstr "no"
 
-#: lib/reckon/value.ex:162
+#: lib/reckon/value.ex:161
 #, elixir-autogen, icu-format
 msgid "yes"
 msgstr "yes"
 
-#: lib/reckon/value.ex:400
+#: lib/reckon/value.ex:433
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
