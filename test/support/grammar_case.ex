@@ -742,6 +742,31 @@ defmodule Reckon.GrammarCase do
     to_string(line.value) == Map.fetch!(@years, year)
   end
 
+  # Less the length that was added, it is how long the sun is up.
+  defp right?(name, slots, {:add, {:sky, :daylight, _day, _place} = sky, length}, line, context) do
+    {:quantity, count, unit} = length
+    {:length, 0, seconds} = Reference.canonical(line.value, context.locale)
+    less = Localize.Duration.new_from_seconds(seconds - count * Map.fetch!(@unit_seconds, unit))
+
+    right?(name, slots, sky, %{line | value: less}, context)
+  end
+
+  # From one to the other is the time between them, to the minute.
+  defp right?(_name, _slots, {:span, {:sky, _, _, _} = from, to}, line, context) do
+    {:sky, first, {:date, year, month, day}, place} = from
+    {:sky, second, _same_day, _same_place} = to
+    {:ok, start} = in_the_sky(first, Date.new!(year, month, day), place)
+    {:ok, finish} = in_the_sky(second, Date.new!(year, month, day), place)
+    {:length, 0, seconds} = Reference.canonical(line.value, context.locale)
+
+    abs(DateTime.diff(finish, start) - seconds) <= 120
+  end
+
+  # On another clock it is the same moment.
+  defp right?(name, slots, {:convert, {:sky, _, _, _} = sky, {:zone, zone}}, line, context) do
+    line.value.time_zone == zone and right?(name, slots, sky, line, context)
+  end
+
   # A length beside a time of the sky is taken off again, or put back, and what is left
   # has to be the time.
   defp right?(name, slots, {way, {:sky, _event, _day, _place} = sky, length}, line, context)

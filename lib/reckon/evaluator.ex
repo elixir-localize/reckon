@@ -1264,6 +1264,15 @@ defmodule Reckon.Evaluator do
     end
   end
 
+  # `day length in Berlin + 1 hour`, and the difference between two of them.
+  defp apply_operator(operator, %Localize.Duration{} = left, %module{} = right)
+       when operator in [:add, :sub] and module in [Unit, Localize.Duration] do
+    with {:ok, %Unit{value: seconds}} <- in_seconds(left),
+         {:ok, %Unit{value: others}} <- in_seconds(right) do
+      {:ok, Localize.Duration.new_from_seconds(round(combined(operator, seconds, others)))}
+    end
+  end
+
   defp apply_operator(:mul, %Tempo.Duration{} = duration, times) when is_integer(times) do
     {:ok, Tempo.Duration.multiply(duration, times)}
   end
@@ -1289,6 +1298,29 @@ defmodule Reckon.Evaluator do
 
   defp apply_operator(operator, left, right) do
     {:error, {:unsupported_operation, operator, describe(left), describe(right)}}
+  end
+
+  defp combined(:add, left, right) do
+    left + right
+  end
+
+  defp combined(:sub, left, right) do
+    left - right
+  end
+
+  defp in_seconds(%Unit{} = quantity) do
+    Unit.convert(quantity, "second")
+  end
+
+  # Months have no number of seconds.
+  defp in_seconds(%Localize.Duration{year: 0, month: 0} = length) do
+    days = length.day * 86_400
+
+    Unit.new(days + length.hour * 3600 + length.minute * 60 + length.second, "second")
+  end
+
+  defp in_seconds(%Localize.Duration{} = length) do
+    {:error, {:cannot_convert, describe(length), "second"}}
   end
 
   defp shorter?(name, per) do
@@ -1531,6 +1563,19 @@ defmodule Reckon.Evaluator do
       {:ok, [single]} -> {:ok, single}
       {:ok, parts} when is_list(parts) -> {:ok, parts}
       {:error, _reason} -> {:error, :no_local_unit}
+    end
+  end
+
+  # `sunrise to sunset in Berlin in minutes`, `9am to 5pm in minutes`
+  defp convert(%Localize.Duration{} = length, %Unit{name: unit}) do
+    with {:ok, seconds} <- in_seconds(length) do
+      Unit.convert(seconds, unit)
+    end
+  end
+
+  defp convert(%Window{from: %DateTime{} = from, to: %DateTime{} = to}, %Unit{name: unit}) do
+    with {:ok, seconds} <- Unit.new(DateTime.diff(to, from), "second") do
+      Unit.convert(seconds, unit)
     end
   end
 

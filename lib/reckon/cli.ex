@@ -10,10 +10,14 @@ defmodule Reckon.CLI do
   It is an escript, built with `MIX_ENV=prod mix escript.build`. A line is read in the
   language and on the clock of the machine unless it is given others.
 
+  A line that converts a currency needs an [Open Exchange Rates](https://openexchangerates.org)
+  app id in the environment variable `OPEN_EXCHANGE_RATES_APP_ID`. The rates are asked for
+  the first time a line needs one.
+
   """
 
-  alias Reckon.CLI.{Archive, Reader}
-  alias Reckon.{Locales, Refusal, Repl, Sheet, Tree}
+  alias Reckon.CLI.{Archive, Rates, Reader}
+  alias Reckon.{Locales, Refusal, Repl, Tree}
 
   @version Mix.Project.config()[:version]
 
@@ -47,6 +51,8 @@ defmodule Reckon.CLI do
     -q, --quiet         Start the session with no greeting
     -v, --version       Show the version
     -h, --help          Show this help
+
+  Set OPEN_EXCHANGE_RATES_APP_ID to convert currencies.
 
   Examples:
     reckon "$25/hour * 14 hours"
@@ -144,7 +150,9 @@ defmodule Reckon.CLI do
   defp reader(options) do
     with {:ok, locale} <- locale(options[:locale]),
          {:ok, zone} <- zone(options[:zone]) do
-      {:ok, [locale: locale, zone: zone, prefer_local: Keyword.get(options, :local, false)]}
+      local? = Keyword.get(options, :local, false)
+
+      {:ok, [locale: locale, zone: zone, prefer_local: local?, rates: &Rates.retrieve/0]}
     end
   end
 
@@ -172,7 +180,7 @@ defmodule Reckon.CLI do
   end
 
   defp answer([_ | _] = words, reader, options) do
-    [line] = Sheet.new(Enum.join(words, " "), reader).lines
+    [line] = Rates.sheet(Enum.join(words, " "), reader).lines
 
     case said(line, reader, options) do
       {:ok, answer} -> IO.puts(answer)
@@ -190,7 +198,7 @@ defmodule Reckon.CLI do
   end
 
   defp sheet(source, reader, options) when is_binary(source) do
-    for line <- Sheet.new(source, reader).lines do
+    for line <- Rates.sheet(source, reader).lines do
       case said(line, reader, options) do
         {:ok, answer} -> IO.puts(answer)
         {:error, message} -> IO.puts(:stderr, "reckon: line #{line.index + 1}: #{message}")
@@ -229,7 +237,7 @@ defmodule Reckon.CLI do
     case {Refusal.message(reason, locale: reader[:locale]), reason} do
       {message, _reason} when is_binary(message) -> plain(message)
       {nil, {:unexpected, source}} when is_binary(source) -> "cannot read `#{source}` there"
-      {nil, {:no_exchange_rate, _from, _to}} -> "there are no exchange rates here"
+      {nil, {:no_exchange_rate, _from, _to}} -> Rates.refusal()
       {nil, _reason} -> "cannot be worked out"
     end
   end

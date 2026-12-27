@@ -6461,15 +6461,15 @@ A weekday of every week at a time on the clock of a place, whose days they are.
 
 * `{day}` is a `weekday`: `[1, 5]`.
 
-* **English** — `every {day} at 6pm Sydney[ time]`.
+* **English** — `every {day} at 6pm [in] Sydney`; `every {day} at 6pm Sydney time`; `every {day} in Sydney at 6pm`.
 
-* **German** — `jeden {day} um 18 Uhr Sydney`.
+* **German** — `jeden {day} um 18 Uhr [in] Sydney`.
 
-* **French** — `chaque {day} à 18h Sydney`; `chaque {day} à 18h heure de Sydney`.
+* **French** — `chaque {day} à 18h [à] Sydney`; `chaque {day} à 18h heure de Sydney`.
 
-* **Spanish** — `cada {day} a las 18:00 Sydney`.
+* **Spanish** — `cada {day} a las 18:00 [en] Sydney`.
 
-* **Japanese** — `毎週{day}シドニー時間午後6時`.
+* **Japanese** — `毎週{day}シドニー時間午後6時`; `シドニーの毎週{day}午後6時`.
 
 ```elixir
 {:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]],
@@ -6480,13 +6480,13 @@ A weekday of every week at a time on the clock of a place, whose days they are.
 
 Every day from one time to another on the clock of a place.
 
-* **English** — `every day from 9am to 5pm Honolulu`.
+* **English** — `every day from 9am to 5pm [in] Honolulu`.
 
-* **German** — `jeden Tag von 9 bis 17 Uhr Honolulu`.
+* **German** — `jeden Tag von 9 bis 17 Uhr [in] Honolulu`.
 
-* **French** — `chaque jour de 9h à 17h Honolulu`.
+* **French** — `chaque jour de 9h à 17h [à] Honolulu`.
 
-* **Spanish** — `cada día de 9:00 a 17:00 Honolulu`.
+* **Spanish** — `cada día de 9:00 a 17:00 [en] Honolulu`.
 
 * **Japanese** — `毎日ホノルル時間9時から17時`.
 
@@ -11628,6 +11628,78 @@ What time it is in a state that has one time zone.
 {:convert, :now, {:zone, "America/Los_Angeles"}}
 ```
 
+### `time_in_a_smaller_city`
+
+What time it is in a city that no time zone is named for.
+
+* **English** — `[current] time in Nice`; `what time is it in Nice[?]`; `Nice time`.
+
+* **German** — `Uhrzeit in Nizza`.
+
+* **French** — `heure à Nice`; `quelle heure est-il à Nice`.
+
+* **Spanish** — `hora en Niza`.
+
+* **Japanese** — `ニースの時刻`; `ニースは[今]何時`.
+
+```elixir
+{:convert, :now, {:zone, "Europe/Paris"}}
+```
+
+### `time_in_a_city_of_a_state`
+
+What time it is in a city whose state or country is beside it.
+
+* **English** — `time in Granada[,] Spain`.
+
+* **German** — `Uhrzeit in Granada, Spanien`.
+
+* **French** — `heure à Grenade, Espagne`.
+
+* **Spanish** — `hora en Granada, España`.
+
+* **Japanese** — `スペインのグラナダの時刻`.
+
+```elixir
+{:convert, :now, {:zone, "Europe/Madrid"}}
+```
+
+### `time_there_in_a_smaller_city`
+
+What a time in one place is in a city that no time zone is named for.
+
+* **English** — `3pm London in Sapporo`; `3pm in London is what time in Sapporo`.
+
+* **German** — `15 Uhr Londoner Zeit in Sapporo`.
+
+* **French** — `15:00 heure de Londres à Sapporo`.
+
+* **Spanish** — `15:00 hora de Londres en Sapporo`.
+
+* **Japanese** — `ロンドン時間の15時を札幌で`.
+
+```elixir
+{:convert, {:in_zone, {:time, 15, 0, 0}, "Europe/London"}, {:zone, "Asia/Tokyo"}}
+```
+
+### `time_in_one_of_several`
+
+What time it is in a city whose name several have.
+
+* **English** — `time in Springfield`; `3pm London in Springfield`.
+
+* **German** — `Uhrzeit in Springfield`.
+
+* **French** — `heure à Springfield`.
+
+* **Spanish** — `hora en Springfield`.
+
+* **Japanese** — `スプリングフィールドの時刻`.
+
+```elixir
+:refused
+```
+
 ### `sunset_in_a_city`
 
 When the sun sets in a city that has the time zone of another.
@@ -12075,6 +12147,133 @@ How long the sun is up on a day.
 
 ```elixir
 {:sky, :daylight, {:date, 2027, 6, 1}, "Asia/Tokyo"}
+```
+
+### `sunset_in_a_city_of_a_state`
+
+When the sun sets in a city whose state or country is beside it.
+
+* **English** — `sunset in Portland, (Oregon|OR) on June 1, 2027`.
+
+* **German** — `Sonnenuntergang in Portland, Oregon am 1. Juni 2027`.
+
+* **French** — `coucher du soleil à Portland, Oregon le 1er juin 2027`.
+
+* **Spanish** — `puesta del sol en Portland, Oregón el 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日 オレゴン州ポートランドの日の入り`.
+
+```elixir
+{:sky, :sunset, {:date, 2027, 6, 1}, {:point, {-122.6792, 45.515}, "America/Los_Angeles"}}
+```
+
+### `sunset_in_no_such_state`
+
+When the sun sets in a city that the state beside it does not have.
+
+* **English** — `sunset in Portland, Texas`.
+
+* **German** — `Sonnenuntergang in Portland, Texas`.
+
+* **French** — `coucher du soleil à Portland, Texas`.
+
+* **Spanish** — `puesta del sol en Portland, Texas`.
+
+* **Japanese** — `テキサス州ポートランドの日の入り`.
+
+```elixir
+:refused
+```
+
+### `sunset_in_one_of_several`
+
+When the sun sets in a city whose name several have.
+
+* **English** — `sunset in Springfield`.
+
+* **German** — `Sonnenuntergang in Springfield`.
+
+* **French** — `coucher du soleil à Springfield`.
+
+* **Spanish** — `puesta del sol en Springfield`.
+
+* **Japanese** — `スプリングフィールドの日の入り`.
+
+```elixir
+:refused
+```
+
+### `sunset_on_another_clock`
+
+When the sun sets in one place, on the clock of another.
+
+* **English** — `sunset in Tokyo on June 1, 2027 in London time`.
+
+* **German** — `Sonnenuntergang in Tokio am 1. Juni 2027 in London Zeit`.
+
+* **French** — `coucher du soleil à Tokyo le 1er juin 2027 en heure de Londres`.
+
+* **Spanish** — `puesta del sol en Tokio el 1 de junio de 2027 en hora de Londres`.
+
+* **Japanese** — `2027年6月1日の東京の日の入りをロンドン時間で`.
+
+```elixir
+{:convert, {:sky, :sunset, {:date, 2027, 6, 1}, "Asia/Tokyo"}, {:zone, "Europe/London"}}
+```
+
+### `from_sunrise_to_sunset`
+
+How long the sun is up in a place on a day.
+
+* **English** — `[time] (from sunrise to|between sunrise and) sunset in Tokyo on June 1, 2027`; `sunset - sunrise in Tokyo on June 1, 2027`.
+
+* **German** — `von Sonnenaufgang bis Sonnenuntergang in Tokio am 1. Juni 2027`; `Zeit zwischen Sonnenaufgang und Sonnenuntergang in Tokio am 1. Juni 2027`.
+
+* **French** — `du lever [du soleil] au coucher du soleil à Tokyo le 1er juin 2027`; `temps entre le lever [du soleil] et le coucher du soleil à Tokyo le 1er juin 2027`.
+
+* **Spanish** — `del amanecer al atardecer en Tokio el 1 de junio de 2027`; `tiempo entre el amanecer y el atardecer en Tokio el 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日の東京の日の出から日の入りまで[の時間]`.
+
+```elixir
+{:span, {:sky, :sunrise, {:date, 2027, 6, 1}, "Asia/Tokyo"},
+ {:sky, :sunset, {:date, 2027, 6, 1}, "Asia/Tokyo"}}
+```
+
+### `sunrise_and_sunset`
+
+When the sun rises and when it sets, which are two answers.
+
+* **English** — `sunrise and sunset in Tokyo`.
+
+* **German** — `Sonnenaufgang und Sonnenuntergang in Tokio`.
+
+* **French** — `lever du soleil et coucher du soleil à Tokyo`.
+
+* **Spanish** — `amanecer y atardecer en Tokio`.
+
+* **Japanese** — `東京の日の出と日の入り`.
+
+```elixir
+:refused
+```
+
+### `daylight_and_more`
+
+A length of time added to how long the sun is up.
+
+* **English** — `day length in Tokyo on June 1, 2027 + 1 hour`.
+
+* **German** — `Tageslänge in Tokio am 1. Juni 2027 + 1 Stunde`.
+
+* **French** — `durée du jour à Tokyo le 1er juin 2027 + 1 heure`.
+
+* **Spanish** — `duración del día en Tokio el 1 de junio de 2027 + 1 hora`.
+
+* **Japanese** — `2027年6月1日の東京の昼の長さ + 1時間`.
+
+```elixir
+{:add, {:sky, :daylight, {:date, 2027, 6, 1}, "Asia/Tokyo"}, {:quantity, 1, "hour"}}
 ```
 
 ## Sheets

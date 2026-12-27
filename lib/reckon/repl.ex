@@ -15,8 +15,8 @@ defmodule Reckon.Repl do
   """
 
   alias Reckon.CLI
-  alias Reckon.CLI.Reader
-  alias Reckon.{Locales, Sheet}
+  alias Reckon.CLI.{Rates, Reader}
+  alias Reckon.Locales
 
   @version Mix.Project.config()[:version]
   @history "~/.reckon_history"
@@ -165,7 +165,7 @@ defmodule Reckon.Repl do
       IO.puts("Reckon v#{@version} — `help` for help, `quit` to end")
     end
 
-    reader = Keyword.take(options, [:locale, :zone, :prefer_local])
+    reader = Keyword.take(options, [:locale, :zone, :prefer_local, :rates])
 
     loop([], reader)
   end
@@ -276,6 +276,6 @@ defmodule Reckon.Repl do
     lines
     |> Enum.reverse()
     |> Enum.join("\n")
-    |> Sheet.new(reader)
+    |> Rates.sheet(reader)
   end
 end

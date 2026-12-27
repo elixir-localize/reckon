@@ -366,6 +366,19 @@ defmodule Reckon.Temporal.Countdown do
     end
   end
 
+  def evaluate(:between, %{from: {:sky, first, asked}, to: {:sky, event, said}} = slots, options) do
+    %{unit: unit, either?: either?} = slots
+
+    with {:ok, from} <- Sky.evaluate(first, asked, options),
+         {:ok, to} <- Sky.evaluate(event, said, options) do
+      if either? and DateTime.after?(from, to) do
+        to_sky(to, from, event, unit)
+      else
+        to_sky(from, to, event, unit)
+      end
+    end
+  end
+
   def evaluate(:between, %{unit: unit} = slots, options) do
     with {:ok, slots} <- without_parts(slots),
          {:ok, from} <- start(slots, options),

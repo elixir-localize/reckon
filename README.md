@@ -61,7 +61,7 @@ mix localize.download_locales
 mix unicode.string.download.dictionaries
 ```
 
-The sun and the moon are answered for the city that is named. A city that no time zone is named for, such as Munich, needs its coordinates, which [Almanac](https://hexdocs.pm/almanac/places.html) reads with `exqlite`. Without it `sunset in Munich` is refused:
+The sun and the moon are answered for the city that is named, and `time in Sapporo` is that of the city. A name that several cities have is refused until the state or the country is beside it: `Springfield, Illinois`. A city that no time zone is named for, such as Munich, needs its coordinates, which [Almanac](https://hexdocs.pm/almanac/places.html) reads with `exqlite`. Without it `sunset in Munich` and `time in Sapporo` are refused. It has the cities of 100,000 people and more, and the capitals:
 
 ```elixir
 {:exqlite, "~> 0.44"}
@@ -130,9 +130,11 @@ It answers a line, or a sheet from standard input:
 printf 'hotel = $120\nhotel * 3\n' | ./reckon
 ```
 
+A line that converts a currency needs an [Open Exchange Rates](https://openexchangerates.org) app id in the environment variable `OPEN_EXCHANGE_RATES_APP_ID`. The rates are asked for the first time a line needs one, and no other line uses the network.
+
 With neither, on a terminal, it starts a session in which each line can use the ones above it. `@2` is the answer to the second, `help` says what else it takes, and the lines are kept in `~/.reckon_history`. The language and the time zone are those of the machine unless `--locale` and `--zone` give others.
 
-The first run unpacks the escript into the user's cache folder, about 70 MB, which takes a few seconds; a new build replaces it. It has no exchange rates, so a line that converts a currency is refused. An application that uses Reckon can start the same session with [`Reckon.Repl.start/1`](https://hexdocs.pm/reckon/Reckon.Repl.html#start/1).
+The first run unpacks the escript into the user's cache folder, about 70 MB, which takes a few seconds; a new build replaces it. An application that uses Reckon can start the same session with [`Reckon.Repl.start/1`](https://hexdocs.pm/reckon/Reckon.Repl.html#start/1).
 
 ## When a line is refused
 

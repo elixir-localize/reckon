@@ -17,3 +17,5 @@ The first release, taken from LocalizePad. See the [README](https://hexdocs.pm/r
 * `reckon` is an escript that answers a line, a sheet from standard input or an interactive session, `Reckon.Repl`.
 
 * Reads numbers, units, money, rates, dates, times, time zones, working days, recurrences, and the sun and moon.
+
+* Reads the time and the sun in a city by its name, with its state or country where several have it: `time in San Jose, California`.

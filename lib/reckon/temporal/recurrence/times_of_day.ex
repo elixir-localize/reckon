@@ -352,8 +352,9 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # ── Whose clock ──
 
   # The place is with the last of the times, `9am to 5pm Sydney`, or beside them:
-  # `18h heure de Sydney`, `シドニー時間午後6時`. `6pm in Sydney` could be asking what
-  # the time is there, and is refused as it is on its own.
+  # `18h heure de Sydney`, `シドニー時間午後6時`. `6pm in Sydney` alone could be asking what
+  # the time is there. Nobody asks that of every Monday, so `every Monday at 6pm in
+  # Sydney` is on the clock there.
   defp zone([], before, rest) do
     {:ok, [], before, rest}
   end
@@ -386,8 +387,40 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
         no_other([zone: place.name], before, rest)
 
       _no_place ->
-        no_other([], before, rest)
+        within(before, rest)
     end
+  end
+
+  # `every Monday at 9am in Berlin`, `every Monday in Berlin at 9am`, `東京の毎週月曜日9時`
+  defp within(before, rest) do
+    case {without_place(before), without_place(rest)} do
+      {{zone, before}, _rest} -> no_other([zone: zone], before, rest)
+      {nil, {zone, rest}} -> no_other([zone: zone], before, rest)
+      {nil, nil} -> no_other([], before, rest)
+    end
+  end
+
+  defp without_place(tokens) do
+    without_place(tokens, [])
+  end
+
+  defp without_place([%Token{value: :to}, %Token{kind: :zone, value: place} | rest], before) do
+    {place.name, Enum.reverse(before, rest)}
+  end
+
+  defp without_place(
+         [%Token{kind: :zone, value: place}, %Token{value: :of_reversed} | rest],
+         before
+       ) do
+    {place.name, Enum.reverse(before, rest)}
+  end
+
+  defp without_place([token | rest], before) do
+    without_place(rest, [token | before])
+  end
+
+  defp without_place([], _before) do
+    nil
   end
 
   defp no_other(zone, before, rest) do

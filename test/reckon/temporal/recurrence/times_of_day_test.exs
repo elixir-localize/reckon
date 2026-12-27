@@ -57,12 +57,22 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDayTest do
     ])
   end
 
+  test "the place of a repeat may follow `in`, before its time or after it" do
+    assert_answers([
+      {:en, "every Sunday 1 time at 6pm in Honolulu", "Dec 27, 2026, 6:00 PM"},
+      {:en, "every Sunday 1 time in Sydney at 6pm", "Jan 3, 2027, 6:00 PM"},
+      {:en, "every Sunday 1 time at 6pm in Sapporo", "Jan 3, 2027, 6:00 PM"},
+      {:de, "jeden Sonntag 1 Mal um 18 Uhr in Honolulu", "27.12.2026, 18:00"}
+    ])
+  end
+
   test "times that are no span are refused, and so are two clocks" do
     assert_answers([
+      {:en, "every Monday at 9am in Berlin and Paris", :refused},
+      {:en, "every Monday at 9am Sydney in Berlin", :refused},
       {:en, "every Monday at 9am and from 1pm to 5pm", :refused},
       {:en, "every Monday from 9am to 9am", :refused},
       {:en, "every Monday at 6pm Sydney and 7pm Tokyo", :refused},
-      {:en, "every Monday at 6pm in Sydney", :refused},
       {:en, "every day until June 1, 2027 4 times", :refused}
     ])
   end

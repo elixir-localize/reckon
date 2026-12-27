@@ -66,6 +66,11 @@ defmodule Reckon.Refusal do
     with_locale(options, fn -> ~t"where is #{name = place}?" end)
   end
 
+  def message({:several_places, place, example}, options)
+      when is_binary(place) and is_binary(example) do
+    with_locale(options, fn -> ~t"which #{name = place}? — write #{example}" end)
+  end
+
   # High latitudes, in season. Not a mistake to correct — the sun really does
   # not rise — so the message says which event did not happen rather than
   # suggesting a repair.

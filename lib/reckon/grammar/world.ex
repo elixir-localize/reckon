@@ -88,6 +88,58 @@ defmodule Reckon.Grammar.World do
           ja: ["カリフォルニア州の時刻"]
         },
         tree: {:convert, :now, {:zone, "America/Los_Angeles"}}
+      },
+      %{
+        name: :time_in_a_smaller_city,
+        means: "what time it is in a city that no time zone is named for",
+        slots: [],
+        said: %{
+          en: ["[current] time in Nice", "what time is it in Nice[?]", "Nice time"],
+          de: ["Uhrzeit in Nizza"],
+          fr: ["heure à Nice", "quelle heure est-il à Nice"],
+          es: ["hora en Niza"],
+          ja: ["ニースの時刻", "ニースは[今]何時"]
+        },
+        tree: {:convert, :now, {:zone, "Europe/Paris"}}
+      },
+      %{
+        name: :time_in_a_city_of_a_state,
+        means: "what time it is in a city whose state or country is beside it",
+        slots: [],
+        said: %{
+          en: ["time in Granada[,] Spain"],
+          de: ["Uhrzeit in Granada, Spanien"],
+          fr: ["heure à Grenade, Espagne"],
+          es: ["hora en Granada, España"],
+          ja: ["スペインのグラナダの時刻"]
+        },
+        tree: {:convert, :now, {:zone, "Europe/Madrid"}}
+      },
+      %{
+        name: :time_there_in_a_smaller_city,
+        means: "what a time in one place is in a city that no time zone is named for",
+        slots: [],
+        said: %{
+          en: ["3pm London in Sapporo", "3pm in London is what time in Sapporo"],
+          de: ["15 Uhr Londoner Zeit in Sapporo"],
+          fr: ["15:00 heure de Londres à Sapporo"],
+          es: ["15:00 hora de Londres en Sapporo"],
+          ja: ["ロンドン時間の15時を札幌で"]
+        },
+        tree: @london_in_tokyo
+      },
+      %{
+        name: :time_in_one_of_several,
+        means: "what time it is in a city whose name several have",
+        slots: [],
+        said: %{
+          en: ["time in Springfield", "3pm London in Springfield"],
+          de: ["Uhrzeit in Springfield"],
+          fr: ["heure à Springfield"],
+          es: ["hora en Springfield"],
+          ja: ["スプリングフィールドの時刻"]
+        },
+        tree: :refused
       }
     ]
   end
@@ -470,6 +522,114 @@ defmodule Reckon.Grammar.World do
           ja: ["2027年6月1日の東京の(昼の長さ|日の長さ)"]
         },
         tree: {:sky, :daylight, {:date, 2027, 6, 1}, "Asia/Tokyo"}
+      },
+      %{
+        name: :sunset_in_a_city_of_a_state,
+        means: "when the sun sets in a city whose state or country is beside it",
+        slots: [],
+        said: %{
+          en: ["sunset in Portland, (Oregon|OR) on June 1, 2027"],
+          de: ["Sonnenuntergang in Portland, Oregon am 1. Juni 2027"],
+          fr: ["coucher du soleil à Portland, Oregon le 1er juin 2027"],
+          es: ["puesta del sol en Portland, Oregón el 1 de junio de 2027"],
+          ja: ["2027年6月1日 オレゴン州ポートランドの日の入り"]
+        },
+        tree:
+          {:sky, :sunset, {:date, 2027, 6, 1},
+           {:point, {-122.6792, 45.515}, "America/Los_Angeles"}}
+      },
+      %{
+        name: :sunset_in_no_such_state,
+        means: "when the sun sets in a city that the state beside it does not have",
+        slots: [],
+        said: %{
+          en: ["sunset in Portland, Texas"],
+          de: ["Sonnenuntergang in Portland, Texas"],
+          fr: ["coucher du soleil à Portland, Texas"],
+          es: ["puesta del sol en Portland, Texas"],
+          ja: ["テキサス州ポートランドの日の入り"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :sunset_in_one_of_several,
+        means: "when the sun sets in a city whose name several have",
+        slots: [],
+        said: %{
+          en: ["sunset in Springfield"],
+          de: ["Sonnenuntergang in Springfield"],
+          fr: ["coucher du soleil à Springfield"],
+          es: ["puesta del sol en Springfield"],
+          ja: ["スプリングフィールドの日の入り"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :sunset_on_another_clock,
+        means: "when the sun sets in one place, on the clock of another",
+        slots: [],
+        said: %{
+          en: ["sunset in Tokyo on June 1, 2027 in London time"],
+          de: ["Sonnenuntergang in Tokio am 1. Juni 2027 in London Zeit"],
+          fr: ["coucher du soleil à Tokyo le 1er juin 2027 en heure de Londres"],
+          es: ["puesta del sol en Tokio el 1 de junio de 2027 en hora de Londres"],
+          ja: ["2027年6月1日の東京の日の入りをロンドン時間で"]
+        },
+        tree:
+          {:convert, {:sky, :sunset, {:date, 2027, 6, 1}, "Asia/Tokyo"}, {:zone, "Europe/London"}}
+      },
+      %{
+        name: :from_sunrise_to_sunset,
+        means: "how long the sun is up in a place on a day",
+        slots: [],
+        said: %{
+          en: [
+            "[time] (from sunrise to|between sunrise and) sunset in Tokyo on June 1, 2027",
+            "sunset - sunrise in Tokyo on June 1, 2027"
+          ],
+          de: [
+            "von Sonnenaufgang bis Sonnenuntergang in Tokio am 1. Juni 2027",
+            "Zeit zwischen Sonnenaufgang und Sonnenuntergang in Tokio am 1. Juni 2027"
+          ],
+          fr: [
+            "du lever [du soleil] au coucher du soleil à Tokyo le 1er juin 2027",
+            "temps entre le lever [du soleil] et le coucher du soleil à Tokyo le 1er juin 2027"
+          ],
+          es: [
+            "del amanecer al atardecer en Tokio el 1 de junio de 2027",
+            "tiempo entre el amanecer y el atardecer en Tokio el 1 de junio de 2027"
+          ],
+          ja: ["2027年6月1日の東京の日の出から日の入りまで[の時間]"]
+        },
+        tree:
+          {:span, {:sky, :sunrise, {:date, 2027, 6, 1}, "Asia/Tokyo"},
+           {:sky, :sunset, {:date, 2027, 6, 1}, "Asia/Tokyo"}}
+      },
+      %{
+        name: :sunrise_and_sunset,
+        means: "when the sun rises and when it sets, which are two answers",
+        slots: [],
+        said: %{
+          en: ["sunrise and sunset in Tokyo"],
+          de: ["Sonnenaufgang und Sonnenuntergang in Tokio"],
+          fr: ["lever du soleil et coucher du soleil à Tokyo"],
+          es: ["amanecer y atardecer en Tokio"],
+          ja: ["東京の日の出と日の入り"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :daylight_and_more,
+        means: "a length of time added to how long the sun is up",
+        slots: [],
+        said: %{
+          en: ["day length in Tokyo on June 1, 2027 + 1 hour"],
+          de: ["Tageslänge in Tokio am 1. Juni 2027 + 1 Stunde"],
+          fr: ["durée du jour à Tokyo le 1er juin 2027 + 1 heure"],
+          es: ["duración del día en Tokio el 1 de junio de 2027 + 1 hora"],
+          ja: ["2027年6月1日の東京の昼の長さ + 1時間"]
+        },
+        tree: {:add, {:sky, :daylight, {:date, 2027, 6, 1}, "Asia/Tokyo"}, {:quantity, 1, "hour"}}
       }
     ]
   end

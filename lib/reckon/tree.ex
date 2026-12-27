@@ -891,6 +891,14 @@ defmodule Reckon.Tree do
     {:since, unit, moment(from)}
   end
 
+  defp node({:countdown, :between, %{unit: :length, from: {:sky, _, _} = from} = slots}, _today) do
+    if slots.either? do
+      {:sub, moment(from), moment(slots.to)}
+    else
+      {:span, moment(from), moment(slots.to)}
+    end
+  end
+
   defp node({:countdown, :between, %{unit: unit, from: from, to: to, either?: true}}, _today) do
     {:convert, {:sub, moment(from), moment(to)}, {:unit, unit}}
   end

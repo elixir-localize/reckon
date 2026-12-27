@@ -8,6 +8,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Blocked
 
+* [ ] **Smaller cities** — `sunset in Tromsø` and `sunset in Portland, Maine` are refused. Blocked on Almanac, which has no city under 100,000 people that is not a capital.
+
 * [ ] **Japanese lengths** — `6尺をメートルで` is refused. Blocked on CLDR, whose shaku is 4/121 of a meter where it is 10/33; a test fails when that is right.
 
 ## Deferred
@@ -15,6 +17,14 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **Prove the grammar with Lynx** — the rules and trees are in the form a proof would start from. Design in [plans/grammar.md](plans/grammar.md).
 
 ## Done
+
+* [x] **A repeat in a place** — `every Monday at 9am in Berlin` is on the clock there, as `every Monday at 9am Berlin` is, in every language. 2026-12-28.
+
+* [x] **Cities by name** — `6pm Berlin in Sapporo` and `time in San Jose, California`, and a refusal for `sunset in Portland, Maine` and `Springfield`, which were answered for another city or not at all. 2026-12-28.
+
+* [x] **Between two times of the sun** — `from sunrise to sunset in Berlin`, `sunset in Berlin in Tokyo time` and `day length in Berlin in minutes`, in every language. 2026-12-28.
+
+* [x] **Exchange rates on the command line** — the escript retrieves them the first time a line needs one, with the app id in `OPEN_EXCHANGE_RATES_APP_ID`. 2026-12-28.
 
 * [x] **A command line** — `reckon` is an escript that answers a line, a sheet from standard input or an interactive session, as Unity's does. 2026-12-28.
 

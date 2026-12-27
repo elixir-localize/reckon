@@ -9,14 +9,28 @@ defmodule Reckon.Sky.Place do
   # `Almanac.Places`', which needs the optional `exqlite`. Without it, and for a
   # country or a state, whose sunsets are many, the place is `{:unknown, name}`. An airport
   # that is written as its code has its own coordinates in the same way.
+  #
+  # A name that is several cities' is `{:several, name, example}`, and the state or the
+  # country beside it says which: `Portland, Oregon`, `Cambridge, MA`, `スペインのグラナダ`.
+  # The clock of a city is read here as well, by `Reckon.Tokenizer.CityNames`.
 
   alias Almanac.{Cities, Places}
-  alias Reckon.Locales
+  alias Localize.SupplementalData
+  alias Localize.Territory
+  alias Localize.Territory.Subdivision
+  alias Reckon.{Locales, Token}
+
+  # Degrees within which a city is the one that a zone is named for.
+  @near 0.75
+
+  # The code of a state, `IL`, or of a country.
+  @code ~r/^\p{Lu}{2,3}$/u
 
   @type t ::
           String.t()
           | {:point, {longitude :: float(), latitude :: float()}, String.t()}
           | {:unknown, String.t()}
+          | {:several, String.t(), String.t()}
 
   @doc false
   # The place that is written as `name`, of which the time zone is known.
@@ -37,8 +51,189 @@ defmodule Reckon.Sky.Place do
   @spec named(String.t(), Locales.tag()) :: t()
   def named(name, locale) do
     case Cities.resolve(name, locale) do
-      {:ok, zone} -> zone
-      :error -> only(first_kind(cities(name, locale)), name)
+      {:ok, zone} -> unrivalled(zone, name, locale)
+      :error -> city(name, locale)
+    end
+  end
+
+  @doc false
+  # The one city that has a name, of those that `Almanac.Places` has.
+  @spec city(String.t(), Locales.tag()) :: t()
+  def city(name, locale) do
+    only(first_kind(cities(name, locale)), name, locale)
+  end
+
+  @doc false
+  # The length of the longest name that a city can have, in characters.
+  @spec longest(Locales.tag()) :: non_neg_integer()
+  def longest(locale) do
+    case Places.maximum_length(locale) do
+      {:ok, length} -> length
+      {:error, _unavailable} -> Cities.maximum_length(locale)
+    end
+  end
+
+  @doc false
+  # The city at the head of the tokens, where a state or a country is beside it, with the
+  # name as it is written and the number of tokens it has.
+  @spec read([Token.t()], Locales.tag()) :: {t(), String.t(), pos_integer()} | nil
+  def read(tokens, locale) do
+    runs = Token.runs(tokens, longest(locale))
+
+    if Locales.language(locale) == :ja do
+      Enum.find_value(runs, &region_first(&1, tokens, locale))
+    else
+      Enum.find_value(runs, &city_first(&1, tokens, locale))
+    end
+  end
+
+  defp city_first({name, count}, tokens, locale) do
+    cities = every_city(name, locale)
+
+    case match?([_ | _], cities) && region_after(Enum.drop(tokens, count), locale) do
+      {regions, region, taken} ->
+        written = name <> ", " <> region
+        {chosen(cities, regions, name, written, locale), written, count + taken}
+
+      _no_city_or_no_region ->
+        nil
+    end
+  end
+
+  # `Portland, Oregon`, `Portland (Oregon)` and `Portland Oregon`.
+  defp region_after([%Token{value: :lparen} | rest], locale) do
+    case region_after(rest, locale) do
+      {regions, region, taken} ->
+        if match?(%Token{value: :rparen}, Enum.at(rest, taken)) do
+          {regions, region, taken + 2}
+        end
+
+      nil ->
+        nil
+    end
+  end
+
+  defp region_after([%Token{source: ","}, %Token{source: source} = code | rest], locale) do
+    case region_after([code | rest], locale) do
+      {regions, region, taken} -> {regions, region, taken + 1}
+      nil -> coded(source)
+    end
+  end
+
+  defp region_after([%Token{kind: kind} | _rest] = tokens, locale) when kind in [:word, :zone] do
+    tokens
+    |> Token.runs(longest(locale))
+    |> Enum.find_value(fn {region, count} ->
+      case regions(region, locale) do
+        [_ | _] = regions -> {regions, region, count}
+        [] -> nil
+      end
+    end)
+  end
+
+  defp region_after(_tokens, _locale) do
+    nil
+  end
+
+  defp coded(source) do
+    if source =~ @code do
+      {[source], source, 2}
+    end
+  end
+
+  # `カリフォルニア州サンノゼ` and `スペインのグラナダ`
+  defp region_first({region, count}, tokens, locale) do
+    {joiner, rest} = Enum.split_while(Enum.drop(tokens, count), &(&1.value == :of_reversed))
+
+    regions = regions(region, locale)
+
+    if match?([_ | _], regions) do
+      rest
+      |> Token.runs(longest(locale))
+      |> Enum.find_value(fn {name, length} ->
+        written = Enum.map_join([region | joiner], &written/1) <> name
+        taken = count + length(joiner) + length
+
+        in_region(every_city(name, locale), regions, {name, written, taken}, locale)
+      end)
+    end
+  end
+
+  defp written(%Token{source: source}) do
+    source
+  end
+
+  defp written(text) do
+    text
+  end
+
+  defp in_region([], _regions, _said, _locale) do
+    nil
+  end
+
+  defp in_region(cities, regions, {name, written, taken}, locale) do
+    {chosen(cities, regions, name, written, locale), written, taken}
+  end
+
+  defp chosen(cities, regions, name, written, locale) do
+    case Enum.filter(cities, fn city -> Enum.any?(regions, &in_region?(city, &1)) end) do
+      [] -> {:unknown, written}
+      [city] -> zone_or_point(city, name, locale)
+      [_ | _] = several -> several(several, name, locale)
+    end
+  end
+
+  # The city that a zone is named for is known by its zone, however it is written.
+  defp zone_or_point(city, name, locale) do
+    case Cities.resolve(name, locale) do
+      {:ok, zone} -> own_zone(zone, city, name)
+      :error -> point(city, name)
+    end
+  end
+
+  defp own_zone(zone, city, name) do
+    if near?(city, zone) do
+      zone
+    else
+      point(city, name)
+    end
+  end
+
+  defp in_region?(city, code) when is_binary(code) do
+    codes = [city.subdivision | city.territories]
+
+    states =
+      Enum.map(city.territories, &(String.downcase(to_string(&1)) <> String.downcase(code)))
+
+    Enum.any?(codes, &(to_string(&1) in [code | states]))
+  end
+
+  defp in_region?(city, %{kind: :territory, id: country}) do
+    country in city.territories
+  end
+
+  defp in_region?(city, %{id: state}) do
+    city.subdivision == state or city.subdivision in within(state)
+  end
+
+  # Birmingham is in the West Midlands, and those in England.
+  defp within(state) do
+    states = Map.get(SupplementalData.territory_subdivisions(), state, [])
+
+    states ++ Enum.flat_map(states, &within/1)
+  end
+
+  defp regions(name, locale) do
+    case Places.resolve(name, locale) do
+      {:ok, places} -> Enum.filter(places, &(&1.kind in [:territory, :subdivision]))
+      {:error, _unavailable} -> []
+    end
+  end
+
+  defp every_city(name, locale) do
+    case Places.resolve(name, locale) do
+      {:ok, places} -> cities_of(places, false)
+      {:error, _unavailable} -> []
     end
   end
 
@@ -79,11 +274,65 @@ defmodule Reckon.Sky.Place do
     end
   end
 
+  # `Canton` is Guangzhou to a German before it is an island of twenty people, and the
+  # smaller of two is nobody's first thought. Neither is answered for the other.
+  defp unrivalled(zone, name, locale) do
+    cities = every_city(name, locale)
+    rivals = Enum.reject(cities, &(&1.zone == zone or near?(&1, zone)))
+    largest = largest(rivals)
+
+    if largest > 0 and largest > people(zone, name, cities, locale) do
+      several(rivals, name, locale)
+    else
+      zone
+    end
+  end
+
+  # Those who live in the city of a zone, or in the country that has the name.
+  defp people(zone, name, cities, locale) do
+    city =
+      zone
+      |> String.split("/")
+      |> List.last()
+      |> String.replace("_", " ")
+
+    own = Enum.filter(cities ++ every_city(city, Locales.english()), &near?(&1, zone))
+
+    max(largest(own), country(regions(name, locale)))
+  end
+
+  defp largest(cities) do
+    cities
+    |> Enum.map(&(&1.population || 0))
+    |> Enum.max(fn -> 0 end)
+  end
+
+  defp country(places) do
+    places
+    |> Enum.filter(&(&1.kind == :territory))
+    |> Enum.map(&population/1)
+    |> Enum.max(fn -> 0 end)
+  end
+
+  defp population(%{id: country}) do
+    case Territory.info(country) do
+      {:ok, %{population: population}} when is_integer(population) -> population
+      _not_known -> 0
+    end
+  end
+
+  defp near?(%{coordinates: {longitude, latitude}}, zone) do
+    case Cities.coordinates(zone) do
+      {:ok, {east, north}} -> abs(longitude - east) < @near and abs(latitude - north) < @near
+      :error -> false
+    end
+  end
+
   # `Mexico` is a town in the Philippines as well. A name that is a country's means the
-  # country.
+  # country, unless more people live in the city: `Granada`, which is Grenada in Spanish.
   defp cities(name, locale) do
     case Places.resolve(name, locale) do
-      {:ok, places} -> cities_of(places, Enum.any?(places, &(&1.kind == :territory)))
+      {:ok, places} -> cities_of(places, country(places) > largest(places))
       {:error, _unavailable} -> []
     end
   end
@@ -105,12 +354,69 @@ defmodule Reckon.Sky.Place do
     []
   end
 
-  defp only([city], name) do
+  defp only([city], name, _locale) do
     point(city, name)
   end
 
-  defp only(_none_or_several, name) do
+  defp only([], name, _locale) do
     {:unknown, name}
+  end
+
+  defp only(several, name, locale) do
+    several(several, name, locale)
+  end
+
+  # With how the first of them is written, where that is read again as the same one.
+  defp several([largest | _rest] = cities, name, locale) do
+    countries =
+      cities
+      |> Enum.flat_map(& &1.territories)
+      |> Enum.uniq()
+
+    names = [country_name(countries, largest, locale), state_name(largest, locale)]
+
+    case Enum.find(names, &(is_binary(&1) and one?(cities, &1, locale))) do
+      nil -> {:unknown, name}
+      region -> {:several, name, example(name, region, Locales.language(locale))}
+    end
+  end
+
+  defp one?(cities, region, locale) do
+    regions = regions(region, locale)
+
+    match?([_one], Enum.filter(cities, fn city -> Enum.any?(regions, &in_region?(city, &1)) end))
+  end
+
+  defp country_name([_first, _second | _more], %{territories: [country | _others]}, locale) do
+    name(Territory.display_name(country, locale: locale))
+  end
+
+  defp country_name(_one_country, _city, _locale) do
+    nil
+  end
+
+  defp state_name(%{subdivision: nil}, _locale) do
+    nil
+  end
+
+  defp state_name(%{subdivision: state}, locale) do
+    name(Subdivision.display_name(state, locale: locale))
+  end
+
+  defp name({:ok, name}) do
+    name
+  end
+
+  defp name({:error, _no_name}) do
+    nil
+  end
+
+  defp example(name, region, :ja) do
+    region <> "の" <> name
+  end
+
+  defp example(name, region, _language) do
+    name <> ", " <> region
   end
 
   defp point(nil, name) do

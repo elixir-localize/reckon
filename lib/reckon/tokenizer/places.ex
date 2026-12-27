@@ -39,6 +39,16 @@ defmodule Reckon.Tokenizer.Places do
     |> placed(Locales.language(locale))
   end
 
+  @doc false
+  # Whether a line asks for the time in a place.
+  @spec asks?([Token.t()], Locales.tag()) :: boolean()
+  def asks?(tokens, locale) do
+    {words, rest} = Enum.split_while(tokens, &(&1.value != :to))
+
+    match?([_ | _], rest) and
+      asking?(words, Map.fetch!(@questions, Locales.language(locale)))
+  end
+
   # `heure au Japon`, `hora en la India`.
   defp article(tokens, language) do
     index = Enum.find_index(tokens, &(&1.kind == :zone)) || 0

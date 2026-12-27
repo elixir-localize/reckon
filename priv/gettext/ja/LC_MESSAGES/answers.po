@@ -21,7 +21,7 @@ msgstr "いいえ"
 msgid "yes"
 msgstr "はい"
 
-#: lib/reckon/value.ex:463
+#: lib/reckon/value.ex:472
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -62,112 +62,112 @@ msgstr ".input {$nights :number}\n.input {$over :number}\n{{{$nights} 泊、{$ov
 msgid "{$nights} nights, {$spare} to spare"
 msgstr ".input {$nights :number}\n.input {$spare :number}\n{{{$nights} 泊、{$spare} 泊の余裕}}\n"
 
-#: lib/reckon/refusal.ex:97
+#: lib/reckon/refusal.ex:102
 #, elixir-autogen, icu-format
 msgid "no trip yet — add {$example}"
 msgstr "旅程がありません — {$example} を追加してください"
 
-#: lib/reckon/refusal.ex:103
+#: lib/reckon/refusal.ex:108
 #, elixir-autogen, icu-format
 msgid "when? — add {$example}"
 msgstr "いつですか — {$example} を追加してください"
 
-#: lib/reckon/refusal.ex:79
+#: lib/reckon/refusal.ex:84
 #, elixir-autogen, icu-format
 msgid "no sunrise there that day"
 msgstr "その日、そこでは日の出がありません"
 
-#: lib/reckon/refusal.ex:83
+#: lib/reckon/refusal.ex:88
 #, elixir-autogen, icu-format
 msgid "no sunset there that day"
 msgstr "その日、そこでは日の入りがありません"
 
-#: lib/reckon/refusal.ex:87
+#: lib/reckon/refusal.ex:92
 #, elixir-autogen, icu-format
 msgid "the moon does not rise there that day"
 msgstr "その日、そこでは月の出がありません"
 
-#: lib/reckon/refusal.ex:91
+#: lib/reckon/refusal.ex:96
 #, elixir-autogen, icu-format
 msgid "the moon does not set there that day"
 msgstr "その日、そこでは月の入りがありません"
 
-#: lib/reckon/sky.ex:356
+#: lib/reckon/sky.ex:439
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr "上弦の月"
 
-#: lib/reckon/sky.ex:364
+#: lib/reckon/sky.ex:447
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr "満月"
 
-#: lib/reckon/sky.ex:372
+#: lib/reckon/sky.ex:455
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr "下弦の月"
 
-#: lib/reckon/sky.ex:348
+#: lib/reckon/sky.ex:431
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr "新月"
 
-#: lib/reckon/sky.ex:376
+#: lib/reckon/sky.ex:459
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr "有明月"
 
-#: lib/reckon/sky.ex:368
+#: lib/reckon/sky.ex:451
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr "十六夜月"
 
-#: lib/reckon/sky.ex:352
+#: lib/reckon/sky.ex:435
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr "三日月"
 
-#: lib/reckon/sky.ex:360
+#: lib/reckon/sky.ex:443
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr "十三夜月"
 
-#: lib/reckon/sky.ex:334
+#: lib/reckon/sky.ex:417
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · 輝面比 {$lit}"
 
-#: lib/reckon/refusal.ex:210
+#: lib/reckon/refusal.ex:215
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr "期間になりません — 日付を二つ、早い方を先に書いてください"
 
-#: lib/reckon/refusal.ex:187
+#: lib/reckon/refusal.ex:192
 #, elixir-autogen, icu-format
 msgid "two calendars in one span — write both ends in one"
 msgstr "一つの期間に二つの暦があります — 両端を同じ暦で書いてください"
 
-#: lib/reckon/refusal.ex:191
+#: lib/reckon/refusal.ex:196
 #, elixir-autogen, icu-format
 msgid "two zones in one span — write both ends in one"
 msgstr "一つの期間に二つのタイムゾーンがあります — 両端を同じゾーンで書いてください"
 
-#: lib/reckon/refusal.ex:183
+#: lib/reckon/refusal.ex:188
 #, elixir-autogen, icu-format
 msgid "ends before it starts — swap the ends"
 msgstr "終わりが始まりより前です — 前後を入れ替えてください"
 
-#: lib/reckon/refusal.ex:155
+#: lib/reckon/refusal.ex:160
 #, elixir-autogen, icu-format
 msgid "a number too large or too small to work with"
 msgstr "大きすぎるか小さすぎる数は計算できません"
 
-#: lib/reckon/refusal.ex:164
+#: lib/reckon/refusal.ex:169
 #, elixir-autogen, icu-format
 msgid "too long to read — write at most {$count} characters"
 msgstr "長すぎて読めません — {$count}文字以内で書いてください"
 
-#: lib/reckon/refusal.ex:159
+#: lib/reckon/refusal.ex:164
 #, elixir-autogen, icu-format
 msgid "too many days to count — try a shorter time"
 msgstr "日数が多すぎて数えられません — もっと短い期間にしてください"
@@ -177,57 +177,62 @@ msgstr "日数が多すぎて数えられません — もっと短い期間に�
 msgid "no overlap"
 msgstr "重なりなし"
 
-#: lib/reckon/refusal.ex:110
+#: lib/reckon/refusal.ex:115
 #, elixir-autogen, icu-format
 msgid "{$name} of which country? — write a code such as {$example}"
 msgstr "どの国の{$name}ですか — {$example} のようなコードで書いてください"
 
-#: lib/reckon/refusal.ex:150
+#: lib/reckon/refusal.ex:155
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — did you mean {$example}?"
 msgstr "{$name} とは何ですか — {$example} のことですか"
 
-#: lib/reckon/refusal.ex:145
+#: lib/reckon/refusal.ex:150
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — write a unit or a currency code"
 msgstr "{$name} とは何ですか — 単位か通貨コードを書いてください"
 
-#: lib/reckon/refusal.ex:203
+#: lib/reckon/refusal.ex:208
 #, elixir-autogen, icu-format
 msgid "ends before today — write a later date"
 msgstr "終わりが今日より前です — もっと後の日付を書いてください"
 
-#: lib/reckon/refusal.ex:199
+#: lib/reckon/refusal.ex:204
 #, elixir-autogen, icu-format
 msgid "no dates before that end — write a later date"
 msgstr "その終わりまでに日付がありません — もっと後の日付を書いてください"
 
-#: lib/reckon/refusal.ex:116
+#: lib/reckon/refusal.ex:121
 #, elixir-autogen, icu-format
 msgid "that month has no day {$day}"
 msgstr "その月に{$day}日はありません"
 
-#: lib/reckon/refusal.ex:138
+#: lib/reckon/refusal.ex:143
 #, elixir-autogen, icu-format
 msgid "which {$name}? — write {$first} or {$second}"
 msgstr "どちらの{$name}ですか — {$first} か {$second} で書いてください"
 
-#: lib/reckon/refusal.ex:131
+#: lib/reckon/refusal.ex:136
 #, elixir-autogen, icu-format
 msgid "that period has no week {$week}"
 msgstr "その期間に第{$week}週はありません"
 
-#: lib/reckon/refusal.ex:195
+#: lib/reckon/refusal.ex:200
 #, elixir-autogen, icu-format
 msgid "nothing above that adds up to a total"
 msgstr "合計できるものが上にありません"
 
-#: lib/reckon/refusal.ex:121
+#: lib/reckon/refusal.ex:126
 #, elixir-autogen, icu-format
 msgid "that is not one day — write a date"
 msgstr "1日に決まりません — 日付を書いてください"
 
-#: lib/reckon/refusal.ex:126
+#: lib/reckon/refusal.ex:131
 #, elixir-autogen, icu-format
 msgid "how much of it is paid is not clear — multiply it instead"
 msgstr "支払う回数がはっきりしません。掛け算にしてください"
+
+#: lib/reckon/refusal.ex:71
+#, elixir-autogen, icu-format
+msgid "which {$name}? — write {$example}"
+msgstr "どの{$name}ですか — {$example} のように書いてください"

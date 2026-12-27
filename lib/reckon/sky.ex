@@ -33,7 +33,8 @@ defmodule Reckon.Sky do
 
   Without it `sunset in Munich` is refused, and not answered for Berlin. A
   country or a state is refused too, since it has no one sunset, and so is a
-  name that is several cities', such as `Springfield`.
+  name that is several cities', such as `Springfield`, until the line says which:
+  `Springfield, Illinois`.
 
   An airport is written as its code, such as `MUC`, and has its own coordinates.
 
@@ -75,7 +76,7 @@ defmodule Reckon.Sky do
   alias Almanac.Cities
   alias Localize.Duration
   alias Reckon.{Lexicon, Locales, Temporal, Token}
-  alias Reckon.Sky.{Beside, Day, Phases, Place, Side, Unread}
+  alias Reckon.Sky.{Beside, Day, Phases, Place, Side, Span, Unread}
   alias Reckon.Temporal.Moment
 
   @typedoc "The events this module answers for."
@@ -97,13 +98,15 @@ defmodule Reckon.Sky do
 
   @typedoc """
   Where an event is asked about: the time zone of the city it is named for, another
-  city with its coordinates, or a name that is no one place.
+  city with its coordinates, a name that is no place, or one that is several, with a
+  way to write one of them.
 
   """
   @type place ::
           String.t()
           | {:point, {longitude :: float(), latitude :: float()}, String.t()}
           | {:unknown, String.t()}
+          | {:several, String.t(), String.t()}
 
   @type slots :: %{
           date: term() | nil,
@@ -168,6 +171,9 @@ defmodule Reckon.Sky do
     find. Answering for the reader's own city instead would be a confident
     wrong answer to a question that plainly named somewhere else.
 
+  * `{:error, {:several_places, name, example}}` when several cities have the name
+    and the line has no state or country beside it.
+
   * `{:error, {:no_event, event}}` when there is no such event that day, which
     is an ordinary fact of high latitudes rather than a failure: the sun does
     not rise in a polar winter, and the moon skips a day roughly monthly
@@ -201,6 +207,10 @@ defmodule Reckon.Sky do
 
   def evaluate(_event, %{zone: {:unknown, place}}, _options) do
     {:error, {:unknown_place, place}}
+  end
+
+  def evaluate(_event, %{zone: {:several, place, example}}, _options) do
+    {:error, {:several_places, place, example}}
   end
 
   def evaluate(event, %{zone: nil}, _options) do
@@ -504,6 +514,29 @@ defmodule Reckon.Sky do
   @spec match([Token.t()], keyword()) ::
           {:ok, node_type()} | {:error, {:unexpected, String.t()}} | :error
   def match(tokens, options) when is_list(tokens) do
+    if named?(tokens, Keyword.fetch!(options, :locale)) do
+      wanted(Span.wanted(tokens), tokens, options)
+    else
+      :error
+    end
+  end
+
+  # `sunset in Berlin in Tokyo time`, `day length in Berlin in minutes`
+  defp wanted(nil, tokens, options) do
+    locale = Keyword.fetch!(options, :locale)
+
+    with :error <- Span.match(tokens, locale, &one(&1, options)) do
+      one(tokens, options)
+    end
+  end
+
+  defp wanted({tokens, target}, _tokens, options) do
+    with {:ok, node} <- match(tokens, options) do
+      {:ok, {:convert, node, target}}
+    end
+  end
+
+  defp one(tokens, options) do
     locale = Keyword.fetch!(options, :locale)
     words = words_of(tokens)
 
@@ -548,7 +581,7 @@ defmodule Reckon.Sky do
   end
 
   defp beside(tokens, options) do
-    Beside.match(tokens, Keyword.fetch!(options, :locale), &match(&1, options))
+    Beside.match(tokens, Keyword.fetch!(options, :locale), &one(&1, options))
   end
 
   # `sunset dinner in Paris €50` is what the dinner cost.
@@ -595,6 +628,11 @@ defmodule Reckon.Sky do
 
   # A place that is not known is refused by its name.
   defp unread(event, %{zone: {:unknown, _name}}, _tokens, _locale) when event != :moon_phase do
+    nil
+  end
+
+  defp unread(event, %{zone: {:several, _name, _example}}, _tokens, _locale)
+       when event != :moon_phase do
     nil
   end
 
@@ -649,7 +687,63 @@ defmodule Reckon.Sky do
   # And a place that cannot be found is `{:unknown, name}` rather than
   # nothing, because nothing would fall through to the reader's own city and
   # answer confidently for Sydney a question that named Longyearbyen.
+  #
+  # A state or a country beside a city says which of the name it is.
   defp place(tokens, locale) do
+    places = places(tokens, Locales.language(locale), locale)
+
+    case Enum.find_value(places, &Place.read(&1, locale)) do
+      {place, _name, _count} -> place
+      nil -> one_place(tokens, locale) || of_japanese(places, Locales.language(locale), locale)
+    end
+  end
+
+  # What a place may be at the head of: what follows `in`, and what is a zone. In
+  # Japanese it is any word, since what says that it is a place comes after it.
+  defp places([], _language, _locale) do
+    []
+  end
+
+  defp places([_token | rest] = tokens, :ja, locale) do
+    [tokens | places(rest, :ja, locale)]
+  end
+
+  defp places([_first | rest] = tokens, language, locale) do
+    cond do
+      preposition?(hd(tokens), locale) -> [rest | places(rest, language, locale)]
+      hd(tokens).kind == :zone -> [tokens | places(rest, language, locale)]
+      true -> places(rest, language, locale)
+    end
+  end
+
+  # `札幌の日の入り`
+  defp of_japanese(places, :ja, locale) do
+    Enum.find_value(places, fn tokens ->
+      tokens
+      |> Token.runs(Place.longest(locale))
+      |> Enum.find_value(&before_event(&1, tokens, locale))
+    end)
+  end
+
+  defp of_japanese(_places, _language, _locale) do
+    nil
+  end
+
+  defp before_event({name, count}, tokens, locale) do
+    if match?([%Token{value: :of_reversed}, _event | _rest], Enum.drop(tokens, count)) do
+      known(Place.named(name, locale))
+    end
+  end
+
+  defp known({:unknown, _name}) do
+    nil
+  end
+
+  defp known(place) do
+    place
+  end
+
+  defp one_place(tokens, locale) do
     case Enum.find(tokens, &(&1.kind == :zone)) do
       %Token{value: %{name: zone}, source: name} ->
         in_zone(name, zone, tokens, locale)
@@ -695,9 +789,42 @@ defmodule Reckon.Sky do
 
   defp named_place(tokens, locale) do
     case Enum.drop_while(tokens, &(not preposition?(&1, locale))) do
-      [_preposition, first | following] -> lookup([first | following], locale)
-      _nothing_after_it -> nil
+      [_preposition, first | following] ->
+        named = [first | following]
+
+        of_no_other(lookup(named, locale), named, locale)
+
+      _nothing_after_it ->
+        nil
     end
+  end
+
+  # `Portland, Nowhere` is no Portland that is known, and `New Salem, North Dakota` is one
+  # name.
+  defp of_no_other({:unknown, _name} = unknown, _tokens, _locale) do
+    unknown
+  end
+
+  defp of_no_other(place, tokens, locale) do
+    case Enum.split_while(tokens, &(&1.source != ",")) do
+      {named, [_comma, %Token{kind: :word, source: word} | _rest]} ->
+        if whole?(tokens, locale) do
+          place
+        else
+          {:unknown, Enum.map_join(named, " ", & &1.source) <> ", " <> word}
+        end
+
+      _no_word ->
+        place
+    end
+  end
+
+  defp whole?(tokens, locale) do
+    tokens
+    |> Token.runs(Cities.maximum_length(locale))
+    |> Enum.any?(fn {name, _count} ->
+      String.contains?(name, ",") and match?({:ok, _zone}, Cities.resolve(name, locale))
+    end)
   end
 
   # The role, not the word, so `Sonnenaufgang in Tokio` and `lever du soleil à
@@ -728,14 +855,14 @@ defmodule Reckon.Sky do
   defp place_named({run, _count}, name, locale) do
     case Place.named(run, locale) do
       {:unknown, _name} -> nil
-      {:point, _coordinates, _zone} = point -> whole_name(point, run, name)
-      zone -> zone
+      zone when is_binary(zone) -> zone
+      place -> whole_name(place, run, name)
     end
   end
 
-  defp whole_name(point, run, name) do
+  defp whole_name(place, run, name) do
     if String.starts_with?(run, name) do
-      point
+      place
     end
   end
 

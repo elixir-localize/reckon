@@ -42,8 +42,7 @@ defmodule Reckon.Sky.BesideTest do
     assert_answers([
       {:en, "2 days before sunset in Berlin", :refused},
       {:en, "30 hours before sunset in Berlin", :refused},
-      {:en, "1 hour before moon phase", :refused},
-      {:en, "day length in Berlin + 1 hour", :refused}
+      {:en, "1 hour before moon phase", :refused}
     ])
   end
 

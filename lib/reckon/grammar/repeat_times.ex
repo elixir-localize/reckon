@@ -89,11 +89,15 @@ defmodule Reckon.Grammar.RepeatTimes do
         means: "a weekday of every week at a time on the clock of a place, whose days they are",
         slots: [day: {:weekday, [1, 5]}],
         said: %{
-          en: ["every {day} at 6pm Sydney[ time]"],
-          de: ["jeden {day} um 18 Uhr Sydney"],
-          fr: ["chaque {day} à 18h Sydney", "chaque {day} à 18h heure de Sydney"],
-          es: ["cada {day} a las 18:00 Sydney"],
-          ja: ["毎週{day}シドニー時間午後6時"]
+          en: [
+            "every {day} at 6pm [in] Sydney",
+            "every {day} at 6pm Sydney time",
+            "every {day} in Sydney at 6pm"
+          ],
+          de: ["jeden {day} um 18 Uhr [in] Sydney"],
+          fr: ["chaque {day} à 18h [à] Sydney", "chaque {day} à 18h heure de Sydney"],
+          es: ["cada {day} a las 18:00 [en] Sydney"],
+          ja: ["毎週{day}シドニー時間午後6時", "シドニーの毎週{day}午後6時"]
         },
         tree:
           {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]],
@@ -104,10 +108,10 @@ defmodule Reckon.Grammar.RepeatTimes do
         means: "every day from one time to another on the clock of a place",
         slots: [],
         said: %{
-          en: ["every day from 9am to 5pm Honolulu"],
-          de: ["jeden Tag von 9 bis 17 Uhr Honolulu"],
-          fr: ["chaque jour de 9h à 17h Honolulu"],
-          es: ["cada día de 9:00 a 17:00 Honolulu"],
+          en: ["every day from 9am to 5pm [in] Honolulu"],
+          de: ["jeden Tag von 9 bis 17 Uhr [in] Honolulu"],
+          fr: ["chaque jour de 9h à 17h [à] Honolulu"],
+          es: ["cada día de 9:00 a 17:00 [en] Honolulu"],
           ja: ["毎日ホノルル時間9時から17時"]
         },
         tree:

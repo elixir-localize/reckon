@@ -21,7 +21,7 @@ msgstr "nein"
 msgid "yes"
 msgstr "ja"
 
-#: lib/reckon/value.ex:463
+#: lib/reckon/value.ex:472
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -62,112 +62,112 @@ msgstr ".input {$nights :number}\n.input {$over :number}\n.match $nights\none {{
 msgid "{$nights} nights, {$spare} to spare"
 msgstr ".input {$nights :number}\n.input {$spare :number}\n.match $nights\none {{{$nights} Nacht, {$spare} übrig}}\n*   {{{$nights} Nächte, {$spare} übrig}}\n"
 
-#: lib/reckon/refusal.ex:97
+#: lib/reckon/refusal.ex:102
 #, elixir-autogen, icu-format
 msgid "no trip yet — add {$example}"
 msgstr "noch keine Reise — ergänze {$example}"
 
-#: lib/reckon/refusal.ex:103
+#: lib/reckon/refusal.ex:108
 #, elixir-autogen, icu-format
 msgid "when? — add {$example}"
 msgstr "wann? — ergänze {$example}"
 
-#: lib/reckon/refusal.ex:79
+#: lib/reckon/refusal.ex:84
 #, elixir-autogen, icu-format
 msgid "no sunrise there that day"
 msgstr "dort geht an diesem Tag keine Sonne auf"
 
-#: lib/reckon/refusal.ex:83
+#: lib/reckon/refusal.ex:88
 #, elixir-autogen, icu-format
 msgid "no sunset there that day"
 msgstr "dort geht an diesem Tag keine Sonne unter"
 
-#: lib/reckon/refusal.ex:87
+#: lib/reckon/refusal.ex:92
 #, elixir-autogen, icu-format
 msgid "the moon does not rise there that day"
 msgstr "der Mond geht dort an diesem Tag nicht auf"
 
-#: lib/reckon/refusal.ex:91
+#: lib/reckon/refusal.ex:96
 #, elixir-autogen, icu-format
 msgid "the moon does not set there that day"
 msgstr "der Mond geht dort an diesem Tag nicht unter"
 
-#: lib/reckon/sky.ex:356
+#: lib/reckon/sky.ex:439
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr "Erstes Viertel"
 
-#: lib/reckon/sky.ex:364
+#: lib/reckon/sky.ex:447
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr "Vollmond"
 
-#: lib/reckon/sky.ex:372
+#: lib/reckon/sky.ex:455
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr "Letztes Viertel"
 
-#: lib/reckon/sky.ex:348
+#: lib/reckon/sky.ex:431
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr "Neumond"
 
-#: lib/reckon/sky.ex:376
+#: lib/reckon/sky.ex:459
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr "Abnehmende Sichel"
 
-#: lib/reckon/sky.ex:368
+#: lib/reckon/sky.ex:451
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr "Abnehmender Dreiviertelmond"
 
-#: lib/reckon/sky.ex:352
+#: lib/reckon/sky.ex:435
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr "Zunehmende Sichel"
 
-#: lib/reckon/sky.ex:360
+#: lib/reckon/sky.ex:443
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr "Zunehmender Dreiviertelmond"
 
-#: lib/reckon/sky.ex:334
+#: lib/reckon/sky.ex:417
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · {$lit} beleuchtet"
 
-#: lib/reckon/refusal.ex:210
+#: lib/reckon/refusal.ex:215
 #, elixir-autogen, icu-format
 msgid "not a span — try two dates, earliest first"
 msgstr "kein Zeitraum — versuche zwei Daten, das frühere zuerst"
 
-#: lib/reckon/refusal.ex:187
+#: lib/reckon/refusal.ex:192
 #, elixir-autogen, icu-format
 msgid "two calendars in one span — write both ends in one"
 msgstr "zwei Kalender in einem Zeitraum — schreibe beide Enden in einem Kalender"
 
-#: lib/reckon/refusal.ex:191
+#: lib/reckon/refusal.ex:196
 #, elixir-autogen, icu-format
 msgid "two zones in one span — write both ends in one"
 msgstr "zwei Zeitzonen in einem Zeitraum — schreibe beide Enden in einer Zeitzone"
 
-#: lib/reckon/refusal.ex:183
+#: lib/reckon/refusal.ex:188
 #, elixir-autogen, icu-format
 msgid "ends before it starts — swap the ends"
 msgstr "endet vor dem Anfang — vertausche die Enden"
 
-#: lib/reckon/refusal.ex:155
+#: lib/reckon/refusal.ex:160
 #, elixir-autogen, icu-format
 msgid "a number too large or too small to work with"
 msgstr "eine Zahl ist zu groß oder zu klein, um damit zu rechnen"
 
-#: lib/reckon/refusal.ex:164
+#: lib/reckon/refusal.ex:169
 #, elixir-autogen, icu-format
 msgid "too long to read — write at most {$count} characters"
 msgstr "zu lang zum Lesen — höchstens {$count} Zeichen schreiben"
 
-#: lib/reckon/refusal.ex:159
+#: lib/reckon/refusal.ex:164
 #, elixir-autogen, icu-format
 msgid "too many days to count — try a shorter time"
 msgstr "zu viele Tage zum Zählen — versuche einen kürzeren Zeitraum"
@@ -177,57 +177,62 @@ msgstr "zu viele Tage zum Zählen — versuche einen kürzeren Zeitraum"
 msgid "no overlap"
 msgstr "keine Überschneidung"
 
-#: lib/reckon/refusal.ex:110
+#: lib/reckon/refusal.ex:115
 #, elixir-autogen, icu-format
 msgid "{$name} of which country? — write a code such as {$example}"
 msgstr "{$name} aus welchem Land? — schreibe einen Code wie {$example}"
 
-#: lib/reckon/refusal.ex:150
+#: lib/reckon/refusal.ex:155
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — did you mean {$example}?"
 msgstr "was ist {$name}? — meintest du {$example}?"
 
-#: lib/reckon/refusal.ex:145
+#: lib/reckon/refusal.ex:150
 #, elixir-autogen, icu-format
 msgid "what is {$name}? — write a unit or a currency code"
 msgstr "was ist {$name}? — schreibe eine Einheit oder einen Währungscode"
 
-#: lib/reckon/refusal.ex:203
+#: lib/reckon/refusal.ex:208
 #, elixir-autogen, icu-format
 msgid "ends before today — write a later date"
 msgstr "endet vor heute — schreibe ein späteres Datum"
 
-#: lib/reckon/refusal.ex:199
+#: lib/reckon/refusal.ex:204
 #, elixir-autogen, icu-format
 msgid "no dates before that end — write a later date"
 msgstr "keine Termine vor diesem Ende — schreibe ein späteres Datum"
 
-#: lib/reckon/refusal.ex:116
+#: lib/reckon/refusal.ex:121
 #, elixir-autogen, icu-format
 msgid "that month has no day {$day}"
 msgstr "dieser Monat hat keinen {$day}. Tag"
 
-#: lib/reckon/refusal.ex:138
+#: lib/reckon/refusal.ex:143
 #, elixir-autogen, icu-format
 msgid "which {$name}? — write {$first} or {$second}"
 msgstr "welches {$name}? — schreibe {$first} oder {$second}"
 
-#: lib/reckon/refusal.ex:131
+#: lib/reckon/refusal.ex:136
 #, elixir-autogen, icu-format
 msgid "that period has no week {$week}"
 msgstr "dieser Zeitraum hat keine {$week}. Woche"
 
-#: lib/reckon/refusal.ex:195
+#: lib/reckon/refusal.ex:200
 #, elixir-autogen, icu-format
 msgid "nothing above that adds up to a total"
 msgstr "darüber steht nichts, was eine Summe ergibt"
 
-#: lib/reckon/refusal.ex:121
+#: lib/reckon/refusal.ex:126
 #, elixir-autogen, icu-format
 msgid "that is not one day — write a date"
 msgstr "das ist kein einzelner Tag — schreibe ein Datum"
 
-#: lib/reckon/refusal.ex:126
+#: lib/reckon/refusal.ex:131
 #, elixir-autogen, icu-format
 msgid "how much of it is paid is not clear — multiply it instead"
 msgstr "es ist nicht klar, wie viel bezahlt wird — multipliziere stattdessen"
+
+#: lib/reckon/refusal.ex:71
+#, elixir-autogen, icu-format
+msgid "which {$name}? — write {$example}"
+msgstr "welches {$name}? — schreib {$example}"

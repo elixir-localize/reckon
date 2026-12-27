@@ -29,7 +29,8 @@ defmodule Reckon.Sky.PlaceTest do
     assert Place.in_zone("California", "America/Los_Angeles", tag(:en)) ==
              {:unknown, "California"}
 
-    assert Place.named("Springfield", tag(:en)) == {:unknown, "Springfield"}
+    assert Place.named("Springfield", tag(:en)) ==
+             {:several, "Springfield", "Springfield, Missouri"}
   end
 
   test "a city that is no zone's is found where one city alone has the name" do

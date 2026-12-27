@@ -59,6 +59,7 @@ defmodule Reckon.Tokenizer do
     BracketedMoney,
     Brackets,
     CalendarTarget,
+    CityNames,
     CurrencyNames,
     DayRanges,
     DeclaredNames,
@@ -364,6 +365,7 @@ defmodule Reckon.Tokenizer do
       # Taxes first: British English also reads `GST` as Gulf Standard Time.
       |> join_taxes(locale)
       |> join_zones(locale)
+      |> CityNames.join(locale)
       |> SaidWith.join(locale)
       |> SpokenSums.join(locale)
       |> AroundAmounts.join(locale)

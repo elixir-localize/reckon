@@ -104,7 +104,7 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **Several times in a repeat** — each time is one of it, so `every Monday at 9am and 5pm 3 times` is a Monday and a half.
 
-* **A repeat on another clock** — `every Monday at 6pm Sydney` has the Mondays of Sydney, and is written as it is there. `at 6pm in Sydney` is refused, as `6pm in Sydney` is.
+* **A repeat on another clock** — `every Monday at 6pm Sydney` has the Mondays of Sydney, and is written as it is there. So is `every Monday at 6pm in Sydney`: `6pm in Sydney` alone may be a question of what my 6 PM is there, and nobody asks that of every Monday.
 
 * **A part of the day** — its hours are CLDR's for the language, so `morning` begins at midnight in English and `Morgen` at 5 in German.
 
@@ -117,6 +117,10 @@ Each of these may mean two things, and is refused unless the reading it has is g
 * **A month that comes round** — `every June` and `yearly in June` do not say which day, and are refused, where `every day in June` has thirty. `next week in the evening` has seven evenings, and is refused as well.
 
 * **Where the sun is** — a place has a time zone for its clock and coordinates for its sun. `{:sky, :sunset, day, "Europe/Berlin"}` is in the city the zone is named for, and `{:point, {longitude, latitude}, zone}` in another. A country or a state has many sunsets, and is refused. An airport is a point too. The day may be counted from another, `{:add, {:relative, :day, 0}, {:quantity, 5, "week"}}`, and a line that says more than its answer, such as `sunset in Berlin and Paris`, is refused. A length can be added to a time of the sky or taken from it, `{:sub, {:sky, …}, {:quantity, 1, "hour"}}`, and it can be the end of a countdown, `{:until, :length, {:sky, …}}`. Days before a sunset are refused, since each day has its own.
+
+* **Which city it is** — a name that several cities have is refused with a way to write one of them, unless a time zone is named for the largest. A state or a country beside it chooses, and `Portland, Maine` is refused where only another Portland is known. The clock and the sun are asked of the same city.
+
+* **Between two times of the sun** — `from sunrise to sunset` is a length, and a sunrise after a sunset is the next day's. `sunrise and sunset` has two answers, and is refused. Two sunsets are apart by a length whichever is said first, and one day length less another may be negative.
 
 * **Midnight as hour 24** — `Friday at 24:00` is the end of the Friday, and 0:00 on the Saturday.
 

@@ -88,9 +88,14 @@ jobs:
           MIX_ENV: prod
         run: |
           mix escript.build
-          test "$(./reckon -l en "20% of 700")" = "140"
-          test "$(./reckon -l en "sunset in Munich on June 1, 2027")" = "9:05 PM"
-          test "$(./reckon -l ja "2万5千円の20%")" = "￥5,000"
+          answers() {
+            answer="$(./reckon -l "$1" "$2")"
+            echo "$2: $answer"
+            test "$answer" = "$3"
+          }
+          answers en "20% of 700" "140"
+          answers en-GB "sunset in Munich on 1 June 2027" "21:05"
+          answers ja "2万5千円の20%" "￥5,000"
 
       - name: Restore PLT cache
         if: matrix.lint

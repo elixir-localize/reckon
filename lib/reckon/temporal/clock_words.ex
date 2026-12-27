@@ -17,6 +17,7 @@ defmodule Reckon.Temporal.ClockWords do
 
   alias Almanac.{Name, Weekdays}
   alias Reckon.{Lexicon, Locales, Plain}
+  alias Reckon.Sky.Place
   alias Reckon.Temporal.Zones
   alias Reckon.Tokenizer.Spelled
 
@@ -769,7 +770,8 @@ defmodule Reckon.Temporal.ClockWords do
 
   # `9 heures New York à Tokyo`.
   defp place?([_whole, name], locale) do
-    match?({:ok, _zone}, Zones.resolve(name, locale))
+    match?({:ok, _zone}, Zones.resolve(name, locale)) or
+      not match?({:unknown, _name}, Place.city(name, locale))
   end
 
   defp place?(nil, _locale) do

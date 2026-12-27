@@ -92,12 +92,28 @@ defmodule Reckon.Sky.Beside do
     tokens
   end
 
-  # `1 hour before sunset in Berlin`, after words that say what is then.
+  # `1 hour before sunset in Berlin`, after words that say what is then, and after the
+  # day or the place: `tomorrow 1 hour before sunset`, `in Berlin 1 hour before sunset`.
   defp before_event(tokens, locale, read) do
+    before_event(tokens, [], locale, read)
+  end
+
+  defp before_event(tokens, said, locale, read) do
     case {length_before(tokens, locale), tokens} do
-      {{way, length, event}, _tokens} -> beside(way, length, read.(event))
-      {nil, [%Token{kind: :word} | rest]} -> before_event(rest, locale, read)
-      _no_length -> :error
+      {{way, length, event}, _tokens} ->
+        beside(way, length, read.(event ++ said))
+
+      {nil, [%Token{kind: :word} | rest]} ->
+        before_event(rest, said, locale, read)
+
+      {nil, [%Token{value: :to} = to, %Token{kind: :zone} = place | rest]} ->
+        before_event(rest, said ++ [to, place], locale, read)
+
+      {nil, [%Token{kind: :temporal} = day | rest]} ->
+        before_event(rest, said ++ [day], locale, read)
+
+      _no_length ->
+        :error
     end
   end
 
@@ -215,6 +231,10 @@ defmodule Reckon.Sky.Beside do
   # Three days from a full moon is a day, and from a sunset nothing.
   defp beside?({:binary, _side, node, _length}, length) do
     beside?(node, length)
+  end
+
+  defp beside?({:sky, :daylight, _slots}, {:binary, :mul, _count, {:unit, unit}}) do
+    is_map_key(@seconds, unit)
   end
 
   defp beside?({:sky, event, _slots}, {:binary, :mul, _count, {:unit, unit}}) do
