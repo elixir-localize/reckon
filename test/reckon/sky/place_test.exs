@@ -36,6 +36,21 @@ defmodule Reckon.Sky.PlaceTest do
     assert {:point, _coordinates, "Europe/Paris"} = Place.named("Nice", tag(:en))
   end
 
+  test "an airport is where it is, and not in the middle of its city" do
+    for code <- ["MUC", "muc"] do
+      assert {:point, {longitude, latitude}, "Europe/Berlin"} =
+               Place.in_zone(code, "Europe/Berlin", tag(:en))
+
+      assert_in_delta longitude, 11.79, 0.01
+      assert_in_delta latitude, 48.35, 0.01
+    end
+  end
+
+  test "Hanoi is found in the time zone that it has on a clock" do
+    assert {:point, _coordinates, "Asia/Ho_Chi_Minh"} =
+             Place.in_zone("Hanoi", "Asia/Ho_Chi_Minh", tag(:en))
+  end
+
   test "a line with a state after the city is of that state" do
     assert {:error, _reason} = Reckon.calculate("sunset in Paris, Texas", locale: :en)
     assert {:ok, _sunset} = Reckon.calculate("sunset in Paris, France", locale: :en)

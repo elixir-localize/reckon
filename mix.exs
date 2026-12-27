@@ -56,7 +56,7 @@ defmodule Reckon.MixProject do
     [
       # The names a reader types for places, currencies, units, months and
       # calendars.
-      {:almanac, "~> 0.2"},
+      {:almanac, "~> 0.2 and >= 0.2.1"},
 
       # What Almanac reads the coordinates of a city with. Without it `sunset in
       # Munich` is refused, since Munich has Berlin's time zone.

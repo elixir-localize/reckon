@@ -2151,7 +2151,7 @@ defmodule Reckon.Lexicon do
   end
 
   @doc """
-  The sun or moon event a line names, if it names one.
+  The sun or moon events that a line of words names.
 
   ### Arguments
 
@@ -2161,44 +2161,52 @@ defmodule Reckon.Lexicon do
 
   ### Returns
 
-  * `{:ok, event}` where event is `:sunrise`, `:sunset`, `:moonrise`,
-    `:moonset`, `:moon_phase` or `:daylight`.
-
-  * `:error` when the line names none, which is nearly every line.
+  * A list of `{event, form}` with no event twice, where `event` is `:sunrise`,
+    `:sunset`, `:moonrise`, `:moonset`, `:moon_phase` or `:daylight` and `form` is
+    how it is written. It is empty for nearly every line.
 
   ### Examples
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
-      iex> Reckon.Lexicon.sky_event(["sunrise", "tomorrow"], english)
-      {:ok, :sunrise}
+      iex> Reckon.Lexicon.sky_events(["sunrise", "tomorrow"], english)
+      [sunrise: "sunrise"]
 
       iex> {:ok, french} = Reckon.Locales.resolve("fr")
-      iex> Reckon.Lexicon.sky_event(["lever", "du", "soleil"], french)
-      {:ok, :sunrise}
+      iex> Reckon.Lexicon.sky_events(["lever", "du", "soleil"], french)
+      [sunrise: "lever du soleil"]
 
       iex> {:ok, japanese} = Reckon.Locales.resolve("ja")
-      iex> Reckon.Lexicon.sky_event(["月", "の", "出"], japanese)
-      {:ok, :moonrise}
+      iex> Reckon.Lexicon.sky_events(["月", "の", "出"], japanese)
+      [moonrise: "月の出"]
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
-      iex> Reckon.Lexicon.sky_event(["breakfast"], english)
-      :error
+      iex> Reckon.Lexicon.sky_events(["breakfast"], english)
+      []
 
   """
-  @spec sky_event([String.t()], Locales.tag()) :: {:ok, atom()} | :error
-  def sky_event(words, locale) when is_list(words) do
-    words = Enum.map(words, &String.downcase/1)
-    spaced = Enum.join(words, " ")
-    tight = Enum.join(words)
+  @spec sky_events([String.t()], Locales.tag()) :: [{atom(), String.t()}]
+  def sky_events(words, locale) when is_list(words) do
+    spaced = Enum.map_join(words, " ", &String.downcase/1)
 
     @sky
     |> Map.get(language(locale), @sky.en)
     |> sky_forms()
-    |> Enum.find_value(:error, fn {form, event} ->
-      if names_event?(form, words, spaced, tight) do
-        {:ok, event}
-      end
-    end)
+    |> Enum.reduce({[], spaced}, &event_named/2)
+    |> elem(0)
+    |> Enum.reverse()
+    |> Enum.uniq_by(fn {event, _form} -> event end)
+  end
+
+  # The form is taken out, so the `日の出` of a longer one is not named again.
+  defp event_named({form, event}, {events, line}) do
+    words = String.split(line)
+    tight = Enum.join(words)
+
+    cond do
+      not names_event?(form, words, line, tight) -> {events, line}
+      latin_script?(form) -> {[{event, form} | events], String.replace(line, form, "·")}
+      true -> {[{event, form} | events], String.replace(tight, form, "·")}
+    end
   end
 
   # Longest first, so `phase of the moon` is read as the phase rather than

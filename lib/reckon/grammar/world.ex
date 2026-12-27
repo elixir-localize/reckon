@@ -121,6 +121,109 @@ defmodule Reckon.Grammar.World do
         tree: :refused
       },
       %{
+        name: :sunset_at_an_airport,
+        means: "when the sun sets at an airport, which is written as its code",
+        slots: [],
+        said: %{
+          en: ["sunset (in|at) MUC on June 1, 2027"],
+          de: ["Sonnenuntergang in MUC am 1. Juni 2027"],
+          fr: ["coucher du soleil à MUC le 1er juin 2027"],
+          es: ["puesta del sol en MUC el 1 de junio de 2027"],
+          ja: ["2027年6月1日 MUCの日の入り"]
+        },
+        tree: {:sky, :sunset, {:date, 2027, 6, 1}, {:point, {11.7861, 48.3538}, "Europe/Berlin"}}
+      },
+      %{
+        name: :sunset_in_five_weeks,
+        means: "when the sun sets on a day that is counted from today",
+        slots: [],
+        said: %{
+          en: ["sunset in Munich (in 5 weeks|5 weeks from now)", "sunset in 5 weeks in Munich"],
+          de: ["Sonnenuntergang in München in 5 Wochen"],
+          fr: ["coucher du soleil à Munich dans 5 semaines"],
+          es: ["puesta del sol en Múnich dentro de 5 semanas"],
+          ja: ["5週間後のミュンヘンの日の入り"]
+        },
+        tree:
+          {:sky, :sunset, {:add, {:relative, :day, 0}, {:quantity, 5, "week"}},
+           {:point, {11.575, 48.1375}, "Europe/Berlin"}}
+      },
+      %{
+        name: :sunset_two_days_ago,
+        means: "when the sun set on a day that is past",
+        slots: [],
+        said: %{
+          en: ["sunset in Munich 2 days ago"],
+          de: ["Sonnenuntergang in München vor 2 Tagen"],
+          fr: ["coucher du soleil à Munich il y a 2 jours"],
+          es: ["puesta del sol en Múnich hace 2 días"],
+          ja: ["2日前のミュンヘンの日の入り"]
+        },
+        tree:
+          {:sky, :sunset, {:sub, {:relative, :day, 0}, {:quantity, 2, "day"}},
+           {:point, {11.575, 48.1375}, "Europe/Berlin"}}
+      },
+      %{
+        name: :sunset_after_a_day,
+        means: "when the sun sets on a day that is counted from another",
+        slots: [],
+        said: %{
+          en: ["sunset in Munich 2 days after June 1, 2027"],
+          de: ["Sonnenuntergang in München 2 Tage nach dem 1. Juni 2027"],
+          fr: ["coucher du soleil à Munich 2 jours après le 1er juin 2027"],
+          es: ["puesta del sol en Múnich 2 días después del 1 de junio de 2027"],
+          ja: ["2027年6月1日の2日後のミュンヘンの日の入り"]
+        },
+        tree:
+          {:sky, :sunset, {:add, {:date, 2027, 6, 1}, {:quantity, 2, "day"}},
+           {:point, {11.575, 48.1375}, "Europe/Berlin"}}
+      },
+      %{
+        name: :sunset_in_two_cities,
+        means: "when the sun sets in two cities, or both rises and sets, which has two answers",
+        slots: [],
+        said: %{
+          en: ["sunset in Berlin and Paris", "sunrise and sunset in Berlin"],
+          de: [
+            "Sonnenuntergang in Berlin und Paris",
+            "Sonnenaufgang und Sonnenuntergang in Berlin"
+          ],
+          fr: [
+            "coucher du soleil à Berlin et Paris",
+            "lever du soleil et coucher du soleil à Berlin"
+          ],
+          es: ["puesta del sol en Berlín y París", "amanecer y atardecer en Berlín"],
+          ja: ["東京とパリの日の入り", "東京の日の出と日の入り"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :moon_phase_in_days,
+        means: "what the moon looks like on a day that is counted from today",
+        slots: [],
+        said: %{
+          en: ["moon phase in 5 days"],
+          de: ["Mondphase in 5 Tagen"],
+          fr: ["phase de la lune dans 5 jours"],
+          es: ["fase de la luna dentro de 5 días"],
+          ja: ["5日後の月の満ち欠け"]
+        },
+        tree: {:sky, :moon_phase, {:add, {:relative, :day, 0}, {:quantity, 5, "day"}}, nil}
+      },
+      %{
+        name: :full_moon_in_months,
+        means: "when the moon is next full after a day that is counted from today",
+        slots: [],
+        said: %{
+          en: ["full moon in 2 months"],
+          de: ["Vollmond in 2 Monaten"],
+          fr: ["pleine lune dans 2 mois"],
+          es: ["luna llena dentro de 2 meses"],
+          ja: ["2か月後の満月"]
+        },
+        tree: {:sky, :next_full_moon, {:add, {:relative, :day, 0}, {:quantity, 2, "month"}}, nil}
+      },
+      %{
         name: :moon_next,
         means: "when the moon is next full or new",
         slots: [phase: {:choice, [:full, :new]}],

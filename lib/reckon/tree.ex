@@ -1222,6 +1222,10 @@ defmodule Reckon.Tree do
     {:stretch, part, moment(period)}
   end
 
+  defp moment({:counted, side, day, count, unit}) do
+    {side, moment(day), {:quantity, count, unit}}
+  end
+
   defp moment({:day_part, day, part}) do
     {:day_part, part, moment(day)}
   end

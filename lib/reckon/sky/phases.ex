@@ -8,6 +8,7 @@ defmodule Reckon.Sky.Phases do
   # of it is part of the question.
 
   alias Reckon.{Locales, Temporal, Token}
+  alias Reckon.Sky.Day
   alias Reckon.Temporal.{Moment, Window}
 
   @phases %{new_moon: 0, first_quarter: 90, full_moon: 180, last_quarter: 270}
@@ -75,10 +76,11 @@ defmodule Reckon.Sky.Phases do
   @spec match([Token.t()], Locales.tag()) :: {:ok, Reckon.Sky.node_type()} | :error
   def match(tokens, locale) do
     language = Locales.language(locale)
+    {counted, tokens} = counted(tokens, locale)
     {dates, words} = Enum.split_with(tokens, &(&1.kind == :temporal))
 
     with {:ok, event} <- asked(Enum.map(words, &String.downcase(&1.source)), language),
-         {:ok, date} <- one(dates) do
+         {:ok, date} <- one(counted ++ Enum.map(dates, & &1.value)) do
       {:ok, {:sky, event, %{date: date, zone: nil, locale: locale}}}
     end
   end
@@ -93,12 +95,20 @@ defmodule Reckon.Sky.Phases do
     end
   end
 
+  # `full moon in 2 months`
+  defp counted(tokens, locale) do
+    case Day.take(tokens, locale) do
+      {:ok, day, rest} -> {[day], rest}
+      :error -> {[], tokens}
+    end
+  end
+
   defp one([]) do
     {:ok, nil}
   end
 
-  defp one([%Token{value: value}]) do
-    {:ok, value}
+  defp one([date]) do
+    {:ok, date}
   end
 
   defp one(_several) do
@@ -191,9 +201,20 @@ defmodule Reckon.Sky.Phases do
   end
 
   defp start(date, options) do
-    with {:ok, resolved} <- Temporal.resolve(first_day(date), options),
-         {:ok, day} <- day(Tempo.to_date(resolved)) do
+    with {:ok, day} <- start_day(date, options) do
       Window.at(day, ~T[00:00:00], now(options).time_zone)
+    end
+  end
+
+  defp start_day({:counted, _side, from, _count, _unit} = counted, options) do
+    with {:ok, day} <- start_day(from, options) do
+      {:ok, Day.shift(day, counted)}
+    end
+  end
+
+  defp start_day(date, options) do
+    with {:ok, resolved} <- Temporal.resolve(first_day(date), options) do
+      day(Tempo.to_date(resolved))
     end
   end
 

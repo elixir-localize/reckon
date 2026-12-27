@@ -7,7 +7,8 @@ defmodule Reckon.Sky.Place do
   # have Berlin's. The sun sets at another time in each, so a city that its zone is not
   # named for has to have its own coordinates, `{:point, coordinates, zone}`. They are
   # `Almanac.Places`', which needs the optional `exqlite`. Without it, and for a
-  # country or a state, whose sunsets are many, the place is `{:unknown, name}`.
+  # country or a state, whose sunsets are many, the place is `{:unknown, name}`. An airport
+  # that is written as its code has its own coordinates in the same way.
 
   alias Almanac.{Cities, Places}
   alias Reckon.Locales
@@ -37,7 +38,7 @@ defmodule Reckon.Sky.Place do
   def named(name, locale) do
     case Cities.resolve(name, locale) do
       {:ok, zone} -> zone
-      :error -> only(cities(name, locale), name)
+      :error -> only(first_kind(cities(name, locale)), name)
     end
   end
 
@@ -92,7 +93,16 @@ defmodule Reckon.Sky.Place do
   end
 
   defp cities_of(places, false) do
-    Enum.filter(places, &(&1.kind == :city and is_binary(&1.zone)))
+    Enum.filter(places, &(&1.kind in [:city, :airport] and is_binary(&1.zone)))
+  end
+
+  # The letters of an airport's code can be a city's name, and then they mean the city.
+  defp first_kind([%{kind: kind} | _rest] = places) do
+    Enum.filter(places, &(&1.kind == kind))
+  end
+
+  defp first_kind([]) do
+    []
   end
 
   defp only([city], name) do

@@ -5,6 +5,7 @@ defmodule Reckon.Sky do
 
       sunrise                          where you are, today
       sunset tomorrow
+      sunset in Munich in 5 weeks
       sunrise tomorrow in Chicago
       moonset on December 24, 2026
       moon phase today
@@ -30,6 +31,8 @@ defmodule Reckon.Sky do
   Without it `sunset in Munich` is refused, and not answered for Berlin. A
   country or a state is refused too, since it has no one sunset, and so is a
   name that is several cities', such as `Springfield`.
+
+  An airport is written as its code, such as `MUC`, and has its own coordinates.
 
   It also means the answer is in the *right clock*. Sunrise in Chicago is
   reported on Chicago's clock, because the same zone that gave the coordinates
@@ -69,7 +72,7 @@ defmodule Reckon.Sky do
   alias Almanac.Cities
   alias Localize.Duration
   alias Reckon.{Lexicon, Temporal, Token}
-  alias Reckon.Sky.{Phases, Place}
+  alias Reckon.Sky.{Day, Phases, Place, Unread}
 
   @typedoc "The events this module answers for."
   @type event ::
@@ -264,6 +267,12 @@ defmodule Reckon.Sky do
     {:ok, today(Place.zone(zone), options)}
   end
 
+  defp date(%{date: {:counted, _side, from, _count, _unit} = day} = slots, options) do
+    with {:ok, date} <- date(%{slots | date: from}, options) do
+      {:ok, Day.shift(date, day)}
+    end
+  end
+
   defp date(%{date: fields, zone: zone}, options) do
     fields
     |> Temporal.without_zone()
@@ -417,6 +426,9 @@ defmodule Reckon.Sky do
 
   * `{:ok, {:sky, event, slots}}` when the line names an event.
 
+  * `{:error, {:unexpected, source}}` when the line says more than one answer has, as
+    `sunset in Berlin and Paris` does, or
+
   * `:error` otherwise, which is the common case — the line is then parsed as
     an ordinary expression.
 
@@ -434,34 +446,72 @@ defmodule Reckon.Sky do
       :error
 
   """
-  @spec match([Token.t()], keyword()) :: {:ok, node_type()} | :error
+  @spec match([Token.t()], keyword()) ::
+          {:ok, node_type()} | {:error, {:unexpected, String.t()}} | :error
   def match(tokens, options) when is_list(tokens) do
     words = Enum.map(tokens, &String.downcase(String.trim(&1.source)))
 
     locale = Keyword.fetch!(options, :locale)
 
-    case event(words, locale) do
-      {:ok, event} -> {:ok, {:sky, event, slots(tokens, options)}}
-      :error -> Phases.match(tokens, locale)
+    # `Sonnenaufgang`, `lever du soleil`, `月の出` — the vocabulary is the
+    # reader's, and lives with the rest of it in `Reckon.Lexicon`.
+    case Lexicon.sky_events(words, locale) do
+      [] -> Phases.match(tokens, locale)
+      [{event, _form}] -> asked(event, tokens, options)
+      [_event, {_another, form} | _rest] -> {:error, {:unexpected, form}}
     end
   end
 
-  # `Sonnenaufgang`, `lever du soleil`, `月の出` — the vocabulary is the
-  # reader's, and lives with the rest of it in `Reckon.Lexicon`.
-  defp event(words, locale) do
-    Lexicon.sky_event(words, locale)
+  # `sunset dinner in Paris €50` is what the dinner cost.
+  defp asked(event, tokens, options) do
+    if Enum.any?(tokens, &(&1.kind == :money)) do
+      :error
+    else
+      question(event, tokens, options)
+    end
+  end
+
+  defp question(event, tokens, options) do
+    locale = Keyword.fetch!(options, :locale)
+    {date, tokens, rest} = date_said(tokens, locale)
+    slots = slots(date, tokens, options)
+
+    case unread(event, slots, rest, locale) do
+      nil -> {:ok, {:sky, event, slots}}
+      %Token{source: source} -> {:error, {:unexpected, source}}
+    end
+  end
+
+  # The day, the line to find a place in and what is left of it without the day. The
+  # date stays for the place, whose name ends where the date begins.
+  defp date_said(tokens, locale) do
+    case Day.take(tokens, locale) do
+      {:ok, day, rest} ->
+        {day, rest, rest}
+
+      :error ->
+        date = Enum.find(tokens, &(&1.kind == :temporal))
+
+        {value(date), tokens, List.delete(tokens, date)}
+    end
+  end
+
+  # A place that is not known is refused by its name.
+  defp unread(event, %{zone: {:unknown, _name}}, _tokens, _locale) when event != :moon_phase do
+    nil
+  end
+
+  defp unread(_event, %{zone: place}, tokens, locale) do
+    Unread.first(tokens, place, locale)
   end
 
   # The place named on the line wins over the reader's own, which is the whole
   # point of naming one.
-  defp slots(tokens, options) do
+  defp slots(date, tokens, options) do
     locale = Keyword.fetch!(options, :locale)
 
     %{
-      date:
-        tokens
-        |> Enum.find(&(&1.kind == :temporal))
-        |> value(),
+      date: date,
       zone: place(tokens, locale) || home(Keyword.get(options, :zone)),
       locale: locale
     }
@@ -599,7 +649,18 @@ defmodule Reckon.Sky do
 
     leading
     |> without_date_particle(rest)
+    |> or_first(rest)
     |> Enum.map_join(" ", &String.trim(&1.source))
+  end
+
+  # `MAD` is money to the tokenizer and the `St` of `St Albans` is a stone, and the
+  # reader still named a place.
+  defp or_first([], [first | rest]) do
+    [first | Enum.take_while(rest, &(&1.kind == :word))]
+  end
+
+  defp or_first(leading, _rest) do
+    leading
   end
 
   # A word standing immediately before a date is introducing that date rather

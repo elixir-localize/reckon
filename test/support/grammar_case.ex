@@ -740,6 +740,18 @@ defmodule Reckon.GrammarCase do
     to_string(line.value) == Map.fetch!(@years, year)
   end
 
+  # A day that is counted from another is worked out as a sum is, and asked for as a date.
+  # Today is the day it is in the place.
+  defp right?(name, slots, {:sky, event, {way, _from, _length} = day, place}, line, context)
+       when way in [:add, :sub] and not is_map_key(@phases, event) do
+    there = Map.merge(context, %{now: now_in(place, context.now), names: @declared, lines: %{}})
+    {:days, date, date} = Reference.value(day, there)
+
+    tree = {:sky, event, {:date, date.year, date.month, date.day}, place}
+
+    right?(name, slots, tree, line, context)
+  end
+
   defp right?(_name, _slots, {:sky, :moon_phase, {:date, year, month, day}, _zone}, line, _) do
     phase = Astro.lunar_phase_at(DateTime.new!(Date.new!(year, month, day), ~T[12:00:00]))
 
@@ -781,6 +793,16 @@ defmodule Reckon.GrammarCase do
       :refused -> is_nil(line.formatted)
       expected -> answered?(expected, tree, line, context)
     end
+  end
+
+  defp now_in(nil, now) do
+    now
+  end
+
+  defp now_in(place, now) do
+    {_point, zone} = where(place)
+
+    DateTime.shift_zone!(now, zone)
   end
 
   defp answered?(expected, tree, line, context) do

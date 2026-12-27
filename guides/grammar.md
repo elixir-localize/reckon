@@ -11664,6 +11664,135 @@ When the sun sets in a country or a state, which has many sunsets.
 :refused
 ```
 
+### `sunset_at_an_airport`
+
+When the sun sets at an airport, which is written as its code.
+
+* **English** — `sunset (in|at) MUC on June 1, 2027`.
+
+* **German** — `Sonnenuntergang in MUC am 1. Juni 2027`.
+
+* **French** — `coucher du soleil à MUC le 1er juin 2027`.
+
+* **Spanish** — `puesta del sol en MUC el 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日 MUCの日の入り`.
+
+```elixir
+{:sky, :sunset, {:date, 2027, 6, 1}, {:point, {11.7861, 48.3538}, "Europe/Berlin"}}
+```
+
+### `sunset_in_five_weeks`
+
+When the sun sets on a day that is counted from today.
+
+* **English** — `sunset in Munich (in 5 weeks|5 weeks from now)`; `sunset in 5 weeks in Munich`.
+
+* **German** — `Sonnenuntergang in München in 5 Wochen`.
+
+* **French** — `coucher du soleil à Munich dans 5 semaines`.
+
+* **Spanish** — `puesta del sol en Múnich dentro de 5 semanas`.
+
+* **Japanese** — `5週間後のミュンヘンの日の入り`.
+
+```elixir
+{:sky, :sunset, {:add, {:relative, :day, 0}, {:quantity, 5, "week"}},
+ {:point, {11.575, 48.1375}, "Europe/Berlin"}}
+```
+
+### `sunset_two_days_ago`
+
+When the sun set on a day that is past.
+
+* **English** — `sunset in Munich 2 days ago`.
+
+* **German** — `Sonnenuntergang in München vor 2 Tagen`.
+
+* **French** — `coucher du soleil à Munich il y a 2 jours`.
+
+* **Spanish** — `puesta del sol en Múnich hace 2 días`.
+
+* **Japanese** — `2日前のミュンヘンの日の入り`.
+
+```elixir
+{:sky, :sunset, {:sub, {:relative, :day, 0}, {:quantity, 2, "day"}},
+ {:point, {11.575, 48.1375}, "Europe/Berlin"}}
+```
+
+### `sunset_after_a_day`
+
+When the sun sets on a day that is counted from another.
+
+* **English** — `sunset in Munich 2 days after June 1, 2027`.
+
+* **German** — `Sonnenuntergang in München 2 Tage nach dem 1. Juni 2027`.
+
+* **French** — `coucher du soleil à Munich 2 jours après le 1er juin 2027`.
+
+* **Spanish** — `puesta del sol en Múnich 2 días después del 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日の2日後のミュンヘンの日の入り`.
+
+```elixir
+{:sky, :sunset, {:add, {:date, 2027, 6, 1}, {:quantity, 2, "day"}},
+ {:point, {11.575, 48.1375}, "Europe/Berlin"}}
+```
+
+### `sunset_in_two_cities`
+
+When the sun sets in two cities, or both rises and sets, which has two answers.
+
+* **English** — `sunset in Berlin and Paris`; `sunrise and sunset in Berlin`.
+
+* **German** — `Sonnenuntergang in Berlin und Paris`; `Sonnenaufgang und Sonnenuntergang in Berlin`.
+
+* **French** — `coucher du soleil à Berlin et Paris`; `lever du soleil et coucher du soleil à Berlin`.
+
+* **Spanish** — `puesta del sol en Berlín y París`; `amanecer y atardecer en Berlín`.
+
+* **Japanese** — `東京とパリの日の入り`; `東京の日の出と日の入り`.
+
+```elixir
+:refused
+```
+
+### `moon_phase_in_days`
+
+What the moon looks like on a day that is counted from today.
+
+* **English** — `moon phase in 5 days`.
+
+* **German** — `Mondphase in 5 Tagen`.
+
+* **French** — `phase de la lune dans 5 jours`.
+
+* **Spanish** — `fase de la luna dentro de 5 días`.
+
+* **Japanese** — `5日後の月の満ち欠け`.
+
+```elixir
+{:sky, :moon_phase, {:add, {:relative, :day, 0}, {:quantity, 5, "day"}}, nil}
+```
+
+### `full_moon_in_months`
+
+When the moon is next full after a day that is counted from today.
+
+* **English** — `full moon in 2 months`.
+
+* **German** — `Vollmond in 2 Monaten`.
+
+* **French** — `pleine lune dans 2 mois`.
+
+* **Spanish** — `luna llena dentro de 2 meses`.
+
+* **Japanese** — `2か月後の満月`.
+
+```elixir
+{:sky, :next_full_moon, {:add, {:relative, :day, 0}, {:quantity, 2, "month"}}, nil}
+```
+
 ### `moon_next`
 
 When the moon is next full or new.
