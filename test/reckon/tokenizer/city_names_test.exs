@@ -26,9 +26,10 @@ defmodule Reckon.Tokenizer.CityNamesTest do
     assert answer("time in Paris, France") == "1:00\u202FPM"
   end
 
-  test "a time with no place has none to be converted from, however large the city" do
-    assert answer("6pm in Berlin") == :zone_without_source
-    assert answer("6pm in Nice") == :zone_without_source
+  test "a time in a city is on its clock, however small the city" do
+    assert answer("6pm in Berlin") == "6:00\u202FPM"
+    assert answer("6pm in Nice in Tokyo") == "2:00\u202FAM"
+    assert answer("6pm to Nice") == :zone_without_source
   end
 
   test "one of several cities is not chosen" do
@@ -53,6 +54,11 @@ defmodule Reckon.Tokenizer.CityNamesTest do
       assert {:several_places, ^name, example} = answer(line <> name, locale)
       assert is_binary(answer(line <> example, locale))
     end
+  end
+
+  test "a country with two names is not the city of the first" do
+    assert answer("time in Trinidad and Tobago") == answer("time in Port of Spain")
+    assert {:unknown_place, "Trinidad and Tobago"} = answer("sunset in Trinidad and Tobago")
   end
 
   test "a word that is a city as well is no place where nothing says so" do

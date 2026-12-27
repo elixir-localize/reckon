@@ -232,22 +232,18 @@ defmodule Reckon.Grammar.World do
       },
       %{
         name: :sunset_in_two_cities,
-        means: "when the sun sets in two cities, or both rises and sets, which has two answers",
+        means: "when the sun sets in each of two cities",
         slots: [],
         said: %{
-          en: ["sunset in Berlin and Paris", "sunrise and sunset in Berlin"],
-          de: [
-            "Sonnenuntergang in Berlin und Paris",
-            "Sonnenaufgang und Sonnenuntergang in Berlin"
-          ],
-          fr: [
-            "coucher du soleil à Berlin et Paris",
-            "lever du soleil et coucher du soleil à Berlin"
-          ],
-          es: ["puesta del sol en Berlín y París", "amanecer y atardecer en Berlín"],
-          ja: ["東京とパリの日の入り", "東京の日の出と日の入り"]
+          en: ["sunset in Berlin and Tokyo on June 1, 2027"],
+          de: ["Sonnenuntergang in Berlin und Tokio am 1. Juni 2027"],
+          fr: ["coucher du soleil à Berlin et Tokyo le 1er juin 2027"],
+          es: ["puesta del sol en Berlín y Tokio el 1 de junio de 2027"],
+          ja: ["2027年6月1日のベルリンと東京の日の入り"]
         },
-        tree: :refused
+        tree:
+          {:together, {:sky, :sunset, {:date, 2027, 6, 1}, "Europe/Berlin"},
+           {:sky, :sunset, {:date, 2027, 6, 1}, "Asia/Tokyo"}}
       },
       %{
         name: :moon_phase_in_days,
@@ -610,11 +606,47 @@ defmodule Reckon.Grammar.World do
         means: "when the sun rises and when it sets, which are two answers",
         slots: [],
         said: %{
-          en: ["sunrise and sunset in Tokyo"],
-          de: ["Sonnenaufgang und Sonnenuntergang in Tokio"],
-          fr: ["lever du soleil et coucher du soleil à Tokyo"],
-          es: ["amanecer y atardecer en Tokio"],
-          ja: ["東京の日の出と日の入り"]
+          en: ["sunrise and sunset in Tokyo on June 1, 2027"],
+          de: ["Sonnenaufgang und Sonnenuntergang in Tokio am 1. Juni 2027"],
+          fr: ["lever [du soleil] et coucher du soleil à Tokyo le 1er juin 2027"],
+          es: ["amanecer y atardecer en Tokio el 1 de junio de 2027"],
+          ja: ["2027年6月1日の東京の日の出と日の入り"]
+        },
+        tree:
+          {:together, {:sky, :sunrise, {:date, 2027, 6, 1}, "Asia/Tokyo"},
+           {:sky, :sunset, {:date, 2027, 6, 1}, "Asia/Tokyo"}}
+      },
+      %{
+        name: :sunset_less_sunrise,
+        means: "how long the sun is up, with the place and the day said twice",
+        slots: [],
+        said: %{
+          en: ["sunset in Tokyo on June 1, 2027 - sunrise in Tokyo on June 1, 2027"],
+          de: [
+            "Sonnenuntergang in Tokio am 1. Juni 2027 - Sonnenaufgang in Tokio am 1. Juni 2027"
+          ],
+          fr: [
+            "coucher du soleil à Tokyo le 1er juin 2027 - lever du soleil à Tokyo le 1er juin 2027"
+          ],
+          es: [
+            "atardecer en Tokio el 1 de junio de 2027 - amanecer en Tokio el 1 de junio de 2027"
+          ],
+          ja: ["2027年6月1日の東京の日の入り - 2027年6月1日の東京の日の出"]
+        },
+        tree:
+          {:span, {:sky, :sunrise, {:date, 2027, 6, 1}, "Asia/Tokyo"},
+           {:sky, :sunset, {:date, 2027, 6, 1}, "Asia/Tokyo"}}
+      },
+      %{
+        name: :sunset_at_a_time,
+        means: "a sunset with a time beside it, which it does not go by",
+        slots: [],
+        said: %{
+          en: ["sunset in Tokyo on June 1, 2027 at 5pm"],
+          de: ["Sonnenuntergang in Tokio am 1. Juni 2027 um 17 Uhr"],
+          fr: ["coucher du soleil à Tokyo le 1er juin 2027 à 17h"],
+          es: ["puesta del sol en Tokio el 1 de junio de 2027 a las 17:00"],
+          ja: ["2027年6月1日17時の東京の日の入り"]
         },
         tree: :refused
       },

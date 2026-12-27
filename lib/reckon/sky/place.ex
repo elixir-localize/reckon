@@ -64,6 +64,24 @@ defmodule Reckon.Sky.Place do
   end
 
   @doc false
+  # The time zone of a country that has one alone.
+  @spec country(String.t(), Locales.tag()) :: {:ok, String.t()} | :error
+  def country(name, locale) do
+    case Places.resolve(name, locale) do
+      {:ok, places} -> only_zone(Enum.find(places, &(&1.kind == :territory)))
+      _no_places -> :error
+    end
+  end
+
+  defp only_zone(%{zone: zone}) when is_binary(zone) do
+    {:ok, zone}
+  end
+
+  defp only_zone(_no_country) do
+    :error
+  end
+
+  @doc false
   # The length of the longest name that a city can have, in characters.
   @spec longest(Locales.tag()) :: non_neg_integer()
   def longest(locale) do

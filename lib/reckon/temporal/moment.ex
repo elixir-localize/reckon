@@ -140,7 +140,7 @@ defmodule Reckon.Temporal.Moment do
   def span(from, to, options \\ [])
 
   def span(%DateTime{} = from, %DateTime{} = to, _options) do
-    {:ok, %Window{from: from, to: next(from, to)}}
+    {:ok, %Window{from: from, to: next(from, to), place: :own}}
   end
 
   def span(%__MODULE__{at: from}, %DateTime{} = to, _options) do

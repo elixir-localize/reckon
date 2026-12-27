@@ -120,6 +120,7 @@ defmodule Reckon.Parser do
     SpanYears,
     SpokenSums,
     TimesEach,
+    TimesThere,
     ToldSums,
     UncountedLengths,
     UnknownTargets,
@@ -537,7 +538,32 @@ defmodule Reckon.Parser do
     |> Enum.any?(&match?({:weekday, _position, ^weekday}, &1))
   end
 
+  # `sunset in Berlin tomorrow - sunrise in Berlin tomorrow` says its day twice.
+  defp placed?(value, {:countdown, :between, %{from: {:sky, _, one}, to: {:sky, _, other}}}) do
+    day_of_both?(value, one, other)
+  end
+
+  defp placed?(value, {:together, {:sky, _, one}, {:sky, _, other}}) do
+    day_of_both?(value, one, other)
+  end
+
+  defp placed?(value, {:binary, _way, {:sky, _, one}, {:sky, _, other}}) do
+    day_of_both?(value, one, other)
+  end
+
+  defp placed?(value, {:convert, node, _target}) do
+    placed?(value, node)
+  end
+
   defp placed?(_value, _node) do
+    false
+  end
+
+  defp day_of_both?(%Token{kind: kind, value: value}, %{date: date}, %{date: date}) do
+    value == date or (kind == :number and match?({:counted, _, _, ^value, _}, date))
+  end
+
+  defp day_of_both?(_value, _one, _other) do
     false
   end
 
@@ -557,6 +583,7 @@ defmodule Reckon.Parser do
 
   defp sum(tokens, variables, locale) do
     tokens
+    |> TimesThere.join(locale)
     |> UncountedLengths.refuse(variables, locale)
     |> parse_expression_tokens(variables)
   end
@@ -577,10 +604,14 @@ defmodule Reckon.Parser do
     end
   end
 
-  defp whole_line(tokens, variables, options) do
+  # A question about two places and a repeat read their own, so they have the line before a
+  # place is made part of its time.
+  defp whole_line(written, variables, options) do
+    tokens = TimesThere.join(written, Keyword.fetch!(options, :locale))
+
     with :error <- Finance.match(tokens, Keyword.fetch!(options, :locale)),
          :error <- Inversion.match(tokens, options),
-         :error <- ZoneQuestion.match(tokens, options),
+         :error <- ZoneQuestion.match(written, options),
          :error <- Compared.match(tokens, options),
          :error <- Listed.match(tokens, options),
          :error <- HowMany.match(tokens, options),
@@ -590,11 +621,11 @@ defmodule Reckon.Parser do
          :error <- Workdays.match(tokens, options),
          :error <- Countdown.match(tokens, options),
          :error <- Uncertain.match(tokens, Keyword.fetch!(options, :locale)),
-         :error <- Recurrence.match(tokens, options),
+         :error <- Recurrence.match(written, options),
          # Last, so that a line which is a recurrence *and* names an event —
          # `sunrise every Monday` — keeps the reading it already had rather
          # than quietly losing its `every`.
-         :error <- Sky.match(tokens, options) do
+         :error <- Sky.match(written, options) do
       # Last of all, because a duration counted from today is what is left
       # when nothing else claims the line: the word that makes it a date
       # sits outside the duration rather than between two operands, so the
@@ -961,7 +992,7 @@ defmodule Reckon.Parser do
         with {:ok, target, operation, rest} <-
                parse_target(rest, right_binding_power, variables) do
           left
-          |> combine(:to, target)
+          |> converted(target, TimesThere.there?(hd(tokens)))
           |> operate(operation)
           |> parse_infix(rest, minimum_binding_power, variables)
         end
@@ -991,6 +1022,36 @@ defmodule Reckon.Parser do
       _stop ->
         {:ok, left, original}
     end
+  end
+
+  # `(5pm + 1 hour) in Berlin` is a time there, as `6pm in Berlin` is.
+  defp converted(left, {:zone, _zone} = place, true) do
+    if of_no_place?(left) do
+      {:binary, :mul, left, place}
+    else
+      combine(left, :to, place)
+    end
+  end
+
+  defp converted(left, target, _there?) do
+    combine(left, :to, target)
+  end
+
+  defp of_no_place?({:temporal, {:at, _day, time}}) do
+    of_no_place?({:temporal, time})
+  end
+
+  defp of_no_place?({:temporal, fields}) do
+    is_map(fields) and is_map_key(fields, :hour) and not is_map_key(fields, :time_zone)
+  end
+
+  defp of_no_place?({:binary, way, time, {:binary, :mul, {:number, _count}, {:unit, _unit}}})
+       when way in [:add, :sub] do
+    of_no_place?(time)
+  end
+
+  defp of_no_place?(_node) do
+    false
   end
 
   # What is converted to is a unit, a currency or a place, and ends where that

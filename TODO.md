@@ -18,6 +18,14 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **A time in a place is on its clock** — `6pm in Berlin` and `9am to 5pm in Berlin` are Berlin's, and `6pm Sydney in Berlin` is converted. 2026-12-28.
+
+* [x] **Two answers on a line** — `sunrise and sunset in Berlin` and `sunset in Berlin and Paris` give both times. 2026-12-28.
+
+* [x] **Hours in another place** — `9am to 5pm Berlin in New York` gives the two times there, and `every hour from 9am to 5pm in Berlin` is on the clock there. 2026-12-28.
+
+* [x] **From sunrise to sunset took the sunrise of the reader's own city** — the place that is named is that of both, and a law reads every phrase that names a place in two other time zones. 2026-12-28.
+
 * [x] **A repeat in a place** — `every Monday at 9am in Berlin` is on the clock there, as `every Monday at 9am Berlin` is, in every language. 2026-12-28.
 
 * [x] **Cities by name** — `6pm Berlin in Sapporo` and `time in San Jose, California`, and a refusal for `sunset in Portland, Maine` and `Springfield`, which were answered for another city or not at all. 2026-12-28.

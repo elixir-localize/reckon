@@ -319,6 +319,131 @@ defmodule Reckon.Grammar.Times do
         ]
       },
       %{
+        name: :hours_on_another_clock,
+        means: "the hours of a day in one place, on the clock of another",
+        slots: [],
+        said: %{
+          en: ["9am to 5pm London in (New York|New York time)"],
+          de: ["9 bis 17 Uhr London in New York"],
+          fr: ["9h à 17h Londres à New York"],
+          es: ["9:00 a 17:00 Londres en Nueva York"],
+          ja: ["ロンドン時間9時から17時をニューヨークで", "ロンドンの9時から17時をニューヨークで"]
+        },
+        tree:
+          {:convert, {:span, {:time, 9, 0, 0}, {:in_zone, {:time, 17, 0, 0}, "Europe/London"}},
+           {:zone, "America/New_York"}}
+      },
+      %{
+        name: :hours_there,
+        means: "the hours of a day in a place, which are on its clock",
+        slots: [],
+        said: %{
+          en: ["9am to 5pm (|in )New York"],
+          de: ["9 bis 17 Uhr (|in )New York"],
+          fr: ["9h à 17h (|à )New York"],
+          es: ["9:00 a 17:00 (|en )Nueva York"],
+          ja: ["ニューヨークの9時から17時"]
+        },
+        tree: {:span, {:time, 9, 0, 0}, {:in_zone, {:time, 17, 0, 0}, "America/New_York"}}
+      },
+      %{
+        name: :hours_there_elsewhere,
+        means: "the hours of a day in a place that `in` names, on the clock of another",
+        slots: [],
+        said: %{
+          en: ["9am to 5pm in London in New York"],
+          de: ["9 bis 17 Uhr in London in New York"],
+          fr: ["9h à 17h à Londres à New York"],
+          es: ["9:00 a 17:00 en Londres en Nueva York"],
+          ja: ["ロンドンの9時から17時をニューヨークで"]
+        },
+        tree:
+          {:convert, {:span, {:time, 9, 0, 0}, {:in_zone, {:time, 17, 0, 0}, "Europe/London"}},
+           {:zone, "America/New_York"}}
+      },
+      %{
+        name: :time_in_a_place,
+        means: "a time in a place, which is on the clock there",
+        slots: [time: {:time, [{9, 0}, {18, 30}]}, place: {:place, @places}],
+        said: %{
+          en: ["{time} (|in ){place}", "in {place} at {time}"],
+          de: ["{time} (|in ){place}", "in {place} um {time}"],
+          fr: ["{time} (|à ){place}", "à {place} à {time}"],
+          es: ["{time} (|en ){place}", "en {place} a las {time}"],
+          ja: ["{place}(の|で|時間){time}"]
+        },
+        tree: {:in_zone, {:slot, :time}, {:slot, :place}}
+      },
+      %{
+        name: :time_there_on_a_day,
+        means: "a time in a place on a day",
+        slots: [time: {:time, [{9, 0}, {18, 30}]}, place: {:place, @places}],
+        said: %{
+          en: [
+            "tomorrow at {time} in {place}",
+            "{time} in {place} tomorrow",
+            "{time} tomorrow in {place}"
+          ],
+          de: ["morgen um {time} in {place}", "{time} in {place} morgen"],
+          fr: ["demain à {time} à {place}", "{time} à {place} demain"],
+          es: ["mañana a las {time} en {place}", "{time} en {place} mañana"],
+          ja: ["{place}の明日{time}", "明日{place}で{time}"]
+        },
+        tree: {:in_zone, {:at, {:relative, :day, 1}, {:slot, :time}}, {:slot, :place}}
+      },
+      %{
+        name: :length_beside_time_there,
+        means: "a length before or after a time in a place",
+        slots: [],
+        said: %{
+          en: ["6pm in Tokyo - 2 hours", "2 hours before 6pm in Tokyo"],
+          de: ["18 Uhr in Tokio - 2 Stunden", "2 Stunden vor 18 Uhr in Tokio"],
+          fr: ["18h à Tokyo - 2 heures", "2 heures avant 18h à Tokyo"],
+          es: ["18:00 en Tokio - 2 horas", "2 horas antes de las 18:00 en Tokio"],
+          ja: ["東京の18時の2時間前"]
+        },
+        tree: {:sub, {:in_zone, {:time, 18, 0, 0}, "Asia/Tokyo"}, {:quantity, 2, "hour"}}
+      },
+      %{
+        name: :sum_there,
+        means: "a sum with a time, which is on the clock of the place after it",
+        slots: [],
+        said: %{
+          en: ["(5pm + 1 hour) in Tokyo"],
+          de: ["(17 Uhr + 1 Stunde) in Tokio"],
+          fr: ["(17:00 + 1 heure) à Tokyo"],
+          es: ["(17:00 + 1 hora) en Tokio"],
+          ja: [{:not_said, "the place is written before the time and is only its own"}]
+        },
+        tree: {:in_zone, {:add, {:time, 17, 0, 0}, {:quantity, 1, "hour"}}, "Asia/Tokyo"}
+      },
+      %{
+        name: :now_and_a_length_there,
+        means: "the time it will be in a place",
+        slots: [],
+        said: %{
+          en: ["now + 2 hours in Tokyo"],
+          de: ["jetzt + 2 Stunden in Tokio"],
+          fr: ["maintenant + 2 heures à Tokyo"],
+          es: ["ahora + 2 horas en Tokio"],
+          ja: ["(今+2時間)を東京で"]
+        },
+        tree: {:convert, {:add, :now, {:quantity, 2, "hour"}}, {:zone, "Asia/Tokyo"}}
+      },
+      %{
+        name: :time_to_a_place,
+        means: "a time that is converted to a place, and is in none itself",
+        slots: [],
+        said: %{
+          en: ["6pm to Tokyo", "convert 6pm to Tokyo time"],
+          de: [{:not_said, "`nach Tokio` is said of a journey"}],
+          fr: [{:not_said, "the same word says where a time is"}],
+          es: [{:not_said, "`a Tokio` is said of a journey"}],
+          ja: ["18時を東京で"]
+        },
+        tree: :refused
+      },
+      %{
         name: :span_less_break,
         means: "the time between two times of day, less a break",
         slots: [

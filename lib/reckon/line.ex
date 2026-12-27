@@ -526,10 +526,39 @@ defmodule Reckon.Line do
       case compute(demoted, context) do
         # A repeat without a day that it was refused for is another repeat.
         {:ok, _value, {:recurrence, _rule, _from, _stated}} -> {:error, reason}
-        {:ok, value, ast} -> {:ok, value, ast}
+        {:ok, value, ast} -> unless_of_the_sky(value, ast, reason)
         {:error, _second_reason} -> {:error, reason}
       end
     end
+  end
+
+  # `sunset in Berlin next week` without its week is the sunset of today.
+  defp unless_of_the_sky(value, ast, reason) do
+    if of_the_sky?(ast) do
+      {:error, reason}
+    else
+      {:ok, value, ast}
+    end
+  end
+
+  defp of_the_sky?({kind, _one, _other}) when kind in [:sky, :together] do
+    true
+  end
+
+  defp of_the_sky?({:convert, node, _target}) do
+    of_the_sky?(node)
+  end
+
+  defp of_the_sky?({:binary, _way, one, other}) do
+    of_the_sky?(one) or of_the_sky?(other)
+  end
+
+  defp of_the_sky?({:countdown, :between, %{from: from, to: to}}) do
+    of_the_sky?(from) or of_the_sky?(to)
+  end
+
+  defp of_the_sky?(_node) do
+    false
   end
 
   defp compute(tokens, context) do

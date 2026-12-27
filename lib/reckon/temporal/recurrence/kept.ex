@@ -17,11 +17,12 @@ defmodule Reckon.Temporal.Recurrence.Kept do
   @spec days(String.t() | tuple(), Date.t(), keyword(), keyword()) ::
           {:ok, Tempo.t()} | {:error, term()}
   def days({:clock, every}, _from, stated, options) do
-    now = options |> now() |> DateTime.to_naive()
+    {zone, stated} = Keyword.pop(stated, :zone)
 
-    with {:ok, moments} <- Hourly.moments(every, now, stated) do
+    with {:ok, now} <- now_there(options, zone),
+         {:ok, moments} <- Hourly.moments(every, DateTime.to_naive(now), stated) do
       moments
-      |> Enum.map(&whole/1)
+      |> Enum.map(&whole(on_clock(&1, zone)))
       |> Tempo.IntervalSet.new()
     end
   end
@@ -67,6 +68,17 @@ defmodule Reckon.Temporal.Recurrence.Kept do
 
   defp now(options) do
     Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0)
+  end
+
+  defp now_there(options, nil) do
+    {:ok, now(options)}
+  end
+
+  defp now_there(options, zone) do
+    case DateTime.shift_zone(now(options), zone) do
+      {:ok, there} -> {:ok, there}
+      {:error, reason} -> {:error, {:unknown_zone, zone, reason}}
+    end
   end
 
   # Today where the clock is may be another day than the reader's. One that is every

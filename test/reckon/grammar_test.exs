@@ -145,6 +145,10 @@ for section <- Reckon.Grammar.sections(), locale <- Reckon.Grammar.languages() d
       assert GrammarCase.wrong_periods(@section, @locale) == []
     end
 
+    test "#{section} in #{locale}: a named place is the same wherever it is read" do
+      assert GrammarCase.wrong_places(@section, @locale) == []
+    end
+
     test "#{section} in #{locale}: a day beside another phrase is that day" do
       assert GrammarCase.wrong_days(@section, @locale) == []
     end

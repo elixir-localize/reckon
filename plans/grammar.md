@@ -80,8 +80,6 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **A range or a time** — `9 to 5`, `80 vs 65`.
 
-* **A time in a place** — `6pm in Sydney` may be the reader's time or the place's. `6pm Sydney` is the place's.
-
 * **A week number** — `week number of June 5` is by the reader's own weeks, so it is 23 in the United States and 22 in Germany. `ISO week number` is 22 for both.
 
 * **A holiday** — it is the reader's own territory's: Mother's Day is in March in Britain and in May in the United States. It is on its own date and not on the Monday it is observed on.
@@ -104,7 +102,7 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **Several times in a repeat** — each time is one of it, so `every Monday at 9am and 5pm 3 times` is a Monday and a half.
 
-* **A repeat on another clock** — `every Monday at 6pm Sydney` has the Mondays of Sydney, and is written as it is there. So is `every Monday at 6pm in Sydney`: `6pm in Sydney` alone may be a question of what my 6 PM is there, and nobody asks that of every Monday.
+* **A repeat on another clock** — `every Monday at 6pm Sydney` has the Mondays of Sydney, and is written as it is there. So is `every Monday at 6pm in Sydney`.
 
 * **A part of the day** — its hours are CLDR's for the language, so `morning` begins at midnight in English and `Morgen` at 5 in German.
 
@@ -120,11 +118,17 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **Which city it is** — a name that several cities have is refused with a way to write one of them, unless a time zone is named for the largest. A state or a country beside it chooses, and `Portland, Maine` is refused where only another Portland is known. The clock and the sun are asked of the same city.
 
-* **Between two times of the sun** — `from sunrise to sunset` is a length, and a sunrise after a sunset is the next day's. `sunrise and sunset` has two answers, and is refused. Two sunsets are apart by a length whichever is said first, and one day length less another may be negative.
+* **Between two times of the sun** — `from sunrise to sunset` is a length, and a sunrise after a sunset is the next day's. `sunrise and sunset` and `sunset in Berlin and Paris` have two answers, and give both. The place that is named is that of both ends, and the reader's own is used only where none is. Two sunsets are apart by a length whichever is said first, and one day length less another may be negative.
 
 * **Midnight as hour 24** — `Friday at 24:00` is the end of the Friday, and 0:00 on the Saturday.
 
 * **A time with one end in a repeat** — `every Monday until 6pm` does not say when it begins, and is refused. `every Monday from 6pm` begins at 6 PM.
+
+* **Hours in another place** — `9am to 5pm in Berlin` is 8 hours, and `9am to 5pm in Berlin in New York` its two times there.
+
+* **A time in a place** — `6pm in Berlin` is on Berlin's clock, as `6pm Berlin` is. A conversion names both places, `6pm Sydney in Berlin`, so `6pm to Berlin` and `18時をベルリンで` do not say where the time is, and are refused.
+
+* **A time beside the sun** — `sunset tomorrow at 5pm` and `sunset next week` are refused, since the sunset of tomorrow or of today would leave a part of them out.
 
 * **What comes round within a day** — `every hour` begins now, and `every hour from 9am` keeps to the hours from 9 and leaves out those that are over. `every hour on Monday` and `every hour 3 times` are refused.
 

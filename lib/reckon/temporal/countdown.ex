@@ -15,7 +15,7 @@ defmodule Reckon.Temporal.Countdown do
 
   alias Localize.{Duration, Unit}
   alias Reckon.{Lexicon, Locales, Sky, Temporal, Token}
-  alias Reckon.Temporal.{Moment, Remaining, Week, Within, Zones}
+  alias Reckon.Temporal.{Moment, Remaining, Week, Within}
 
   @seconds %{"week" => 604_800, "day" => 86_400, "hour" => 3600, "minute" => 60, "second" => 1}
   @calendar_units ["month", "year"]
@@ -52,47 +52,10 @@ defmodule Reckon.Temporal.Countdown do
       tokens
       |> Enum.reject(&(&1.source in @marks))
       |> Enum.map(&in_days/1)
-      |> in_place()
 
     with :error <- how_long(tokens, locale) do
       asked_in_unit(tokens, locale)
     end
-  end
-
-  # `how long until 6pm in Tokyo` is until it is six there.
-  defp in_place(tokens) do
-    if Enum.count(tokens, &(&1.kind == :temporal)) == 1 do
-      placed(tokens)
-    else
-      tokens
-    end
-  end
-
-  defp placed([
-         %Token{kind: :temporal, value: %{hour: _hour} = time} = at,
-         %Token{value: :to},
-         %Token{kind: :zone, value: %Zones{name: zone}} | rest
-       ])
-       when not is_map_key(time, :time_zone) do
-    [%{at | value: Map.put(time, :time_zone, zone)} | rest]
-  end
-
-  # `東京の18時まで`
-  defp placed([
-         %Token{kind: :zone, value: %Zones{name: zone}},
-         %Token{value: :of_reversed},
-         %Token{kind: :temporal, value: %{hour: _hour} = time} = at | rest
-       ])
-       when not is_map_key(time, :time_zone) do
-    [%{at | value: Map.put(time, :time_zone, zone)} | rest]
-  end
-
-  defp placed([token | rest]) do
-    [token | placed(rest)]
-  end
-
-  defp placed([]) do
-    []
   end
 
   # There are as many nights between two days as days from one to the other.

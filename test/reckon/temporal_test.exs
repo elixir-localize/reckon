@@ -829,10 +829,11 @@ defmodule Reckon.TemporalTest do
       assert is_nil(shown("Paris"))
     end
 
-    test "a time with no source zone cannot be converted" do
-      # `6pm in Chicago` leaves out where 6pm *is*. Guessing the reader's own
-      # zone would give a different answer for every reader.
-      assert answer("6pm in Chicago") == :zone_without_source
+    test "a time in a place is on the clock there, and one converted to it has none" do
+      assert shown("6pm in Chicago") == shown("6pm Chicago")
+
+      # Guessing the reader's own zone would give a different answer for every reader.
+      assert answer("6pm to Chicago") == :zone_without_source
     end
   end
 

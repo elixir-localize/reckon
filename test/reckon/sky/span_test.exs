@@ -45,8 +45,39 @@ defmodule Reckon.Sky.SpanTest do
   end
 
   test "both times are two answers" do
-    assert answer("sunrise and sunset in Berlin") == {:unexpected, "sunset"}
-    assert {:unexpected, _event} = answer("東京の日の出と日の入り", "ja")
+    assert answer("sunrise and sunset in Berlin") == "8:17\u202FAM and 3:58\u202FPM"
+    assert answer("sunset in Berlin and Paris") == "3:58\u202FPM and 4:59\u202FPM"
+    assert answer("東京の日の出と日の入り", "ja") == "6:49、16:34"
+  end
+
+  test "a second city that is not known, or is several, is no remark" do
+    assert answer("sunset in Berlin and Atlantis") == {:unknown_place, "Atlantis"}
+    assert {:several_places, "Springfield", _example} = answer("sunset in Berlin and Springfield")
+    assert {:unexpected, "Paris"} = answer("difference between sunset in Berlin and Paris")
+  end
+
+  test "the place of one end is that of both, wherever the reader is" do
+    for line <- ["from sunrise to sunset in Berlin", "sunset - sunrise in Berlin"] do
+      assert {:ok, "7 hours, 41 minutes"} =
+               Reckon.calculate(line,
+                 locale: :en,
+                 zone: "Australia/Sydney",
+                 reference_datetime: @noon
+               )
+    end
+  end
+
+  test "a day may be said for each end" do
+    for day <- ["tomorrow", "in 3 days", "on June 1"] do
+      assert answer("sunset in Berlin #{day} - sunrise in Berlin #{day}") ==
+               answer("from sunrise to sunset in Berlin #{day}"),
+             day
+    end
+  end
+
+  test "a time or a week beside a sunset is refused, and not left out" do
+    assert {:unexpected, _day} = answer("sunset in Berlin tomorrow at 5pm")
+    assert answer("sunset in Berlin next week") == :not_a_day
   end
 
   test "a time of the sun is shown on the clock that is asked for" do

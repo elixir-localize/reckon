@@ -352,9 +352,7 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # ── Whose clock ──
 
   # The place is with the last of the times, `9am to 5pm Sydney`, or beside them:
-  # `18h heure de Sydney`, `シドニー時間午後6時`. `6pm in Sydney` alone could be asking what
-  # the time is there. Nobody asks that of every Monday, so `every Monday at 6pm in
-  # Sydney` is on the clock there.
+  # `18h heure de Sydney`, `シドニー時間午後6時` and `6pm in Sydney`.
   defp zone([], before, rest) do
     {:ok, [], before, rest}
   end

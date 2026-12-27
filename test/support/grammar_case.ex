@@ -199,6 +199,58 @@ defmodule Reckon.GrammarCase do
     end
   end
 
+  # The reader's own time zone says nothing of a line that names a place, so the answer to
+  # one is the same wherever it is read. The rule of a sunset once took the sunrise of
+  # `from sunrise to sunset in Berlin` from where the reader was.
+  @spec wrong_places(atom(), atom()) :: [tuple()]
+  def wrong_places(section, locale) do
+    now = hd(@clocks)
+
+    for {rule, slots, phrases} <- cells(section, locale),
+        phrase <- phrases,
+        tree = Grammar.tree(rule, slots, Tags.language(locale)),
+        named?(tree),
+        zone <- ["Australia/Sydney", "America/Los_Angeles"],
+        there = answer_in(phrase, locale, now, zone),
+        here = answer_in(phrase, locale, now, nil),
+        there != here do
+      {rule.name, phrase, zone: zone, read: there, expected: here}
+    end
+  end
+
+  defp named?({:sky, _event, _day, place}) do
+    not is_nil(place)
+  end
+
+  defp named?({:in_zone, _value, _zone}) do
+    true
+  end
+
+  defp named?({:zone, _zone}) do
+    true
+  end
+
+  defp named?(tree) when is_tuple(tree) do
+    tree
+    |> Tuple.to_list()
+    |> Enum.any?(&named?/1)
+  end
+
+  defp named?([_ | _] = trees) do
+    Enum.any?(trees, &named?/1)
+  end
+
+  defp named?(_leaf) do
+    false
+  end
+
+  defp answer_in(phrase, locale, now, zone) do
+    sheet = Sheet.new(phrase, locale: locale, zone: zone, reference_datetime: now)
+    line = List.last(sheet.lines)
+
+    {line.formatted, line.error}
+  end
+
   # What is added to a phrase has to change what it says, or have it refused: a
   # tree without it is an answer to something else.
   @spec wrong_additions(atom(), atom()) :: [tuple()]
@@ -762,6 +814,14 @@ defmodule Reckon.GrammarCase do
     abs(DateTime.diff(finish, start) - seconds) <= 120
   end
 
+  # Two answers are each right.
+  defp right?(name, slots, {:together, one, another}, line, context) do
+    [first, second] = line.value
+
+    right?(name, slots, one, %{line | value: first}, context) and
+      right?(name, slots, another, %{line | value: second}, context)
+  end
+
   # On another clock it is the same moment.
   defp right?(name, slots, {:convert, {:sky, _, _, _} = sky, {:zone, zone}}, line, context) do
     line.value.time_zone == zone and right?(name, slots, sky, line, context)
@@ -950,6 +1010,10 @@ defmodule Reckon.GrammarCase do
 
   defp where({:point, point, zone}) do
     {point, zone}
+  end
+
+  defp where("Europe/Berlin" = zone) do
+    {{13.405, 52.52}, zone}
   end
 
   defp where("Asia/Tokyo" = zone) do

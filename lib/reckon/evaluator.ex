@@ -93,6 +93,8 @@ defmodule Reckon.Evaluator do
           | Tempo.Duration.t()
           | Localize.Duration.t()
           | DateTime.t()
+          # The two answers of `sunrise and sunset`.
+          | [DateTime.t() | Moment.t()]
           | Moment.t()
           | Zones.t()
           | Percentage.t()
@@ -245,6 +247,14 @@ defmodule Reckon.Evaluator do
     Sky.evaluate(event, slots, options)
   end
 
+  # `sunrise and sunset`
+  defp value_of({:together, one, another}, environment, options) do
+    with {:ok, one} <- eval(one, environment, options),
+         {:ok, another} <- eval(another, environment, options) do
+      {:ok, [one, another]}
+    end
+  end
+
   defp value_of({:uncertain, iso}, _environment, _options) do
     Uncertain.resolve(iso)
   end
@@ -343,6 +353,28 @@ defmodule Reckon.Evaluator do
 
   defp value_of({:convert, {:temporal, {:deictic, :now}}, {:zone, zone}}, _environment, options) do
     now_in(zone, options)
+  end
+
+  # `now + 2 hours in Berlin`
+  defp value_of(
+         {:convert, {:binary, way, {:temporal, {:deictic, :now}} = now, length},
+          {:zone, _} = zone},
+         environment,
+         options
+       )
+       when way in [:add, :sub] do
+    value_of({:binary, way, {:convert, now, zone}, length}, environment, options)
+  end
+
+  # `start in Berlin`, where `start` is 6 PM. One with a day may be the moment it is now.
+  defp value_of({:convert, {:variable, _name} = name, {:zone, zone}}, environment, options) do
+    with {:ok, value} <- value_of(name, environment, options) do
+      if time_alone?(value) do
+        Temporal.in_zone(value, zone, options)
+      else
+        convert(value, zone)
+      end
+    end
   end
 
   # `tomorrow at 9:00 - 17:00` ends on the day it starts, as it does with `to`.
@@ -737,6 +769,14 @@ defmodule Reckon.Evaluator do
   # that line raised.
   defp negate(value) do
     {:error, {:cannot_negate, describe(value)}}
+  end
+
+  defp time_alone?(%Tempo{} = tempo) do
+    match?({:ok, _time}, Temporal.to_time(tempo))
+  end
+
+  defp time_alone?(_value) do
+    false
   end
 
   # ── Arithmetic on the reader's day ──────────────────────────────────────
@@ -1463,6 +1503,12 @@ defmodule Reckon.Evaluator do
     Window.new(from, to, zone: zone, date: date)
   end
 
+  defp window_there(from, to, options) do
+    with {:ok, window} <- window(from, DateTime.to_time(to), to.time_zone, options) do
+      {:ok, %{window | place: :own}}
+    end
+  end
+
   # `Monday morning + 3 days` is Thursday morning, and two hours from a morning is no
   # time.
   defp shift(%Tempo{} = tempo, duration, :add) do
@@ -1521,7 +1567,7 @@ defmodule Reckon.Evaluator do
   # readings in the same place.
   defp convert(%Tempo{} = from, %DateTime{} = to, options) do
     case Temporal.to_time(from) do
-      {:ok, time} -> window(time, DateTime.to_time(to), to.time_zone, options)
+      {:ok, time} -> window_there(time, to, options)
       :error -> Moment.span(from, to, options)
     end
   end
@@ -1579,6 +1625,19 @@ defmodule Reckon.Evaluator do
     end
   end
 
+  # `9am to 5pm Berlin in New York`
+  defp convert(%Window{} = window, %Zones{name: name}) do
+    Window.on_clock(window, name)
+  end
+
+  # `sunrise and sunset in Berlin in Tokyo time`
+  defp convert([one, another], %Zones{} = zone) when is_zoned(one) and is_zoned(another) do
+    with {:ok, one} <- convert(one, zone),
+         {:ok, another} <- convert(another, zone) do
+      {:ok, [one, another]}
+    end
+  end
+
   # `2026-06-15 in Hebrew`. A date is a position in time and a calendar is one
   # way of naming it; this asks for the other name.
   #
@@ -1630,9 +1689,9 @@ defmodule Reckon.Evaluator do
     Rate.convert(rate, target)
   end
 
-  # A bare time with no source zone cannot be converted — `6pm in Chicago`
-  # leaves out where 6pm *is*, and guessing the sheet's own zone would be a
-  # different answer for every reader.
+  # A bare time with no source zone cannot be converted. `6pm to Chicago` leaves
+  # out where 6pm *is*, and guessing the sheet's own zone would be a different
+  # answer for every reader. `6pm in Chicago` has its place, and is not one.
   defp convert(%Tempo{}, %Zones{}) do
     {:error, :zone_without_source}
   end

@@ -91,6 +91,8 @@ defmodule Reckon.Tree do
   * `{:span, from, to}` is the time from one end to the other, and
     `{:both, left, right}` what two spans share.
 
+  * `{:together, left, right}` is two answers on one line, `sunrise and sunset`.
+
   ## Questions
 
   * `{:until, unit, moment}` and `{:since, unit, moment}`, whose unit is `:length`
@@ -187,7 +189,7 @@ defmodule Reckon.Tree do
     :in_zone,
     :in_calendar
   ]
-  @pairs [:span, :both, :at_price]
+  @pairs [:span, :both, :together, :at_price]
 
   @kinds [
            :now,
@@ -286,6 +288,7 @@ defmodule Reckon.Tree do
           | {:convert, t(), target()}
           | {:span, t(), t()}
           | {:both, t(), t()}
+          | {:together, t(), t()}
           | {:until, String.t() | :length, t()}
           | {:since, String.t() | :length, t()}
           | {:workdays, integer(), t()}
@@ -820,6 +823,10 @@ defmodule Reckon.Tree do
 
   defp node({:binary, :intersect, left, right}, today) do
     {:both, node(left, today), node(right, today)}
+  end
+
+  defp node({:together, one, another}, today) do
+    {:together, node(one, today), node(another, today)}
   end
 
   defp node({:binary, :to, from, to}, today) do

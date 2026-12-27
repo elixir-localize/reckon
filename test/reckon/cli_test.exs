@@ -26,8 +26,12 @@ defmodule Reckon.CLITest do
   end
 
   test "the zone is where the reader is" do
-    assert {:ok, answer} = run(["--zone", "Asia/Tokyo", "how long until 6pm in Tokyo"])
-    assert run(["--zone", "Asia/Tokyo", "how long until 6pm"]) == {:ok, answer}
+    here = ["--zone", "Asia/Tokyo", "how long until 6pm"]
+    before = run(here)
+    assert {:ok, _length} = answer = run(["--zone", "Asia/Tokyo", "how long until 6pm in Tokyo"])
+
+    # A minute may pass between two of them, and not between all three.
+    assert answer in [before, run(here)]
   end
 
   test "the tree is shown where it is asked for" do

@@ -118,6 +118,7 @@ defmodule Reckon.Sky do
           {:sky, event(), slots()}
           | {:binary, :add | :sub, node_type(), tuple()}
           | {:countdown, :between, map()}
+          | {:together, node_type(), node_type()}
 
   @phases Phases.events()
 
@@ -492,7 +493,7 @@ defmodule Reckon.Sky do
   * `{:ok, {:sky, event, slots}}` when the line names an event.
 
   * `{:error, {:unexpected, source}}` when the line says more than one answer has, as
-    `sunset in Berlin and Paris` does, or
+    `sunset in Berlin, Paris and Rome` does, or
 
   * `:error` otherwise, which is the common case — the line is then parsed as
     an ordinary expression.
@@ -515,17 +516,40 @@ defmodule Reckon.Sky do
           {:ok, node_type()} | {:error, {:unexpected, String.t()}} | :error
   def match(tokens, options) when is_list(tokens) do
     if named?(tokens, Keyword.fetch!(options, :locale)) do
-      wanted(Span.wanted(tokens), tokens, options)
+      with {:ok, node} <- wanted(Span.wanted(tokens), tokens, options) do
+        without_a_time(node, Enum.find(tokens, &timed?/1))
+      end
     else
       :error
     end
+  end
+
+  # `sunset tomorrow at 5pm` says when it is, and the sun does not go by that.
+  defp without_a_time(node, nil) do
+    {:ok, node}
+  end
+
+  defp without_a_time(_node, %Token{source: source}) do
+    {:error, {:unexpected, source}}
+  end
+
+  defp timed?(%Token{kind: :temporal, value: value}) do
+    match?({:at, _day, _time}, value) or (is_map(value) and is_map_key(value, :hour))
+  end
+
+  defp timed?(_token) do
+    false
   end
 
   # `sunset in Berlin in Tokyo time`, `day length in Berlin in minutes`
   defp wanted(nil, tokens, options) do
     locale = Keyword.fetch!(options, :locale)
 
-    with :error <- Span.match(tokens, locale, &one(&1, options)) do
+    # The two ends share a place, and the reader's own is theirs only where the line has
+    # none, so neither is read with it.
+    read = &one(&1, Keyword.delete(options, :zone))
+
+    with :error <- Span.match(tokens, locale, read, home(Keyword.get(options, :zone))) do
       one(tokens, options)
     end
   end

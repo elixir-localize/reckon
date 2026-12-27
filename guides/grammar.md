@@ -4202,6 +4202,178 @@ The time between two times of one day.
 {:span, {:at, {:date, 2027, 6, 15}, {:slot, :from}}, {:slot, :to}}
 ```
 
+### `hours_on_another_clock`
+
+The hours of a day in one place, on the clock of another.
+
+* **English** — `9am to 5pm London in (New York|New York time)`.
+
+* **German** — `9 bis 17 Uhr London in New York`.
+
+* **French** — `9h à 17h Londres à New York`.
+
+* **Spanish** — `9:00 a 17:00 Londres en Nueva York`.
+
+* **Japanese** — `ロンドン時間9時から17時をニューヨークで`; `ロンドンの9時から17時をニューヨークで`.
+
+```elixir
+{:convert, {:span, {:time, 9, 0, 0}, {:in_zone, {:time, 17, 0, 0}, "Europe/London"}},
+ {:zone, "America/New_York"}}
+```
+
+### `hours_there`
+
+The hours of a day in a place, which are on its clock.
+
+* **English** — `9am to 5pm (|in )New York`.
+
+* **German** — `9 bis 17 Uhr (|in )New York`.
+
+* **French** — `9h à 17h (|à )New York`.
+
+* **Spanish** — `9:00 a 17:00 (|en )Nueva York`.
+
+* **Japanese** — `ニューヨークの9時から17時`.
+
+```elixir
+{:span, {:time, 9, 0, 0}, {:in_zone, {:time, 17, 0, 0}, "America/New_York"}}
+```
+
+### `hours_there_elsewhere`
+
+The hours of a day in a place that `in` names, on the clock of another.
+
+* **English** — `9am to 5pm in London in New York`.
+
+* **German** — `9 bis 17 Uhr in London in New York`.
+
+* **French** — `9h à 17h à Londres à New York`.
+
+* **Spanish** — `9:00 a 17:00 en Londres en Nueva York`.
+
+* **Japanese** — `ロンドンの9時から17時をニューヨークで`.
+
+```elixir
+{:convert, {:span, {:time, 9, 0, 0}, {:in_zone, {:time, 17, 0, 0}, "Europe/London"}},
+ {:zone, "America/New_York"}}
+```
+
+### `time_in_a_place`
+
+A time in a place, which is on the clock there.
+
+* `{time}` is a `time`: `[{9, 0}, {18, 30}]`.
+
+* `{place}` is a `place`: `["Asia/Tokyo", "Europe/London", "America/New_York", "Australia/Sydney"]`.
+
+* **English** — `{time} (|in ){place}`; `in {place} at {time}`.
+
+* **German** — `{time} (|in ){place}`; `in {place} um {time}`.
+
+* **French** — `{time} (|à ){place}`; `à {place} à {time}`.
+
+* **Spanish** — `{time} (|en ){place}`; `en {place} a las {time}`.
+
+* **Japanese** — `{place}(の|で|時間){time}`.
+
+```elixir
+{:in_zone, {:slot, :time}, {:slot, :place}}
+```
+
+### `time_there_on_a_day`
+
+A time in a place on a day.
+
+* `{time}` is a `time`: `[{9, 0}, {18, 30}]`.
+
+* `{place}` is a `place`: `["Asia/Tokyo", "Europe/London", "America/New_York", "Australia/Sydney"]`.
+
+* **English** — `tomorrow at {time} in {place}`; `{time} in {place} tomorrow`; `{time} tomorrow in {place}`.
+
+* **German** — `morgen um {time} in {place}`; `{time} in {place} morgen`.
+
+* **French** — `demain à {time} à {place}`; `{time} à {place} demain`.
+
+* **Spanish** — `mañana a las {time} en {place}`; `{time} en {place} mañana`.
+
+* **Japanese** — `{place}の明日{time}`; `明日{place}で{time}`.
+
+```elixir
+{:in_zone, {:at, {:relative, :day, 1}, {:slot, :time}}, {:slot, :place}}
+```
+
+### `length_beside_time_there`
+
+A length before or after a time in a place.
+
+* **English** — `6pm in Tokyo - 2 hours`; `2 hours before 6pm in Tokyo`.
+
+* **German** — `18 Uhr in Tokio - 2 Stunden`; `2 Stunden vor 18 Uhr in Tokio`.
+
+* **French** — `18h à Tokyo - 2 heures`; `2 heures avant 18h à Tokyo`.
+
+* **Spanish** — `18:00 en Tokio - 2 horas`; `2 horas antes de las 18:00 en Tokio`.
+
+* **Japanese** — `東京の18時の2時間前`.
+
+```elixir
+{:sub, {:in_zone, {:time, 18, 0, 0}, "Asia/Tokyo"}, {:quantity, 2, "hour"}}
+```
+
+### `sum_there`
+
+A sum with a time, which is on the clock of the place after it.
+
+* **English** — `(5pm + 1 hour) in Tokyo`.
+
+* **German** — `(17 Uhr + 1 Stunde) in Tokio`.
+
+* **French** — `(17:00 + 1 heure) à Tokyo`.
+
+* **Spanish** — `(17:00 + 1 hora) en Tokio`.
+
+* **Japanese** — not said: the place is written before the time and is only its own.
+
+```elixir
+{:in_zone, {:add, {:time, 17, 0, 0}, {:quantity, 1, "hour"}}, "Asia/Tokyo"}
+```
+
+### `now_and_a_length_there`
+
+The time it will be in a place.
+
+* **English** — `now + 2 hours in Tokyo`.
+
+* **German** — `jetzt + 2 Stunden in Tokio`.
+
+* **French** — `maintenant + 2 heures à Tokyo`.
+
+* **Spanish** — `ahora + 2 horas en Tokio`.
+
+* **Japanese** — `(今+2時間)を東京で`.
+
+```elixir
+{:convert, {:add, :now, {:quantity, 2, "hour"}}, {:zone, "Asia/Tokyo"}}
+```
+
+### `time_to_a_place`
+
+A time that is converted to a place, and is in none itself.
+
+* **English** — `6pm to Tokyo`; `convert 6pm to Tokyo time`.
+
+* **German** — not said: `nach Tokio` is said of a journey.
+
+* **French** — not said: the same word says where a time is.
+
+* **Spanish** — not said: `a Tokio` is said of a journey.
+
+* **Japanese** — `18時を東京で`.
+
+```elixir
+:refused
+```
+
 ### `span_less_break`
 
 The time between two times of day, less a break.
@@ -6659,6 +6831,25 @@ The moments of every so many hours from one time of each day to another.
 
 ```elixir
 {:repeat, {2, "hour"}, [], [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+```
+
+### `every_so_many_hours_in_a_place`
+
+The moments of every so many hours of each day on the clock of a place.
+
+* **English** — `every 2 hours from 9am to 5pm [in] Sydney`.
+
+* **German** — `alle 2 Stunden von 9 bis 17 Uhr [in] Sydney`.
+
+* **French** — `toutes les 2 heures de 9h à 17h [à] Sydney`.
+
+* **Spanish** — `cada 2 horas de 9:00 a 17:00 [en] Sydney`.
+
+* **Japanese** — `2時間ごとシドニー時間9時から17時[まで]`.
+
+```elixir
+{:repeat, {2, "hour"}, [],
+ [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}, zone: "Australia/Sydney"]}
 ```
 
 ### `every_hour_from`
@@ -11813,20 +12004,21 @@ When the sun sets on a day that is counted from another.
 
 ### `sunset_in_two_cities`
 
-When the sun sets in two cities, or both rises and sets, which has two answers.
+When the sun sets in each of two cities.
 
-* **English** — `sunset in Berlin and Paris`; `sunrise and sunset in Berlin`.
+* **English** — `sunset in Berlin and Tokyo on June 1, 2027`.
 
-* **German** — `Sonnenuntergang in Berlin und Paris`; `Sonnenaufgang und Sonnenuntergang in Berlin`.
+* **German** — `Sonnenuntergang in Berlin und Tokio am 1. Juni 2027`.
 
-* **French** — `coucher du soleil à Berlin et Paris`; `lever du soleil et coucher du soleil à Berlin`.
+* **French** — `coucher du soleil à Berlin et Tokyo le 1er juin 2027`.
 
-* **Spanish** — `puesta del sol en Berlín y París`; `amanecer y atardecer en Berlín`.
+* **Spanish** — `puesta del sol en Berlín y Tokio el 1 de junio de 2027`.
 
-* **Japanese** — `東京とパリの日の入り`; `東京の日の出と日の入り`.
+* **Japanese** — `2027年6月1日のベルリンと東京の日の入り`.
 
 ```elixir
-:refused
+{:together, {:sky, :sunset, {:date, 2027, 6, 1}, "Europe/Berlin"},
+ {:sky, :sunset, {:date, 2027, 6, 1}, "Asia/Tokyo"}}
 ```
 
 ### `moon_phase_in_days`
@@ -12244,15 +12436,53 @@ How long the sun is up in a place on a day.
 
 When the sun rises and when it sets, which are two answers.
 
-* **English** — `sunrise and sunset in Tokyo`.
+* **English** — `sunrise and sunset in Tokyo on June 1, 2027`.
 
-* **German** — `Sonnenaufgang und Sonnenuntergang in Tokio`.
+* **German** — `Sonnenaufgang und Sonnenuntergang in Tokio am 1. Juni 2027`.
 
-* **French** — `lever du soleil et coucher du soleil à Tokyo`.
+* **French** — `lever [du soleil] et coucher du soleil à Tokyo le 1er juin 2027`.
 
-* **Spanish** — `amanecer y atardecer en Tokio`.
+* **Spanish** — `amanecer y atardecer en Tokio el 1 de junio de 2027`.
 
-* **Japanese** — `東京の日の出と日の入り`.
+* **Japanese** — `2027年6月1日の東京の日の出と日の入り`.
+
+```elixir
+{:together, {:sky, :sunrise, {:date, 2027, 6, 1}, "Asia/Tokyo"},
+ {:sky, :sunset, {:date, 2027, 6, 1}, "Asia/Tokyo"}}
+```
+
+### `sunset_less_sunrise`
+
+How long the sun is up, with the place and the day said twice.
+
+* **English** — `sunset in Tokyo on June 1, 2027 - sunrise in Tokyo on June 1, 2027`.
+
+* **German** — `Sonnenuntergang in Tokio am 1. Juni 2027 - Sonnenaufgang in Tokio am 1. Juni 2027`.
+
+* **French** — `coucher du soleil à Tokyo le 1er juin 2027 - lever du soleil à Tokyo le 1er juin 2027`.
+
+* **Spanish** — `atardecer en Tokio el 1 de junio de 2027 - amanecer en Tokio el 1 de junio de 2027`.
+
+* **Japanese** — `2027年6月1日の東京の日の入り - 2027年6月1日の東京の日の出`.
+
+```elixir
+{:span, {:sky, :sunrise, {:date, 2027, 6, 1}, "Asia/Tokyo"},
+ {:sky, :sunset, {:date, 2027, 6, 1}, "Asia/Tokyo"}}
+```
+
+### `sunset_at_a_time`
+
+A sunset with a time beside it, which it does not go by.
+
+* **English** — `sunset in Tokyo on June 1, 2027 at 5pm`.
+
+* **German** — `Sonnenuntergang in Tokio am 1. Juni 2027 um 17 Uhr`.
+
+* **French** — `coucher du soleil à Tokyo le 1er juin 2027 à 17h`.
+
+* **Spanish** — `puesta del sol en Tokio el 1 de junio de 2027 a las 17:00`.
+
+* **Japanese** — `2027年6月1日17時の東京の日の入り`.
 
 ```elixir
 :refused

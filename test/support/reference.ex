@@ -18,7 +18,8 @@ defmodule Reckon.Reference do
   * `{:clock, seconds}` for a time of day, and `{:moment, naive}` or
     `{:moment, utc, zone}` for a time on a day.
 
-  * `{:length, months, seconds}` for the time between two others.
+  * `{:length, months, seconds}` for the time between two others, and `{:hours, from,
+    to}` for its ends on another clock.
 
   * `{:dates, dates}`, whose members are days, moments, or pairs of the moments
     something begins and ends at, `{:weekday, number}`, `{:rate, money, dimensions}` and
@@ -578,6 +579,26 @@ defmodule Reckon.Reference do
     {:moment, moment(day, seconds)}
   end
 
+  # The hours of today in one place, as the clocks of another have them.
+  def value({:convert, {:span, from, {:in_zone, to, there}}, {:zone, zone}}, context) do
+    [from, to] =
+      Enum.map([from, to], fn time ->
+        {:clock, seconds} = value(time, context)
+
+        today(context)
+        |> DateTime.new!(Time.from_seconds_after_midnight(seconds), there, @zone_database)
+        |> DateTime.shift_zone!(zone, @zone_database)
+        |> DateTime.to_time()
+      end)
+
+    {:hours, from, to}
+  end
+
+  # `in Berlin` after a time is where the time is.
+  def value({:in_zone, _time, zone} = there, context) do
+    {:moment, DateTime.shift_zone!(instant(there, context), "Etc/UTC"), zone}
+  end
+
   def value({:convert, value, {:zone, zone}}, context) do
     {:moment, DateTime.shift_zone!(instant(value, context), "Etc/UTC"), zone}
   end
@@ -628,6 +649,10 @@ defmodule Reckon.Reference do
   def value({:convert, value, target}, context)
       when elem(target, 0) in [:preferred, :div] do
     value(value, context)
+  end
+
+  def value({:span, from, {:in_zone, {:time, _, _, _} = to, _there}}, context) do
+    between(value(from, context), value(to, context))
   end
 
   def value({:span, from, to}, context) do
@@ -727,6 +752,14 @@ defmodule Reckon.Reference do
 
   # ── Days that come round ──
 
+  # The day and the hour are those of the place that is named.
+  def value({:repeat, every, which, [at, {:zone, zone}]}, context) do
+    now = DateTime.shift_zone!(context.now, zone, @zone_database)
+    {:dates, dates} = value({:repeat, every, which, [at]}, %{context | now: now})
+
+    {:dates, dates, zone}
+  end
+
   # What comes round within a day begins now, or at the time that is stated.
   def value({:repeat, {count, unit}, [], bounds}, context) when unit in ["hour", "minute"] do
     step = count * Map.fetch!(%{"hour" => 3600, "minute" => 60}, unit)
@@ -780,14 +813,6 @@ defmodule Reckon.Reference do
     today = today(context)
 
     value({:repeat, {1, "year"}, [days: [today.day], months: [today.month]], bounds}, context)
-  end
-
-  # The day and the hour are those of the place that is named.
-  def value({:repeat, every, which, [at, {:zone, zone}]}, context) do
-    now = DateTime.shift_zone!(context.now, zone, @zone_database)
-    {:dates, dates} = value({:repeat, every, which, [at]}, %{context | now: now})
-
-    {:dates, dates, zone}
   end
 
   def value({:repeat, {interval, unit}, which, bounds}, context) do
@@ -1324,6 +1349,10 @@ defmodule Reckon.Reference do
     day(Date.add(day, div(trunc(seconds), 86_400)))
   end
 
+  defp moved({:moment, at, zone}, seconds, [:time]) do
+    {:moment, DateTime.add(at, trunc(seconds), :second), zone}
+  end
+
   defp moved({:moment, at}, seconds, [:time]) do
     {:moment, NaiveDateTime.add(at, trunc(seconds), :second)}
   end
@@ -1640,16 +1669,17 @@ defmodule Reckon.Reference do
   end
 
   # A time with a zone and no day is on the reader's.
-  defp instant({:in_zone, {:time, _, _, _} = time, zone}, context) do
-    {:clock, seconds} = value(time, context)
-
-    in_zone(moment(today(context), seconds), zone)
+  defp instant({:in_zone, moment, zone}, context) do
+    case value(moment, context) do
+      {:clock, seconds} -> in_zone(moment(today(context), seconds), zone)
+      {:moment, at} -> in_zone(at, zone)
+    end
   end
 
-  defp instant({:in_zone, moment, zone}, context) do
+  defp instant(moment, context) do
     {:moment, at} = value(moment, context)
 
-    in_zone(at, zone)
+    in_zone(at, "Etc/UTC")
   end
 
   defp in_zone(at, <<sign, hours::binary-size(2), ":", minutes::binary-size(2)>>)
@@ -2038,6 +2068,10 @@ defmodule Reckon.Reference do
     {:days, first, Date.add(first, days - 1)}
   end
 
+  defp plain(%Reckon.Temporal.Window{place: :another, from: from, to: to}) do
+    {:hours, DateTime.to_time(from), DateTime.to_time(to)}
+  end
+
   defp plain(%Reckon.Temporal.Window{from: from, to: to}) do
     {:length, 0, DateTime.diff(to, from)}
   end
@@ -2052,6 +2086,10 @@ defmodule Reckon.Reference do
   defp plain(%Localize.Duration{} = length) do
     {:length, length.year * 12 + length.month,
      length.day * 86_400 + length.hour * 3600 + length.minute * 60 + length.second}
+  end
+
+  defp plain(%Reckon.Temporal.Moment{at: at}) do
+    plain(at)
   end
 
   defp plain(%DateTime{} = at) do

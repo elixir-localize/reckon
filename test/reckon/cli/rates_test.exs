@@ -27,6 +27,13 @@ defmodule Reckon.CLI.RatesTest do
     refute_received :retrieved
   end
 
+  test "a retriever that is still waiting for the network is no crash" do
+    waiting = spawn_link(fn -> Process.sleep(:infinity) end)
+
+    assert Rates.refusal(fn -> GenServer.call(waiting, :latest_rates_available?, 1) end) =~
+             "exchange rates"
+  end
+
   test "an application that has its own rates is not given these" do
     assert [%{error: {:no_exchange_rate, _from, _to}}] =
              Rates.sheet("10 EUR in AUD", locale: "en").lines

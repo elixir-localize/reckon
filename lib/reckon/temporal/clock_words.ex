@@ -239,7 +239,11 @@ defmodule Reckon.Temporal.ClockWords do
   @is_time ~r/(?<!\p{L})(?:il est|temps depuis|cuando son las|cuando es la)\s+$/iu
   @counted_from ~r/(?<!\p{L})(?:avant|après)\s+$/iu
   @early 7
-  @at_place ~r/^\s+(?:à|en)\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s*(?:$|[,?]|(?:à|en|a|vers)\s)/u
+  @at_place ~r/^\s+(?:à|en)\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s*(?:$|[,?+−-]|(?:à|en|a|vers)\s)/u
+  @place_on_day ~r/^\s+(?:à|en)\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s+(?:(?:le|el)\s+)?([\p{L}'’-]+|\d)/u
+  @place_alone ~r/^\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s*(?:$|[,?+−-])/u
+  # `+ 1 heure à Tokyo` is a length that is added.
+  @added ~r/[-+−]\s*$/u
   @of_place ~r/^,?\s+(?:heure|hora) de (\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})/u
   @place_after ~r/^\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s+(?:à|en|a|vers)\s+\p{Lu}/u
 
@@ -678,9 +682,24 @@ defmodule Reckon.Temporal.ClockWords do
       (letter? and time >= @early * 60 and Regex.match?(@counted_from, before))
   end
 
-  # `15h à Londres`, and `15h heure de Londres`.
-  defp in_place?(%{rest: rest, locale: locale}) do
-    place?(Regex.run(@at_place, rest), locale) or place?(Regex.run(@of_place, rest), locale)
+  # `15h à Londres`, `15h heure de Londres`, `15h à Londres demain` and `15h Londres`.
+  # `3h Londres` may be how long it takes to be there.
+  defp in_place?(%{before: before} = hour) do
+    not Regex.match?(@added, before) and there?(hour)
+  end
+
+  defp there?(%{rest: rest, time: time, locale: locale}) do
+    place?(Regex.run(@at_place, rest), locale) or place?(Regex.run(@of_place, rest), locale) or
+      on_day?(Regex.run(@place_on_day, rest), locale) or
+      (time >= @early * 60 and place?(Regex.run(@place_alone, rest), locale))
+  end
+
+  defp on_day?([whole, name, day], locale) do
+    place?([whole, name], locale) and (day =~ ~r/\d/ or day?([whole, day], locale))
+  end
+
+  defp on_day?(nil, _locale) do
+    false
   end
 
   # `rendez-vous 9h30`

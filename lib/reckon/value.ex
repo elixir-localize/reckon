@@ -96,7 +96,7 @@ defmodule Reckon.Value do
   # a height in feet and inches, and the parts are one quantity rather than a
   # list of them — so they are joined by the locale's list format for units, as
   # Localize joins them where the units are named.
-  def format(parts, options) when is_list(parts) do
+  def format([%Unit{} | _] = parts, options) do
     formatted =
       Enum.reduce_while(parts, {:ok, []}, fn part, {:ok, done} ->
         case format(part, options) do
@@ -178,6 +178,17 @@ defmodule Reckon.Value do
   # than a transliteration.
   def format(%Date{} = date, options) do
     Localize.Date.to_string(date, locale: locale_of(options), format: :long)
+  end
+
+  # `sunrise and sunset`, whose answer is both.
+  def format([_one, _another] = times, options) do
+    written = Enum.map(times, &format(&1, options))
+
+    with nil <- Enum.find(written, &match?({:error, _reason}, &1)) do
+      written
+      |> Enum.map(fn {:ok, time} -> time end)
+      |> Localize.List.to_string(locale: locale_of(options))
+    end
   end
 
   def format(%Reckon.Temporal.Window{} = window, options) do
@@ -325,6 +336,10 @@ defmodule Reckon.Value do
   end
 
   def kind(%DateTime{}) do
+    :zoned_time
+  end
+
+  def kind([%module{}, _another]) when module in [DateTime, Moment] do
     :zoned_time
   end
 

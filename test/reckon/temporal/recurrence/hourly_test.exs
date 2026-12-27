@@ -28,6 +28,16 @@ defmodule Reckon.Temporal.Recurrence.HourlyTest do
     ])
   end
 
+  test "the hours of a place are on its clock, with a time in them or not" do
+    assert_answers([
+      {:en, "every 4 hours from 9am to 5pm in Tokyo for 1 day",
+       "Dec 28, 2026, 9:00 AM; Dec 28, 2026, 1:00 PM; Dec 28, 2026, 5:00 PM"},
+      {:en, "every hour in Tokyo for 2 hours", "Dec 27, 2026, 9:00 PM; Dec 27, 2026, 10:00 PM"},
+      {:en, "every hour until 10pm in Tokyo", "Dec 27, 2026, 9:00 PM; Dec 27, 2026, 10:00 PM"},
+      {:en, "every hour from 9am in Berlin to 5pm in Paris", :refused}
+    ])
+  end
+
   test "what is no repeat, or says more than was read" do
     assert_answers([
       {:en, "every second counts", :refused},

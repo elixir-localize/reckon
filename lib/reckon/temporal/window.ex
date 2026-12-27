@@ -34,9 +34,19 @@ defmodule Reckon.Temporal.Window do
     backend: Reckon.Gettext,
     sigils: [domain: "answers"]
 
-  defstruct [:from, :to]
+  defstruct [:from, :to, :place]
 
-  @type t :: %__MODULE__{from: DateTime.t() | nil, to: DateTime.t() | nil}
+  @typedoc """
+  A span and the place its times were said of: `nil` where none was, `:own` for the
+  clock they were said on, and `:another` once they are asked for on another. A span on
+  another clock is written with its times, since its length is no news.
+
+  """
+  @type t :: %__MODULE__{
+          from: DateTime.t() | nil,
+          to: DateTime.t() | nil,
+          place: nil | :own | :another
+        }
 
   @doc """
   Builds a window from two wall-clock times on a given date.
@@ -134,10 +144,66 @@ defmodule Reckon.Temporal.Window do
   """
   @spec in_zone(t(), String.t()) :: {:ok, t()} | {:error, term()}
   def in_zone(%__MODULE__{from: from, to: to}, zone) when is_binary(zone) do
-    new(DateTime.to_time(from), DateTime.to_time(to),
-      date: DateTime.to_date(from),
-      zone: zone
-    )
+    with {:ok, window} <-
+           new(DateTime.to_time(from), DateTime.to_time(to),
+             date: DateTime.to_date(from),
+             zone: zone
+           ) do
+      {:ok, %{window | place: :own}}
+    end
+  end
+
+  @doc """
+  The same hours on the clock of another place.
+
+  This is a shift, where `in_zone/2` is not: nine to five in Berlin is three to
+  eleven in New York.
+
+  ### Arguments
+
+  * `window` is the window to shift.
+
+  * `zone` is the IANA zone name.
+
+  ### Returns
+
+  * `{:ok, window}` on success, or
+
+  * `{:error, :zone_without_source}` where the window was said of no place, or
+
+  * `{:error, reason}` for a zone that is not known.
+
+  ### Example
+
+      iex> {:ok, window} =
+      ...>   Reckon.Temporal.Window.new(~T[09:00:00], ~T[17:00:00], date: ~D[2026-06-01])
+      iex> {:ok, berlin} = Reckon.Temporal.Window.in_zone(window, "Europe/Berlin")
+      iex> {:ok, there} = Reckon.Temporal.Window.on_clock(berlin, "America/New_York")
+      iex> {DateTime.to_time(there.from), DateTime.to_time(there.to)}
+      {~T[03:00:00], ~T[11:00:00]}
+
+  """
+  @spec on_clock(t(), String.t()) :: {:ok, t()} | {:error, term()}
+  def on_clock(%__MODULE__{from: nil} = window, _zone) do
+    {:ok, window}
+  end
+
+  def on_clock(%__MODULE__{place: nil}, _zone) do
+    {:error, :zone_without_source}
+  end
+
+  def on_clock(%__MODULE__{from: from, to: to}, zone) when is_binary(zone) do
+    with {:ok, from} <- shifted(from, zone),
+         {:ok, to} <- shifted(to, zone) do
+      {:ok, %__MODULE__{from: from, to: to, place: :another}}
+    end
+  end
+
+  defp shifted(at, zone) do
+    case DateTime.shift_zone(at, zone) do
+      {:ok, there} -> {:ok, there}
+      {:error, reason} -> {:error, {:unknown_zone, zone, reason}}
+    end
   end
 
   @doc """
@@ -170,7 +236,7 @@ defmodule Reckon.Temporal.Window do
     finish = earlier(left.to, right.to)
 
     if start && finish && DateTime.compare(start, finish) == :lt do
-      %__MODULE__{from: start, to: finish}
+      %__MODULE__{from: start, to: finish, place: left.place && right.place && :own}
     else
       %__MODULE__{from: nil, to: nil}
     end
@@ -306,7 +372,8 @@ defmodule Reckon.Temporal.Window do
   end
 
   @doc """
-  Formats a window as its length, in the given locale.
+  Formats a window as its length, in the given locale, or as its times where it is on
+  the clock of another place.
 
   ### Arguments
 
@@ -338,16 +405,28 @@ defmodule Reckon.Temporal.Window do
   def format(%__MODULE__{} = window, options) do
     locale = Keyword.fetch!(options, :locale)
 
-    if empty?(window) do
-      # Deliberately a sentence rather than "0 hours". Two teams whose hours do
-      # not meet are asking whether they *ever* meet, and zero is easy to read
-      # as a rounding artefact.
-      {:ok, no_overlap(locale)}
-    else
-      window.to
-      |> DateTime.diff(window.from)
-      |> Localize.Duration.new_from_seconds()
-      |> Localize.Duration.to_string(locale: locale)
+    cond do
+      empty?(window) ->
+        # Deliberately a sentence rather than "0 hours". Two teams whose hours do
+        # not meet are asking whether they *ever* meet, and zero is easy to read
+        # as a rounding artefact.
+        {:ok, no_overlap(locale)}
+
+      window.place == :another ->
+        times(window, locale)
+
+      true ->
+        window.to
+        |> DateTime.diff(window.from)
+        |> Localize.Duration.new_from_seconds()
+        |> Localize.Duration.to_string(locale: locale)
+    end
+  end
+
+  defp times(%__MODULE__{from: from, to: to}, locale) do
+    with {:ok, from} <- Localize.Time.to_string(from, locale: locale, format: :short),
+         {:ok, to} <- Localize.Time.to_string(to, locale: locale, format: :short) do
+      {:ok, from <> " – " <> to}
     end
   end
 

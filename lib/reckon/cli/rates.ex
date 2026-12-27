@@ -48,13 +48,13 @@ defmodule Reckon.CLI.Rates do
 
   @doc false
   # Why a line has no rate, for whoever is at the terminal.
-  @spec refusal() :: String.t()
-  def refusal do
+  @spec refusal((-> boolean())) :: String.t()
+  def refusal(available? \\ &ExchangeRates.latest_rates_available?/0) do
     cond do
       System.get_env(@app_id, "") == "" ->
         "there are no exchange rates: set #{@app_id} to an Open Exchange Rates app id"
 
-      ExchangeRates.latest_rates_available?() ->
+      answered(available?) == true ->
         "there is no exchange rate for that"
 
       true ->
@@ -75,7 +75,7 @@ defmodule Reckon.CLI.Rates do
   end
 
   defp retrieved({:ok, _retriever}) do
-    case latest() do
+    case answered(&Retriever.latest_rates/0) do
       {:ok, _rates} -> :ok
       {:error, _reason} -> :error
     end
@@ -85,10 +85,10 @@ defmodule Reckon.CLI.Rates do
     :error
   end
 
-  # Money waits five seconds for the network and then exits, and there is no other way
-  # to ask it.
-  defp latest do
-    Retriever.latest_rates()
+  # Money waits five seconds for its retriever and then exits, and there is no other way
+  # to ask it. While it waits for the network it answers nothing else either.
+  defp answered(ask) do
+    ask.()
   catch
     :exit, reason -> {:error, reason}
   end

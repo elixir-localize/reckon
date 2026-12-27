@@ -21,7 +21,7 @@ msgstr "non"
 msgid "yes"
 msgstr "oui"
 
-#: lib/reckon/value.ex:472
+#: lib/reckon/value.ex:487
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -92,47 +92,47 @@ msgstr "la Lune ne se lève pas ce jour-là"
 msgid "the moon does not set there that day"
 msgstr "la Lune ne se couche pas ce jour-là"
 
-#: lib/reckon/sky.ex:439
+#: lib/reckon/sky.ex:440
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr "Premier quartier"
 
-#: lib/reckon/sky.ex:447
+#: lib/reckon/sky.ex:448
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr "Pleine lune"
 
-#: lib/reckon/sky.ex:455
+#: lib/reckon/sky.ex:456
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr "Dernier quartier"
 
-#: lib/reckon/sky.ex:431
+#: lib/reckon/sky.ex:432
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr "Nouvelle lune"
 
-#: lib/reckon/sky.ex:459
+#: lib/reckon/sky.ex:460
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr "Dernier croissant"
 
-#: lib/reckon/sky.ex:451
+#: lib/reckon/sky.ex:452
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr "Gibbeuse décroissante"
 
-#: lib/reckon/sky.ex:435
+#: lib/reckon/sky.ex:436
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr "Premier croissant"
 
-#: lib/reckon/sky.ex:443
+#: lib/reckon/sky.ex:444
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr "Gibbeuse croissante"
 
-#: lib/reckon/sky.ex:417
+#: lib/reckon/sky.ex:418
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · {$lit} éclairée"
@@ -172,7 +172,7 @@ msgstr "trop long à lire — écris au plus {$count} caractères"
 msgid "too many days to count — try a shorter time"
 msgstr "trop de jours à compter — essaie une durée plus courte"
 
-#: lib/reckon/temporal/window.ex:355
+#: lib/reckon/temporal/window.ex:434
 #, elixir-autogen, icu-format
 msgid "no overlap"
 msgstr "aucun chevauchement"

@@ -82,13 +82,15 @@ defmodule Reckon.Temporal.ZoneQuestion do
 
     case Enum.filter(tokens, &(&1.kind == :zone)) do
       [_one, _other] = places -> between(tokens, places, language)
+      [_one] -> span_there(tokens)
       _another_number -> :error
     end
   end
 
   defp between(tokens, places, language) do
     with :error <- difference(tokens, places, language),
-         :error <- carried(tokens) do
+         :error <- carried(tokens),
+         :error <- span_there(tokens) do
       asked(tokens, places, language)
     end
   end
@@ -147,6 +149,45 @@ defmodule Reckon.Temporal.ZoneQuestion do
 
   defp carried(_tokens) do
     :error
+  end
+
+  # `ベルリン時間9時から17時`, and `をニューヨークで` after it.
+  defp span_there([%Token{kind: :zone} = place, joiner | rest]) do
+    if joiner.source == "時間" or joiner.value == :of_reversed do
+      span_there(place, Enum.reject(rest, &(&1.value == :of_reversed)))
+    else
+      :error
+    end
+  end
+
+  defp span_there(_tokens) do
+    :error
+  end
+
+  defp span_there(place, [
+         %Token{kind: :temporal} = from,
+         %Token{source: "から"},
+         %Token{kind: :temporal} = to | rest
+       ]) do
+    if timed?(from.value) and timed?(to.value) do
+      there = {:binary, :mul, {:temporal, to.value}, {:zone, place.value}}
+
+      on_clock({:convert, {:temporal, from.value}, there}, rest)
+    else
+      :error
+    end
+  end
+
+  defp span_there(_place, _tokens) do
+    :error
+  end
+
+  defp on_clock(span, rest) do
+    case Enum.reject(rest, &(&1.source in ["まで", "を", "で", "に", "は"])) do
+      [] -> {:ok, span}
+      [%Token{kind: :zone, value: zone}] -> {:ok, {:convert, span, {:zone, zone}}}
+      _more -> :error
+    end
   end
 
   defp asked(tokens, places, language) do

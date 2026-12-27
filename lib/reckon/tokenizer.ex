@@ -48,6 +48,7 @@ defmodule Reckon.Tokenizer do
 
   alias Almanac.Text
   alias Reckon.{Currency, Lexicon, Locales, NamedValues, Plain, SalesTax, Token, Units}
+  alias Reckon.Sky.Place
   alias Reckon.Temporal.{ClockWords, Scanner, TimeRange, Zones}
 
   alias Reckon.Tokenizer.{
@@ -202,6 +203,9 @@ defmodule Reckon.Tokenizer do
   # over runs of word tokens rather than one at a time. Longest run first, so
   # `New York` wins over a hypothetical `York`.
   @maximum_zone_words 3
+
+  # What is between the two names of a country.
+  @joiners ~w(and und et y &)
 
   # `this month`, `le trimestre prochain`, 今四半期 — a locale names a period
   # relative to today in two or three words where it names a day in one, so
@@ -1959,7 +1963,7 @@ defmodule Reckon.Tokenizer do
   end
 
   defp join_zones([%Token{kind: :word} | _rest] = tokens, locale) do
-    case longest_zone(tokens, locale) do
+    case joined_country(tokens, locale) || longest_zone(tokens, locale) do
       {:ok, zone, source, consumed} ->
         token = Token.covering(Token.new(:zone, zone, source), Enum.take(tokens, consumed))
 
@@ -1972,6 +1976,42 @@ defmodule Reckon.Tokenizer do
 
   defp join_zones([token | rest], locale) do
     [token | join_zones(rest, locale)]
+  end
+
+  # `Trinidad and Tobago` is one country, which CLDR writes with `&` in English. Without
+  # this its `Trinidad` is a city in Bolivia.
+  defp joined_country(tokens, locale) do
+    {before, rest} =
+      tokens
+      |> Enum.take(2 * @maximum_zone_words)
+      |> Enum.split_while(&(&1.kind == :word))
+
+    case rest do
+      [%Token{source: joiner} | rest] when joiner in @joiners ->
+        following = Enum.take_while(rest, &(&1.kind == :word))
+
+        following
+        |> length()
+        |> countdown()
+        |> Enum.find_value(&country(before, joiner, Enum.take(following, &1), locale))
+
+      _no_joiner ->
+        nil
+    end
+  end
+
+  defp country(before, joiner, following, locale) do
+    count = length(before) + 1 + length(following)
+
+    [before, following] =
+      Enum.map([before, following], fn words -> Enum.map_join(words, " ", & &1.source) end)
+
+    Enum.find_value([joiner, "&"], fn joined ->
+      case Place.country("#{before} #{joined} #{following}", locale) do
+        {:ok, zone} -> {:ok, %Zones{name: zone}, "#{before} #{joiner} #{following}", count}
+        :error -> nil
+      end
+    end)
   end
 
   defp longest_zone(tokens, locale) do

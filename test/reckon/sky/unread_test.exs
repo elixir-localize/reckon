@@ -5,8 +5,8 @@ defmodule Reckon.Sky.UnreadTest do
 
   test "what an answer would leave out refuses the line" do
     assert_answers([
-      {:en, "sunset in Berlin and Paris", :refused},
-      {:en, "sunrise and sunset in Berlin", :refused},
+      {:en, "sunset in Berlin, Paris and Rome", :refused},
+      {:en, "sunrise, sunset and moonrise in Berlin", :refused},
       {:en, "sunset in Berlin in 2027", :refused},
       {:en, "sunset in Berlin on June 1 and June 2", :refused},
       {:en, "moon phase in 2027", :refused}

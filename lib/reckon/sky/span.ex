@@ -32,6 +32,8 @@ defmodule Reckon.Sky.Span do
     ja: []
   }
 
+  @rises_and_sets [:sunrise, :sunset, :moonrise, :moonset]
+
   # `sunrise and sunset` alone asks for both.
   @both ~w(and und et y と)
 
@@ -121,15 +123,136 @@ defmodule Reckon.Sky.Span do
   end
 
   @doc false
-  # `read` is what reads a line with one of the two in it.
-  @spec match([Token.t()], Locales.tag(), Beside.read()) ::
+  # `read` is what reads a line with one of the two in it, and `home` where the reader is,
+  # for a line that names no place.
+  @spec match([Token.t()], Locales.tag(), Beside.read(), String.t() | nil) ::
           {:ok, tuple()} | {:error, term()} | :error
-  def match(tokens, locale, read) do
+  def match(tokens, locale, read, home) do
     tokens = whole_names(tokens)
 
-    with :error <- difference(tokens, read) do
-      from_one_to_another(tokens, locale, read)
+    with {:ok, node} <- read_both(tokens, locale, read) do
+      {:ok, at_home(node, home)}
     end
+  end
+
+  defp read_both(tokens, locale, read) do
+    with :error <- difference(tokens, read),
+         :error <- from_one_to_another(tokens, locale, read) do
+      together(tokens, locale, read)
+    end
+  end
+
+  defp at_home({:countdown, kind, %{from: from, to: to} = slots}, home) do
+    {:countdown, kind, %{slots | from: at_home(from, home), to: at_home(to, home)}}
+  end
+
+  defp at_home({:binary, way, one, two}, home) do
+    {:binary, way, at_home(one, home), at_home(two, home)}
+  end
+
+  defp at_home({:together, one, two}, home) do
+    {:together, at_home(one, home), at_home(two, home)}
+  end
+
+  defp at_home({:sky, event, asked}, home) do
+    {:sky, event, %{asked | zone: asked.zone || home}}
+  end
+
+  # `sunrise and sunset in Berlin`, which has two answers.
+  defp together(tokens, locale, read) do
+    words = Map.fetch!(@words, Locales.language(locale))
+
+    1..(length(tokens) - 2)//1
+    |> Enum.filter(&(source(Enum.at(tokens, &1)) in @both))
+    |> Enum.find_value(:error, fn at ->
+      {before, [join | rest]} = Enum.split(tokens, at)
+      to = without_articles(rest)
+
+      cond do
+        not Side.begins?(to, locale) -> in_two_places(before, rest, locale, read)
+        both?(join, before, to, {words, locale}) -> two(read.(before), read.(to))
+        true -> nil
+      end
+    end)
+  end
+
+  # `sunset in Berlin and Paris`, `東京とパリの日の入り`
+  # `difference between sunset in Berlin and Paris` asks for no two times.
+  defp in_two_places(before, rest, locale, read) do
+    alone? = Locales.language(locale) == :ja or Side.begins?(without_articles(before), locale)
+
+    case alone? && each_place(before, rest) do
+      {first, second} -> of_one_event(read.(first), read.(second), locale)
+      _no_places -> nil
+    end
+  end
+
+  defp of_one_event(
+         {:ok, {:sky, event, one}} = here,
+         {:ok, {:sky, event, other}} = there,
+         locale
+       ) do
+    if place?(one.zone) and (place?(other.zone) or name?(other.zone, locale)) and
+         one.zone != other.zone do
+      two(here, there)
+    end
+  end
+
+  defp of_one_event(_here, _there, _locale) do
+    nil
+  end
+
+  # The line with each of its places in turn.
+  defp each_place(before, rest) do
+    to = Enum.find_index(before, &(&1.value == :to))
+    of = Enum.find_index(rest, &(&1.value == :of_reversed))
+
+    cond do
+      is_integer(to) -> {before, Enum.take(before, to + 1) ++ rest}
+      is_integer(of) -> {before ++ Enum.drop(rest, of), rest}
+      true -> nil
+    end
+  end
+
+  # `Berlin and Atlantis` names a place that is not known, and `Berlin and dinner` has a
+  # remark. A German noun is written as a name is.
+  defp name?({:unknown, name}, locale) do
+    Locales.language(locale) not in [:de, :ja] and name =~ ~r/^\p{Lu}/u
+  end
+
+  defp name?(_place, _locale) do
+    false
+  end
+
+  defp place?({:several, _name, _example}) do
+    true
+  end
+
+  defp place?({:point, _coordinates, _zone}) do
+    true
+  end
+
+  defp place?(zone) do
+    is_binary(zone)
+  end
+
+  defp two({:ok, {:sky, one, _asked} = first}, {:ok, {:sky, two, _said} = second})
+       when one in @rises_and_sets and two in @rises_and_sets do
+    {first, second} = shared(first, second)
+
+    {:ok, {:together, first, second}}
+  end
+
+  defp two({:error, _reason} = refused, _second) do
+    refused
+  end
+
+  defp two({:ok, {:sky, _event, _asked}}, {:error, _reason} = refused) do
+    refused
+  end
+
+  defp two(_first, _second) do
+    nil
   end
 
   # `du lever au coucher du soleil` names the sun once.

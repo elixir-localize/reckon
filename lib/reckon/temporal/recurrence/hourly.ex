@@ -51,7 +51,8 @@ defmodule Reckon.Temporal.Recurrence.Hourly do
           until: TimesOfDay.time(),
           during: [{TimesOfDay.time(), TimesOfDay.time()}],
           for: {pos_integer(), String.t()},
-          times: pos_integer()
+          times: pos_integer(),
+          zone: String.t()
         ]
 
   @doc false
@@ -215,9 +216,41 @@ defmodule Reckon.Temporal.Recurrence.Hourly do
     with {:ok, tokens, lasting} <- Lasting.split(tokens, context.locale),
          words = tokens |> Enum.reject(&(&1.source == "")) |> TimesOfDay.french_hours(),
          {:ok, rest, times} <- TimesOfDay.split(words, context.locale, :one_end),
-         {:ok, bounds} <- bounds(times, words, rest, context) do
-      several_ends(bounds ++ length ++ lasting)
+         {zone, times} = Keyword.split(times, [:zone]),
+         zone = zone_said(zone, words),
+         {:ok, bounds} <- bounds(times, without_place(words), without_place(rest), context) do
+      several_ends(bounds ++ length ++ lasting ++ zone)
     end
+  end
+
+  # `every 2 hours in Berlin` has no time for the place to be with.
+  defp zone_said([], words) do
+    case Enum.find(words, &(&1.kind == :zone)) do
+      nil -> []
+      %Token{value: place} -> [zone: place.name]
+    end
+  end
+
+  defp zone_said(zone, _words) do
+    zone
+  end
+
+  # The place has been read with the times: `until 5pm in Berlin`, `ベルリン時間9時から`.
+  defp without_place([%Token{value: :to}, %Token{kind: :zone} | rest]) do
+    without_place(rest)
+  end
+
+  defp without_place([%Token{kind: :zone}, %Token{value: joiner} | rest])
+       when joiner in [:of_reversed, "hour"] do
+    without_place(rest)
+  end
+
+  defp without_place([token | rest]) do
+    [token | without_place(rest)]
+  end
+
+  defp without_place([]) do
+    []
   end
 
   # `every minute counts` is prose, `every hour 3 times` does not say when in it, and

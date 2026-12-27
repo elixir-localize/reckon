@@ -262,6 +262,21 @@ defmodule Reckon.Grammar.RepeatTimes do
         tree: {:repeat, {2, "hour"}, [], [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
       },
       %{
+        name: :every_so_many_hours_in_a_place,
+        means: "the moments of every so many hours of each day on the clock of a place",
+        slots: [],
+        said: %{
+          en: ["every 2 hours from 9am to 5pm [in] Sydney"],
+          de: ["alle 2 Stunden von 9 bis 17 Uhr [in] Sydney"],
+          fr: ["toutes les 2 heures de 9h à 17h [à] Sydney"],
+          es: ["cada 2 horas de 9:00 a 17:00 [en] Sydney"],
+          ja: ["2時間ごとシドニー時間9時から17時[まで]"]
+        },
+        tree:
+          {:repeat, {2, "hour"}, [],
+           [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}, zone: "Australia/Sydney"]}
+      },
+      %{
         name: :every_hour_from,
         means: "a moment every hour, counted from a time today and still to come",
         slots: [],
