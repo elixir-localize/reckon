@@ -1246,8 +1246,9 @@ defmodule Reckon.Temporal do
           {:ok, String.t()} | {:error, term()}
   def format(value, options \\ [])
 
-  # Localize has no weeks in a duration, so they are days. It has none below
-  # nought either, so one of those is written with a minus before it.
+  # Localize has no weeks in a duration, so they are days. `Localize.Duration.new/1`
+  # takes no amount below nought either, so one of those is written with a minus
+  # before it.
   def format(%Tempo.Duration{units: units} = duration, options) do
     locale = Keyword.fetch!(options, :locale)
 

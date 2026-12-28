@@ -237,10 +237,8 @@ defmodule Reckon.Locales do
     Localize.get_locale()
   end
 
-  # An empty locale is not a locale, and `Localize.validate_locale/1` does not
-  # treat it as one to reject — it hands back a tag whose language is the
-  # default, so `""` would resolve to English and be answered rather than
-  # refused. The combobox produces exactly this on every clearing keystroke.
+  # An empty locale is told apart from an unknown one. The combobox produces
+  # it on every clearing keystroke.
   defp validate("") do
     {:error, :blank}
   end
