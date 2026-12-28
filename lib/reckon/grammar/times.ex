@@ -431,6 +431,71 @@ defmodule Reckon.Grammar.Times do
         tree: {:convert, {:add, :now, {:quantity, 2, "hour"}}, {:zone, "Asia/Tokyo"}}
       },
       %{
+        name: :length_from_now_there,
+        means: "the time in a place after a length of time",
+        slots: [],
+        said: %{
+          en: ["(in 2 hours|2 hours from now) in Tokyo"],
+          de: ["in 2 Stunden in Tokio"],
+          fr: ["dans 2 heures à Tokyo"],
+          es: ["(en|dentro de) 2 horas en Tokio"],
+          ja: ["2時間後を東京で"]
+        },
+        tree: {:convert, {:add, :now, {:quantity, 2, "hour"}}, {:zone, "Asia/Tokyo"}}
+      },
+      %{
+        name: :length_ago_there,
+        means: "the time it was in a place a length of time ago",
+        slots: [],
+        said: %{
+          en: ["2 hours ago in Tokyo"],
+          de: ["vor 2 Stunden in Tokio"],
+          fr: ["il y a 2 heures à Tokyo"],
+          es: ["hace 2 horas en Tokio"],
+          ja: ["2時間前を東京で"]
+        },
+        tree: {:convert, {:sub, :now, {:quantity, 2, "hour"}}, {:zone, "Asia/Tokyo"}}
+      },
+      %{
+        name: :time_less_now,
+        means: "the time between now and a time of today",
+        slots: [time: {:time, [{9, 0}, {18, 0}]}],
+        said: %{
+          en: ["{time} - now"],
+          de: ["{time} - jetzt"],
+          fr: ["{time} - maintenant"],
+          es: ["{time} - ahora"],
+          ja: ["{time} - 今"]
+        },
+        tree: {:sub, {:slot, :time}, :now}
+      },
+      %{
+        name: :time_to_now,
+        means: "how long it is since the last time a clock had an hour",
+        slots: [time: {:time, [{9, 0}, {18, 0}]}],
+        said: %{
+          en: ["{time} to now"],
+          de: ["{time} bis jetzt"],
+          fr: ["{time} à maintenant"],
+          es: ["{time} a ahora"],
+          ja: ["{time}から今まで"]
+        },
+        tree: {:span, {:slot, :time}, :now}
+      },
+      %{
+        name: :now_to_time_there,
+        means: "how long it is until a time in a place",
+        slots: [],
+        said: %{
+          en: ["now to 6pm (in |)Tokyo"],
+          de: ["jetzt bis 18 Uhr (in |)Tokio"],
+          fr: ["maintenant à 18h (à |)Tokyo"],
+          es: ["ahora a 18:00 (en |)Tokio"],
+          ja: ["今から東京の18時まで"]
+        },
+        tree: {:span, :now, {:in_zone, {:time, 18, 0, 0}, "Asia/Tokyo"}}
+      },
+      %{
         name: :time_to_a_place,
         means: "a time that is converted to a place, and is in none itself",
         slots: [],

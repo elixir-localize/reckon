@@ -61,4 +61,34 @@ defmodule Reckon.Temporal.Recurrence.LastingTest do
       {:en, "gym 45 minutes every Monday for 2 weeks", "Dec 28, 2026, Jan 4, 2027"}
     ])
   end
+
+  test "hours after a time are how long each lasts" do
+    for {locale, line, written} <- [
+          {:en, "every Monday at 9am for 8 hours", "every Monday from 9am to 5pm"},
+          {:en, "every Monday at 9am for an hour", "every Monday from 9am to 10am"},
+          {:en, "every Monday at 9am for 1.5 hours", "every Monday from 9am to 10:30am"},
+          {:en, "every Monday at 10pm for 3 hours", "every Monday from 10pm to 1am"},
+          {:en, "every Monday at 9am for 8 hours for 3 weeks",
+           "every Monday from 9am to 5pm for 3 weeks"},
+          {:de, "jeden Montag um 9 Uhr zwei Stunden lang", "jeden Montag von 9 bis 11 Uhr"},
+          {:fr, "chaque lundi à 9h pendant 2 heures", "chaque lundi de 9h à 11h"},
+          {:es, "cada lunes a las 9:00 durante 2 horas", "cada lunes de 9:00 a 11:00"},
+          {:ja, "毎週月曜日9時から2時間", "毎週月曜日9時から11時"}
+        ] do
+      assert dates(line, locale) == dates(written, locale), line
+    end
+
+    assert_answers([
+      {:en, "every Monday at 9am for 30 hours", :refused},
+      {:en, "every Monday for 8 hours", :refused}
+    ])
+  end
+
+  defp dates(line, locale) do
+    options = [locale: locale, reference_datetime: ~U[2026-12-27 12:00:00Z]]
+    [%{formatted: formatted}] = Reckon.Sheet.new(line, options).lines
+
+    assert is_binary(formatted), line
+    formatted
+  end
 end

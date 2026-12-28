@@ -393,20 +393,52 @@ defmodule Reckon.Line do
   end
 
   defp answer(tokens, expression, options, context) do
-    values = NamedValues.tokens(Map.fetch!(context, :variables))
-    {:ok, valued} = valued(tokens, expression, values, options)
+    {:ok, valued} = valued(tokens, expression, context.variables, options)
 
-    tokens
-    |> read(context)
-    |> by_value(valued != tokens and read(valued, context), valued)
+    by_name = read(tokens, context)
+    answer = by_value(by_name, valued != tokens and read(valued, context), valued)
+
+    with_lengths(answer, answer == by_name, expression, options, context)
   end
 
-  defp valued(tokens, _expression, values, _options) when map_size(values) == 0 do
+  # `every Monday at 9am for shift` and `in shift`, where `shift` is 8 hours. A line whose
+  # length cannot be read is refused where it is a repeat, and else has the name for a
+  # remark.
+  defp with_lengths(answer, by_name?, expression, options, context) do
+    written = NamedValues.with_lengths(expression, context.variables, options)
+
+    if written == expression do
+      answer
+    else
+      {:ok, tokens} = valued([], written, context.variables, options)
+      or_length(answer, read(tokens, context), by_name?)
+    end
+  end
+
+  defp or_length({:ok, value, _ast} = answer, {:ok, value, _by_length}, _by_name?) do
+    answer
+  end
+
+  defp or_length(_answer, {:ok, _value, _ast} = by_length, _by_name?) do
+    by_length
+  end
+
+  defp or_length({:ok, _value, {:recurrence, _rule, _from, _stated}}, refusal, true) do
+    refusal
+  end
+
+  defp or_length(answer, _refusal, _by_name?) do
+    answer
+  end
+
+  defp valued(tokens, _expression, variables, _options) when map_size(variables) == 0 do
     {:ok, tokens}
   end
 
-  defp valued(_tokens, expression, values, options) do
-    Tokenizer.tokenize(expression, [{:values, values} | options])
+  defp valued(tokens, expression, variables, options) do
+    expression
+    |> NamedValues.with_times(tokens, variables, Keyword.fetch!(options, :locale))
+    |> Tokenizer.tokenize([{:values, NamedValues.tokens(variables)} | options])
   end
 
   defp read(tokens, context) do
@@ -415,8 +447,10 @@ defmodule Reckon.Line do
     |> or_noted(tokens, context)
   end
 
-  # `2 hours at home` with `home = 5` is not two hours, which `2 hours at 5` is.
-  defp by_value({:error, {:unsupported_operation, :at, _of, _rate}} = refusal, _by_value, _valued) do
+  # `2 hours at home` with `home = 5` is not two hours, which `2 hours at 5` is. A name for
+  # a time is one after `at`.
+  defp by_value({:error, {:unsupported_operation, :at, _of, rate}} = refusal, _by_value, _valued)
+       when rate not in [:temporal, "hour"] do
     refusal
   end
 
@@ -426,11 +460,23 @@ defmodule Reckon.Line do
     answer
   end
 
-  defp by_value({:ok, value, _ast} = answer, {:ok, value, _valued_ast}, _valued) do
-    answer
+  defp by_value({:ok, value, ast} = answer, {:ok, value, _valued_ast} = by_value, _valued) do
+    if there?(ast) do
+      by_value
+    else
+      answer
+    end
   end
 
-  defp by_value(_answer, {:ok, _value, _ast} = by_value, _valued) do
+  defp by_value({:ok, _value, ast} = answer, {:ok, _by_value, _ast} = by_value, _valued) do
+    if between_names?(ast) do
+      answer
+    else
+      by_value
+    end
+  end
+
+  defp by_value(_refusal, {:ok, _value, _ast} = by_value, _valued) do
     by_value
   end
 
@@ -445,6 +491,42 @@ defmodule Reckon.Line do
 
   defp by_value(refusal, _by_value, _valued) do
     refusal
+  end
+
+  # `start in Berlin` puts the time there or takes it there, which only its value says.
+  defp there?({:binary, :there, _name, _place}) do
+    true
+  end
+
+  defp there?({:binary, _operator, left, right}) do
+    there?(left) or there?(right)
+  end
+
+  defp there?({:convert, expression, _target}) do
+    there?(expression)
+  end
+
+  defp there?(_expression) do
+    false
+  end
+
+  # `finish - start` with names for 8 PM and 6 PM is two hours, where `8pm - 6pm` runs to
+  # the next day.
+  defp between_names?({:binary, :sub, {kind, _finish}, {:variable, _start}})
+       when kind in [:variable, :temporal] do
+    true
+  end
+
+  defp between_names?({:binary, _operator, left, right}) do
+    between_names?(left) or between_names?(right)
+  end
+
+  defp between_names?({:convert, expression, _target}) do
+    between_names?(expression)
+  end
+
+  defp between_names?(_expression) do
+    false
   end
 
   # `2k` is one token until the parser knows that the sheet has a `k`.
@@ -707,28 +789,20 @@ defmodule Reckon.Line do
 
     context
     |> Map.fetch!(:variables)
-    |> NamedValues.tokens()
-    |> Enum.filter(fn {name, _token} -> mentions?(line.expression, name) end)
-    |> Enum.reduce(Tree.from_ast(ast, today), fn {name, token}, tree ->
-      Tree.put_name(tree, name, Tree.from_ast(token, today))
+    |> NamedValues.nodes()
+    |> Enum.filter(fn {name, _node} -> NamedValues.mentions?(line.expression, name) end)
+    |> Enum.reduce(Tree.from_ast(ast, today), fn {name, node}, tree ->
+      Tree.put_name(tree, name, Tree.from_ast(node, today))
     end)
   end
 
   # The lines of the names in this one that its tree has as their values.
   defp named(%__MODULE__{expression: expression}, variables, declared_at) do
-    for name <- Map.keys(NamedValues.tokens(variables)),
-        mentions?(expression, name),
+    for name <- Map.keys(NamedValues.nodes(variables)),
+        NamedValues.mentions?(expression, name),
         {:ok, index} <- [Map.fetch(declared_at, name)],
         into: MapSet.new() do
       index
-    end
-  end
-
-  defp mentions?(expression, name) do
-    if name =~ ~r/[\p{Han}\p{Hiragana}\p{Katakana}]/u do
-      String.contains?(expression, name)
-    else
-      Regex.match?(~r/(?<![\p{L}\p{N}_])#{Regex.escape(name)}(?![\p{L}\p{N}_])/u, expression)
     end
   end
 

@@ -46,6 +46,9 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
 
   @units ["day", "week", "month", "quarter", "year"]
 
+  @minutes %{"minute" => 1, "hour" => 60}
+  @minutes_a_day 24 * 60
+
   # `3週間ごと` and `every 3 weeks` are how far apart the dates are.
   @apart ~w(ごと 毎 おき)
 
@@ -68,6 +71,94 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   @spec counts_apart([Token.t()], Locales.tag()) :: [Token.t()]
   def counts_apart(tokens, locale) do
     counted_days(tokens, context(tokens, locale))
+  end
+
+  @doc false
+  # `every Monday at 9am for 8 hours`, which is from 9 to 5.
+  @spec hours([Token.t()], keyword(), Locales.tag()) ::
+          {:ok, [Token.t()], keyword()} | {:error, term()}
+  def hours(tokens, stated, locale) do
+    if Keyword.has_key?(stated, :at) do
+      tokens
+      |> hours_at([], context(tokens, locale))
+      |> lasting_from(tokens, stated)
+    else
+      {:ok, tokens, stated}
+    end
+  end
+
+  defp lasting_from({:ok, _tokens, minutes}, _all, _stated) when minutes >= @minutes_a_day do
+    {:error, :not_a_span}
+  end
+
+  defp lasting_from({:ok, tokens, minutes}, _all, stated) do
+    {times, stated} = Keyword.pop!(stated, :at)
+
+    {:ok, tokens, [{:during, Enum.map(times, &{&1, after_minutes(&1, minutes)})} | stated]}
+  end
+
+  defp lasting_from(:error, tokens, stated) do
+    {:ok, tokens, stated}
+  end
+
+  # Midnight is where a day ends, and an hour past it is on the next.
+  defp after_minutes({hour, minute, second}, minutes) do
+    case hour * 60 + minute + minutes do
+      @minutes_a_day when second == 0 -> {24, 0, 0}
+      total -> {total |> div(60) |> rem(24), rem(total, 60), second}
+    end
+  end
+
+  # The minutes of the first length of hours that a word makes one, blanked out.
+  defp hours_at([], _seen, _context) do
+    :error
+  end
+
+  defp hours_at([token | rest] = tokens, seen, context) do
+    marker = marker(tokens, context)
+
+    case hours_said(Enum.drop(tokens, marker), marker > 0, context) do
+      {:ok, minutes, taken} ->
+        {spent, rest} = Enum.split(tokens, marker + taken)
+        {:ok, Enum.reverse(seen, Enum.map(spent, &blank/1) ++ rest), minutes}
+
+      :error ->
+        hours_at(rest, [token | seen], context)
+    end
+  end
+
+  defp hours_said([number, %Token{kind: :unit, value: unit} = hours | rest], ahead?, context)
+       when is_map_key(@minutes, unit) do
+    ending = ending(rest, context)
+
+    if ahead? or ending > 0 or marked?([number, hours], context) do
+      with {:ok, count} <- how_many(number, context) do
+        {:ok, round(count * @minutes[unit]), 2 + ending}
+      end
+    else
+      :error
+    end
+  end
+
+  defp hours_said(_tokens, _ahead?, _context) do
+    :error
+  end
+
+  # `1.5 hours`
+  defp how_many(%Token{kind: :number, value: count}, _context) when is_float(count) do
+    {:ok, count}
+  end
+
+  defp how_many(%Token{kind: :number, value: %Decimal{} = count}, _context) do
+    {:ok, Decimal.to_float(count)}
+  end
+
+  defp how_many(number, context) do
+    if spoken(number) in Map.fetch!(@one, context.language) do
+      {:ok, 1}
+    else
+      count(number, context)
+    end
   end
 
   defp context(tokens, locale) do

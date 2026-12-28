@@ -564,6 +564,7 @@ defmodule Reckon.Temporal.Recurrence do
     {tokens, except} = LeftOut.split(tokens, locale)
 
     with {:ok, tokens, time} <- TimesOfDay.split(tokens, locale),
+         {:ok, tokens, time} <- Lasting.hours(tokens, time, locale),
          {:ok, {:recurrence, rule, from, stated}} <- ruled(tokens, locale, options),
          {:ok, except} <- LeftOut.with_places(except, rule, stated) do
       {:ok, {:recurrence, rule, from, stated ++ time ++ excepted(except)}}

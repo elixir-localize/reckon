@@ -26,7 +26,7 @@ Each of these is held for every phrase of every rule, in every language, and not
 
 * **Nothing left out** — a value added to a phrase changes its tree or has the line refused. An answer to part of a line is a wrong answer.
 
-* **Names** — an amount or a date behind a name answers as it does when it is written.
+* **Names** — an amount, a date, a time or a length behind a name answers as it does when it is written.
 
 * **Clock** — a line is read by the sheet's clock and never by the machine's.
 
@@ -127,6 +127,8 @@ Each of these may mean two things, and is refused unless the reading it has is g
 * **Hours in another place** — `9am to 5pm in Berlin` is 8 hours, and `9am to 5pm in Berlin in New York` its two times there.
 
 * **A time in a place** — `6pm in Berlin` is on Berlin's clock, as `6pm Berlin` is. A conversion names both places, `6pm Sydney in Berlin`, so `6pm to Berlin` and `18時をベルリンで` do not say where the time is, and are refused.
+
+* **The moment it is** — `now`, and what is counted from it, is on the reader's clock and keeps that behind a name. `start in Berlin` is taken there from the reader's clock where `start = now`, and is Berlin's own time where `start = 6pm`.
 
 * **A time beside the sun** — `sunset tomorrow at 5pm` and `sunset next week` are refused, since the sunset of tomorrow or of today would leave a part of them out.
 

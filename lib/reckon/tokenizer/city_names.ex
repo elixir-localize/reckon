@@ -127,7 +127,7 @@ defmodule Reckon.Tokenizer.CityNames do
   defp with_place(%Token{kind: :temporal, value: %{hour: _hour} = value} = time, [
          %Token{kind: :zone, value: %Zones{}} = zone | rest
        ])
-       when not is_map_key(value, :time_zone) do
+       when not is_map_key(value, :time_zone) and not is_map_key(value, :of_now) do
     with_place(time, [{:place, zone} | rest])
   end
 

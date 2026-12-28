@@ -808,6 +808,11 @@ defmodule Reckon.Tree do
     {:quantity, plain(number), @powers[power] <> unit}
   end
 
+  # `start in Berlin`, where the value of the name says whether it has a place already.
+  defp node({:binary, :there, value, place}, today) do
+    node({:convert, value, place}, today)
+  end
+
   # A place beside a time says where the time is.
   defp node({:binary, :mul, value, {:zone, %Zones{name: zone}}}, today) do
     {:in_zone, node(value, today), zone}
@@ -1270,6 +1275,11 @@ defmodule Reckon.Tree do
     |> Map.drop([:time_zone, :zone_abbr, :utc_offset, :std_offset])
     |> moment()
     |> in_zone(zone)
+  end
+
+  # What `Reckon.NamedValues` says of a name's value.
+  defp moment(%{of_now: true} = fields) do
+    moment(Map.delete(fields, :of_now))
   end
 
   defp moment(%{hour: _hour} = fields) do

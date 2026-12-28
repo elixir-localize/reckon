@@ -916,6 +916,21 @@ defmodule Reckon.Grammar.Repeats do
            [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
       },
       %{
+        name: :every_weekday_for_hours,
+        means: "a weekday of every week from a time for a length of time",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: ["every {day} at 9am for (8|eight) hours"],
+          de: ["jeden {day} um 9 Uhr (für 8 Stunden|acht Stunden lang)"],
+          fr: ["chaque {day} à 9h pendant 8 heures"],
+          es: ["cada {day} a las 9:00 durante 8 horas"],
+          ja: ["毎週{day}9時(から|に)8時間"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]],
+           [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+      },
+      %{
         name: :every_weekday_over_midnight,
         means: "a weekday of every week from one time to one on the next day",
         slots: [day: {:weekday, [1, 5]}],

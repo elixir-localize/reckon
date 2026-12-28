@@ -319,7 +319,10 @@ defmodule Reckon.Temporal do
         |> from_date()
 
       :now ->
-        from_datetime(Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0))
+        options
+        |> Keyword.get_lazy(:reference_datetime, &DateTime.utc_now/0)
+        |> from_datetime()
+        |> mark_now()
     end
   end
 
@@ -419,10 +422,31 @@ defmodule Reckon.Temporal do
                fields
                |> supply_year(reference)
                |> to_components()
-               |> build() do
+               |> build()
+               |> marked(fields) do
           apply_parsed_zone(tempo, Map.get(fields, :time_zone), options)
         end
     end
+  end
+
+  defp marked(resolved, %{of_now: true}) do
+    mark_now(resolved)
+  end
+
+  defp marked({:ok, %Tempo{metadata: metadata} = midnight}, %{end_of_day: true}) do
+    {:ok, %{midnight | metadata: Map.put(metadata, :end_of_day, true)}}
+  end
+
+  defp marked(resolved, _fields) do
+    resolved
+  end
+
+  defp mark_now({:ok, %Tempo{metadata: metadata} = now}) do
+    {:ok, %{now | metadata: Map.put(metadata, :of_now, true)}}
+  end
+
+  defp mark_now(refusal) do
+    refusal
   end
 
   # `the evening of June 7 at 9am` is at no time.
@@ -1272,6 +1296,25 @@ defmodule Reckon.Temporal do
 
   def format(other, _options) do
     {:error, {:unformattable, other}}
+  end
+
+  @doc false
+  # Whether a value was counted from `now`. It is on the reader's clock, where `6pm` is
+  # on none until a place is named.
+  @spec of_now?(term()) :: boolean()
+  def of_now?(%Tempo{metadata: metadata}) do
+    Map.get(metadata, :of_now, false)
+  end
+
+  def of_now?(_value) do
+    false
+  end
+
+  @doc false
+  # Whether a time with no day is the midnight that ends one, `24:00`.
+  @spec end_of_day?(Tempo.t()) :: boolean()
+  def end_of_day?(%Tempo{metadata: metadata} = time) do
+    Map.get(metadata, :end_of_day, false) and to_time(time) == {:ok, ~T[00:00:00]}
   end
 
   @doc false

@@ -62,6 +62,9 @@ defmodule Reckon.Evaluator do
   # type, makes dialyzer prune them as dead and a stray Decimal then raises on
   # the render path.
   # A time in a place, on the day the sheet is read or on one it names.
+  defguardp is_now(fields)
+            when fields == {:deictic, :now} or (is_map(fields) and is_map_key(fields, :of_now))
+
   defguardp is_zoned(value) when is_struct(value, DateTime) or is_struct(value, Moment)
 
   # What a length of time can be multiplied by.
@@ -355,26 +358,37 @@ defmodule Reckon.Evaluator do
     now_in(zone, options)
   end
 
-  # `now + 2 hours in Berlin`
-  defp value_of(
-         {:convert, {:binary, way, {:temporal, {:deictic, :now}} = now, length},
-          {:zone, _} = zone},
-         environment,
-         options
-       )
-       when way in [:add, :sub] do
-    value_of({:binary, way, {:convert, now, zone}, length}, environment, options)
+  # `hours in Berlin`, `@1 in Berlin`
+  defp value_of({:binary, :there, left, {:zone, zone}}, environment, options) do
+    with {:ok, value} <- eval(left, environment, options) do
+      there(value, zone, options)
+    end
   end
 
-  # `start in Berlin`, where `start` is 6 PM. One with a day may be the moment it is now.
-  defp value_of({:convert, {:variable, _name} = name, {:zone, zone}}, environment, options) do
-    with {:ok, value} <- value_of(name, environment, options) do
-      if time_alone?(value) do
-        Temporal.in_zone(value, zone, options)
+  # `finish - start` with names for 8 PM and 6 PM is two hours, where `8pm - 6pm` runs to
+  # the next day.
+  defp value_of({:binary, :sub, left, {:variable, _name} = start}, environment, options)
+       when elem(left, 0) in [:variable, :temporal] do
+    with {:ok, finish} <- eval(left, environment, options),
+         {:ok, start} <- eval(start, environment, options) do
+      if later_time?(finish, start) do
+        combine(:sub, start, finish, options)
       else
-        convert(value, zone)
+        combine(:sub, finish, start, options)
       end
     end
+  end
+
+  # `6pm - now` is how long there is until it, and `9am - now` and `now - 9am` how long
+  # since.
+  defp value_of({:binary, :sub, {:temporal, %{hour: _hour} = time}, {:temporal, now}}, _, options)
+       when not is_map_key(time, :day) and not is_map_key(time, :time_zone) and is_now(now) do
+    from_now(time, now, options)
+  end
+
+  defp value_of({:binary, :sub, {:temporal, now}, {:temporal, %{hour: _hour} = time}}, _, options)
+       when not is_map_key(time, :day) and not is_map_key(time, :time_zone) and is_now(now) do
+    from_now(time, now, options)
   end
 
   # `tomorrow at 9:00 - 17:00` ends on the day it starts, as it does with `to`.
@@ -474,6 +488,11 @@ defmodule Reckon.Evaluator do
   # different year for each: asked on 1 November 2026 the April was 2027, as
   # the nearer one, and the June 2026, so the span ran backwards and was
   # refused. The far end now takes its year from the near one.
+  defp value_of({:convert, {:temporal, %{hour: _hour} = time}, {:temporal, now}}, _, options)
+       when not is_map_key(time, :day) and not is_map_key(time, :time_zone) and is_now(now) do
+    until_now(time, now, options)
+  end
+
   defp value_of({:convert, expression, {:temporal, fields}}, environment, options) do
     with {:ok, value} <- eval(expression, environment, options),
          {:ok, target_unit} <- eval_end(fields, value, options) do
@@ -710,6 +729,100 @@ defmodule Reckon.Evaluator do
     |> Moment.shift_zone(zone)
   end
 
+  # A time is on the clock of the place beside it. What is counted from now is on the
+  # reader's already, and is taken there.
+  defp in_place(%Tempo{} = time, %Zones{name: name} = zone, options) do
+    if Temporal.of_now?(time) do
+      here = Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0)
+
+      with {:ok, moment} <- Temporal.in_zone(time, %Zones{name: here.time_zone}, options) do
+        Moment.shift_zone(moment, name)
+      end
+    else
+      Temporal.in_zone(time, zone, options)
+    end
+  end
+
+  defp there(%Window{place: nil} = window, %Zones{name: name}, _options) do
+    Window.in_zone(window, name)
+  end
+
+  defp there(%Tempo{} = time, zone, options) do
+    if is_nil(Tempo.hour(time)) do
+      convert(time, zone)
+    else
+      in_place(time, zone, options)
+    end
+  end
+
+  defp there(value, zone, options) do
+    convert(value, zone, options)
+  end
+
+  defp from_now(time, now, options) do
+    with {:ok, now} <- Temporal.resolve(now, options),
+         {:ok, here} <- Tempo.to_naive_datetime(now),
+         {:ok, at} <- Temporal.resolve(on(time, here), options),
+         {:ok, there} <- Tempo.to_naive_datetime(at) do
+      if NaiveDateTime.after?(there, here) do
+        combine(:sub, now, at, options)
+      else
+        combine(:sub, at, now, options)
+      end
+    end
+  end
+
+  # The time between now and a time in a place on the day it is there.
+  defp from_now_there(now, there, options) do
+    at = moment_of(there)
+
+    with {:ok, now} <- in_place(now, %Zones{name: at.time_zone}, options) do
+      now = moment_of(now)
+
+      if DateTime.after?(at, now) do
+        Moment.span(%Moment{at: now}, %Moment{at: at}, options)
+      else
+        Moment.span(%Moment{at: at}, %Moment{at: now}, options)
+      end
+    end
+  end
+
+  defp moment_of(%Moment{at: at}) do
+    at
+  end
+
+  defp moment_of(%DateTime{} = at) do
+    at
+  end
+
+  # `6pm to now`, where 6 PM is the last there was.
+  defp until_now(time, now, options) do
+    with {:ok, now} <- Temporal.resolve(now, options),
+         {:ok, here} <- Tempo.to_naive_datetime(now),
+         {:ok, at} <- Temporal.resolve(on(time, last_day_with(time, here)), options) do
+      combine(:sub, at, now, options)
+    end
+  end
+
+  defp last_day_with(time, here) do
+    if {time.hour, Map.get(time, :minute, 0)} > {here.hour, here.minute} do
+      NaiveDateTime.add(here, -1, :day)
+    else
+      here
+    end
+  end
+
+  defp later_time?(%Tempo{} = one, %Tempo{} = other) do
+    case {Temporal.to_time(one), Temporal.to_time(other)} do
+      {{:ok, one}, {:ok, other}} -> Time.after?(one, other)
+      _not_times -> false
+    end
+  end
+
+  defp later_time?(_one, _other) do
+    false
+  end
+
   defp time_after(time, value, options) do
     with {:ok, start} <- Tempo.to_naive_datetime(value),
          {:ok, finish} <- Temporal.resolve(on(time, start), options),
@@ -771,14 +884,6 @@ defmodule Reckon.Evaluator do
     {:error, {:cannot_negate, describe(value)}}
   end
 
-  defp time_alone?(%Tempo{} = tempo) do
-    match?({:ok, _time}, Temporal.to_time(tempo))
-  end
-
-  defp time_alone?(_value) do
-    false
-  end
-
   # ── Arithmetic on the reader's day ──────────────────────────────────────
 
   # The operations that need to know what day it is, because a bare time has
@@ -790,11 +895,11 @@ defmodule Reckon.Evaluator do
   # multiplication that builds `3 meters` — because a zone sits beside a time
   # exactly as a unit sits beside a number.
   defp combine(:mul, %Tempo{} = left, %Zones{} = zone, options) do
-    Temporal.in_zone(left, zone, options)
+    in_place(left, zone, options)
   end
 
   defp combine(:mul, %Zones{} = zone, %Tempo{} = right, options) do
-    Temporal.in_zone(right, zone, options)
+    in_place(right, zone, options)
   end
 
   # `January 10 - February 5` is the span *between* two dates, not a
@@ -819,6 +924,23 @@ defmodule Reckon.Evaluator do
       # clock-time reading instead.
       _not_a_date ->
         clock_span(left, right, options)
+    end
+  end
+
+  # `6pm Berlin - now` and `now - 6pm Berlin`
+  defp combine(:sub, %Tempo{} = now, there, options) when is_zoned(there) do
+    if Temporal.of_now?(now) do
+      from_now_there(now, there, options)
+    else
+      convert(now, there, options)
+    end
+  end
+
+  defp combine(:sub, there, %Tempo{} = now, options) when is_zoned(there) do
+    if Temporal.of_now?(now) do
+      from_now_there(now, there, options)
+    else
+      convert(there, now, options)
     end
   end
 
@@ -1574,6 +1696,15 @@ defmodule Reckon.Evaluator do
 
   defp convert(from, to, options) when is_between_zones(from, to) do
     Moment.span(from, to, options)
+  end
+
+  # `start in Berlin`, where `start` is counted from now
+  defp convert(%Tempo{} = moment, %Zones{} = zone, options) do
+    if Temporal.of_now?(moment) do
+      in_place(moment, zone, options)
+    else
+      convert(moment, zone)
+    end
   end
 
   defp convert(source, target, _options) do

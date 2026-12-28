@@ -180,7 +180,15 @@ defmodule Reckon.Temporal.Moment do
 
   # A value with no zone, in the zone of the other end. A day on its own stays
   # one, since there is no time in it to measure to.
+  # What is counted from now is on the reader's clock, whatever the other end is on.
   defp placed(tempo, zone, options) do
+    zone =
+      if Temporal.of_now?(tempo) do
+        Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0).time_zone
+      else
+        zone
+      end
+
     case Temporal.in_zone(tempo, %Temporal.Zones{name: zone}, options) do
       {:ok, moment} -> {:ok, moment}
       {:error, _reason} -> day(Tempo.to_date(tempo))

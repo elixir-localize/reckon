@@ -18,6 +18,10 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **Names for times and lengths** — `start in Berlin`, `every Monday at start` and `in shift` read as their values do, and `now` keeps the reader's clock. 2026-12-28.
+
+* [x] **A repeat for so many hours** — `every Monday at 9am for 8 hours`, in every language, and `6pm - now` and `9am to now`. 2026-12-28.
+
 * [x] **A time in a place is on its clock** — `6pm in Berlin` and `9am to 5pm in Berlin` are Berlin's, and `6pm Sydney in Berlin` is converted. 2026-12-28.
 
 * [x] **Two answers on a line** — `sunrise and sunset in Berlin` and `sunset in Berlin and Paris` give both times. 2026-12-28.

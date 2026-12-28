@@ -2226,6 +2226,11 @@ defmodule Reckon.Tokenizer do
     end
   end
 
+  # `今まで` is a word, and in `9時から今まで` the end of a span.
+  defp whole_particle(["から", "今まで" | rest]) do
+    ["から", "今", "まで" | whole_particle(rest)]
+  end
+
   # `3か月間` comes back as `か月` and `間`, which is also an old unit of length.
   defp whole_particle([piece, "間" | rest]) do
     if String.ends_with?(piece, ["月", "四半期"]) do

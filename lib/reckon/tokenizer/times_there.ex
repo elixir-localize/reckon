@@ -227,8 +227,10 @@ defmodule Reckon.Tokenizer.TimesThere do
     false
   end
 
+  # A name for a moment counted from now is on the reader's clock.
   defp placeless?(fields) do
-    is_map(fields) and is_map_key(fields, :hour) and not is_map_key(fields, :time_zone)
+    is_map(fields) and is_map_key(fields, :hour) and not is_map_key(fields, :time_zone) and
+      not is_map_key(fields, :of_now)
   end
 
   defp joins?(%Token{value: :to, source: source}, there) do

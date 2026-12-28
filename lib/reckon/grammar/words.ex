@@ -395,6 +395,8 @@ defmodule Reckon.Grammar.Words do
     total: %{en: "total", de: "Summe", fr: "total", es: "total", ja: "合計"},
     budget: %{en: "budget", de: "Budget", fr: "budget", es: "presupuesto", ja: "予算"},
     launch: %{en: "launch", de: "Start", fr: "départ", es: "salida", ja: "開始"},
+    meeting: %{en: "meeting", de: "Treffen", fr: "réunion", es: "reunión", ja: "会議"},
+    arrival: %{en: "arrival", de: "Ankunft", fr: "arrivée", es: "llegada", ja: "到着"},
     tax: %{en: "VAT", de: "MwSt", fr: "TVA", es: "IVA", ja: "消費税"}
   }
 

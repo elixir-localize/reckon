@@ -45,6 +45,16 @@ defmodule Reckon.GrammarCase do
     "départ" => {:date, 2027, 6, 5},
     "salida" => {:date, 2027, 6, 5},
     "開始" => {:date, 2027, 6, 5},
+    "meeting" => {:clock, 64_800},
+    "Treffen" => {:clock, 64_800},
+    "réunion" => {:clock, 64_800},
+    "reunión" => {:clock, 64_800},
+    "会議" => {:clock, 64_800},
+    "arrival" => :now,
+    "Ankunft" => :now,
+    "arrivée" => :now,
+    "llegada" => :now,
+    "到着" => :now,
     "VAT" => {:percent, 20},
     "MwSt" => {:percent, 20},
     "TVA" => {:percent, 20},
@@ -660,9 +670,9 @@ defmodule Reckon.GrammarCase do
     end
   end
 
-  # The first amount and the first date of a phrase, and the phrase without each.
+  # The first amount, date, time and length of a phrase, and the phrase without each.
   defp named(phrase, locale) do
-    for pattern <- [amount(locale), date(locale)],
+    for pattern <- [amount(locale), date(locale), time(locale), length_of_time(locale)],
         [value] <- [Regex.run(pattern, phrase)],
         value != phrase do
       {value, String.replace(phrase, value, name(locale), global: false)}
@@ -683,6 +693,47 @@ defmodule Reckon.GrammarCase do
 
   defp amount(_locale) do
     ~r/(?<![-−\d.,])(?:\d{1,3}(?:[.\s]\d{3})+|\d+)(?:,\d+)? ?€/u
+  end
+
+  # `3時半` and `9 Uhr abends` have the rest of the time after the hour.
+  defp time(:en) do
+    ~r/(?<![\d:])\d{1,2}(?::\d\d)? ?(?:am|pm)\b/
+  end
+
+  defp time(:de) do
+    ~r/(?<![\d:])\d{1,2}(?::\d\d)? Uhr\b(?! abends)/
+  end
+
+  defp time(:fr) do
+    ~r/(?<![\d:])\d{1,2}h(?:\d\d)?\b/
+  end
+
+  defp time(:es) do
+    ~r/(?<![\d:])\d{1,2}:\d\d(?![\d:])/
+  end
+
+  defp time(:ja) do
+    ~r/(?<![\d:午前後])\d{1,2}時(?!間|半|\d|\p{Han}+分)(?!.*分前)/u
+  end
+
+  defp length_of_time(:en) do
+    ~r/(?<![\d:.,])\d+ (?:hours?|minutes|days?|weeks?)\b/
+  end
+
+  defp length_of_time(:de) do
+    ~r/(?<![\d:.,])\d+ (?:Stunden?|Minuten|Tagen?|Wochen?)\b/
+  end
+
+  defp length_of_time(:fr) do
+    ~r/(?<![\d:.,])\d+ (?:heures?|minutes|jours?|semaines?)\b/
+  end
+
+  defp length_of_time(:es) do
+    ~r/(?<![\d:.,])\d+ (?:horas?|minutos|días?|semanas?)\b/u
+  end
+
+  defp length_of_time(:ja) do
+    ~r/(?<![\d:.,])\d+(?:時間|分間|日間|週間)(?!半)/u
   end
 
   defp date(:en) do

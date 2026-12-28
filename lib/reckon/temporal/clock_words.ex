@@ -242,8 +242,10 @@ defmodule Reckon.Temporal.ClockWords do
   @at_place ~r/^\s+(?:à|en)\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s*(?:$|[,?+−-]|(?:à|en|a|vers)\s)/u
   @place_on_day ~r/^\s+(?:à|en)\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s+(?:(?:le|el)\s+)?([\p{L}'’-]+|\d)/u
   @place_alone ~r/^\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s*(?:$|[,?+−-])/u
-  # `+ 1 heure à Tokyo` is a length that is added.
-  @added ~r/[-+−]\s*$/u
+  # `9h - maintenant` and `9h à maintenant`
+  @before_now ~r/^\s*(?:[-−–]|à|jusqu['’]à|a|hasta)\s*(?:maintenant|ahora)(?!\p{L})/iu
+  # `+ 1 heure à Tokyo`, `dans 2 heures à Tokyo` and `hace 2 horas en Tokio` have a length.
+  @a_length ~r/(?:[-+−]|(?<!\p{L})(?:dans|il y a|depuis|pendant|pour|en|hace|dentro de|desde hace|durante|por))\s*$/iu
   @of_place ~r/^,?\s+(?:heure|hora) de (\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})/u
   @place_after ~r/^\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s+(?:à|en|a|vers)\s+\p{Lu}/u
 
@@ -647,7 +649,7 @@ defmodule Reckon.Temporal.ClockWords do
 
   defp clock?(hour) do
     minutes_of_a_time?(hour) or said_when?(hour) or beside_time?(hour) or in_place?(hour) or
-      beside_day?(hour) or
+      beside_day?(hour) or Regex.match?(@before_now, hour.rest) or
       in_a_range?(hour) or
       place?(Regex.run(@place_after, hour.rest), hour.locale)
   end
@@ -685,7 +687,7 @@ defmodule Reckon.Temporal.ClockWords do
   # `15h à Londres`, `15h heure de Londres`, `15h à Londres demain` and `15h Londres`.
   # `3h Londres` may be how long it takes to be there.
   defp in_place?(%{before: before} = hour) do
-    not Regex.match?(@added, before) and there?(hour)
+    not Regex.match?(@a_length, before) and there?(hour)
   end
 
   defp there?(%{rest: rest, time: time, locale: locale}) do

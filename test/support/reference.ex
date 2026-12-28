@@ -220,11 +220,33 @@ defmodule Reckon.Reference do
   end
 
   def value({:variable, name}, context) do
-    Map.fetch!(context.names, name)
+    case Map.fetch!(context.names, name) do
+      :now -> value(:now, context)
+      value -> value
+    end
   end
 
   def value({:line, number}, context) do
     Map.fetch!(context.lines, number)
+  end
+
+  # ── Now ──
+
+  # `now` is the same moment on every clock.
+  def value({:span, :now, {:in_zone, {:time, _, _, _}, _} = there}, context) do
+    {:length, 0, Integer.mod(DateTime.diff(instant(there, context), context.now), 86_400)}
+  end
+
+  def value({:span, {:time, _, _, _} = time, :now}, context) do
+    {:clock, seconds} = value(time, context)
+
+    {:length, 0, Integer.mod(clock(DateTime.to_time(context.now)) - seconds, 86_400)}
+  end
+
+  def value({:sub, {:time, _, _, _} = time, :now}, context) do
+    {:clock, seconds} = value(time, context)
+
+    {:length, 0, abs(clock(DateTime.to_time(context.now)) - seconds)}
   end
 
   # ── Arithmetic ──

@@ -107,6 +107,7 @@ defmodule Reckon.Parser do
     CityNames,
     DatedRates,
     Factorials,
+    FromUntil,
     JapaneseKilos,
     LetterTimes,
     MixedUnits,
@@ -583,6 +584,7 @@ defmodule Reckon.Parser do
 
   defp sum(tokens, variables, locale) do
     tokens
+    |> FromUntil.join(locale)
     |> TimesThere.join(locale)
     |> UncountedLengths.refuse(variables, locale)
     |> parse_expression_tokens(variables)
@@ -631,7 +633,37 @@ defmodule Reckon.Parser do
       # sits outside the duration rather than between two operands, so the
       # expression parser below steps over it as noise and answers with the
       # duration. See `Reckon.Temporal.Relative`.
-      Relative.match(tokens, options)
+      relative(tokens, options)
+    end
+  end
+
+  # `in 2 hours in Berlin`, `2 hours ago in Berlin`
+  defp relative(tokens, options) do
+    with :error <- Relative.match(tokens, options) do
+      case Enum.split(without_particle(tokens), -2) do
+        {[_ | _] = length, [%Token{value: :to}, %Token{kind: :zone, value: zone}]} ->
+          relative_there(Relative.match(length, options), zone)
+
+        _no_place ->
+          :error
+      end
+    end
+  end
+
+  defp relative_there({:ok, node}, zone) do
+    {:ok, {:convert, node, {:zone, zone}}}
+  end
+
+  defp relative_there(refusal, _zone) do
+    refusal
+  end
+
+  # `2時間後を東京で`
+  defp without_particle(tokens) do
+    if match?(%Token{source: "で"}, List.last(tokens)) do
+      Enum.drop(tokens, -1)
+    else
+      tokens
     end
   end
 
@@ -1024,6 +1056,12 @@ defmodule Reckon.Parser do
     end
   end
 
+  # `hours in Berlin` and `@1 in Berlin`, whose values say whether they have a place.
+  defp converted({kind, _name} = left, {:zone, _zone} = place, true)
+       when kind in [:variable, :line_ref] do
+    {:binary, :there, left, place}
+  end
+
   # `(5pm + 1 hour) in Berlin` is a time there, as `6pm in Berlin` is.
   defp converted(left, {:zone, _zone} = place, true) do
     if of_no_place?(left) do
@@ -1042,7 +1080,8 @@ defmodule Reckon.Parser do
   end
 
   defp of_no_place?({:temporal, fields}) do
-    is_map(fields) and is_map_key(fields, :hour) and not is_map_key(fields, :time_zone)
+    is_map(fields) and is_map_key(fields, :hour) and not is_map_key(fields, :time_zone) and
+      not is_map_key(fields, :of_now)
   end
 
   defp of_no_place?({:binary, way, time, {:binary, :mul, {:number, _count}, {:unit, _unit}}})

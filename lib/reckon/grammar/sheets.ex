@@ -263,6 +263,45 @@ defmodule Reckon.Grammar.Sheets do
         tree: {:until, "day", {:variable, {:slot, {:name, :launch}}}}
       },
       %{
+        name: :time_by_name_there,
+        means: "a time that a line has named, in a place, which is on the clock there",
+        slots: [],
+        said: %{
+          en: ["meeting = 6pm\nmeeting (in |)Tokyo"],
+          de: ["Treffen = 18 Uhr\nTreffen (in |)Tokio"],
+          fr: ["réunion = 18:00\nréunion (à |)Tokyo"],
+          es: ["reunión = 18:00\nreunión (en |)Tokio"],
+          ja: ["会議 = 18時\n東京の会議"]
+        },
+        tree: {:in_zone, {:variable, {:slot, {:name, :meeting}}}, "Asia/Tokyo"}
+      },
+      %{
+        name: :time_by_name_to_a_place,
+        means: "a time that a line has named and that is in no place, converted to one",
+        slots: [],
+        said: %{
+          en: ["meeting = 6pm\nmeeting to Tokyo", "meeting = tomorrow at 6pm\nmeeting to Tokyo"],
+          de: [{:not_said, "`nach Tokio` is said of a journey"}],
+          fr: [{:not_said, "the same word says where a time is"}],
+          es: [{:not_said, "`a Tokio` is said of a journey"}],
+          ja: ["会議 = 18時\n会議を東京で"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :moment_by_name_there,
+        means: "the moment it is, by a name that a line has given it, on the clock of a place",
+        slots: [],
+        said: %{
+          en: ["arrival = now\narrival (in|to) Tokyo"],
+          de: ["Ankunft = jetzt\nAnkunft in Tokio"],
+          fr: ["arrivée = maintenant\narrivée à Tokyo"],
+          es: ["llegada = ahora\nllegada en Tokio"],
+          ja: ["到着 = 今\n到着を東京で"]
+        },
+        tree: {:convert, {:variable, {:slot, {:name, :arrival}}}, {:zone, "Asia/Tokyo"}}
+      },
+      %{
         name: :name_of_a_unit,
         means: "a name that is a unit as well, after a number",
         slots: [],

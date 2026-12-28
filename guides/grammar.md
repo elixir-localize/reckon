@@ -4356,6 +4356,100 @@ The time it will be in a place.
 {:convert, {:add, :now, {:quantity, 2, "hour"}}, {:zone, "Asia/Tokyo"}}
 ```
 
+### `length_from_now_there`
+
+The time in a place after a length of time.
+
+* **English** — `(in 2 hours|2 hours from now) in Tokyo`.
+
+* **German** — `in 2 Stunden in Tokio`.
+
+* **French** — `dans 2 heures à Tokyo`.
+
+* **Spanish** — `(en|dentro de) 2 horas en Tokio`.
+
+* **Japanese** — `2時間後を東京で`.
+
+```elixir
+{:convert, {:add, :now, {:quantity, 2, "hour"}}, {:zone, "Asia/Tokyo"}}
+```
+
+### `length_ago_there`
+
+The time it was in a place a length of time ago.
+
+* **English** — `2 hours ago in Tokyo`.
+
+* **German** — `vor 2 Stunden in Tokio`.
+
+* **French** — `il y a 2 heures à Tokyo`.
+
+* **Spanish** — `hace 2 horas en Tokio`.
+
+* **Japanese** — `2時間前を東京で`.
+
+```elixir
+{:convert, {:sub, :now, {:quantity, 2, "hour"}}, {:zone, "Asia/Tokyo"}}
+```
+
+### `time_less_now`
+
+The time between now and a time of today.
+
+* `{time}` is a `time`: `[{9, 0}, {18, 0}]`.
+
+* **English** — `{time} - now`.
+
+* **German** — `{time} - jetzt`.
+
+* **French** — `{time} - maintenant`.
+
+* **Spanish** — `{time} - ahora`.
+
+* **Japanese** — `{time} - 今`.
+
+```elixir
+{:sub, {:slot, :time}, :now}
+```
+
+### `time_to_now`
+
+How long it is since the last time a clock had an hour.
+
+* `{time}` is a `time`: `[{9, 0}, {18, 0}]`.
+
+* **English** — `{time} to now`.
+
+* **German** — `{time} bis jetzt`.
+
+* **French** — `{time} à maintenant`.
+
+* **Spanish** — `{time} a ahora`.
+
+* **Japanese** — `{time}から今まで`.
+
+```elixir
+{:span, {:slot, :time}, :now}
+```
+
+### `now_to_time_there`
+
+How long it is until a time in a place.
+
+* **English** — `now to 6pm (in |)Tokyo`.
+
+* **German** — `jetzt bis 18 Uhr (in |)Tokio`.
+
+* **French** — `maintenant à 18h (à |)Tokyo`.
+
+* **Spanish** — `ahora a 18:00 (en |)Tokio`.
+
+* **Japanese** — `今から東京の18時まで`.
+
+```elixir
+{:span, :now, {:in_zone, {:time, 18, 0, 0}, "Asia/Tokyo"}}
+```
+
 ### `time_to_a_place`
 
 A time that is converted to a place, and is in none itself.
@@ -6230,6 +6324,27 @@ A weekday of every week from one time to another.
 * **Spanish** — `cada {day} de 9:00 a 17:00`; `cada {day} entre las 9:00 y las 17:00`.
 
 * **Japanese** — `毎週{day}9時から17時[まで]`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]],
+ [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+```
+
+### `every_weekday_for_hours`
+
+A weekday of every week from a time for a length of time.
+
+* `{day}` is a `weekday`: `[1, 5]`.
+
+* **English** — `every {day} at 9am for (8|eight) hours`.
+
+* **German** — `jeden {day} um 9 Uhr (für 8 Stunden|acht Stunden lang)`.
+
+* **French** — `chaque {day} à 9h pendant 8 heures`.
+
+* **Spanish** — `cada {day} a las 9:00 durante 8 horas`.
+
+* **Japanese** — `毎週{day}9時(から|に)8時間`.
 
 ```elixir
 {:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]],
@@ -12760,6 +12875,60 @@ A date that a line has named, in a phrase for dates.
 
 ```elixir
 {:until, "day", {:variable, {:slot, {:name, :launch}}}}
+```
+
+### `time_by_name_there`
+
+A time that a line has named, in a place, which is on the clock there.
+
+* **English** — `meeting = 6pm ⏎ meeting (in |)Tokyo`.
+
+* **German** — `Treffen = 18 Uhr ⏎ Treffen (in |)Tokio`.
+
+* **French** — `réunion = 18:00 ⏎ réunion (à |)Tokyo`.
+
+* **Spanish** — `reunión = 18:00 ⏎ reunión (en |)Tokio`.
+
+* **Japanese** — `会議 = 18時 ⏎ 東京の会議`.
+
+```elixir
+{:in_zone, {:variable, {:slot, {:name, :meeting}}}, "Asia/Tokyo"}
+```
+
+### `time_by_name_to_a_place`
+
+A time that a line has named and that is in no place, converted to one.
+
+* **English** — `meeting = 6pm ⏎ meeting to Tokyo`; `meeting = tomorrow at 6pm ⏎ meeting to Tokyo`.
+
+* **German** — not said: `nach Tokio` is said of a journey.
+
+* **French** — not said: the same word says where a time is.
+
+* **Spanish** — not said: `a Tokio` is said of a journey.
+
+* **Japanese** — `会議 = 18時 ⏎ 会議を東京で`.
+
+```elixir
+:refused
+```
+
+### `moment_by_name_there`
+
+The moment it is, by a name that a line has given it, on the clock of a place.
+
+* **English** — `arrival = now ⏎ arrival (in|to) Tokyo`.
+
+* **German** — `Ankunft = jetzt ⏎ Ankunft in Tokio`.
+
+* **French** — `arrivée = maintenant ⏎ arrivée à Tokyo`.
+
+* **Spanish** — `llegada = ahora ⏎ llegada en Tokio`.
+
+* **Japanese** — `到着 = 今 ⏎ 到着を東京で`.
+
+```elixir
+{:convert, {:variable, {:slot, {:name, :arrival}}}, {:zone, "Asia/Tokyo"}}
 ```
 
 ### `name_of_a_unit`
