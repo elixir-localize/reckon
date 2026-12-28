@@ -50,6 +50,10 @@ defmodule Reckon.Temporal.ClockWords do
   @priced ~r/\p{Sc}|\d\s*[A-Z]{3}(?!\p{L})/u
   @amount_next ~r/^\s*\d(?!\d*\s*(?:times|x|mal|fois|veces|vez)(?!\p{L}))/iu
 
+  # But one that a time runs from or to is none, `noon to midnight at $20/hour`.
+  @runs_on ~r/^\s*(?:to|until|till|bis|à|jusqu['’]à|al?|hasta|から|[-–—])(?!\p{L}| *\p{Sc}| *\d+(?:[.,]\d+)? *(?:\p{Sc}|[A-Z]{3}))/iu
+  @runs_to ~r/(?:(?:\d|\p{L}) (?:to|until|till|bis|jusqu['’]à|hasta(?: el| la)?)|(?:\d ?h?|midi|minuit|demie|quart|soir|matin|media|cuarto|mediodía|medianoche|mañana|tarde|noche) (?:à|al?)|から|\d ?[-–—])\s*$/iu
+
   # An hour with the part of the day it is in: `9 in the evening`. The groups are
   # the hour, its minutes and the part.
   @parts_of_day %{
@@ -259,7 +263,7 @@ defmodule Reckon.Temporal.ClockWords do
   # `9h - maintenant` and `9h à maintenant`
   @before_now ~r/^\s*(?:[-−–]|à|jusqu['’]à|a|hasta)\s*(?:maintenant|ahora)(?!\p{L})/iu
   # `+ 1 heure à Tokyo`, `dans 2 heures à Tokyo` and `hace 2 horas en Tokio` have a length.
-  @a_length ~r/(?:[-+−]|(?<!\p{L})(?:dans|il y a|depuis|pendant|pour|en|hace|dentro de|desde hace|durante|por))\s*$/iu
+  @a_length ~r/(?:[-+−]|(?<!\p{L})(?:dans|il y a|depuis|pendant|pour|en|hace|dentro de|desde hace|durante|por|(?:trajet|voyage|route|marche) (?:de|d['’])|(?:viaje|trayecto|camino) de))\s*$/iu
   @of_place ~r/^,?\s+(?:heure|hora) de (\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})/u
   @place_after ~r/^\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s+(?:à|en|a|vers)\s+\p{Lu}/u
 
@@ -321,16 +325,27 @@ defmodule Reckon.Temporal.ClockWords do
   defp middles(text, language) do
     for {pattern, time} <- Map.get(@middles, language, []),
         [{start, length}] <- Regex.scan(pattern, text, return: :index),
-        not Regex.match?(@priced, text),
+        not priced?(text, start, length),
         not Regex.match?(@amount_next, rest_after(text, start + length)) do
       {start, length, time}
     end
   end
 
+  # The `al` of `de las 9 al mediodía` is taken with what comes after it.
+  defp priced?(text, start, length) do
+    said = binary_part(text, start, length)
+    word = List.last(String.split(said, " "))
+    before = binary_part(text, 0, start) <> String.replace_suffix(said, word, "")
+
+    Regex.match?(@priced, text) and
+      not Regex.match?(@runs_on, rest_after(text, start + length)) and
+      not Regex.match?(@runs_to, before)
+  end
+
   defp beside_middles(text, language, locale) do
     for {pattern, minutes} <- Map.get(@beside_middles, language, []),
         match <- matches(pattern, text),
-        not Regex.match?(@priced, text),
+        not priced?(text, match.start, match.length),
         {:ok, count} <- [minutes_beside(match["count"], minutes, locale)] do
       {match.start, match.length,
        beside_middle(match["noon"], signed(match["way"], count), language)}
@@ -397,6 +412,7 @@ defmodule Reckon.Temporal.ClockWords do
         [_whole, {start, length}, {from, size}] <- [near_hour_before(text, match.start)],
         hour = text |> binary_part(from, size) |> String.to_integer(),
         hour in 1..11,
+        not date_before?(text, from, language),
         part = String.downcase(match["part"] <> (match["night"] || "")),
         hour_in(part, hour) < hour_in(part, far) and hour < far do
       {start, length, in_figures(hour_in(part, hour), 0)}

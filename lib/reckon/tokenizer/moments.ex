@@ -20,7 +20,8 @@ defmodule Reckon.Tokenizer.Moments do
 
   # Between two moments, and before the first of them.
   @until ~w(to until till bis jusqu'à jusqu’à jusqu'au jusqu’au hasta から à a al)
-  @from ~w(from von vom de du des desde)
+  @only_until ~w(until till bis jusqu'à jusqu’à hasta)
+  @from ~w(from von vom de du des desde del)
   @articles ~w(the der die das dem den le la les el las los)
   @last ~w(まで)
 
@@ -38,11 +39,12 @@ defmodule Reckon.Tokenizer.Moments do
 
       true ->
         tokens
+        |> places_first(language)
         |> weekdays(language)
         |> middles(nil, language)
         |> tomorrow(language)
         |> on_days(language)
-        |> spans([])
+        |> spans_of(language)
     end
   end
 
@@ -57,6 +59,24 @@ defmodule Reckon.Tokenizer.Moments do
 
   defp hour_of_day?(_tokens, _language) do
     false
+  end
+
+  # `明日のベルリンの9時` is `ベルリンの明日の9時`, whose day is beside its time.
+  defp places_first([%Token{} = day, %Token{source: "の"} = of | rest] = tokens, :ja) do
+    {places, others} = Enum.split_while(rest, &(&1.kind == :zone or &1.value == :intersect))
+
+    if SeveralDays.day?(day) and match?([_ | _], places) and
+         match?([%Token{source: "の"} | _], others) do
+      [last | time] = others
+
+      places ++ [last, day, of | time]
+    else
+      tokens
+    end
+  end
+
+  defp places_first(tokens, _language) do
+    tokens
   end
 
   # The Friday of `月曜日の9時と金曜日の17時`.
@@ -144,7 +164,7 @@ defmodule Reckon.Tokenizer.Moments do
 
   defp on_day([%Token{} = first, %Token{} = link | rest], language) do
     cond do
-      SeveralDays.day?(first) and word(link) in Map.fetch!(@at, language) ->
+      SeveralDays.day?(first) and at?(link, language) ->
         timed(first, link, rest)
 
       time?(first) and word(link) in Map.fetch!(@on, language) ->
@@ -160,6 +180,11 @@ defmodule Reckon.Tokenizer.Moments do
 
   defp on_day(_tokens, _language) do
     :error
+  end
+
+  # `tomorrow until 5pm` is tomorrow at five, as `until 5pm` is five.
+  defp at?(link, language) do
+    word(link) in Map.fetch!(@at, language) or word(link) in @only_until
   end
 
   # `now at 3pm`, where three days from now are counted first.
@@ -221,6 +246,15 @@ defmodule Reckon.Tokenizer.Moments do
   end
 
   # ── From one to another ──
+
+  # `から` and `まで` are what a wage in Japanese runs between.
+  defp spans_of(tokens, language) do
+    if language == :ja and Enum.any?(tokens, &(&1.kind == :money)) do
+      tokens
+    else
+      spans(tokens, [])
+    end
+  end
 
   defp spans([%Token{} = from, %Token{} = until | rest] = tokens, before) do
     case timed?(from) and until?(until, before) and far_end(rest) do

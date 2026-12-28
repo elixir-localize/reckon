@@ -494,6 +494,11 @@ defmodule Reckon.Connectives do
     {:at, right, left}
   end
 
+  # `bis` is until, and is to where there is a beginning.
+  defp in_language(:de, :to, pair, {left, right}) when pair in @ended or pair == :"date-clock" do
+    other(:until, pair, left, right)
+  end
+
   defp in_language(locale, role, pair, {left, right}) do
     cond do
       pair in Map.get(@unjoined, {locale, role}, []) ->
@@ -505,10 +510,6 @@ defmodule Reckon.Connectives do
 
       role == :for ->
         for_so_many(locale, pair, left, right)
-
-      # `bis` is until, and is to where there is a beginning.
-      {locale, role} == {:de, :to} and pair in @ended ->
-        other(:until, pair, left, right)
 
       true ->
         nil
@@ -665,6 +666,11 @@ defmodule Reckon.Connectives do
   defp other(role, pair, _left, right)
        when role in [:at, :for, :by, :surface, :starting, :beside, :pause] and pair in @second do
     right
+  end
+
+  # `June 5, 2027 until 7pm` is that day at seven.
+  defp other(:until, :"date-clock", left, right) do
+    {:at, left, right}
   end
 
   # `€20/hour until 7pm`, for as many hours as that is from now.

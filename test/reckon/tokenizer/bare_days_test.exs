@@ -76,4 +76,12 @@ defmodule Reckon.Tokenizer.BareDaysTest do
       {:ja, "13日と3時間", "13.125 日"}
     ])
   end
+
+  test "a day with the time that something goes on until" do
+    assert_answers([
+      {:en, "the 13th until 9am", "Jan 13, 2027, 9:00 AM"},
+      {:fr, "le 13 jusqu'à 9h", "13 janv. 2027, 09:00"},
+      {:es, "el 13 hasta las 9:00", "13 ene 2027, 9:00"}
+    ])
+  end
 end

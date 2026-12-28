@@ -42,10 +42,10 @@ defmodule Reckon.Tokenizer.BareDays do
 
   # What may be between a day and its hours, `the 13th from 9am to 5pm`.
   @hours %{
-    en: ~w(at from between),
-    de: ~w(um von zwischen),
-    fr: ~w(à de entre),
-    es: ~w(a al de del desde entre las la el)
+    en: ~w(at from between until till),
+    de: ~w(um von zwischen bis),
+    fr: ~w(à de entre jusqu'à jusqu’à),
+    es: ~w(a al de del desde entre hasta las la el)
   }
   # `is the 15th a workday`
   @asked %{en: ["a"], de: ["ein"], fr: ["un", "est-il"], es: ["un"]}
@@ -401,8 +401,29 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   defp day_after(article, before, rest, language) do
-    with :ok <- opens(article, before, Map.fetch!(@articles, language)) do
+    with :ok <-
+           opens(article, before_day(before, rest, language), Map.fetch!(@articles, language)) do
       numbered(rest, language)
+    end
+  end
+
+  # `$20/hour the 13th 9am to 5pm`, where the hours say that it is a day.
+  defp before_day(%Token{kind: :unit} = unit, rest, language) do
+    case day(rest, language) do
+      {:ok, _day, _taken, rest} -> unless_hours_after(unit, rest, language)
+      :error -> unit
+    end
+  end
+
+  defp before_day(before, _rest, _language) do
+    before
+  end
+
+  defp unless_hours_after(unit, rest, language) do
+    if hours_after?(rest, language) do
+      nil
+    else
+      unit
     end
   end
 

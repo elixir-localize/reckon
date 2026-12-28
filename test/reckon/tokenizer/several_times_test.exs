@@ -41,4 +41,14 @@ defmodule Reckon.Tokenizer.SeveralTimesTest do
       {:en, "Monday at 9am to 5pm for 2 hours", :refused}
     ])
   end
+
+  test "a length from a time is paid for" do
+    assert_answers([
+      {:en, "Monday at 9am for 8 hours at $20/hour", "$160.00"},
+      {:en, "9am for 8 hours at $20/hour", "$160.00"},
+      {:en, "$20/hour from Monday at 9am for 8 hours", "$160.00"},
+      {:en, "$20/hour for 8 hours from Monday at 9am", "$160.00"},
+      {:ja, "時給20ユーロで月曜日の9時から8時間", "€160.00"}
+    ])
+  end
 end

@@ -202,6 +202,35 @@ defmodule Reckon.JoinedTimes do
     ja: ["$1と$2"]
   }
 
+  # One time on each of two clocks.
+  @both_places %{
+    en: "$ in Berlin and Tokyo",
+    de: "$ in Berlin und Tokio",
+    fr: "$ à Berlin et Tokyo",
+    es: "$ en Berlín y Tokio",
+    ja: "ベルリンと東京の$"
+  }
+
+  # A day that something goes on until a time.
+  @only_until %{
+    en: "* until $",
+    de: "* bis $",
+    fr: "* jusqu'à $",
+    es: "* hasta $",
+    ja: "*の$まで"
+  }
+
+  # What the hours from one time to another come to, `~`, whichever is said first.
+  @paid %{
+    en: ["~ at $20/hour", "$20/hour ~"],
+    de: ["~ zu 20 $/Stunde", "20 $/Stunde ~"],
+    fr: ["~ à 20 $/heure", "20 $/heure ~"],
+    es: ["~ a 20 $/hora", "20 $/hora ~"],
+    ja: ["~まで時給20ドル", "時給20ドルで~まで"]
+  }
+
+  @rate {:div, {:money, :USD, 20}, {:unit, "hour"}}
+
   # Each of two times on a clock of its own.
   @two_places %{
     en: "$1 in Berlin and $2 in Tokyo",
@@ -343,7 +372,17 @@ defmodule Reckon.JoinedTimes do
           {:in_zone, @times[another], @place}}}
       end
 
-    wrong(ones ++ twos ++ places, locale, now)
+    wrong(ones ++ twos ++ places ++ in_both(@said[locale], locale), locale, now)
+  end
+
+  defp in_both(said, locale) do
+    for {time, {alone, _at}} <- said do
+      {put(@both_places[locale], [{"$", alone}]), both_places(@times[time])}
+    end
+  end
+
+  defp both_places(moment) do
+    {:together, {:in_zone, moment, "Europe/Berlin"}, {:in_zone, moment, @place}}
   end
 
   @doc """
@@ -372,7 +411,21 @@ defmodule Reckon.JoinedTimes do
         {put(@time_first[locale], [{"@", at}, {"%", there}]), {:at, tree, @times[time]}}
       end
 
-    wrong(on_days ++ first, locale, now)
+    until =
+      for {_day, said, tree} <- JoinedDays.single_days(locale),
+          {time, {alone, _at}} <- @said[locale] do
+        {put(@only_until[locale], [{"*", said}, {"$", alone}]), {:at, tree, @times[time]}}
+      end
+
+    both =
+      for {_day, said, tree} <- JoinedDays.single_days(locale),
+          {_alone, at} = @said[locale][:clock] do
+        moment = put(hd(@on_a_day[locale]), [{"*", said}, {"@", at}])
+
+        {put(@both_places[locale], [{"$", moment}]), both_places({:at, tree, @times[:clock]})}
+      end
+
+    wrong(on_days ++ first ++ until ++ both, locale, now)
   end
 
   @doc """
@@ -391,7 +444,19 @@ defmodule Reckon.JoinedTimes do
          on_day(kind, tree, time(one), time(another))}
       end
 
-    wrong(lines, locale, now)
+    wrong(lines ++ paid(locale), locale, now)
+  end
+
+  defp paid(locale) do
+    for {_day, said, tree} <- JoinedDays.single_days(locale),
+        {one, another} <- some_pairs(@said[locale]),
+        not either_half?(one, another, locale),
+        words <- @paid[locale] do
+      hours = said <> between_words(locale) <> put(hd(@spans[locale]), two(one, another))
+
+      {put(words, [{"~", hours}]),
+       {:at_price, on_day(:span, tree, time(one), time(another)), @rate}}
+    end
   end
 
   @doc """

@@ -38,4 +38,10 @@ defmodule Reckon.Tokenizer.DayRangesTest do
       {:en, "June 5-1", :refused}
     ])
   end
+
+  test "an hour in the evening is no second day" do
+    assert_answers([
+      {:en, "June 5 until 6 in the evening", "Jun 5, 2027, 6:00 PM"}
+    ])
+  end
 end

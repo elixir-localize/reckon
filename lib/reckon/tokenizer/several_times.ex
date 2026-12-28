@@ -8,12 +8,16 @@ defmodule Reckon.Tokenizer.SeveralTimes do
   # Each has a line of its own with the day in it and what is asked of them all, `hours
   # until tomorrow at 9am and 5pm`.
   #
-  # `Monday at 9am for 2 hours` is the hours from nine to eleven, as in a repeat, and `9am
-  # in Berlin and 5pm in Tokyo` is a time on each clock.
+  # `Monday at 9am for 2 hours` is the hours from nine to eleven, as in a repeat.
 
   alias Reckon.{Locales, Token}
   alias Reckon.Temporal.Recurrence.{Lasting, TimesOfDay}
   alias Reckon.Tokenizer.SeveralDays
+
+  @lengths ["hour", "minute"]
+
+  # Between a time and how long it lasts.
+  @for ~w(for für pendant durante por から)
 
   # What may be beside the day, and is no more than that.
   @beside ~w(on am an at the der die das dem den le la las el de del à en il の に を から 、 ,) ++ [""]
@@ -29,7 +33,7 @@ defmodule Reckon.Tokenizer.SeveralTimes do
       {before, rest} = SeveralDays.lead(tokens, locale)
       {rest, asked} = asked_after(rest, Locales.language(locale))
 
-      with :error <- in_places(rest, before, asked),
+      with :error <- paid(tokens),
            {:ok, others, times} <- times(rest, locale),
            {:ok, day} <- one_day(others) do
         times = Keyword.put(times, :together?, together?(rest))
@@ -47,33 +51,70 @@ defmodule Reckon.Tokenizer.SeveralTimes do
     end
   end
 
-  # `9am in Berlin and 5pm in Tokyo`, where every time has a place.
-  defp in_places(tokens, before, asked) do
-    lines =
-      tokens
-      |> Enum.chunk_by(&and?/1)
-      |> Enum.reject(&and?(hd(&1)))
-
-    if match?([_, _ | _], lines) and Enum.all?(lines, &there?/1) do
-      {:ok, Enum.map(lines, &(before ++ &1 ++ asked))}
+  # `Monday at 9am for 8 hours at $20/hour` and `$20/hour Monday at 9am for 8 hours` are
+  # what the eight hours come to, whenever they are.
+  defp paid(tokens) do
+    if Enum.any?(tokens, &(&1.kind == :money)) do
+      without_moment(tokens, [])
     else
       :error
     end
   end
 
-  defp and?(%Token{value: value}) do
-    value in [:intersect, :comma]
+  defp without_moment(
+         [
+           %Token{kind: :temporal},
+           %Token{} = pending,
+           %Token{kind: :number} = count,
+           %Token{kind: :unit, value: unit} = length | rest
+         ] = tokens,
+         before
+       )
+       when unit in @lengths do
+    if word(pending) in @for do
+      {:ok, [at_a_rate(Enum.drop_while(before, &joins?/1), [count, length], rest)]}
+    else
+      without_moment(tl(tokens), [hd(tokens) | before])
+    end
   end
 
-  defp there?(tokens) do
-    {places, others} = Enum.split_with(tokens, &(&1.kind == :zone))
-    {times, words} = Enum.split_with(others, &time?/1)
-
-    match?({[_place], [_time]}, {places, times}) and Enum.all?(words, &at_place?/1)
+  # `$20/hour for 8 hours from Monday at 9am`
+  defp without_moment([%Token{value: :after}, %Token{} = moment], before) do
+    if time?(moment) and match?([%Token{kind: :unit}, %Token{kind: :number} | _], before) do
+      {:ok, [Enum.reverse(before)]}
+    else
+      :error
+    end
   end
 
-  defp at_place?(%Token{value: value} = token) do
-    value in [:to, :of_reversed] or beside?(token)
+  defp without_moment([token | rest], before) do
+    without_moment(rest, [token | before])
+  end
+
+  defp without_moment([], _before) do
+    :error
+  end
+
+  # A word between the rate and the time, `from`, `で`.
+  defp joins?(token) do
+    token.kind == :word or token.value in [:after, :of]
+  end
+
+  # `8時間、時給20ユーロ`, and `8 hours at $20/hour`, whose word says it.
+  defp at_a_rate([], length, [%Token{source: "、"}, %Token{kind: :word} | rate]) do
+    length ++ [Token.new(:operator, :times, "で") | rate]
+  end
+
+  defp at_a_rate([], length, rest) do
+    length ++ rest
+  end
+
+  defp at_a_rate(before, length, rest) do
+    Enum.reverse(before) ++ [Token.new(:operator, :times, "for") | length] ++ rest
+  end
+
+  defp word(%Token{source: source}) do
+    String.downcase(source)
   end
 
   defp times(tokens, locale) do
@@ -130,7 +171,8 @@ defmodule Reckon.Tokenizer.SeveralTimes do
          [%Token{source: word}, %Token{source: next} | _]
          when word in @after_times and next != "間",
          asked
-       ) do
+       ) and
+         not Enum.any?(asked, &(&1.kind == :money)) do
       {Enum.reverse(before), asked}
     else
       {tokens, []}

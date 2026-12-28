@@ -44,7 +44,7 @@ Each of these is held for every phrase of every rule, in every language, and not
 
 * **Joined days** — every kind of day is joined to every other, twelve that come round and eleven that are single days, alone and inside each phrase that says something of days: a time, a count before or after, `until`, `for` and how many times, and every list of three. `Reckon.JoinedDays` works out each day from the calendar and not from the engine, at two clocks, and a line that is refused is wrong unless it can mean two things.
 
-* **Joined times** — eight ways of saying a time are put on every single day and every day that comes round, alone, beside a second time and inside each phrase that says something of a time: a length before or after, `until`, `for`, a place, a span and how many times. Two moments, each with a day of its own, are joined to each other. `Reckon.JoinedTimes` works out each answer apart from the engine, at the same two clocks as the days. It leaves out what can mean two things: a bare French `9h`, which is a length, and `half past 9` or `午後6時から9時` in a span, whose half of the day is not said.
+* **Joined times** — eight ways of saying a time are put on every single day and every day that comes round, alone, beside a second time and inside each phrase that says something of a time: a length before or after, `until`, `for`, a place, a span and how many times. A time is also put on two clocks at once, and the hours between two times are paid for at a rate, said before them or after. Two moments, each with a day of its own, are joined to each other. `Reckon.JoinedTimes` works out each answer apart from the engine, at the same two clocks as the days. It leaves out what can mean two things: a bare French `9h`, which is a length, and `half past 9` or `午後6時から9時` in a span, whose half of the day is not said.
 
 ## What it does not say
 
@@ -57,6 +57,10 @@ Each of these is held for every phrase of every rule, in every language, and not
 Each of these may mean two things, and is refused unless the reading it has is given here. A phrase that somebody finds and that has no rule is listed here until it has one.
 
 ### May mean two things
+
+* **A French flight of nine hours** — `vol de 9 heures à Tokyo` is answered as the flight at nine, and `trajet de 9 heures à Tokyo` as a length, since a journey has no hour.
+
+* **Pay from one day to another** — `June 1 to June 5 at €100/day` is four nights and five days of work, and is refused. With a time at each end it is so many hours, and is answered.
 
 * **French hours on a day that is not written as a date** — `9h le premier jour de la semaine` is answered as nine hours of work, and `9h le 5 juin` as a time.
 

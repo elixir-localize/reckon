@@ -593,6 +593,21 @@ defmodule Reckon.Evaluator do
     combine(:mul, quantity, rate, options)
   end
 
+  # `Monday 9am to 5pm at $20/hour`. Days alone may be counted as nights or as days of work.
+  defp at_rate(%Localize.Duration{year: 0, month: 0} = duration, rate, options)
+       when duration.hour != 0 or duration.minute != 0 do
+    seconds =
+      duration.day * 86_400 + duration.hour * 3600 + duration.minute * 60 + duration.second
+
+    with {:ok, length} <- Unit.new(hours(seconds), "hour") do
+      at_rate(length, rate, options)
+    end
+  end
+
+  defp at_rate(%Localize.Duration{}, %Rate{}, _options) do
+    {:error, :dated_rate}
+  end
+
   # `60 km/h from 9am to 5pm`
   defp at_rate(%Window{} = window, %Unit{} = rate, options) do
     with {:ok, length} <- Window.length(window) do
@@ -645,6 +660,14 @@ defmodule Reckon.Evaluator do
 
   defp at_rate(quantity, rate, _options) do
     {:error, {:unsupported_operation, :at, describe(quantity), describe(rate)}}
+  end
+
+  defp hours(seconds) when rem(seconds, 3600) == 0 do
+    div(seconds, 3600)
+  end
+
+  defp hours(seconds) do
+    seconds / 3600
   end
 
   defp of?(quantity, [of, _per]) do

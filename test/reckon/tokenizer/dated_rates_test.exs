@@ -62,4 +62,23 @@ defmodule Reckon.Tokenizer.DatedRatesTest do
 
     assert length(Enum.uniq(messages)) == 5
   end
+
+  test "the hours of a day are paid for, whichever is said first" do
+    assert_answers([
+      {:en, "Monday 9am to 5pm at $20/hour", "$160.00"},
+      {:en, "$20/hour the 13th 9am to 5pm", "$160.00"},
+      {:en, "Monday 9am to Tuesday 5pm at $20/hour", "$640.00"},
+      {:en, "Monday 9am to 5:30pm at $20/hour", "$170.00"},
+      {:en, "Monday noon to midnight at $20/hour", "$240.00"},
+      {:es, "lunes del mediodía a medianoche a 20 €/hora", "240,00 €"},
+      {:ja, "月曜日の9時から17時まで時給20ユーロ", "€160.00"}
+    ])
+  end
+
+  test "days alone are refused, since they may be nights or days of work" do
+    assert_answers([
+      {:en, "June 1 to June 5 at €100/day", :refused},
+      {:en, "June 1 to June 5 at $20/hour", :refused}
+    ])
+  end
 end

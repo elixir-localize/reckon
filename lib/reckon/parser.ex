@@ -121,6 +121,7 @@ defmodule Reckon.Parser do
     Remainders,
     Scales,
     SeveralDays,
+    SeveralPlaces,
     SeveralPrices,
     SeveralTimes,
     SharedCurrencies,
@@ -132,7 +133,8 @@ defmodule Reckon.Parser do
     UncountedLengths,
     UnknownTargets,
     UnreadPeriods,
-    UnreadSums
+    UnreadSums,
+    WayThere
   }
 
   @functions ~w(cbrt sin cos tan asin acos atan log ln exp abs round floor ceil)
@@ -325,6 +327,7 @@ defmodule Reckon.Parser do
       tokens
       |> EveryOther.arrange(locale)
       |> Moments.join(locale)
+      |> WayThere.without_place(locale)
 
     case CalendarFact.match(tokens, locale) do
       {:ok, fact} -> calendar_fact(fact, options)
@@ -344,7 +347,8 @@ defmodule Reckon.Parser do
   end
 
   defp several(tokens, locale) do
-    with :error <- SeveralTimes.split(tokens, locale) do
+    with :error <- SeveralPlaces.split(tokens, locale),
+         :error <- SeveralTimes.split(tokens, locale) do
       SeveralDays.split(tokens, locale)
     end
   end

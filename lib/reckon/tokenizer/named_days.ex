@@ -267,9 +267,15 @@ defmodule Reckon.Tokenizer.NamedDays do
     false
   end
 
-  # `last Wednesday from 9am to 5pm`
+  # `last Wednesday from 9am to 5pm` and `last Wednesday until 5pm`
   defp counted?([%Token{value: from}, %Token{kind: :temporal, value: %{hour: _} = time} | _])
        when from in [:after, :of] and not is_map_key(time, :day) and
+              not is_map_key(time, :day_of_week) do
+    false
+  end
+
+  defp counted?([%Token{source: until}, %Token{kind: :temporal, value: %{hour: _} = time} | _])
+       when until in ["until", "till"] and not is_map_key(time, :day) and
               not is_map_key(time, :day_of_week) do
     false
   end

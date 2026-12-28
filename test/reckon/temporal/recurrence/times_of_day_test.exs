@@ -66,13 +66,11 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDayTest do
     ])
   end
 
-  test "times that are no span are refused, and so are two clocks" do
+  test "times that are no span are refused, and so is one on two clocks" do
     assert_answers([
-      {:en, "every Monday at 9am in Berlin and Paris", :refused},
       {:en, "every Monday at 9am Sydney in Berlin", :refused},
       {:en, "every Monday at 9am and from 1pm to 5pm", :refused},
       {:en, "every Monday from 9am to 9am", :refused},
-      {:en, "every Monday at 6pm Sydney and 7pm Tokyo", :refused},
       {:en, "every day until June 1, 2027 4 times", :refused}
     ])
   end

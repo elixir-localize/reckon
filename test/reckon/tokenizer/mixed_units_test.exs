@@ -3,10 +3,17 @@ defmodule Reckon.Tokenizer.MixedUnitsTest do
 
   alias Reckon.{Highlight, Sheet}
 
+  # One moment for every line, so that two answers in a minute's turn are the same.
+  @now ~U[2026-12-27 12:00:00Z]
+
   defp answer(source, locale \\ :en) do
     line =
       source
-      |> Sheet.new(locale: locale)
+      |> Sheet.new(
+        locale: locale,
+        reference_datetime: @now,
+        reference_date: DateTime.to_date(@now)
+      )
       |> Map.fetch!(:lines)
       |> List.last()
 

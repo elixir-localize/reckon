@@ -18,6 +18,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **Times in several places, the hours of a day at a rate, and lengths to a place** — `9am in Berlin and Tokyo`, `every Monday at 9am in Berlin and 5pm in Tokyo`, `Monday 9am to 5pm at $20/hour` (which answered the rate), `tomorrow until 5pm` and `trajet de 3h à Tokyo` (which was three o'clock), all in the matrix of times or the grammar. 2026-12-29.
+
 * [x] **Every way of saying a time beside every kind of day** — `tomorrow at 9am and 5pm`, `Monday at 9am for 2 hours`, `Monday at 9am to Friday at 5pm` and `9am in Berlin and 5pm in Tokyo`, with a test that joins them all in five languages, `Reckon.JoinedTimes`. `un mercredi sur deux à 9h` was every week, and `um 12 Uhr mittags morgen` midnight. 2026-12-29.
 
 * [x] **`Friday the 13th` beside any other day** — `Friday the 13th and Christmas`, `every Friday the 13th and Christmas`, `the 13th and Christmas` and `last 13th`, in all five languages. `lundi 9h-11h` was eleven hours before nine, and `Friday the 13th and Christmas at 9am` dropped Christmas. 2026-12-29.

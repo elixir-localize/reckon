@@ -32,4 +32,12 @@ defmodule Reckon.Tokenizer.MomentsTest do
   test "a rate from one time to another keeps both" do
     assert_answers([{:de, "20 €/Stunde von 9 bis 17 Uhr", "160,00 €"}])
   end
+
+  test "a day until a time is the time on it" do
+    assert_answers([
+      {:en, "tomorrow until 5pm", "Dec 28, 2026, 5:00 PM"},
+      {:en, "last Wednesday until 5pm", "Dec 23, 2026, 5:00 PM"},
+      {:de, "morgen bis 17 Uhr", "28.12.2026, 17:00"}
+    ])
+  end
 end

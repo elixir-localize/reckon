@@ -274,9 +274,8 @@ defmodule Reckon.Sheet do
         %{state | lines: [line | state.lines], trip: Map.merge(state.trip, answers)}
 
       {:error, reason} ->
-        line = %{line | value: nil, formatted: nil, error: reason}
-
-        %{state | lines: [line | state.lines]}
+        length_of_trip(line, state) ||
+          %{state | lines: [%{line | value: nil, formatted: nil, error: reason} | state.lines]}
     end
   end
 
@@ -303,6 +302,15 @@ defmodule Reckon.Sheet do
     case Map.fetch(state.trip, line.index) do
       {:ok, _dates} -> planned(line, state, nil)
       :error -> evaluate_expression(line, state)
+    end
+  end
+
+  # `trip of 3 hours to Tokyo` opens no trip and is how long it takes.
+  defp length_of_trip(line, state) do
+    %{lines: [answered | _]} = answer = evaluate_expression(%{line | kind: :expression}, state)
+
+    if match?(%Localize.Unit{name: name} when name in ["hour", "minute"], answered.value) do
+      answer
     end
   end
 

@@ -92,6 +92,47 @@ defmodule Reckon.Grammar.Moments do
           ja: ["月曜日の9時から金曜日の17時まで"]
         },
         tree: {:span, @monday, @friday}
+      },
+      %{
+        name: :day_until_a_time,
+        means: "the time on a day that something goes on until",
+        slots: [],
+        said: %{
+          en: ["tomorrow until 5pm"],
+          de: ["morgen bis 17 Uhr"],
+          fr: ["demain jusqu'à 17h"],
+          es: ["mañana hasta las 17:00"],
+          ja: ["明日の17時まで"]
+        },
+        tree: {:at, {:relative, :day, 1}, {:time, 17, 0, 0}}
+      },
+      %{
+        name: :hours_of_a_day_at_a_rate,
+        means: "what the hours from one time of a day to another come to",
+        slots: [],
+        said: %{
+          en: ["Monday 9am to 5pm at €20/hour", "€20/hour Monday 9am to 5pm"],
+          de: ["Montag von 9 bis 17 Uhr zu 20 €/Stunde"],
+          fr: ["lundi de 9h à 17h à 20 €/heure"],
+          es: ["lunes de 9:00 a 17:00 a 20 €/hora"],
+          ja: ["月曜日の9時から17時まで時給20ユーロ"]
+        },
+        tree:
+          {:at_price, {:span, @monday, {:time, 17, 0, 0}},
+           {:div, {:money, :EUR, 20}, {:unit, "hour"}}}
+      },
+      %{
+        name: :hours_from_a_moment_at_a_rate,
+        means: "what a length from a time comes to",
+        slots: [],
+        said: %{
+          en: ["Monday at 9am for 8 hours at €20/hour"],
+          de: ["Montag um 9 Uhr für 8 Stunden zu 20 €/Stunde"],
+          fr: ["lundi à 9h pendant 8 heures à 20 €/heure"],
+          es: ["lunes a las 9:00 durante 8 horas a 20 €/hora"],
+          ja: {:not_said, "the wage comes first, as a product, `時給20ユーロで8時間`"}
+        },
+        tree: {:at_price, {:quantity, 8, "hour"}, {:div, {:money, :EUR, 20}, {:unit, "hour"}}}
       }
     ]
   end
@@ -112,6 +153,49 @@ defmodule Reckon.Grammar.Moments do
         tree:
           {:together, {:in_zone, {:time, 9, 0, 0}, "Europe/Berlin"},
            {:in_zone, {:time, 17, 0, 0}, "Asia/Tokyo"}}
+      },
+      %{
+        name: :one_time_in_two_places,
+        means: "one time on the clock of each of two places",
+        slots: [],
+        said: %{
+          en: ["9am in Berlin and [in ]Tokyo"],
+          de: ["9 Uhr in Berlin und [in ]Tokio"],
+          fr: ["9h à Berlin et [à ]Tokyo"],
+          es: ["las 9:00 en Berlín y [en ]Tokio"],
+          ja: ["ベルリンと東京の9時"]
+        },
+        tree:
+          {:together, {:in_zone, {:time, 9, 0, 0}, "Europe/Berlin"},
+           {:in_zone, {:time, 9, 0, 0}, "Asia/Tokyo"}}
+      },
+      %{
+        name: :now_in_two_places,
+        means: "what time it is in each of two places",
+        slots: [],
+        said: %{
+          en: ["time in Berlin and Tokyo", "what time is it in Berlin and Tokyo"],
+          de: ["Uhrzeit in Berlin und Tokio", "Wie spät ist es in Berlin und Tokio"],
+          fr: ["quelle heure est-il à Berlin et [à ]Tokyo"],
+          es: ["hora en Berlín y Tokio"],
+          ja: ["ベルリンと東京は今何時"]
+        },
+        tree:
+          {:together, {:convert, :now, {:zone, "Europe/Berlin"}},
+           {:convert, :now, {:zone, "Asia/Tokyo"}}}
+      },
+      %{
+        name: :length_to_a_place,
+        means: "how long the way to a place takes, which is a length and no time there",
+        slots: [],
+        said: %{
+          en: ["flight of 9 hours to Tokyo", "9 hour flight to Tokyo"],
+          de: ["Flug von 9 Stunden nach Tokio"],
+          fr: ["trajet de 9 heures à Tokyo"],
+          es: ["vuelo de 9 horas a Tokio"],
+          ja: ["東京まで9時間"]
+        },
+        tree: {:quantity, 9, "hour"}
       }
     ]
   end
@@ -143,6 +227,24 @@ defmodule Reckon.Grammar.Moments do
           ja: ["隔週水曜日の9時"]
         },
         tree: {:repeat, {2, "week"}, [weekdays: [{nil, 3}]], [at: {:time, 9, 0, 0}]}
+      },
+      %{
+        name: :every_weekday_in_two_places,
+        means: "a day that comes round with a time in each of two places",
+        slots: [],
+        said: %{
+          en: ["every Monday at 9am in Berlin and 5pm in Tokyo"],
+          de: ["jeden Montag um 9 Uhr in Berlin und [um ]17 Uhr in Tokio"],
+          fr: ["chaque lundi à 9h à Berlin et [à ]17h à Tokyo"],
+          es: ["cada lunes a las 9:00 en Berlín y a las 17:00 en Tokio"],
+          ja: ["毎週月曜日のベルリンの9時と東京の17時"]
+        },
+        tree:
+          {:together,
+           {:repeat, {1, "week"}, [weekdays: [{nil, 1}]],
+            [at: {:time, 9, 0, 0}, zone: "Europe/Berlin"]},
+           {:repeat, {1, "week"}, [weekdays: [{nil, 1}]],
+            [at: {:time, 17, 0, 0}, zone: "Asia/Tokyo"]}}
       }
     ]
   end

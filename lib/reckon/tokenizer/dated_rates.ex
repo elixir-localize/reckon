@@ -120,9 +120,26 @@ defmodule Reckon.Tokenizer.DatedRates do
     {:ok, {:binary, :at, {:binary, :sub, {:temporal, from}, {:temporal, to}}, rate}}
   end
 
+  # `Monday 9am to 5pm`, from a time of one day to another of it or of a later one.
+  defp for_ends([from, to], rate, _unit) do
+    if timed?(from) and timed?(to) do
+      {:ok, {:binary, :at, {:convert, {:temporal, from}, {:temporal, to}}, rate}}
+    else
+      {:error, :dated_rate}
+    end
+  end
+
   # `from June 1 to June 5` is five days of work and four nights.
   defp for_ends(_days, _rate, _unit) do
     {:error, :dated_rate}
+  end
+
+  defp timed?({:at, _day, _time}) do
+    true
+  end
+
+  defp timed?(moment) do
+    is_map(moment) and is_map_key(moment, :hour)
   end
 
   defp ended?(_side, [], _bounds) do
@@ -133,11 +150,16 @@ defmodule Reckon.Tokenizer.DatedRates do
     ends?(side, tokens, bounds) or ended?(side, rest, bounds)
   end
 
-  # `€20 per day from Monday to Friday` has a beginning as well.
+  # `€20 per day from Monday to Friday` has a beginning as well, and `$20/hour the 13th 9am
+  # to 5pm` has it with no word.
   defp ends?(:before, tokens, bounds) do
     case after_rate(tokens) do
-      {:ok, rest} -> bound?(rest, bounds) or bound?(after_a_beginning(rest, bounds), bounds)
-      :error -> false
+      {:ok, rest} ->
+        bound?(rest, bounds) or bound?(after_a_beginning(rest, bounds), bounds) or
+          bound?(after_a_moment(rest), bounds)
+
+      :error ->
+        false
     end
   end
 
@@ -192,6 +214,18 @@ defmodule Reckon.Tokenizer.DatedRates do
       :error ->
         []
     end
+  end
+
+  defp after_a_moment([%Token{kind: :temporal} | rest]) do
+    rest
+  end
+
+  defp after_a_moment([%Token{kind: :word}, %Token{kind: :temporal} | rest]) do
+    rest
+  end
+
+  defp after_a_moment(_no_moment) do
+    []
   end
 
   defp day_next?(tokens, bounds) do

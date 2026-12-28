@@ -15,7 +15,7 @@ defmodule Reckon.Tokenizer.DayRanges do
   # `June 1-5`: a month, a day, what joins them and the other day.
   @month_first %{
     en:
-      ~r/(?<![\p{L}\p{N}])(?<month>\p{L}{3,9})\.? (?<first>\d{1,2})(?:st|nd|rd|th)?(?: ?[-–—] ?| (?:to|through|thru|until|till) (?:the )?)(?<last>\d{1,2})(?:st|nd|rd|th)?(?=\s*(?:$|[?!;)]|,(?!\d)|\.(?!\d)|\d{4}(?!\d)|(?:in|minus|plus|without|excluding)(?!\p{L})))/iu,
+      ~r/(?<![\p{L}\p{N}])(?<month>\p{L}{3,9})\.? (?<first>\d{1,2})(?:st|nd|rd|th)?(?: ?[-–—] ?| (?:to|through|thru|until|till) (?:the )?)(?<last>\d{1,2})(?:st|nd|rd|th)?(?=\s*(?:$|[?!;)]|,(?!\d)|\.(?!\d)|\d{4}(?!\d)|(?:in(?! the (?:morning|afternoon|evening))|minus|plus|without|excluding)(?!\p{L})))/iu,
     ja:
       ~r/(?<month>\d{1,2}月)(?<first>\d{1,2})日(?:(?:から)(?=\d{1,2}日(?:まで|の|\s*$))|[-–—~〜～])(?<last>\d{1,2})(?=日(?!間|後|前|目))/u
   }

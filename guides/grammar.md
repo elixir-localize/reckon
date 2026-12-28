@@ -8981,6 +8981,61 @@ How long it is from a time on one day to a time on another.
  {:at, {:weekday, :coming, 5}, {:time, 17, 0, 0}}}
 ```
 
+### `day_until_a_time`
+
+The time on a day that something goes on until.
+
+* **English** — `tomorrow until 5pm`.
+
+* **German** — `morgen bis 17 Uhr`.
+
+* **French** — `demain jusqu'à 17h`.
+
+* **Spanish** — `mañana hasta las 17:00`.
+
+* **Japanese** — `明日の17時まで`.
+
+```elixir
+{:at, {:relative, :day, 1}, {:time, 17, 0, 0}}
+```
+
+### `hours_of_a_day_at_a_rate`
+
+What the hours from one time of a day to another come to.
+
+* **English** — `Monday 9am to 5pm at €20/hour`; `€20/hour Monday 9am to 5pm`.
+
+* **German** — `Montag von 9 bis 17 Uhr zu 20 €/Stunde`.
+
+* **French** — `lundi de 9h à 17h à 20 €/heure`.
+
+* **Spanish** — `lunes de 9:00 a 17:00 a 20 €/hora`.
+
+* **Japanese** — `月曜日の9時から17時まで時給20ユーロ`.
+
+```elixir
+{:at_price, {:span, {:at, {:weekday, :coming, 1}, {:time, 9, 0, 0}}, {:time, 17, 0, 0}},
+ {:div, {:money, :EUR, 20}, {:unit, "hour"}}}
+```
+
+### `hours_from_a_moment_at_a_rate`
+
+What a length from a time comes to.
+
+* **English** — `Monday at 9am for 8 hours at €20/hour`.
+
+* **German** — `Montag um 9 Uhr für 8 Stunden zu 20 €/Stunde`.
+
+* **French** — `lundi à 9h pendant 8 heures à 20 €/heure`.
+
+* **Spanish** — `lunes a las 9:00 durante 8 horas a 20 €/hora`.
+
+* **Japanese** — not said: the wage comes first, as a product, `時給20ユーロで8時間`.
+
+```elixir
+{:at_price, {:quantity, 8, "hour"}, {:div, {:money, :EUR, 20}, {:unit, "hour"}}}
+```
+
 ### `times_in_two_places`
 
 A time on the clock of each of two places.
@@ -8998,6 +9053,61 @@ A time on the clock of each of two places.
 ```elixir
 {:together, {:in_zone, {:time, 9, 0, 0}, "Europe/Berlin"},
  {:in_zone, {:time, 17, 0, 0}, "Asia/Tokyo"}}
+```
+
+### `one_time_in_two_places`
+
+One time on the clock of each of two places.
+
+* **English** — `9am in Berlin and [in ]Tokyo`.
+
+* **German** — `9 Uhr in Berlin und [in ]Tokio`.
+
+* **French** — `9h à Berlin et [à ]Tokyo`.
+
+* **Spanish** — `las 9:00 en Berlín y [en ]Tokio`.
+
+* **Japanese** — `ベルリンと東京の9時`.
+
+```elixir
+{:together, {:in_zone, {:time, 9, 0, 0}, "Europe/Berlin"},
+ {:in_zone, {:time, 9, 0, 0}, "Asia/Tokyo"}}
+```
+
+### `now_in_two_places`
+
+What time it is in each of two places.
+
+* **English** — `time in Berlin and Tokyo`; `what time is it in Berlin and Tokyo`.
+
+* **German** — `Uhrzeit in Berlin und Tokio`; `Wie spät ist es in Berlin und Tokio`.
+
+* **French** — `quelle heure est-il à Berlin et [à ]Tokyo`.
+
+* **Spanish** — `hora en Berlín y Tokio`.
+
+* **Japanese** — `ベルリンと東京は今何時`.
+
+```elixir
+{:together, {:convert, :now, {:zone, "Europe/Berlin"}}, {:convert, :now, {:zone, "Asia/Tokyo"}}}
+```
+
+### `length_to_a_place`
+
+How long the way to a place takes, which is a length and no time there.
+
+* **English** — `flight of 9 hours to Tokyo`; `9 hour flight to Tokyo`.
+
+* **German** — `Flug von 9 Stunden nach Tokio`.
+
+* **French** — `trajet de 9 heures à Tokyo`.
+
+* **Spanish** — `vuelo de 9 horas a Tokio`.
+
+* **Japanese** — `東京まで9時間`.
+
+```elixir
+{:quantity, 9, "hour"}
 ```
 
 ### `hours_before_every_weekday_at`
@@ -9034,6 +9144,26 @@ A weekday of every other week at a time.
 
 ```elixir
 {:repeat, {2, "week"}, [weekdays: [nil: 3]], [at: {:time, 9, 0, 0}]}
+```
+
+### `every_weekday_in_two_places`
+
+A day that comes round with a time in each of two places.
+
+* **English** — `every Monday at 9am in Berlin and 5pm in Tokyo`.
+
+* **German** — `jeden Montag um 9 Uhr in Berlin und [um ]17 Uhr in Tokio`.
+
+* **French** — `chaque lundi à 9h à Berlin et [à ]17h à Tokyo`.
+
+* **Spanish** — `cada lunes a las 9:00 en Berlín y a las 17:00 en Tokio`.
+
+* **Japanese** — `毎週月曜日のベルリンの9時と東京の17時`.
+
+```elixir
+{:together,
+ {:repeat, {1, "week"}, [weekdays: [nil: 1]], [at: {:time, 9, 0, 0}, zone: "Europe/Berlin"]},
+ {:repeat, {1, "week"}, [weekdays: [nil: 1]], [at: {:time, 17, 0, 0}, zone: "Asia/Tokyo"]}}
 ```
 
 ## Parts_of_day
