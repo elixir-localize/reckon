@@ -13,6 +13,8 @@ defmodule Reckon.Temporal.Recurrence.KindsTest do
        "Dec 28, 2026, Jan 4, 2027, Jan 11, 2027, Jan 15, 2027"},
       {:en, "every Monday and January 6 until January 12, 2027",
        "Dec 28, 2026, Jan 4, 2027, Jan 6, 2027, Jan 11, 2027"},
+      {:en, "every other Monday, the 1st and the 15th of every month until January 16, 2027",
+       "Dec 28, 2026, Jan 1, 2027, Jan 11, 2027, Jan 15, 2027"},
       {:en, "every weekend and New Year's Day until January 4, 2027",
        "Dec 27, 2026, Jan 1, 2027, Jan 2, 2027, Jan 3, 2027"}
     ])
@@ -28,16 +30,40 @@ defmodule Reckon.Temporal.Recurrence.KindsTest do
   test "what the line says is of all of them" do
     assert_answers([
       {:en, "every Monday and the 15th 3 times", "Dec 28, 2026, Jan 4, 2027, Jan 11, 2027"},
+      {:en, "every Monday and the 15th for 2 weeks", "Dec 28, 2026, Jan 4, 2027"},
+      {:en, "every weekday and Monday 3 times", "Dec 28, 2026, Dec 29, 2026, Dec 30, 2026"},
+      {:de, "jeden Montag und am 15. bis 16. Januar 2027",
+       "28.12.2026, 04.01.2027, 11.01.2027, 15.01.2027"},
       {:en, "3 days before every Monday and the 15th 3 times",
        "Jan 1, 2027, Jan 8, 2027, Jan 12, 2027"}
+    ])
+  end
+
+  test "a comma after a weekday is that of a list where more days come" do
+    assert_answers([
+      {:fr, "chaque lundi, le 1er et le 15 jusqu'au 12 janvier 2027",
+       "28 déc. 2026, 1 janv. 2027, 4 janv. 2027, 11 janv. 2027"},
+      {:es, "cada dos lunes, el 1 y el 15 hasta el 16 de enero de 2027",
+       "28 dic 2026, 1 ene 2027, 11 ene 2027, 15 ene 2027"},
+      {:en, "every Friday, the 13th 2 times", "Aug 13, 2027, Oct 13, 2028"}
+    ])
+  end
+
+  test "every other is of the day beside it and of those that say no every" do
+    assert_answers([
+      {:en, "every other Monday and Christmas 3 times",
+       "Dec 28, 2026, Jan 11, 2027, Jan 25, 2027"},
+      {:en, "every other Monday and Friday 3 times", "Dec 28, 2026, Jan 1, 2027, Jan 11, 2027"},
+      {:en, "every other Monday and every Friday 3 times",
+       "Dec 28, 2026, Jan 1, 2027, Jan 8, 2027"},
+      {:ja, "毎週火曜日と金曜日と毎月15日を3回", "2026/12/29, 2027/01/01, 2027/01/05"}
     ])
   end
 
   test "a day that may be of two kinds is refused" do
     assert_answers([
       {:en, "every June 5 and the 15th", :refused},
-      {:en, "every Monday and June", :refused},
-      {:en, "every Monday and the 15th for 2 weeks", :refused}
+      {:en, "every Monday and June", :refused}
     ])
   end
 

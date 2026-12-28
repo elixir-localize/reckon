@@ -1265,6 +1265,135 @@ defmodule Reckon.Grammar.Repeats do
            ], []}
       },
       %{
+        name: :every_other_weekday_and_holiday,
+        means: "a weekday of every other week and a day with a name in every year",
+        slots: [],
+        said: %{
+          en: ["every other Monday and Christmas"],
+          de: ["jeden zweiten Montag und Weihnachten"],
+          fr: ["un lundi sur deux et Noël", "chaque lundi sur deux et Noël"],
+          es: ["cada dos lunes y Navidad", "un lunes de cada dos y Navidad"],
+          ja: ["隔週月曜日とクリスマス"]
+        },
+        tree:
+          {:repeat, :several,
+           [
+             any: [
+               {{2, "week"}, [weekdays: [{nil, 1}]]},
+               {{1, "year"}, [holiday: "Christmas Day"]}
+             ]
+           ], []}
+      },
+      %{
+        name: :every_day_and_holiday,
+        means: "every day there is, one of which has a name",
+        slots: [],
+        said: %{
+          en: ["every day and Christmas"],
+          de: ["jeden Tag und Weihnachten"],
+          fr: ["chaque jour et Noël"],
+          es: ["cada día y Navidad"],
+          ja: ["毎日とクリスマス"]
+        },
+        tree:
+          {:repeat, :several,
+           [any: [{{1, "day"}, []}, {{1, "year"}, [holiday: "Christmas Day"]}]], []}
+      },
+      %{
+        name: :every_weekday_and_two_dates,
+        means: "a weekday of every week and two days of every year",
+        slots: [],
+        said: %{
+          en: ["every Monday, June 5 and July 10"],
+          de: ["jeden Montag, 5. Juni und 10. Juli"],
+          fr: ["chaque lundi, 5 juin et 10 juillet"],
+          es: ["cada lunes, 5 de junio y 10 de julio"],
+          ja: ["毎週月曜日と6月5日と7月10日"]
+        },
+        tree:
+          {:repeat, :several,
+           [
+             any: [
+               {{1, "week"}, [weekdays: [{nil, 1}]]},
+               {{1, "year"}, [days: [5], months: [6]]},
+               {{1, "year"}, [days: [10], months: [7]]}
+             ]
+           ], []}
+      },
+      %{
+        name: :every_weekday_and_day_of_month_for_weeks,
+        means: "days of two kinds, for as long as is said once of both",
+        slots: [],
+        said: %{
+          en: ["every Monday and the 15th for (2|two) weeks"],
+          de: ["jeden Montag und den 15. für 2 Wochen"],
+          fr: ["chaque lundi et le 15 pendant 2 semaines"],
+          es: ["cada lunes y el 15 durante 2 semanas"],
+          ja: ["毎週月曜日と毎月15日を2週間"]
+        },
+        tree:
+          {:repeat, :several,
+           [any: [{{1, "week"}, [weekdays: [{nil, 1}]]}, {{1, "month"}, [days: [15]]}]],
+           [for: {2, "week"}]}
+      },
+      %{
+        name: :every_weekday_and_date_until_a_year,
+        means: "days of two kinds until a day whose year is that of neither",
+        slots: [],
+        said: %{
+          en: ["every Monday and June 5 until March 1, 2030"],
+          de: ["jeden Montag und am 5. Juni bis 1. März 2030"],
+          fr: ["chaque lundi et le 5 juin jusqu'au 1er mars 2030"],
+          es: ["cada lunes y el 5 de junio hasta el 1 de marzo de 2030"],
+          ja: ["2030年3月1日まで毎週月曜日と6月5日"]
+        },
+        tree:
+          {:repeat, :several,
+           [
+             any: [{{1, "week"}, [weekdays: [{nil, 1}]]}, {{1, "year"}, [days: [5], months: [6]]}]
+           ], [until: ~D[2030-03-01]]}
+      },
+      %{
+        name: :every_day_of_month_as_a_number,
+        means: "a day of every month, which French and Spanish write as a bare number",
+        slots: [],
+        said: %{
+          en: ["every 15th"],
+          de: ["jeden 15."],
+          fr: ["chaque 15", "tous les 15", "chaque 15 du mois"],
+          es: ["cada 15", "todos los 15", "cada 15 del mes"],
+          ja: ["毎月15日"]
+        },
+        tree: {:repeat, {1, "month"}, [days: [15]], []}
+      },
+      %{
+        name: :every_day_of_month_as_a_number_at_a_time,
+        means: "a day of every month at a time",
+        slots: [],
+        said: %{
+          en: ["every 15th at 9am"],
+          de: ["jeden 15. um 9 Uhr"],
+          fr: ["chaque 15 à 9h"],
+          es: ["cada 15 a las 9"],
+          ja: ["毎月15日の9時"]
+        },
+        tree: {:repeat, {1, "month"}, [days: [15]], [at: {:time, 9, 0, 0}]}
+      },
+      %{
+        name: :every_number,
+        means: "a number that says nothing of what it counts, which is refused",
+        slots: [],
+        said: %{
+          en: ["every 15"],
+          de:
+            {:not_said, "refused, as `alle 15`, which is the 15th where a sentence ends with it"},
+          fr: ["chaque 40"],
+          es: ["cada 40"],
+          ja: ["毎15"]
+        },
+        tree: :refused
+      },
+      %{
         name: :every_day_of_two_months,
         means: "one day of two months, in every year",
         slots: [],

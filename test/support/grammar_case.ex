@@ -1098,23 +1098,32 @@ defmodule Reckon.GrammarCase do
     DateTime.shift_zone!(now, zone)
   end
 
-  defp next({:date, :nearest, month, day}) do
+  @doc """
+  The tree of one of several days, each of which is the next there is.
+
+  """
+  @spec next(tuple() | atom()) :: tuple() | atom()
+  def next({:date, :nearest, month, day}) do
     {:date, :future, month, day}
   end
 
-  defp next({:holiday, :nearest, name}) do
+  def next({:holiday, :nearest, name}) do
     {:holiday, :future, name}
   end
 
-  defp next({way, day, length}) when way in [:add, :sub] do
+  def next({way, day, length}) when way in [:add, :sub] do
     {way, next(day), length}
   end
 
-  defp next({:workdays, count, day}) do
+  def next({:at, day, time}) do
+    {:at, next(day), time}
+  end
+
+  def next({:workdays, count, day}) do
     {:workdays, count, next(day)}
   end
 
-  defp next(day) do
+  def next(day) do
     day
   end
 

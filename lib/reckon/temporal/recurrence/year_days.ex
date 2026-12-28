@@ -31,8 +31,11 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
           | {:error, :not_a_day}
           | {:stretch, [Token.t()], last_day()}
   def split(tokens, locale) do
+    tokens = until_a_year(tokens, locale)
+
     shared =
       tokens
+      |> Kinds.apart(locale)
       |> Enum.flat_map(&time_apart/1)
       |> SharedMonth.dates(locale)
 
@@ -49,6 +52,27 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
 
       from_every(before, rest, locale) || before_every(before, rest, locale)
     end)
+  end
+
+  # The 15th of `jeden Montag und den 15. bis 1. März 2030` is of every month and not of
+  # that March, as `bis zum` says.
+  defp until_a_year(
+         [%Token{source: "bis"} = until, %Token{value: %{year: _, day: _}} = last | rest],
+         locale
+       ) do
+    if Locales.language(locale) == :de do
+      [until, Token.new(:word, "zum", "zum"), last | rest]
+    else
+      [until, last | rest]
+    end
+  end
+
+  defp until_a_year([token | rest], locale) do
+    [token | until_a_year(rest, locale)]
+  end
+
+  defp until_a_year([], _locale) do
+    []
   end
 
   # `every June 5 to December 30, 2028` ends with that day, as it does with `until`.

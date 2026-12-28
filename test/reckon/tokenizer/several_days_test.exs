@@ -32,9 +32,25 @@ defmodule Reckon.Tokenizer.SeveralDaysTest do
     ])
   end
 
+  test "a time and a question are of each of them" do
+    assert_answers([
+      {:en, "Monday and Friday at 9am", "Dec 28, 2026, 9:00 AM and Jan 1, 2027, 9:00 AM"},
+      {:en, "days until Christmas and Easter", "363 days, 91 days"},
+      {:en, "3 days before last Wednesday and Monday", "December 20, 2026 and December 18, 2026"}
+    ])
+  end
+
+  test "a side said after a weekday is of that one alone" do
+    assert_answers([
+      {:fr, "vendredi prochain et lundi", "1 janvier 2027 et 28 décembre 2026"},
+      {:ja, "来週の月曜日と水曜日", "2027年1月4日、2027年1月6日"},
+      {:ja, "月曜日と来週の木曜日", "2026年12月28日、2027年1月7日"}
+    ])
+  end
+
   test "a line that is about more than its days is refused" do
     assert_answers([
-      {:en, "days until Christmas and Easter", :refused},
+      {:en, "June 5 at 9am and July 10", :refused},
       {:en, "June 5 and July", :refused}
     ])
   end

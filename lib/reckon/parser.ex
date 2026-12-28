@@ -108,6 +108,7 @@ defmodule Reckon.Parser do
     Brackets,
     CityNames,
     DatedRates,
+    EveryOther,
     Factorials,
     FromUntil,
     JapaneseKilos,
@@ -315,6 +316,8 @@ defmodule Reckon.Parser do
   """
   @spec parse([Token.t()], keyword()) :: {:ok, ast()} | {:error, atom()}
   def parse(tokens, options) when is_list(tokens) do
+    tokens = EveryOther.arrange(tokens, Keyword.fetch!(options, :locale))
+
     case CalendarFact.match(tokens, Keyword.fetch!(options, :locale)) do
       {:ok, fact} -> calendar_fact(fact, options)
       :error -> one_or_more(tokens, options)

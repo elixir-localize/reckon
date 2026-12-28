@@ -3186,6 +3186,62 @@ Two days of one year, which is said once.
 {:together, {:date, 2028, 6, 5}, {:date, 2028, 7, 10}}
 ```
 
+### `two_weekdays_at_a_time`
+
+Two weekdays to come at a time that is said once.
+
+* **English** — `Monday and Friday at 9am`; `9am on Monday and Friday`.
+
+* **German** — `Montag und Freitag um 9 Uhr`.
+
+* **French** — `lundi et vendredi à 9h`.
+
+* **Spanish** — `lunes y viernes a las 9`.
+
+* **Japanese** — `月曜日と金曜日の9時`.
+
+```elixir
+{:together, {:at, {:weekday, :coming, 1}, {:time, 9, 0, 0}},
+ {:at, {:weekday, :coming, 5}, {:time, 9, 0, 0}}}
+```
+
+### `days_until_two_holidays`
+
+How many days until each of two days.
+
+* **English** — `days until Christmas and Easter`.
+
+* **German** — `Tage bis Weihnachten und Ostern`.
+
+* **French** — `jours jusqu'à Noël et Pâques`.
+
+* **Spanish** — `días hasta Navidad y Pascua`.
+
+* **Japanese** — `クリスマスと復活祭まで何日`.
+
+```elixir
+{:together, {:until, "day", {:holiday, :nearest, "Christmas Day"}},
+ {:until, "day", {:holiday, :nearest, "Easter Sunday"}}}
+```
+
+### `two_weekdays_of_the_week_said_first`
+
+Two weekdays of a week, which Japanese says before them.
+
+* **English** — `Monday and Wednesday next week`.
+
+* **German** — `Montag und Mittwoch nächste Woche`.
+
+* **French** — `lundi et mercredi de la semaine prochaine`.
+
+* **Spanish** — `lunes y miércoles de la próxima semana`.
+
+* **Japanese** — `来週の月曜日と水曜日`.
+
+```elixir
+{:together, {:weekday_in, 1, {:relative, :week, 1}}, {:weekday_in, 3, {:relative, :week, 1}}}
+```
+
 ### `days_before_two_holidays`
 
 So many days before each of two days with a name.
@@ -6960,6 +7016,161 @@ A weekday of every week and a day with a name in every year.
 ```elixir
 {:repeat, :several,
  [any: [{{1, "week"}, [weekdays: [nil: 1]]}, {{1, "year"}, [holiday: "Christmas Day"]}]], []}
+```
+
+### `every_other_weekday_and_holiday`
+
+A weekday of every other week and a day with a name in every year.
+
+* **English** — `every other Monday and Christmas`.
+
+* **German** — `jeden zweiten Montag und Weihnachten`.
+
+* **French** — `un lundi sur deux et Noël`; `chaque lundi sur deux et Noël`.
+
+* **Spanish** — `cada dos lunes y Navidad`; `un lunes de cada dos y Navidad`.
+
+* **Japanese** — `隔週月曜日とクリスマス`.
+
+```elixir
+{:repeat, :several,
+ [any: [{{2, "week"}, [weekdays: [nil: 1]]}, {{1, "year"}, [holiday: "Christmas Day"]}]], []}
+```
+
+### `every_day_and_holiday`
+
+Every day there is, one of which has a name.
+
+* **English** — `every day and Christmas`.
+
+* **German** — `jeden Tag und Weihnachten`.
+
+* **French** — `chaque jour et Noël`.
+
+* **Spanish** — `cada día y Navidad`.
+
+* **Japanese** — `毎日とクリスマス`.
+
+```elixir
+{:repeat, :several, [any: [{{1, "day"}, []}, {{1, "year"}, [holiday: "Christmas Day"]}]], []}
+```
+
+### `every_weekday_and_two_dates`
+
+A weekday of every week and two days of every year.
+
+* **English** — `every Monday, June 5 and July 10`.
+
+* **German** — `jeden Montag, 5. Juni und 10. Juli`.
+
+* **French** — `chaque lundi, 5 juin et 10 juillet`.
+
+* **Spanish** — `cada lunes, 5 de junio y 10 de julio`.
+
+* **Japanese** — `毎週月曜日と6月5日と7月10日`.
+
+```elixir
+{:repeat, :several,
+ [
+   any: [
+     {{1, "week"}, [weekdays: [nil: 1]]},
+     {{1, "year"}, [days: [5], months: [6]]},
+     {{1, "year"}, [days: [10], months: [7]]}
+   ]
+ ], []}
+```
+
+### `every_weekday_and_day_of_month_for_weeks`
+
+Days of two kinds, for as long as is said once of both.
+
+* **English** — `every Monday and the 15th for (2|two) weeks`.
+
+* **German** — `jeden Montag und den 15. für 2 Wochen`.
+
+* **French** — `chaque lundi et le 15 pendant 2 semaines`.
+
+* **Spanish** — `cada lunes y el 15 durante 2 semanas`.
+
+* **Japanese** — `毎週月曜日と毎月15日を2週間`.
+
+```elixir
+{:repeat, :several, [any: [{{1, "week"}, [weekdays: [nil: 1]]}, {{1, "month"}, [days: [15]]}]],
+ [for: {2, "week"}]}
+```
+
+### `every_weekday_and_date_until_a_year`
+
+Days of two kinds until a day whose year is that of neither.
+
+* **English** — `every Monday and June 5 until March 1, 2030`.
+
+* **German** — `jeden Montag und am 5. Juni bis 1. März 2030`.
+
+* **French** — `chaque lundi et le 5 juin jusqu'au 1er mars 2030`.
+
+* **Spanish** — `cada lunes y el 5 de junio hasta el 1 de marzo de 2030`.
+
+* **Japanese** — `2030年3月1日まで毎週月曜日と6月5日`.
+
+```elixir
+{:repeat, :several,
+ [any: [{{1, "week"}, [weekdays: [nil: 1]]}, {{1, "year"}, [days: [5], months: [6]]}]],
+ [until: ~D[2030-03-01]]}
+```
+
+### `every_day_of_month_as_a_number`
+
+A day of every month, which French and Spanish write as a bare number.
+
+* **English** — `every 15th`.
+
+* **German** — `jeden 15.`.
+
+* **French** — `chaque 15`; `tous les 15`; `chaque 15 du mois`.
+
+* **Spanish** — `cada 15`; `todos los 15`; `cada 15 del mes`.
+
+* **Japanese** — `毎月15日`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [15]], []}
+```
+
+### `every_day_of_month_as_a_number_at_a_time`
+
+A day of every month at a time.
+
+* **English** — `every 15th at 9am`.
+
+* **German** — `jeden 15. um 9 Uhr`.
+
+* **French** — `chaque 15 à 9h`.
+
+* **Spanish** — `cada 15 a las 9`.
+
+* **Japanese** — `毎月15日の9時`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [15]], [at: {:time, 9, 0, 0}]}
+```
+
+### `every_number`
+
+A number that says nothing of what it counts, which is refused.
+
+* **English** — `every 15`.
+
+* **German** — not said: refused, as `alle 15`, which is the 15th where a sentence ends with it.
+
+* **French** — `chaque 40`.
+
+* **Spanish** — `cada 40`.
+
+* **Japanese** — `毎15`.
+
+```elixir
+:refused
 ```
 
 ### `every_day_of_two_months`

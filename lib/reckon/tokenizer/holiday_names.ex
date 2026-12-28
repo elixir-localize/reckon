@@ -43,7 +43,7 @@ defmodule Reckon.Tokenizer.HolidayNames do
     fr:
       ~w(ou dernier dernière prochain prochaine cet cette est en de et à tombe était pendant chaque tous un sur
         matin après-midi soir nuit au dans
-        jusqu'en jusqu’en),
+        jusqu'en jusqu’en jusqu'au jusqu’au jusqu'à jusqu’à durant pour dès depuis),
     es:
       ~w(o pasado pasada próximo próxima este esta es en de del y a las cae fue que durante cada todos un hasta
         por),

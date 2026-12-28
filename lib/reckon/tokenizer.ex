@@ -66,6 +66,7 @@ defmodule Reckon.Tokenizer do
     DeclaredNames,
     Everyday,
     EverydayUnits,
+    EveryOther,
     EveryPeriod,
     FromDay,
     HalvedMonths,
@@ -312,6 +313,7 @@ defmodule Reckon.Tokenizer do
       |> DeclaredNames.join(Keyword.get(options, :variables, []), input)
       |> NamedValues.put(Keyword.get(options, :values, %{}))
       |> HolidayNames.join(locale, options)
+      |> EveryOther.mark(locale)
       |> ImpossibleDates.join()
       |> WrittenYears.join(locale)
       |> mark_weeks(locale)

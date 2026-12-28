@@ -1586,6 +1586,51 @@ defmodule Reckon.Grammar.Dates do
         tree: {:together, {:date, 2028, 6, 5}, {:date, 2028, 7, 10}}
       },
       %{
+        name: :two_weekdays_at_a_time,
+        means: "two weekdays to come at a time that is said once",
+        slots: [],
+        said: %{
+          en: ["Monday and Friday at 9am", "9am on Monday and Friday"],
+          de: ["Montag und Freitag um 9 Uhr"],
+          fr: ["lundi et vendredi à 9h"],
+          es: ["lunes y viernes a las 9"],
+          ja: ["月曜日と金曜日の9時"]
+        },
+        tree:
+          {:together, {:at, {:weekday, :coming, 1}, {:time, 9, 0, 0}},
+           {:at, {:weekday, :coming, 5}, {:time, 9, 0, 0}}}
+      },
+      %{
+        name: :days_until_two_holidays,
+        means: "how many days until each of two days",
+        slots: [],
+        said: %{
+          en: ["days until Christmas and Easter"],
+          de: ["Tage bis Weihnachten und Ostern"],
+          fr: ["jours jusqu'à Noël et Pâques"],
+          es: ["días hasta Navidad y Pascua"],
+          ja: ["クリスマスと復活祭まで何日"]
+        },
+        tree:
+          {:together, {:until, "day", {:holiday, :nearest, "Christmas Day"}},
+           {:until, "day", {:holiday, :nearest, "Easter Sunday"}}}
+      },
+      %{
+        name: :two_weekdays_of_the_week_said_first,
+        means: "two weekdays of a week, which Japanese says before them",
+        slots: [],
+        said: %{
+          en: ["Monday and Wednesday next week"],
+          de: ["Montag und Mittwoch nächste Woche"],
+          fr: ["lundi et mercredi de la semaine prochaine"],
+          es: ["lunes y miércoles de la próxima semana"],
+          ja: ["来週の月曜日と水曜日"]
+        },
+        tree:
+          {:together, {:weekday_in, 1, {:relative, :week, 1}},
+           {:weekday_in, 3, {:relative, :week, 1}}}
+      },
+      %{
         name: :days_before_two_holidays,
         means: "so many days before each of two days with a name",
         slots: [],

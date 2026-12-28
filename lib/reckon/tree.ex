@@ -1429,6 +1429,10 @@ defmodule Reckon.Tree do
     {:repeat, every, which ++ [away: how_far(away)], bounds}
   end
 
+  defp repeat({:from, rule, _first}, stated) do
+    repeat(rule, stated)
+  end
+
   defp repeat({:several, rules}, stated) do
     [{:repeat, every, _which, bounds} | _more] = repeats = Enum.map(rules, &repeat(&1, stated))
 

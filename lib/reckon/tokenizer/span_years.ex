@@ -16,63 +16,59 @@ defmodule Reckon.Tokenizer.SpanYears do
   @joining [:to, :minus, :intersect]
 
   # `zwischen dem 1. Juni und dem 5. Juni 2027`
-  @articles ~w(the dem den der zum le el)
+  @articles ~w(the dem den der zum am le el)
 
   @links ~w(and or und oder et ou y o e , と や か 、)
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
-  def join([%Token{} = every, %Token{} = day | rest], locale) do
-    if Lexicon.every?(String.downcase(every.source), locale) do
-      {days, rest} = more_days(rest)
-      [every, day | days] ++ join(rest, locale)
-    else
-      joined([every, day | rest], locale)
-    end
-  end
-
   def join(tokens, locale) do
-    joined(tokens, locale)
+    joined(tokens, [], locale)
   end
 
-  # The days that are of the repeat too.
-  defp more_days([%Token{} = link, %Token{} = day | rest] = tokens) do
-    {articles, days} = Enum.split_while([day | rest], &(&1.source in @articles))
-
-    case {String.downcase(link.source) in @links, days} do
-      {true, [%Token{kind: kind} = day | rest]} when kind in [:temporal, :ordinal, :number] ->
-        {more, rest} = more_days(rest)
-        {[link | articles] ++ [day | more], rest}
-
-      _no_day ->
-        {[], tokens}
-    end
-  end
-
-  defp more_days(tokens) do
-    {[], tokens}
-  end
-
-  defp joined([%Token{} = near, %Token{value: joiner} = joining | rest], locale)
+  # What has been read is last first.
+  defp joined([%Token{} = near, %Token{value: joiner} = joining | rest], before, locale)
        when joiner in @joining do
     {articles, after_articles} = Enum.split_while(rest, &(&1.source in @articles))
 
     case after_articles do
       [%Token{} = far | more] ->
-        {near, far} = share(near, far, joiner)
-        [near, joining | articles] ++ join([far | more], locale)
+        {near, far} =
+          if of_a_repeat?(before, locale) do
+            {near, far}
+          else
+            share(near, far, joiner)
+          end
+
+        joined([far | more], Enum.reverse(articles) ++ [joining, near | before], locale)
 
       [] ->
-        [near, joining | rest]
+        Enum.reverse(before, [near, joining | rest])
     end
   end
 
-  defp joined([token | rest], locale) do
-    [token | join(rest, locale)]
+  defp joined([token | rest], before, locale) do
+    joined(rest, [token | before], locale)
   end
 
-  defp joined([], _locale) do
-    []
+  defp joined([], before, _locale) do
+    Enum.reverse(before)
+  end
+
+  # Whether the day after these is straight after `every`, or after a link to what is.
+  defp of_a_repeat?(before, locale) do
+    case Enum.drop_while(before, &(String.downcase(&1.source) in @articles)) do
+      [last | earlier] ->
+        every?(last, locale) or
+          (String.downcase(last.source) in @links and Enum.any?(earlier, &every?(&1, locale)))
+
+      [] ->
+        false
+    end
+  end
+
+  defp every?(token, locale) do
+    Lexicon.every?(String.downcase(token.source), locale)
   end
 
   defp share(%Token{kind: :temporal} = near, %Token{kind: :temporal} = far, joiner) do

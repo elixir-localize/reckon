@@ -199,6 +199,8 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
 
     with {:ok, number, taken, rest} <- BareDays.numbered(rest, language),
          {:ok, day, rest} <- on_day(weekday, number, [weekday | between] ++ taken, rest) do
+      day = with_comma(day, between, number)
+
       if in_year?(rest) do
         repeating(day, rest)
       else
@@ -218,6 +220,16 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
 
   defp said(_tokens, _language, _locale) do
     :error
+  end
+
+  # The comma of `every Monday, the 1st and the 15th` may be that of a list, which only
+  # the rest of the line tells.
+  defp with_comma(day, between, number) do
+    if Enum.any?(between, &(&1.value == :comma)) do
+      %{day | source: "#{day.source}, #{number}"}
+    else
+      day
+    end
   end
 
   defp named(word, weekday) do

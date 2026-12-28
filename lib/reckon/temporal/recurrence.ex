@@ -107,6 +107,7 @@ defmodule Reckon.Temporal.Recurrence do
   alias Reckon.Temporal.Recurrence.{
     Bounds,
     Counted,
+    DayNumbers,
     DayParts,
     DaysAway,
     Excluded,
@@ -278,13 +279,16 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   defp dates(tokens, locale, options) do
-    with {:ok, tokens, away} <- DaysAway.split(tokens, locale) do
+    tokens = Lasting.counts_apart(tokens, locale)
+
+    with {:ok, tokens} <- DayNumbers.arrange(tokens, locale),
+         {:ok, tokens, away} <- DaysAway.split(tokens, locale) do
       options = Keyword.put(options, :away, away)
 
       case YearDays.split(tokens, locale) do
         {:one, tokens} -> each_lasts(dated(tokens, locale, options))
-        {:several, lines} -> several(Enum.map(lines, &each_lasts(dated(&1, locale, options))))
-        {:kinds, lines} -> several(Enum.map(lines, &kind(&1, locale, options)))
+        {:several, lines} -> several(Enum.map(lines, &dated(&1, locale, options)))
+        {:kinds, lines} -> several(Enum.flat_map(lines, &kind(&1, locale, options)))
         {:error, _reason} = error -> error
         {:stretch, _tokens, _last} when not is_nil(away) -> {:error, :not_a_day}
         {:stretch, tokens, last} -> stretch(dated(tokens, locale, options), last)
@@ -295,9 +299,68 @@ defmodule Reckon.Temporal.Recurrence do
   # The days of one kind may be several, `every Monday, June 5 and July 10`.
   defp kind(tokens, locale, options) do
     case YearDays.split(tokens, locale) do
-      {:one, tokens} -> each_lasts(dated(tokens, locale, options))
-      {:several, lines} -> several(Enum.map(lines, &each_lasts(dated(&1, locale, options))))
-      _another -> {:error, :not_a_day}
+      {:one, tokens} -> [dated(tokens, locale, options)]
+      {:several, lines} -> Enum.map(lines, &dated(&1, locale, options))
+      _another -> [{:error, :not_a_day}]
+    end
+  end
+
+  # `every June 5 and July 10`, each of which begins and ends as the others do. One that
+  # leaves out some of the weeks or years is counted from its own first day.
+  defp several(repeats) do
+    with {:ok, repeats} <- all_read(repeats) do
+      together(all_last(repeats))
+    end
+  end
+
+  defp together([{_rule, _from, stated} | _more] = repeats) do
+    if Enum.all?(repeats, &(elem(&1, 2) == stated)) do
+      from =
+        repeats
+        |> Enum.map(&elem(&1, 1))
+        |> Enum.min(Date)
+
+      {:ok, {:recurrence, {:several, Enum.map(repeats, &begun(&1, from))}, from, stated}}
+    else
+      {:error, :not_a_day}
+    end
+  end
+
+  defp all_read(repeats) do
+    read = for {:ok, {:recurrence, rule, from, stated}} <- repeats, do: {rule, from, stated}
+
+    if length(read) == length(repeats) do
+      {:ok, read}
+    else
+      {:error, :not_a_day}
+    end
+  end
+
+  defp begun({rule, from, _stated}, from) do
+    rule
+  end
+
+  defp begun({rule, first, _stated}, _from) do
+    {:from, rule, first}
+  end
+
+  # A length is how long each of them lasts where it is less than what is between the
+  # days of all, `every Monday and the 15th for 3 days`. Else it is that of the repeat.
+  defp all_last(repeats) do
+    lasts? =
+      Enum.all?(repeats, fn {rule, _from, stated} ->
+        not is_nil(stated[:for]) and Occurrences.shorter?(stated[:for], rule)
+      end)
+
+    if lasts? do
+      Enum.map(repeats, fn {rule, from, stated} ->
+        {:ok, {:recurrence, rule, from, stated}} =
+          each_lasts({:ok, {:recurrence, rule, from, stated}})
+
+        {rule, from, stated}
+      end)
+    else
+      repeats
     end
   end
 
@@ -325,24 +388,6 @@ defmodule Reckon.Temporal.Recurrence do
       {:ok, last} -> Occurrences.with_limit(rule, {:until, last})
       :error -> Occurrences.with_limit(rule, {:count, @default_count})
     end
-  end
-
-  # `every June 5 and July 10`, each of which begins and ends as the others do.
-  defp several([{:ok, {:recurrence, _rule, from, stated}} | _more] = repeats) do
-    rules =
-      for {:ok, {:recurrence, rule, ^from, ^stated}} <- repeats do
-        rule
-      end
-
-    if length(rules) == length(repeats) do
-      {:ok, {:recurrence, {:several, rules}, from, stated}}
-    else
-      {:error, :not_a_day}
-    end
-  end
-
-  defp several(_refused) do
-    {:error, :not_a_day}
   end
 
   # `every June 5 to July 10`, which has no hours and is counted from no other day.

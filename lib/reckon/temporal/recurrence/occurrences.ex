@@ -9,6 +9,9 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
   #
   #   * `{:several, rules}` is the days of all of them: `every June 5 and July 10`.
   #
+  #   * `{:from, rule, first}` is one of several that has a first day of its own: the
+  #     Mondays of `every other Monday and Christmas`.
+  #
   #   * `{:stretch, rule, to}` is from each day of a rule to the next one there is
   #     of another: `every June 5 to July 10`.
   #
@@ -32,6 +35,7 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
 
   # A month in which a day is the shortest is less than one that lasts.
   @days %{"day" => 1, "week" => 7, "month" => 31, "quarter" => 92, "year" => 365}
+  @weekdays %{"MO" => 1, "TU" => 2, "WE" => 3, "TH" => 4, "FR" => 5, "SA" => 6, "SU" => 7}
   @shortest %{"WEEKLY" => 7, "MONTHLY" => 28, "YEARLY" => 365}
 
   @doc false
@@ -89,6 +93,10 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
       error ->
         error
     end
+  end
+
+  def list({:from, rule, first}, from) do
+    list(rule, Enum.max([first, from], Date))
   end
 
   # `every June 5 for 3 days`. One that has begun is not over, unless the line says from
@@ -216,8 +224,7 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
   end
 
   @doc false
-  # Whether a length is less than what is between one day of a rule and the next, where
-  # that is always the same number of weeks, months or years.
+  # Whether a length is less than what is between any day of a rule and the next.
   @spec shorter?({pos_integer(), String.t()}, String.t() | tuple()) :: boolean()
   def shorter?(length, rule) do
     days(length) < apart(rule)
@@ -244,11 +251,42 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
     interval = String.to_integer(Map.get(parts, "INTERVAL", "1"))
     days = for key <- ["BYDAY", "BYMONTHDAY", "BYMONTH"], value = parts[key], do: value
 
-    if Enum.any?(days, &String.contains?(&1, ",")) or not placed?(parts) do
+    cond do
+      not placed?(parts) -> 0
+      Enum.any?(days, &String.contains?(&1, ",")) -> closest(parts)
+      true -> interval * Map.get(@shortest, parts["FREQ"], 0)
+    end
+  end
+
+  # The fewest days from one of `BYDAY=MO,FR` or `BYMONTHDAY=1,15` to the next.
+  defp closest(%{"FREQ" => "WEEKLY", "BYDAY" => days}) do
+    days
+    |> String.split(",")
+    |> Enum.map(&Map.fetch!(@weekdays, &1))
+    |> closest(7)
+  end
+
+  defp closest(%{"FREQ" => "MONTHLY", "BYMONTHDAY" => days} = parts)
+       when not is_map_key(parts, "BYDAY") do
+    days = Enum.map(String.split(days, ","), &String.to_integer/1)
+
+    if Enum.any?(days, &(&1 < 0)) do
       0
     else
-      interval * Map.get(@shortest, parts["FREQ"], 0)
+      closest(days, 28)
     end
+  end
+
+  defp closest(_parts) do
+    0
+  end
+
+  defp closest(days, period) do
+    [first | _more] = days = Enum.sort(days)
+
+    days
+    |> Enum.zip_with(Enum.drop(days, 1) ++ [first + period], &(&2 - &1))
+    |> Enum.min()
   end
 
   # A weekday of a month or a year is one of it with its place there.

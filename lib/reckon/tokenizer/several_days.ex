@@ -5,9 +5,12 @@ defmodule Reckon.Tokenizer.SeveralDays do
   # `3 days before June 5 and July 10`, `クリスマスと復活祭の3日前`. What is counted before
   # them is counted from each, so each has a line of its own with that in it.
   #
-  # A year after the last of them is that of all, `June 5 and July 10, 2027`.
+  # So is what is asked of them, `days until Christmas and Easter`, and the time that is
+  # said once, `Monday and Friday at 9am`. A year after the last of them is that of all,
+  # `June 5 and July 10, 2027`.
 
   alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.Temporal.Countdown
   alias Reckon.Temporal.Recurrence.{Distance, SharedMonth}
   alias Reckon.Tokenizer.BesideDays
 
@@ -19,6 +22,12 @@ defmodule Reckon.Tokenizer.SeveralDays do
   # `June 5th, 10th`, which is no year.
   @two_ordinals ~r/\d, \d{1,2}(?:st|nd|rd|th)$|(?:st|nd|rd|th), \d{1,2}(?:st|nd|rd|th)$/u
   @plurals ~w(les los)
+  # Where `last` and `next` are of each weekday after them. The `prochain` of `vendredi prochain
+  # et lundi` is after the one, and is of that alone.
+  @side_first [:en, :de]
+  @time [:hour, :minute, :second, :time_zone]
+  # `9am on Monday`, and neither `Monday at 9am` nor `5 juin à 9h`.
+  @time_first ~r/^(?:(?:at|um|à|a las?)\s+\d|\d{1,2}(?::\d\d|\s*(?:[ap]\.?m|uhr|h\b|時)))/iu
   @days [:today, :tomorrow, :yesterday]
 
   @doc false
@@ -27,12 +36,17 @@ defmodule Reckon.Tokenizer.SeveralDays do
     tokens = weekdays_apart(tokens, Locales.language(locale))
 
     if Enum.any?(tokens, &links?/1) and not repeats?(tokens, locale) do
-      {before, rest} = counted(tokens, locale)
+      {before, rest} = asked(tokens, locale) || counted(tokens, locale)
 
-      rest
-      |> SharedMonth.dates(locale)
-      |> days([])
-      |> lines(before, locale)
+      {days, after_days} =
+        rest
+        |> SharedMonth.dates(locale)
+        |> days([])
+
+      with {:ok, days, times, after_days} <- times_apart(days, after_days),
+           {:ok, lines} <- lines({days, after_days}, before, locale) do
+        {:ok, Enum.zip_with(lines, times, &at_time/2)}
+      end
     else
       :error
     end
@@ -99,6 +113,16 @@ defmodule Reckon.Tokenizer.SeveralDays do
     |> Enum.any?(fn {article, day} -> word(article) in @plurals and weekday?(day) end)
   end
 
+  # `days until`, `how long since`. The words before the days ask it of one.
+  defp asked(tokens, locale) do
+    {before, rest} = Enum.split_while(tokens, &(not day?(whole_day(&1))))
+
+    if match?([_ | _], before) and match?([_ | _], rest) and
+         match?({:ok, _asked}, Countdown.match(before ++ [whole_day(hd(rest))], locale: locale)) do
+      {before, rest}
+    end
+  end
+
   # `3 days before`, `the day after`
   defp counted(tokens, locale) do
     {the, rest} = Enum.split_while(tokens, &(word(&1) in @articles))
@@ -126,7 +150,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
 
     case {first? != match?([_ | _], links), next} do
       {true, [%Token{} = day | rest]} ->
-        if day?(day) do
+        if day?(whole_day(day)) do
           days(rest, [day | found])
         else
           {Enum.reverse(found), tokens}
@@ -135,6 +159,121 @@ defmodule Reckon.Tokenizer.SeveralDays do
       _no_day ->
         {Enum.reverse(found), tokens}
     end
+  end
+
+  # The days with no time, the time of each, and what comes after them. A time that is
+  # said once is that of all only where it is before the first or after the last.
+  defp times_apart(days, after_days) do
+    {after_last, after_days} = time_after(after_days)
+    times = Enum.map(days, &time/1)
+    count = length(days)
+
+    case {Enum.reject(times, &is_nil/1), after_last} do
+      {[], time} ->
+        {:ok, days, List.duplicate(time, count), after_days}
+
+      {[time], nil} ->
+        if of_all?(days, times) do
+          {:ok, Enum.map(days, &whole_day/1), List.duplicate(time, count), after_days}
+        else
+          :error
+        end
+
+      {[_, _ | _] = said, nil} when length(said) == count ->
+        {:ok, Enum.map(days, &whole_day/1), times, after_days}
+
+      _some_of_them ->
+        :error
+    end
+  end
+
+  defp of_all?([first | _more], times) do
+    (is_nil(hd(times)) and not is_nil(List.last(times))) or
+      (not is_nil(hd(times)) and first.source =~ @time_first)
+  end
+
+  # `月曜日と金曜日の9時`
+  defp time_after([%Token{source: "の"}, %Token{} = time | rest] = tokens) do
+    if clock?(time) do
+      {{:clock, time.value}, rest}
+    else
+      {nil, tokens}
+    end
+  end
+
+  defp time_after([%Token{} = time | rest]) do
+    if clock?(time) do
+      {{:clock, time.value}, rest}
+    else
+      {nil, [time | rest]}
+    end
+  end
+
+  defp time_after([]) do
+    {nil, []}
+  end
+
+  defp clock?(%Token{kind: kind, value: value}) do
+    kind == :temporal and is_map(value) and is_map_key(value, :hour) and
+      not Enum.any?([:day, :month, :year, :day_of_week], &is_map_key(value, &1))
+  end
+
+  defp time(%Token{value: {:at, _day, time}}) do
+    {:clock, time}
+  end
+
+  defp time(%Token{value: {:day_part, _day, part}}) do
+    {:part, part}
+  end
+
+  defp time(%Token{kind: :temporal, value: %{hour: _hour} = fields}) do
+    {:clock, Map.take(fields, @time)}
+  end
+
+  defp time(_token) do
+    nil
+  end
+
+  defp whole_day(%Token{value: {:at, day, _time}} = token) do
+    %{token | value: day}
+  end
+
+  defp whole_day(%Token{value: {:day_part, day, _part}} = token) do
+    %{token | value: day}
+  end
+
+  defp whole_day(%Token{kind: :temporal, value: %{hour: _hour} = fields} = token) do
+    %{token | value: Map.drop(fields, @time)}
+  end
+
+  defp whole_day(token) do
+    token
+  end
+
+  defp at_time(line, nil) do
+    line
+  end
+
+  defp at_time(line, time) do
+    Enum.map(line, fn token ->
+      if day?(token) do
+        %{token | value: with_time(token.value, time)}
+      else
+        token
+      end
+    end)
+  end
+
+  defp with_time(day, {:part, part}) do
+    {:day_part, day, part}
+  end
+
+  defp with_time(%{} = day, {:clock, time}) do
+    Map.merge(day, Map.take(time, @time))
+  end
+
+  defp with_time(day, {:clock, time}) do
+    {:at, day, time}
   end
 
   # The 30 of `June 5, 2027 and 30` is no day.
@@ -148,17 +287,26 @@ defmodule Reckon.Tokenizer.SeveralDays do
     :error
   end
 
-  defp lines({[_, _ | _] = days, []}, before, _locale) do
-    days = days |> of_one_month() |> of_one_year() |> of_one_period() |> on_one_side()
+  defp lines({[_, _ | _] = days, []}, before, locale) do
+    days = shared(days, locale)
 
     {:ok, Enum.map(days, &(before ++ [&1]))}
+  end
+
+  # `クリスマスと復活祭まで何日`
+  defp lines({[first, _ | _] = days, [%Token{source: "まで"} | _] = rest}, [], locale) do
+    if match?({:ok, _asked}, Countdown.match([first | rest], locale: locale)) do
+      {:ok, Enum.map(shared(days, locale), &[&1 | rest])}
+    else
+      :error
+    end
   end
 
   # `クリスマスと復活祭の3日前`
   defp lines({[_, _ | _] = days, [%Token{source: "の"} | counted] = rest}, [], locale) do
     case Distance.read(counted, locale) do
       {:ok, _distance, [%Token{value: side}]} when side in [:before, :after] ->
-        {:ok, days |> of_one_year() |> Enum.map(&[&1 | rest])}
+        {:ok, Enum.map(shared(days, locale), &[&1 | rest])}
 
       _more ->
         :error
@@ -167,6 +315,15 @@ defmodule Reckon.Tokenizer.SeveralDays do
 
   defp lines(_found, _before, _locale) do
     :error
+  end
+
+  # What is said once is that of all.
+  defp shared(days, locale) do
+    days
+    |> of_one_month()
+    |> of_one_year()
+    |> of_one_period(Locales.language(locale))
+    |> on_one_side(Locales.language(locale))
   end
 
   # The 10th of `June 5th and 10th` is of June.
@@ -199,8 +356,17 @@ defmodule Reckon.Tokenizer.SeveralDays do
     end
   end
 
+  # `来週の月曜日と水曜日`, which has the week first.
+  defp of_one_period([%Token{value: {:period_day, period, {:weekday, _}}} | _] = days, :ja) do
+    Enum.map(days, &in_period(&1, period))
+  end
+
+  defp of_one_period(days, :ja) do
+    days
+  end
+
   # `Monday and Friday next week`
-  defp of_one_period(days) do
+  defp of_one_period(days, _language) do
     case List.last(days).value do
       {:period_day, period, {:weekday, _weekday}} -> Enum.map(days, &in_period(&1, period))
       _another -> days
@@ -208,12 +374,12 @@ defmodule Reckon.Tokenizer.SeveralDays do
   end
 
   # `last Monday and Friday`
-  defp on_one_side([%Token{value: %{day_of_week: _weekday, relative: side}} = first | rest])
-       when side in [:next, :last] do
+  defp on_one_side([%Token{value: %{day_of_week: _, relative: side}} = first | rest], language)
+       when side in [:next, :last] and language in @side_first do
     [first | Enum.map(rest, &on_side(&1, side))]
   end
 
-  defp on_one_side(days) do
+  defp on_one_side(days, _language) do
     days
   end
 

@@ -18,6 +18,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **Every kind of day joined to every other** — `every other Monday and Christmas`, `every day and Christmas`, `Monday and Friday at 9am`, `days until Christmas and Easter` and `chaque 15`, with a test that joins them all in five languages, `Reckon.JoinedDays`. `chaque 15` answered with 15. 2026-12-29.
+
 * [x] **Several days on one line, and days of several kinds in one repeat** — `3 days before Christmas and Easter`, `every Monday and the 15th`, `every June 5 for 3 days` and `half a day before every Monday`, in all five languages. `every Monday and the 15th` answered with the Mondays that are a 15th. 2026-12-29.
 
 * [x] **Hours, months and working days from a day that comes round** — `3 hours before every Christmas`, `2 workdays before every Christmas`, `3 days before every weekend` and `the end of every week`, in all five languages. 2026-12-28.

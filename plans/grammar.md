@@ -42,6 +42,8 @@ Each of these is held for every phrase of every rule, in every language, and not
 
 * **Days** — every single day does the same, in phrases such as `workdays until …`, `every day from …` and `is … a workday`.
 
+* **Joined days** — every kind of day is joined to every other, eleven that come round and nine that are single days, alone and inside each phrase that says something of days: a time, a count before or after, `until`, `for` and how many times, and every list of three. `Reckon.JoinedDays` works out each day from the calendar and not from the engine, at two clocks, and a line that is refused is wrong unless it can mean two things.
+
 ## What it does not say
 
 * What the sun and moon do. Astro answers that, and is tested against Skyfield.
@@ -140,9 +142,15 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **Several days of a year** — `every June 5 and July 10` has a `which` for each, under `:any`. `every June 5 to July 10` is one stretch of days in each year, with its last day under `:through`, and has no time: `every June 5 to July 10 at 9am` is refused, as is a stretch counted from another day. `every June 5 to December 30, 2028` ends with that day, as it does with `until`.
 
-* **Days of several kinds in one repeat** — `every Monday and the 15th` has each Monday and each 15th, and a day that is both comes once. The tree has `{:repeat, :several, [any: [{every, which}, …]], bounds}`. Nothing else is meant by `and` between a weekday and a date. `every June 5 and the 15th` is refused, since the 15th may be June's or every month's, and so is `every Monday and June`.
+* **Days of several kinds in one repeat** — `every Monday and the 15th` has each Monday and each 15th, and a day that is both comes once. The tree has `{:repeat, :several, [any: [{every, which}, …]], bounds}`. Nothing else is meant by `and` between a weekday and a date. The matrix of joined days reads every other pair. `every June 5 and the 15th` is refused, since the 15th may be June's or every month's, and so is `every Monday and June`.
 
 * **How long each day of a repeat lasts** — `every June 5 for 3 days` is June 5 to 7 of each year, with `:lasts` in the tree. A length that is less than what is between one day and the next is how long each lasts, and a longer one, or one that is as long, is how long the repeat goes on: `every Monday for 2 weeks` is two Mondays.
+
+* **Every other beside another day** — `every other Monday and Friday` is both days of every other week, and `every other Monday and every Friday` is not, since the Friday says `every` for itself. A day of the month or the year beside it is of each month or year.
+
+* **A bare number after `every`** — `chaque 15` and `cada 15` are the 15th of each month, which is how French and Spanish write it. `every 15` and `alle 15` say nothing of what they count, and are refused.
+
+* **`next` and `last` before two weekdays** — `next Friday and Monday` is next Monday too, as `letzten Mittwoch und Montag` is in German. In French, Spanish and Japanese, `vendredi prochain et lundi` is Friday alone. A week said first in Japanese, `来週の月曜日と水曜日`, is that of both.
 
 * **How often in a period** — `every month 2 times` is twice in each month and names none of its days, as `every week 3 times` does, and is refused. `every month for 2 months` has two days.
 

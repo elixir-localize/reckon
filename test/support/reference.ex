@@ -819,7 +819,7 @@ defmodule Reckon.Reference do
         dates
       end)
 
-    {:dates, found |> Enum.uniq() |> Enum.sort_by(&on_day/1, Date) |> Enum.take(5)}
+    {:dates, found |> Enum.uniq() |> Enum.sort_by(&on_day/1, Date) |> first_of(bounds)}
   end
 
   # The days of all of them.
@@ -830,7 +830,7 @@ defmodule Reckon.Reference do
         dates
       end)
 
-    {:dates, found |> Enum.sort_by(&on_day/1, Date) |> Enum.take(5)}
+    {:dates, found |> Enum.sort_by(&on_day/1, Date) |> first_of(bounds)}
   end
 
   def value({:repeat, every, [_, {:away, away} | _] = which, bounds}, context) do
@@ -1991,6 +1991,15 @@ defmodule Reckon.Reference do
 
   defp over?(at, now) do
     NaiveDateTime.before?(at, now)
+  end
+
+  # A repeat with an end has every day before it.
+  defp first_of(dates, bounds) do
+    if Keyword.has_key?(bounds, :until) or Keyword.has_key?(bounds, :for) do
+      dates
+    else
+      Enum.take(dates, Keyword.get(bounds, :times, 5))
+    end
   end
 
   defp on_day({from, _to}) do

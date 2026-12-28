@@ -871,8 +871,7 @@ defmodule Reckon.RecurrenceTest do
             "every other workday",
             "every 2 working days",
             "every second workday",
-            "every other Friday the 13th",
-            "every Monday and every other Friday"
+            "every other Friday the 13th"
           ] do
         assert matched(source) in [:error, {:error, :not_a_day}], source
       end
