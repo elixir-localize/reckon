@@ -18,6 +18,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **So many days from any day that comes round** — `3 days before every Christmas`, `3 days before the last Friday of every month` and `the end of every other month`, in all five languages. 2026-12-28.
+
 * [x] **So many days from a day that comes round** — `3 days before the end of every month` and `2 days after the 15th of every month`, by days that Tempo counts from the end of a month. 2026-12-28.
 
 * [x] **A day beside a repeat** — `3月末の10日後毎週月曜日` was Sundays and `June 5 every Monday` dropped the 5. A day that no word joins to a repeat is refused, and a law puts every day of the grammar there. 2026-12-28.

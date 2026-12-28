@@ -114,6 +114,7 @@ defmodule Reckon.Temporal.Recurrence do
     Lasting,
     LeftOut,
     MonthDays,
+    Moved,
     PeriodEnds,
     Positions,
     TimesOfDay,
@@ -163,6 +164,12 @@ defmodule Reckon.Temporal.Recurrence do
   # The periods that hold more than one of each weekday, which are the ones a
   # weekday can be the second of.
   @holding_periods ["month", "quarter", "year", "decade", "century"]
+
+  @typedoc "An RFC 5545 rule, or a day with a name in each year or so many years."
+  @type rule ::
+          String.t()
+          | {:holiday, {name :: String.t(), territory :: atom()}, pos_integer(),
+             {:count, pos_integer()} | {:until, Date.t()}}
 
   @doc """
   Recognises a recurrence phrase.
@@ -252,10 +259,13 @@ defmodule Reckon.Temporal.Recurrence do
     nil
   end
 
-  defp dates(written, locale, options) do
-    {written, away} = DaysAway.split(written, locale)
-    options = Keyword.put(options, :away, away)
+  defp dates(tokens, locale, options) do
+    with {:ok, tokens, away} <- DaysAway.split(tokens, locale) do
+      dated(tokens, locale, Keyword.put(options, :away, away))
+    end
+  end
 
+  defp dated(written, locale, options) do
     tokens =
       written
       |> Lasting.counts_apart(locale)
@@ -568,6 +578,7 @@ defmodule Reckon.Temporal.Recurrence do
   # A time and the dates that are left out are no part of the rule.
   defp bounded(tokens, locale, options) do
     {tokens, except} = LeftOut.split(tokens, locale)
+    options = Keyword.put(options, :except?, not Enum.empty?(except))
 
     with {:ok, tokens, time} <- TimesOfDay.split(tokens, locale),
          {:ok, tokens, time} <- Lasting.hours(tokens, time, locale),
@@ -593,7 +604,12 @@ defmodule Reckon.Temporal.Recurrence do
       if repeats?(tokens, locale) and unread?(tokens, locale) do
         {:error, :not_a_day}
       else
-        bounds = Map.merge(bounds, %{length: length, away: options[:away]})
+        bounds =
+          Map.merge(bounds, %{
+            length: length,
+            away: options[:away],
+            except?: Keyword.fetch!(options, :except?)
+          })
 
         build(tokens, bounds, locale, reference)
       end
@@ -629,7 +645,6 @@ defmodule Reckon.Temporal.Recurrence do
 
     case holiday(spend(tokens, spent), locale) do
       {:ok, nil} -> build(tokens, {spacing, spent}, bounds, locale, reference)
-      {:ok, _holiday} when not is_nil(bounds.away) -> {:error, :not_a_day}
       {:ok, holiday} -> each_year(holiday, tokens, spacing, bounds, reference)
       {:error, _reason} = error -> error
     end
@@ -660,7 +675,7 @@ defmodule Reckon.Temporal.Recurrence do
     with {:ok, interval} <- years_apart(spacing),
          {:ok, bound} <- bound("INTERVAL=", bounds, from, tokens),
          {:ok, bound} <- last_of(bound) do
-      rule = {:holiday, holiday, interval, bound}
+      rule = moved({:holiday, holiday, interval, bound}, bounds.away)
 
       {:ok, {:recurrence, rule, from, stated(begins, bounds)}}
     end
@@ -692,18 +707,36 @@ defmodule Reckon.Temporal.Recurrence do
     with {:ok, facts} <- facts(spend(tokens, spent), spacing, locale),
          {:ok, {frequency, parts}} <- compose(facts),
          {:ok, frequency, interval} <- space(frequency, facts),
-         {:ok, {frequency, parts}} <- DaysAway.moved({frequency, parts}, bounds.away, interval) do
+         {:ok, parts, frequency, away} <- days_away({frequency, parts}, interval, bounds) do
       begins = bounds.start || start_date(tokens)
       from = begins || reference
       repeats = write(frequency, interval, parts)
 
       with {:ok, bound} <- bound(repeats, bounds, from, tokens) do
-        rule = "#{repeats};#{bound}"
+        rule = moved("#{repeats};#{bound}", away)
+        from = anchor(from, frequency, interval, parts, away || 0)
 
-        {:ok,
-         {:recurrence, rule, anchor(from, frequency, interval, parts), stated(begins, bounds)}}
+        {:ok, {:recurrence, rule, from, stated(begins, bounds)}}
       end
     end
+  end
+
+  # The day that a line leaves out is one of those it counts from, so with one of
+  # those the rule is of these too.
+  defp days_away({frequency, parts} = rule, interval, %{away: away, except?: except?}) do
+    case DaysAway.moved(rule, away, interval) do
+      {:error, _reason} = error -> error
+      {:ok, {frequency, parts}} when is_nil(away) or not except? -> {:ok, parts, frequency, nil}
+      _moved -> {:ok, parts, frequency, away}
+    end
+  end
+
+  defp moved(rule, nil) do
+    rule
+  end
+
+  defp moved(rule, away) do
+    {:moved, rule, away}
   end
 
   # What the line itself says of when a repeat begins and ends, apart from what
@@ -1147,6 +1180,13 @@ defmodule Reckon.Temporal.Recurrence do
   # RFC 5545 counts an interval from the week or month the rule starts in, so
   # `every other Monday` asked on a Saturday passed over the Monday two days
   # on. It is counted from the first date the line names instead.
+  defp anchor(from, frequency, interval, parts, away) do
+    from
+    |> Date.add(-away)
+    |> anchor(frequency, interval, parts)
+    |> Date.add(away)
+  end
+
   defp anchor(from, frequency, interval, parts) when interval > 1 and parts != "" do
     once = write(frequency, 1, parts) <> ";COUNT=1"
 
@@ -1544,7 +1584,8 @@ defmodule Reckon.Temporal.Recurrence do
   ### Arguments
 
   * `rule` is an RFC 5545 rule string, or `{:holiday, holiday, interval, bound}`
-    for a day with a name, whose date no such rule can give.
+    for a day with a name, whose date no such rule can give. `{:moved, rule, days}`
+    has the days of either, each so many days later.
 
   * `from` is the date to start searching at.
 
@@ -1567,12 +1608,12 @@ defmodule Reckon.Temporal.Recurrence do
       {:ok, "Jun 5, 2026, Jun 12, 2026"}
 
   """
-  @spec occurrences(
-          String.t()
-          | {:holiday, {name :: String.t(), territory :: atom()}, pos_integer(),
-             {:count, pos_integer()} | {:until, Date.t()}},
-          Date.t()
-        ) :: {:ok, Tempo.t()} | {:error, term()}
+  @spec occurrences(rule() | {:moved, rule(), integer()}, Date.t()) ::
+          {:ok, Tempo.t()} | {:error, term()}
+  def occurrences({:moved, _rule, _days} = rule, %Date{} = from) do
+    Moved.days(rule, from)
+  end
+
   def occurrences({:holiday, _holiday, _interval, _bound} = rule, %Date{} = from) do
     HolidayRepeats.days(rule, from)
   end

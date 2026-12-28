@@ -5816,6 +5816,150 @@ So many days before a weekday that is in no fixed place in its month.
 * **Japanese** — `毎月最後の金曜日の3日前`.
 
 ```elixir
+{:repeat, {1, "month"}, [weekdays: [{-1, 5}], away: -3], []}
+```
+
+### `days_before_every_holiday`
+
+So many days before a day with a name, in every year.
+
+* **English** — `(3|three) days before every Christmas`; `3 days before Christmas every year`; `every year 3 days before Christmas`.
+
+* **German** — `3 Tage vor jedem Weihnachten`; `jedes Jahr 3 Tage vor Weihnachten`.
+
+* **French** — `3 jours avant chaque Noël`; `chaque année 3 jours avant Noël`.
+
+* **Spanish** — `3 días antes de cada Navidad`; `cada año 3 días antes de Navidad`.
+
+* **Japanese** — `毎年[の]クリスマスの3日前`.
+
+```elixir
+{:repeat, {1, "year"}, [holiday: "Christmas Day", away: -3], []}
+```
+
+### `days_after_every_holiday`
+
+So many days after a day with a name that moves from year to year.
+
+* **English** — `3 days after every Easter`.
+
+* **German** — `3 Tage nach jedem Ostern`.
+
+* **French** — `chaque année 3 jours après Pâques`.
+
+* **Spanish** — `cada año 3 días después de Pascua`.
+
+* **Japanese** — `毎年復活祭の3日後`.
+
+```elixir
+{:repeat, {1, "year"}, [holiday: "Easter Sunday", away: 3], []}
+```
+
+### `many_days_before_the_end_of_every_month`
+
+So many days before the last day of every month that it is in another in some.
+
+* **English** — `30 days before the end of every month`.
+
+* **German** — `30 Tage vor dem Ende jedes Monats`.
+
+* **French** — `30 jours avant la fin de chaque mois`.
+
+* **Spanish** — `30 días antes del fin de cada mes`.
+
+* **Japanese** — `毎月末の30日前`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [-1], away: -30], []}
+```
+
+### `end_of_every_other_month`
+
+The last day of every second month.
+
+* **English** — `[the] end of every (other|second) month`; `[the] end of every 2 months`.
+
+* **German** — `Ende jedes zweiten Monats`; `am Ende alle zwei Monate`.
+
+* **French** — `la fin de tous les (deux|2) mois`.
+
+* **Spanish** — `el (fin|final) de cada (dos|2) meses`.
+
+* **Japanese** — `隔月末`; `隔月の末日`; `2ヶ月(ごと|毎)の(末日|月末)`.
+
+```elixir
+{:repeat, {2, "month"}, [days: [-1]], []}
+```
+
+### `days_before_the_end_of_every_other_month`
+
+So many days before the last day of every second month.
+
+* **English** — `3 days before the end of every other month`.
+
+* **German** — `3 Tage vor dem Ende jedes zweiten Monats`.
+
+* **French** — `3 jours avant la fin de tous les deux mois`.
+
+* **Spanish** — `3 días antes del fin de cada dos meses`.
+
+* **Japanese** — `隔月末の3日前`.
+
+```elixir
+{:repeat, {2, "month"}, [days: [-4]], []}
+```
+
+### `end_of_every_week`
+
+The end of every week, which is one day to some and another to others.
+
+* **English** — `the end of every (week|other week)`.
+
+* **German** — `Ende jeder Woche`.
+
+* **French** — `la fin de chaque semaine`.
+
+* **Spanish** — `el final de cada semana`.
+
+* **Japanese** — not said: `毎週末` is every weekend.
+
+```elixir
+:refused
+```
+
+### `hours_before_every_holiday`
+
+So many hours before a day that comes round, which is no day.
+
+* **English** — `3 hours before every Christmas`.
+
+* **German** — `3 Stunden vor jedem Weihnachten`.
+
+* **French** — `3 heures avant chaque Noël`.
+
+* **Spanish** — `3 horas antes de cada Navidad`.
+
+* **Japanese** — `毎年クリスマスの3時間前`.
+
+```elixir
+:refused
+```
+
+### `but_days_before_a_holiday`
+
+A repeat that leaves out a day counted from another.
+
+* **English** — `every Monday except 3 days before Christmas`.
+
+* **German** — `jeden Montag außer 3 Tage vor Weihnachten`.
+
+* **French** — `tous les lundis sauf 3 jours avant Noël`.
+
+* **Spanish** — `cada lunes excepto 3 días antes de Navidad`.
+
+* **Japanese** — `毎週月曜日クリスマスの3日前を除く`.
+
+```elixir
 :refused
 ```
 

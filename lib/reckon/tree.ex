@@ -112,7 +112,8 @@ defmodule Reckon.Tree do
   * `{:repeat, {interval, unit}, which, bounds}` is a day that comes round. `which`
     has the `:weekdays`, as pairs of a position or `nil` and a day, the `:days` of
     the month, the `:months` and the `:position` among them, or the `:holiday` by
-    its name. `bounds` has the days it runs `:from` and `:until`, the length it goes
+    its name. Where the days are so many before or after those, `:away` is how many,
+    -3 for three before, and `:except` leaves out some of those. `bounds` has the days it runs `:from` and `:until`, the length it goes
     on `:for`, as a number and a unit, and how many `:times` it comes.
 
     It has the time it is `:at`, the pair it lasts `:during`, or the `:part` of the
@@ -1402,6 +1403,12 @@ defmodule Reckon.Tree do
   # What comes round within a day has times for its ends.
   defp repeat({:clock, every}, stated) do
     {:repeat, every, [], Enum.map(stated, &bound/1)}
+  end
+
+  defp repeat({:moved, rule, days}, stated) do
+    {:repeat, every, which, bounds} = repeat(rule, stated)
+
+    {:repeat, every, which ++ [away: days], bounds}
   end
 
   defp repeat({:holiday, {name, _territory}, interval, bound}, stated) do

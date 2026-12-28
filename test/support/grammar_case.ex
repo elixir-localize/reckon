@@ -139,6 +139,8 @@ defmodule Reckon.GrammarCase do
          ["*から毎日", "*は何曜日", "*の午前9時", "1日20ユーロ *まで", "*は営業日ですか"]}
   }
 
+  @shares_of_days 4
+
   # A day beside a repeat that no word joins to it, which is used or refused.
   @beside_a_repeat %{
     en: ["* every Monday", "every Monday *"],
@@ -372,13 +374,24 @@ defmodule Reckon.GrammarCase do
     end
   end
 
+  # The other phrases are many, so they are dealt out to this many tests.
+  @spec shares_of_days() :: Range.t()
+  def shares_of_days do
+    0..(@shares_of_days - 1)
+  end
+
   # A single day beside another phrase, which has the day in its tree or is
   # refused.
   @spec wrong_days(atom(), atom()) :: [tuple()]
   def wrong_days(section, locale) do
+    Enum.flat_map(shares_of_days(), &wrong_days(section, locale, &1))
+  end
+
+  @spec wrong_days(atom(), atom(), non_neg_integer()) :: [tuple()]
+  def wrong_days(section, locale, share) do
     now = hd(@clocks)
     language = Tags.language(locale)
-    {monday, frames} = Map.fetch!(@with_days, language)
+    beside = share_of(beside_days(language), share)
     placed = Map.fetch!(@placed_already, language)
 
     for {rule, slots, phrases} <- cells(section, locale),
@@ -388,14 +401,25 @@ defmodule Reckon.GrammarCase do
         day?(tree),
         {:days, day, last} <- [Reference.value(tree, %{now: now, locale: locale})],
         day == last,
-        {frame, law} <-
-          [{monday, :monday_after} | Enum.map(frames, &{&1, :holds})] ++
-            Enum.map(Map.fetch!(@beside_a_repeat, language), &{&1, :beside}),
+        {frame, law} <- beside,
         said = String.replace(frame, "*", phrase),
         line = line(said, locale, now),
         wrong_day?({frame, law}, line, tree, {day, DateTime.to_date(now)}, language) do
       {rule.name, said, read: line.tree, day: day}
     end
+  end
+
+  defp beside_days(language) do
+    {monday, frames} = Map.fetch!(@with_days, language)
+
+    [{monday, :monday_after} | Enum.map(frames, &{&1, :holds})] ++
+      Enum.map(Map.fetch!(@beside_a_repeat, language), &{&1, :beside})
+  end
+
+  defp share_of(phrases, share) do
+    phrases
+    |> Enum.drop(share)
+    |> Enum.take_every(@shares_of_days)
   end
 
   # A plain day ahead is answered in every phrase but the ones that are always

@@ -7,8 +7,9 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   # The count is taken out of the line, which then says the day alone, and the rule
   # of that day is moved by it. RFC 5545 counts days back from the end of a month,
   # so three before the last is `BYMONTHDAY=-4`, and Tempo works out which day that
-  # is in each. What no such rule says is refused: three days before the last Friday
-  # of a month is in no fixed place in it.
+  # is in each. What no such rule says is `{:moved, rule, days}`, the days of a rule
+  # each so many later: three before the last Friday of a month is in no fixed place
+  # in it, and Easter in none in its year.
 
   alias Reckon.{Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.{Bounds, CountedDay}
@@ -21,29 +22,38 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   @articles ~w(les los las)
   @lengths ~w(for für während pendant durante)
 
+  # A day is so many days from another, and not so many of these.
+  @parts_of_a_day ~w(hour minute second)
+
+  # What is a stretch of days, and no one day to count from.
+  @weekend "SA,SU"
+  @workdays 5
+
   @weekdays ~w(MO TU WE TH FR SA SU)
 
   # A year without a leap day and one with it.
   @years [2027, 2028]
 
   @doc false
-  @spec split([Token.t()], Locales.tag()) :: {[Token.t()], integer() | nil}
+  @spec split([Token.t()], Locales.tag()) ::
+          {:ok, [Token.t()], integer() | nil} | {:error, :not_a_day}
   def split(tokens, locale) do
-    if Enum.any?(tokens, &every?(&1, locale)) do
+    if Enum.any?(tokens, &(every?(&1, locale) or &1.value == :per_reversed)) do
       find([], tokens, locale)
     else
-      {tokens, nil}
+      {:ok, tokens, nil}
     end
   end
 
   defp find(before, [], _locale) do
-    {Enum.reverse(before), nil}
+    {:ok, Enum.reverse(before), nil}
   end
 
   defp find(before, [token | rest] = tokens, locale) do
     case counted(before, tokens, locale) do
-      {:ok, line, days} -> {line, days}
-      _no_count -> find([token | before], rest, locale)
+      {:ok, line, days} -> {:ok, line, days}
+      {:error, _reason} = error -> error
+      :error -> find([token | before], rest, locale)
     end
   end
 
@@ -53,12 +63,45 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
     else
       with {:ok, count, rest} <- days(tokens, locale),
            {:ok, sign, day} <- side(rest, before, locale) do
-        {:ok, Enum.reverse(without_of(before), day), sign * count}
+        taken_out(count, Enum.reverse(without_of(before)), day, sign, locale)
       end
     end
   end
 
-  # A month or a year is no number of days.
+  defp taken_out(count, before, day, sign, locale) do
+    if is_nil(count) or excepted?(before, day, locale) do
+      {:error, :not_a_day}
+    else
+      {:ok, before ++ day, sign * count}
+    end
+  end
+
+  # The days of `every Monday except 3 days before Christmas` are counted from no
+  # day of the repeat. The Japanese `クリスマスの3日前を除く` has a particle first.
+  defp excepted?(before, rest, locale) do
+    Enum.any?(Lexicon.exceptions(locale), fn {phrase, side} ->
+      count = length(phrase)
+
+      (side != :after and said?(before, phrase, count)) or
+        (side != :before and said?(Enum.take(rest, count + 1), phrase, count))
+    end)
+  end
+
+  defp said?(tokens, phrase, count) do
+    chunks =
+      tokens
+      |> words()
+      |> Enum.chunk_every(count, 1, :discard)
+
+    phrase in chunks
+  end
+
+  # A month or a year is no number of days, and an hour is not one day from another.
+  defp days([%Token{kind: :number}, %Token{kind: :unit, value: unit} | rest], _locale)
+       when unit in @parts_of_a_day do
+    {:ok, nil, rest}
+  end
+
   defp days(tokens, locale) do
     case CountedDay.amount(tokens, locale) do
       {:ok, {unit, count}, rest} when is_map_key(@days, unit) ->
@@ -139,20 +182,39 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   end
 
   @doc false
-  # The frequency and the parts of a rule whose days are so many days later.
+  # The frequency and the parts of the rule whose days are so many days later,
+  # `:moved` where no rule says that, and an error where there is no day to count from.
   @spec moved({String.t(), String.t()}, integer() | nil, pos_integer()) ::
-          {:ok, {String.t(), String.t()}} | {:error, :not_a_day}
+          {:ok, {String.t(), String.t()}} | :moved | {:error, :not_a_day}
   def moved(rule, nil, _interval) do
     {:ok, rule}
   end
 
-  def moved({"WEEKLY", "BYDAY=" <> days}, away, 1) do
+  def moved({_frequency, parts} = rule, away, interval) do
+    if one_day?(parts) do
+      in_a_rule(rule, away, interval)
+    else
+      {:error, :not_a_day}
+    end
+  end
+
+  defp one_day?(parts) do
+    weekdays = Regex.run(~r/BYDAY=([^;]+)/, parts)
+
+    cond do
+      is_nil(weekdays) -> String.contains?(parts, "BYMONTHDAY=")
+      List.last(weekdays) == @weekend -> false
+      true -> length(String.split(List.last(weekdays), ",")) < @workdays
+    end
+  end
+
+  defp in_a_rule({"WEEKLY", "BYDAY=" <> days}, away, 1) do
     codes = String.split(days, ",")
 
     {:ok, {"WEEKLY", "BYDAY=" <> Enum.map_join(codes, ",", &weekday(&1, away))}}
   end
 
-  def moved({frequency, parts}, away, interval) do
+  defp in_a_rule({frequency, parts}, away, interval) do
     case Regex.run(~r/^(?:BYMONTH=([\d,]+);)?BYMONTHDAY=(-?\d+)$/, parts) do
       [_all, "", day] ->
         monthly(frequency, String.to_integer(day), away, interval)
@@ -161,7 +223,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
         in_months(frequency, months, String.to_integer(day), away)
 
       nil ->
-        {:error, :not_a_day}
+        :moved
     end
   end
 
@@ -179,7 +241,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
     if reached?(day, moved) and (not crossed? or interval == 1) do
       {:ok, {frequency, "BYMONTHDAY=#{moved}"}}
     else
-      {:error, :not_a_day}
+      :moved
     end
   end
 
@@ -204,7 +266,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
     cond do
       not crossed? and reached?(day, moved) -> {:ok, {frequency, month_days(months, moved)}}
-      String.contains?(months, ",") -> {:error, :not_a_day}
+      String.contains?(months, ",") -> :moved
       true -> on_date(frequency, String.to_integer(months), day, away)
     end
   end
@@ -220,7 +282,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
     case dates do
       [{month, day}, {month, day}] -> {:ok, {frequency, month_days(month, day)}}
-      _different -> {:error, :not_a_day}
+      _different -> :moved
     end
   end
 
@@ -238,6 +300,10 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
   defp every?(token, locale) do
     Lexicon.every?(word(token), locale)
+  end
+
+  defp words(tokens) do
+    Enum.map(tokens, &word/1)
   end
 
   defp word(%Token{source: source}) do

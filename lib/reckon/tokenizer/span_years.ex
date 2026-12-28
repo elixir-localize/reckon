@@ -7,8 +7,10 @@ defmodule Reckon.Tokenizer.SpanYears do
   # `December 20 to January 5, 2027` begins the year before. `June 5 - June 1,
   # 2026` may be a difference with the later day first, so there the nearer of
   # the two years is taken.
+  #
+  # The day of `every June 5 until December 30, 2028` is in no one year.
 
-  alias Reckon.Token
+  alias Reckon.{Lexicon, Locales, Token}
 
   @joining [:to, :minus, :intersect]
 
@@ -16,25 +18,38 @@ defmodule Reckon.Tokenizer.SpanYears do
   @articles ~w(the dem den der zum le el)
 
   @doc false
-  @spec join([Token.t()]) :: [Token.t()]
-  def join([%Token{} = near, %Token{value: joiner} = joining | rest]) when joiner in @joining do
+  @spec join([Token.t()], Locales.tag()) :: [Token.t()]
+  def join([%Token{} = every, %Token{kind: :temporal} = day | rest], locale) do
+    if Lexicon.every?(String.downcase(every.source), locale) do
+      [every, day | join(rest, locale)]
+    else
+      joined([every, day | rest], locale)
+    end
+  end
+
+  def join(tokens, locale) do
+    joined(tokens, locale)
+  end
+
+  defp joined([%Token{} = near, %Token{value: joiner} = joining | rest], locale)
+       when joiner in @joining do
     {articles, after_articles} = Enum.split_while(rest, &(&1.source in @articles))
 
     case after_articles do
       [%Token{} = far | more] ->
         {near, far} = share(near, far, joiner)
-        [near, joining | articles] ++ join([far | more])
+        [near, joining | articles] ++ join([far | more], locale)
 
       [] ->
         [near, joining | rest]
     end
   end
 
-  def join([token | rest]) do
-    [token | join(rest)]
+  defp joined([token | rest], locale) do
+    [token | join(rest, locale)]
   end
 
-  def join([]) do
+  defp joined([], _locale) do
     []
   end
 

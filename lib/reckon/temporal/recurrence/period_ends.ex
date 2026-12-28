@@ -58,6 +58,27 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
 
   @periods ~w(month quarter year)
 
+  @japanese_edges %{
+    "month" => [
+      {["初日"], 1},
+      {["最初", "の", "日"], 1},
+      {["末日"], -1},
+      {["月末"], -1},
+      {["最終日"], -1},
+      {["最後", "の", "日"], -1}
+    ],
+    "year" => [
+      {["初日"], 1},
+      {["最初", "の", "日"], 1},
+      {["末日"], -1},
+      {["年末"], -1},
+      {["最終日"], -1},
+      {["最後", "の", "日"], -1}
+    ]
+  }
+
+  @japanese_periods %{"毎月" => "month", "隔月" => "month", "毎年" => "year", "隔年" => "year"}
+
   @bridges %{en: ~w(of the in), de: ~w(von), fr: ~w(de), es: ~w(de), ja: ~w(の)}
 
   @weekend_days %{
@@ -243,21 +264,22 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
     end
   end
 
-  # `毎月の初日` and `毎月最初の日`. The `日` of the second is no Sunday.
+  # `毎月の初日`, `隔月の初日` and, put in order before this, `2ヶ月ごとの初日`.
   defp edge([%Token{source: every} = token | rest], %{language: :ja} = context)
-       when every in ["毎月", "毎年"] do
-    rest = Enum.drop_while(rest, &(&1.source == "の"))
+       when is_map_key(@japanese_periods, every) do
+    japanese_edge([token], Map.fetch!(@japanese_periods, every), rest, context)
+  end
 
-    case Enum.map(rest, & &1.source) do
-      ["初日" | _] -> {:ok, [token | first_day(every)], Enum.drop(rest, 1)}
-      ["最初", "の", "日" | _] -> {:ok, [token | first_day(every)], Enum.drop(rest, 3)}
-      ["末日" | _] -> {:ok, [token, word("末")], Enum.drop(rest, 1)}
-      ["月末" | _] when every == "毎月" -> {:ok, [token, word("末")], Enum.drop(rest, 1)}
-      ["最終日" | _] -> {:ok, [token, word("末")], Enum.drop(rest, 1)}
-      ["最後", "の", "日" | _] -> {:ok, [token, word("末")], Enum.drop(rest, 3)}
-      [_word | _] -> in_no_day(token, rest, context)
-      [] -> :error
-    end
+  defp edge(
+         [
+           %Token{source: "毎"} = every,
+           %Token{kind: :number} = count,
+           %Token{value: unit} = period | rest
+         ],
+         %{language: :ja} = context
+       )
+       when unit in ["month", "year"] do
+    japanese_edge([every, count, period], unit, rest, context)
   end
 
   # `毎週末` and `隔週末` are cut after the `週`.
@@ -319,26 +341,63 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
     end
   end
 
-  # `end of every month`
+  # `end of every month`, and `end of every other month`
   defp before_every([%Token{} = edge | rest], context) do
     {bridge, every} = Enum.split_while(rest, &bridge?(&1, context))
 
-    case every do
-      [%Token{} = word, %Token{value: unit} | _] when unit in @periods ->
-        if every?(word, context.locale) do
-          day_of(edge, bridge, every, context)
-        else
-          :error
-        end
+    case every_period(every, context) do
+      unit when unit in @periods -> day_of(edge, bridge, every, context)
+      # The end of a week is its Friday to one and its Sunday to another.
+      "week" -> of_a_week(edge, bridge ++ every, context)
+      _no_period -> :error
+    end
+  end
 
-      _no_period ->
-        :error
+  defp of_a_week(edge, rest, context) do
+    with {:ok, _position} <- position(edge, context) do
+      {:ok, [%{edge | kind: :malformed}], rest}
+    end
+  end
+
+  # The unit that a line counts by, `month` of `every other month`.
+  defp every_period([word | rest], context) do
+    case Enum.drop_while(rest, &spacing?(&1, context.locale)) do
+      [%Token{value: unit} | _rest] -> every?(word, context.locale) && unit
+      [] -> nil
+    end
+  end
+
+  defp every_period([], _context) do
+    nil
+  end
+
+  # The `other` of `every other month`, and the `les deux` of `tous les deux mois`.
+  defp spacing?(%Token{kind: kind, source: source}, locale) do
+    kind in [:number, :ordinal] or source in ["les", "los"] or
+      match?({:ok, _interval}, Lexicon.interval(String.downcase(source), locale))
+  end
+
+  # `毎月の初日` and `毎月最初の日`. The `日` of the second is no Sunday.
+  defp japanese_edge(every, unit, rest, context) do
+    rest = Enum.drop_while(rest, &(&1.source == "の"))
+    sources = Enum.map(rest, & &1.source)
+
+    edge =
+      Enum.find(Map.fetch!(@japanese_edges, unit), fn {words, _position} ->
+        List.starts_with?(sources, words)
+      end)
+
+    case {edge, rest} do
+      {{words, 1}, _rest} -> {:ok, every ++ first_day(unit), Enum.drop(rest, length(words))}
+      {{words, -1}, _rest} -> {:ok, every ++ [word("末")], Enum.drop(rest, length(words))}
+      {nil, [_ | _]} -> in_no_day(every, rest, context)
+      {nil, []} -> :error
     end
   end
 
   defp in_no_day(every, [stretch | rest], context) do
     with {:ok, refused, rest} <- no_day(stretch, rest, context) do
-      {:ok, [every | refused], rest}
+      {:ok, every ++ refused, rest}
     end
   end
 
@@ -384,11 +443,11 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
     ]
   end
 
-  defp first_day("毎月") do
+  defp first_day("month") do
     [Token.new(:number, 1, "1"), Token.new(:unit, "day", "日")]
   end
 
-  defp first_day("毎年") do
+  defp first_day("year") do
     fields = %{calendar: Calendar.ISO, month: 1, day: 1}
 
     [Token.new(:temporal, fields, "1月1日")]

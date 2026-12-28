@@ -8,7 +8,7 @@ defmodule Reckon.Temporal.Recurrence.Kept do
 
   alias Reckon.Locales
   alias Reckon.Temporal.Recurrence
-  alias Reckon.Temporal.Recurrence.{DayParts, Hourly, LeftOut, TimesOfDay}
+  alias Reckon.Temporal.Recurrence.{DayParts, Hourly, LeftOut, Moved, TimesOfDay}
   alias Reckon.Temporal.Window
 
   @most_doubled 12
@@ -95,6 +95,8 @@ defmodule Reckon.Temporal.Recurrence.Kept do
   end
 
   defp moved(rule, from, days) do
+    {rule, _days} = Moved.apart(rule)
+
     if is_binary(rule) and rule =~ "INTERVAL" do
       from
     else
@@ -125,7 +127,7 @@ defmodule Reckon.Temporal.Recurrence.Kept do
         set
         |> Tempo.IntervalSet.members()
         |> Enum.flat_map(&date/1)
-        |> LeftOut.without(context.except)
+        |> without(context.except, rule)
         |> Enum.flat_map(fn date ->
           Enum.map(context.slots, &interval(date, &1, context.zone))
         end)
@@ -133,6 +135,17 @@ defmodule Reckon.Temporal.Recurrence.Kept do
 
       {:ok, occurrences}
     end
+  end
+
+  # `3 days before every New Year's Day except 2028` leaves out the New Year's Day of
+  # 2028, and not a day in it.
+  defp without(dates, except, rule) do
+    {_rule, days} = Moved.apart(rule)
+
+    dates
+    |> Enum.map(&Date.add(&1, -days))
+    |> LeftOut.without(except)
+    |> Enum.map(&Date.add(&1, days))
   end
 
   defp date(interval) do
@@ -176,6 +189,10 @@ defmodule Reckon.Temporal.Recurrence.Kept do
     end
   end
 
+  defp count({:moved, rule, _days}) do
+    count(rule)
+  end
+
   defp count({:holiday, _holiday, _interval, {:count, count}}) do
     count
   end
@@ -189,6 +206,10 @@ defmodule Reckon.Temporal.Recurrence.Kept do
       [_all, count] -> String.to_integer(count)
       nil -> nil
     end
+  end
+
+  defp with_count({:moved, rule, days}, count) do
+    {:moved, with_count(rule, count), days}
   end
 
   defp with_count({:holiday, holiday, interval, _count}, count) do

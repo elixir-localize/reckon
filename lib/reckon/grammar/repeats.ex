@@ -510,6 +510,114 @@ defmodule Reckon.Grammar.Repeats do
           es: ["3 días antes del último viernes de cada mes"],
           ja: ["毎月最後の金曜日の3日前"]
         },
+        tree: {:repeat, {1, "month"}, [weekdays: [{-1, 5}], away: -3], []}
+      },
+      %{
+        name: :days_before_every_holiday,
+        means: "so many days before a day with a name, in every year",
+        slots: [],
+        said: %{
+          en: [
+            "(3|three) days before every Christmas",
+            "3 days before Christmas every year",
+            "every year 3 days before Christmas"
+          ],
+          de: ["3 Tage vor jedem Weihnachten", "jedes Jahr 3 Tage vor Weihnachten"],
+          fr: ["3 jours avant chaque Noël", "chaque année 3 jours avant Noël"],
+          es: ["3 días antes de cada Navidad", "cada año 3 días antes de Navidad"],
+          ja: ["毎年[の]クリスマスの3日前"]
+        },
+        tree: {:repeat, {1, "year"}, [holiday: "Christmas Day", away: -3], []}
+      },
+      %{
+        name: :days_after_every_holiday,
+        means: "so many days after a day with a name that moves from year to year",
+        slots: [],
+        said: %{
+          en: ["3 days after every Easter"],
+          de: ["3 Tage nach jedem Ostern"],
+          fr: ["chaque année 3 jours après Pâques"],
+          es: ["cada año 3 días después de Pascua"],
+          ja: ["毎年復活祭の3日後"]
+        },
+        tree: {:repeat, {1, "year"}, [holiday: "Easter Sunday", away: 3], []}
+      },
+      %{
+        name: :many_days_before_the_end_of_every_month,
+        means: "so many days before the last day of every month that it is in another in some",
+        slots: [],
+        said: %{
+          en: ["30 days before the end of every month"],
+          de: ["30 Tage vor dem Ende jedes Monats"],
+          fr: ["30 jours avant la fin de chaque mois"],
+          es: ["30 días antes del fin de cada mes"],
+          ja: ["毎月末の30日前"]
+        },
+        tree: {:repeat, {1, "month"}, [days: [-1], away: -30], []}
+      },
+      %{
+        name: :end_of_every_other_month,
+        means: "the last day of every second month",
+        slots: [],
+        said: %{
+          en: ["[the] end of every (other|second) month", "[the] end of every 2 months"],
+          de: ["Ende jedes zweiten Monats", "am Ende alle zwei Monate"],
+          fr: ["la fin de tous les (deux|2) mois"],
+          es: ["el (fin|final) de cada (dos|2) meses"],
+          ja: ["隔月末", "隔月の末日", "2ヶ月(ごと|毎)の(末日|月末)"]
+        },
+        tree: {:repeat, {2, "month"}, [days: [-1]], []}
+      },
+      %{
+        name: :days_before_the_end_of_every_other_month,
+        means: "so many days before the last day of every second month",
+        slots: [],
+        said: %{
+          en: ["3 days before the end of every other month"],
+          de: ["3 Tage vor dem Ende jedes zweiten Monats"],
+          fr: ["3 jours avant la fin de tous les deux mois"],
+          es: ["3 días antes del fin de cada dos meses"],
+          ja: ["隔月末の3日前"]
+        },
+        tree: {:repeat, {2, "month"}, [days: [-4]], []}
+      },
+      %{
+        name: :end_of_every_week,
+        means: "the end of every week, which is one day to some and another to others",
+        slots: [],
+        said: %{
+          en: ["the end of every (week|other week)"],
+          de: ["Ende jeder Woche"],
+          fr: ["la fin de chaque semaine"],
+          es: ["el final de cada semana"],
+          ja: {:not_said, "`毎週末` is every weekend"}
+        },
+        tree: :refused
+      },
+      %{
+        name: :hours_before_every_holiday,
+        means: "so many hours before a day that comes round, which is no day",
+        slots: [],
+        said: %{
+          en: ["3 hours before every Christmas"],
+          de: ["3 Stunden vor jedem Weihnachten"],
+          fr: ["3 heures avant chaque Noël"],
+          es: ["3 horas antes de cada Navidad"],
+          ja: ["毎年クリスマスの3時間前"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :but_days_before_a_holiday,
+        means: "a repeat that leaves out a day counted from another",
+        slots: [],
+        said: %{
+          en: ["every Monday except 3 days before Christmas"],
+          de: ["jeden Montag außer 3 Tage vor Weihnachten"],
+          fr: ["tous les lundis sauf 3 jours avant Noël"],
+          es: ["cada lunes excepto 3 días antes de Navidad"],
+          ja: ["毎週月曜日クリスマスの3日前を除く"]
+        },
         tree: :refused
       },
       %{

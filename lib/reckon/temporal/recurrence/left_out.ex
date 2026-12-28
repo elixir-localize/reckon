@@ -586,6 +586,10 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
     end
   end
 
+  defp weekdays({:moved, rule, _days}) do
+    weekdays(rule)
+  end
+
   defp weekdays(_holiday) do
     []
   end

@@ -13,6 +13,14 @@ defmodule Reckon.Temporal.Recurrence.Counted do
   # `un week-end` is one weekend by the time it is read here.
   @articles %{fr: ~w(un une 1), es: ~w(un una 1)}
 
+  # `2日毎`, whose unit the dictionary joins to the word after it.
+  @joined %{
+    "日毎" => {"day", "日"},
+    "週毎" => {"week", "週"},
+    "月毎" => {"month", "月"},
+    "年毎" => {"year", "年"}
+  }
+
   @doc false
   @spec arrange([Token.t()], Locales.tag()) :: [Token.t()]
   def arrange(tokens, locale) do
@@ -81,6 +89,17 @@ defmodule Reckon.Temporal.Recurrence.Counted do
     end
   end
 
+  defp arranged(
+         [%Token{kind: :number} = count, %Token{source: joined} | rest],
+         :ja,
+         locale
+       )
+       when is_map_key(@joined, joined) do
+    {unit, source} = Map.fetch!(@joined, joined)
+
+    arranged([count, Token.new(:unit, unit, source), every(:ja) | rest], :ja, locale)
+  end
+
   # `2日ごと`. `1日おき` leaves one day out, so it is every second one.
   defp arranged(
          [%Token{kind: :number} = count, %Token{kind: :unit} = unit, %Token{} = apart | rest] =
@@ -92,8 +111,8 @@ defmodule Reckon.Temporal.Recurrence.Counted do
 
     cond do
       # `1週間ごと100` is a hundred for each.
-      Enum.any?(rest, &(&1.kind in [:number, :money])) -> tokens
-      apart.source == "ごと" -> [every(:ja), count, unit | rest]
+      amount?(rest, unit) -> tokens
+      apart.source in ["ごと", "毎"] -> [every(:ja), count, unit | rest]
       apart.source == "おき" and unit.value == "day" -> [every(:ja), one_more(count), unit | rest]
       true -> tokens
     end
@@ -127,6 +146,23 @@ defmodule Reckon.Temporal.Recurrence.Counted do
 
   defp arranged(tokens, _language, _locale) do
     tokens
+  end
+
+  # The 15 of `2ヶ月ごとの15日` is a day of the month, and the 3 of `3回` how often.
+  defp amount?([%Token{kind: :number}, %Token{source: "日"} | rest], %Token{value: "month"} = unit) do
+    amount?(rest, unit)
+  end
+
+  defp amount?([%Token{kind: :number}, %Token{source: "回"} | rest], unit) do
+    amount?(rest, unit)
+  end
+
+  defp amount?([%Token{kind: kind} | rest], unit) do
+    kind in [:number, :money] or amount?(rest, unit)
+  end
+
+  defp amount?([], _unit) do
+    false
   end
 
   defp counted(day, [%Token{} = count | rest], tokens, language, locale) do

@@ -375,7 +375,7 @@ defmodule Reckon.Parser do
       |> MovedDates.arrange()
       |> Places.arrange(locale)
       |> DayQuestion.arrange(locale)
-      |> SpanYears.join()
+      |> SpanYears.join(locale)
       |> LetterTimes.mark(variables)
       |> AtRate.mark(variables, locale)
       |> SpokenSums.apart()

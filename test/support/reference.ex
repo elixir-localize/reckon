@@ -811,6 +811,21 @@ defmodule Reckon.Reference do
     end
   end
 
+  # Every day of the repeat from a year ago on, each moved, and those from today.
+  def value({:repeat, every, [_, {:away, days} | _] = which, []}, context) do
+    a_year_ago = %{context | now: DateTime.add(context.now, -366, :day)}
+    unmoved = Keyword.delete(which, :away)
+
+    {:dates, dates} = value({:repeat, every, unmoved, [times: 40]}, a_year_ago)
+
+    moved =
+      dates
+      |> Enum.map(&Date.add(&1, days))
+      |> Enum.reject(&Date.before?(&1, today(context)))
+
+    {:dates, Enum.take(moved, 5)}
+  end
+
   def value({:repeat, {interval, "year"}, [holiday: name], bounds}, context) do
     today = today(context)
     until = Keyword.get(bounds, :until)
@@ -853,7 +868,7 @@ defmodule Reckon.Reference do
       |> Stream.filter(&(chosen?(&1, which) and placed?(&1, which)))
       |> Stream.chunk_by(&period(&1, unit))
       |> Stream.flat_map(& &1)
-      |> spaced(interval, unit, Keyword.has_key?(which, :weekdays))
+      |> spaced(interval, unit, which)
       |> kept(bounds, context)
 
     if Keyword.has_key?(bounds, :until) or Keyword.has_key?(bounds, :for) do
@@ -1945,11 +1960,11 @@ defmodule Reckon.Reference do
   end
 
   # Every second Tuesday, or every third day, from the first there is.
-  defp spaced(dates, 1, _unit, _weekdays?) do
+  defp spaced(dates, 1, _unit, _which) do
     dates
   end
 
-  defp spaced(dates, interval, "year", _weekdays?) do
+  defp spaced(dates, interval, "year", _which) do
     dates
     |> Stream.transform(nil, fn day, first ->
       first = first || day.year
@@ -1962,13 +1977,14 @@ defmodule Reckon.Reference do
     end)
   end
 
-  defp spaced(dates, interval, "month", _weekdays?) do
+  # Every second month is on the day it begins, unless the day is stated.
+  defp spaced(dates, interval, "month", which) do
     dates
     |> Stream.transform(nil, fn day, first ->
       first = first || day
       months = (day.year - first.year) * 12 + day.month - first.month
 
-      if rem(months, interval) == 0 and day.day == first.day do
+      if rem(months, interval) == 0 and (not Enum.empty?(which) or day.day == first.day) do
         {[day], first}
       else
         {[], first}
@@ -1977,9 +1993,9 @@ defmodule Reckon.Reference do
   end
 
   # The weeks of `every other weekend` are counted, and else the days.
-  defp spaced(dates, interval, unit, weekdays?) do
+  defp spaced(dates, interval, unit, which) do
     counted =
-      if weekdays? do
+      if Keyword.has_key?(which, :weekdays) do
         &period(&1, unit)
       else
         & &1

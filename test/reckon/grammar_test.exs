@@ -148,9 +148,29 @@ for section <- Reckon.Grammar.sections(), locale <- Reckon.Grammar.languages() d
     test "#{section} in #{locale}: a named place is the same wherever it is read" do
       assert GrammarCase.wrong_places(@section, @locale) == []
     end
+  end
+end
 
-    test "#{section} in #{locale}: a day beside another phrase is that day" do
-      assert GrammarCase.wrong_days(@section, @locale) == []
+# Every day in every phrase is the longest of the laws, so it is in several modules.
+for section <- Reckon.Grammar.sections(),
+    locale <- Reckon.Grammar.languages(),
+    share <- Reckon.GrammarCase.shares_of_days() do
+  name = Macro.camelize("#{section}_#{locale}_days_#{share}")
+
+  defmodule Module.concat(Reckon.GrammarTest, name) do
+    use ExUnit.Case, async: true
+
+    # Every phrase of a language is read, which takes a while where cores are few.
+    @moduletag timeout: 600_000
+
+    alias Reckon.GrammarCase
+
+    @section section
+    @locale locale
+    @share share
+
+    test "#{section} in #{locale}: a day beside another phrase is that day, share #{share}" do
+      assert GrammarCase.wrong_days(@section, @locale, @share) == []
     end
   end
 end

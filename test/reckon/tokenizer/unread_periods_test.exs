@@ -22,6 +22,20 @@ defmodule Reckon.Tokenizer.UnreadPeriodsTest do
     end
   end
 
+  test "a stretch of days in every year is refused" do
+    for {locale, source} <- [
+          {:en, "every June 5 to July 10"},
+          {:en, "every June 5 to December 30, 2028"},
+          {:fr, "chaque 5 juin au 10 juillet"},
+          {:es, "cada 5 de junio al 10 de julio"},
+          {:ja, "毎年6月5日から7月10日"}
+        ] do
+      line = hd(Reckon.Sheet.new(source, locale: locale).lines)
+
+      assert {source, nil} == {source, line.formatted}
+    end
+  end
+
   test "a month with a day or with every day is a repeat" do
     for {source, locale} <- [
           {"every June on the 7th", :en},

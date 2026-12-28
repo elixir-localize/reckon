@@ -134,7 +134,7 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **A day beside a repeat** — `every Monday June 5` and `10日後毎週月曜日` are refused, since no word says what the day is to the repeat. `every Monday the 13th` is each Monday that is a 13th, and with `starting`, `until` or `から` the day is where the repeat begins or ends.
 
-* **So many days from a day that comes round** — `3 days before the end of every month` is `BYMONTHDAY=-4`, counted from the last day. What passes the end of a month is counted in the next. `3 days before the last Friday of every month` and `30 days before the end of every month` are refused, since no one day of a month is meant, and so is a count from a holiday.
+* **So many days from a day that comes round** — `3 days before the end of every month` is `BYMONTHDAY=-4`, counted from the last day. What passes the end of a month is counted in the next. Where no such rule says it, as for Easter, the last Friday of a month or 30 days before its end, the tree has the day that comes round and `:away`, and each of those days is moved. What is left out is one of the days counted from, and what ends the repeat is one of the days moved to. A count of hours, and one from a weekend, are refused.
 
 * **What comes round within a day** — `every hour` begins now, and `every hour from 9am` keeps to the hours from 9 and leaves out those that are over. `every hour on Monday` and `every hour 3 times` are refused.
 

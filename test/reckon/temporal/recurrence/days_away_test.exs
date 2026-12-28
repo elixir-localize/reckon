@@ -25,13 +25,44 @@ defmodule Reckon.Temporal.Recurrence.DaysAwayTest do
     ])
   end
 
-  test "a day that is in no fixed place is refused" do
+  test "the days before one that is in no fixed place are counted from each" do
+    assert_answers([
+      {:en, "3 days before every Christmas 2 times", "Dec 22, 2027, Dec 22, 2028"},
+      {:en, "3 days after every Easter 2 times", "Mar 31, 2027, Apr 19, 2028"},
+      {:en, "3 days before every other Christmas 2 times", "Dec 22, 2027, Dec 22, 2029"},
+      {:en, "3 days before the last Friday of every month 2 times", "Jan 26, 2027, Feb 23, 2027"},
+      {:en, "3 days before every March 1 2 times", "Feb 26, 2027, Feb 27, 2028"},
+      {:en, "3 days before every other Monday 2 times", "Jan 1, 2027, Jan 15, 2027"}
+    ])
+  end
+
+  test "the end of a repeat is one of the days it is moved to" do
+    assert_answers([
+      {:en, "3 days before every Christmas until 2030",
+       "Dec 22, 2027, Dec 22, 2028, Dec 22, 2029"},
+      {:en, "3 days before every New Year's Day until December 30, 2027",
+       "Dec 29, 2026, Dec 29, 2027"},
+      {:en, "30 days before the end of every month until January 30, 2027",
+       "Jan 1, 2027, Jan 29, 2027"}
+    ])
+  end
+
+  test "what is left out is a day that is counted from" do
+    assert_answers([
+      {:en, "3 days before every New Year's Day 2 times except 2028",
+       "Dec 29, 2026, Dec 29, 2028"},
+      {:en, "3 days before every Monday 2 times except January 4", "Jan 8, 2027, Jan 15, 2027"}
+    ])
+  end
+
+  test "a count that is of no one day is refused" do
     for line <- [
-          "30 days before the end of every month",
-          "3 days before the 31st of every month",
-          "3 days before every March 1",
-          "3 days before the last Friday of every month",
-          "3 days before every Christmas",
+          "3 days before every weekend",
+          "3 days before every workday",
+          "3 days before every day",
+          "3 hours before every Christmas",
+          "every Monday except 3 days before Christmas",
+          "every Monday except 2 days after the 15th",
           "2 months before the end of every year"
         ] do
       sheet = Reckon.Sheet.new(line, locale: :en)
@@ -47,7 +78,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAwayTest do
     assert DaysAway.moved({"MONTHLY", "BYMONTHDAY=1"}, -1, 1) ==
              {:ok, {"MONTHLY", "BYMONTHDAY=-1"}}
 
-    assert DaysAway.moved({"MONTHLY", "BYMONTHDAY=1"}, -1, 2) == {:error, :not_a_day}
+    assert DaysAway.moved({"MONTHLY", "BYMONTHDAY=1"}, -1, 2) == :moved
     assert DaysAway.moved({"DAILY", ""}, 1, 1) == {:error, :not_a_day}
   end
 end
