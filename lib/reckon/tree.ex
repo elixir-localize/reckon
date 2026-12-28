@@ -113,8 +113,12 @@ defmodule Reckon.Tree do
     has the `:weekdays`, as pairs of a position or `nil` and a day, the `:days` of
     the month, the `:months` and the `:position` among them, or the `:holiday` by
     its name. Where the days are so many before or after those, `:away` is how many,
-    -3 for three before, and `:except` leaves out some of those. `bounds` has the days it runs `:from` and `:until`, the length it goes
-    on `:for`, as a number and a unit, and how many `:times` it comes.
+    -3 for three before and `{-2, "month"}` or `{-2, "workday"}` for other units, and
+    `:except` leaves out some of those. Several days of a year are a list, `:any`, of
+    such a `which` for each, and `:through` is the last day of each stretch of them.
+
+    `bounds` has the days it runs `:from` and `:until`, the length it goes on `:for`,
+    as a number and a unit, and how many `:times` it comes.
 
     It has the time it is `:at`, the pair it lasts `:during`, or the `:part` of the
     day, `:morning`, and a list where there are several. The `:zone` is that of the
@@ -123,9 +127,9 @@ defmodule Reckon.Tree do
 
     The days it leaves out, `:except`, are each a day as above, which may be of
     `:every` year and month, `{:year, year}`, `{:weekday, day}`, `{:weekday,
-    position, day}` in each month, `{:through, from, to}` or `{:place, position,
-    which}` among all the days of the repeat, where `which` is `:all` or a list of
-    weekdays.
+    position, day}` in each month, `{:through, from, to}`, `{:away, away, day}` for
+    one so far from another, or `{:place, position, which}` among all the days of the
+    repeat, where `which` is `:all` or a list of weekdays.
 
   * `{:what_percent, kind, part, whole}`, `{:whole, part, rate}`,
     `{:proportion, a, b, c}` and `{:per, value, unit}` have an unknown: `20 is what
@@ -689,6 +693,11 @@ defmodule Reckon.Tree do
 
   defp hours?(_other) do
     false
+  end
+
+  defp left_out?({:away, away, day}) do
+    (is_integer(away) or match?({count, unit} when is_integer(count) and is_binary(unit), away)) and
+      left_out?(day)
   end
 
   defp left_out?({:date, year, month, day}) do
@@ -1405,10 +1414,22 @@ defmodule Reckon.Tree do
     {:repeat, every, [], Enum.map(stated, &bound/1)}
   end
 
-  defp repeat({:moved, rule, days}, stated) do
+  defp repeat({:moved, rule, away}, stated) do
     {:repeat, every, which, bounds} = repeat(rule, stated)
 
-    {:repeat, every, which ++ [away: days], bounds}
+    {:repeat, every, which ++ [away: how_far(away)], bounds}
+  end
+
+  defp repeat({:several, rules}, stated) do
+    [{:repeat, every, _which, bounds} | _more] = repeats = Enum.map(rules, &repeat(&1, stated))
+
+    {:repeat, every, [any: Enum.map(repeats, &elem(&1, 2))], bounds}
+  end
+
+  defp repeat({:stretch, rule, last}, stated) do
+    {:repeat, every, which, bounds} = repeat(rule, stated)
+
+    {:repeat, every, which ++ [through: every_year(last)], bounds}
   end
 
   defp repeat({:holiday, {name, _territory}, interval, bound}, stated) do
@@ -1436,6 +1457,26 @@ defmodule Reckon.Tree do
       )
 
     {:repeat, {interval, @frequencies[parts["FREQ"]]}, which, bounds(parts["UNTIL"], stated)}
+  end
+
+  defp how_far(days) when is_integer(days) do
+    days
+  end
+
+  defp how_far({:workday, count, _territory}) do
+    {count, "workday"}
+  end
+
+  defp how_far({unit, count}) do
+    {count, Atom.to_string(unit)}
+  end
+
+  defp every_year({month, day}) when is_integer(month) do
+    {:date, :every, month, day}
+  end
+
+  defp every_year({name, _territory}) do
+    {:holiday, :every, name}
   end
 
   defp which({name, key}, parts) do
@@ -1514,6 +1555,10 @@ defmodule Reckon.Tree do
 
   defp left_out({:through, from, to}) do
     {:through, left_out(from), left_out(to)}
+  end
+
+  defp left_out({:away, away, day}) do
+    {:away, how_far(away), left_out(day)}
   end
 
   defp left_out(%Date{} = date) do

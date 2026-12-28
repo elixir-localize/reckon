@@ -1,59 +1,100 @@
 defmodule Reckon.Temporal.Recurrence.Moved do
   @moduledoc false
 
-  # The days of a repeat, each so many days later or, below nought, before: `3 days
-  # before every Christmas`. The rule and its end are those of the days it is moved
-  # to, so that is where both are looked for, and the days are counted from there.
+  # How far a day is from the one it is counted from: `3 days before`, `a month
+  # after`, `2 workdays before`.
+  #
+  # Days are a number, below nought for before. Months and years end on the last day
+  # of a shorter one, and working days leave out what no one works on, so that two
+  # days may be moved to the same one.
 
-  alias Reckon.Temporal.Recurrence
+  @type away ::
+          integer()
+          | {:month | :year, integer()}
+          | {:workday, integer(), territory :: atom()}
 
-  @type t :: {:moved, String.t() | tuple(), integer()}
+  @type t :: {:moved, String.t() | tuple(), away()}
+
+  # As many days as a month may be shorter than another by.
+  @shorter 3
+
+  # Holidays beside weekends: no more days than these are off work in a row.
+  @days_off 14
 
   @doc false
-  @spec days(t(), Date.t()) :: {:ok, Tempo.t()} | {:error, term()}
-  def days({:moved, rule, days}, from) do
-    with {:ok, set} <- Recurrence.occurrences(ending(rule, -days), Date.add(from, -days)) do
-      set
-      |> Tempo.IntervalSet.members()
-      |> Enum.map(&whole_day(Date.add(date(&1), days)))
-      |> Tempo.IntervalSet.new()
-    end
+  @spec shift(Date.t(), away()) :: Date.t()
+  def shift(date, days) when is_integer(days) do
+    Date.add(date, days)
   end
 
-  @doc false
-  # The rule that is moved, and by how many days.
-  @spec apart(t() | String.t() | tuple()) :: {String.t() | tuple(), integer()}
-  def apart({:moved, rule, days}) do
-    {rule, days}
-  end
-
-  def apart(rule) do
-    {rule, 0}
-  end
-
-  defp ending({:holiday, holiday, interval, {:until, last}}, days) do
-    {:holiday, holiday, interval, {:until, Date.add(last, days)}}
-  end
-
-  defp ending(rule, days) when is_binary(rule) do
-    Regex.replace(~r/UNTIL=([\d-]+)/, rule, fn _all, last ->
-      "UNTIL=#{last |> Date.from_iso8601!() |> Date.add(days)}"
-    end)
-  end
-
-  defp ending(rule, _days) do
-    rule
-  end
-
-  defp date(interval) do
-    interval
-    |> Tempo.Interval.from()
-    |> Tempo.to_date!()
-  end
-
-  defp whole_day(date) do
+  def shift(date, {:workday, 0, _territory}) do
     date
-    |> Tempo.from_elixir!()
-    |> Tempo.to_interval!()
+  end
+
+  def shift(date, {:workday, count, territory}) do
+    {:ok, moved} =
+      date
+      |> Tempo.from_elixir!()
+      |> Tempo.add_workdays(count, territory)
+
+    Tempo.to_date!(moved)
+  end
+
+  def shift(date, {unit, count}) do
+    Date.shift(date, [{unit, count}])
+  end
+
+  @doc false
+  # The first day that may be moved to a date or to one after it.
+  @spec begins(Date.t(), away()) :: Date.t()
+  def begins(date, days) when is_integer(days) do
+    Date.add(date, -days)
+  end
+
+  def begins(date, {:workday, count, territory}) when count < 0 do
+    date
+    |> shift({:workday, -count - 1, territory})
+    |> Date.add(1)
+  end
+
+  def begins(date, {:workday, count, territory}) do
+    shift(date, {:workday, -count, territory})
+  end
+
+  def begins(date, {unit, count}) do
+    shift(date, {unit, -count})
+  end
+
+  @doc false
+  # A day that no day moved to a date or to one before it is after.
+  @spec ends(Date.t(), away()) :: Date.t()
+  def ends(date, days) when is_integer(days) do
+    Date.add(date, -days)
+  end
+
+  def ends(date, {:workday, _count, _territory} = away) do
+    date
+    |> begins(away)
+    |> Date.add(@days_off)
+  end
+
+  def ends(date, away) do
+    date
+    |> begins(away)
+    |> Date.add(@shorter)
+  end
+
+  @doc false
+  # The days that are moved to a date.
+  @spec sources(Date.t(), away()) :: [Date.t()]
+  def sources(date, days) when is_integer(days) do
+    [Date.add(date, -days)]
+  end
+
+  def sources(date, away) do
+    date
+    |> begins(away)
+    |> Date.range(ends(date, away))
+    |> Enum.filter(&(shift(&1, away) == date))
   end
 end

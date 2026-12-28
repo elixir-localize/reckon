@@ -3,36 +3,40 @@ defmodule Reckon.Temporal.Recurrence.MovedTest do
 
   alias Reckon.Temporal.Recurrence.Moved
 
-  @from ~D[2027-01-01]
-
-  test "each day of a rule is so many days later" do
-    assert dates({:moved, "FREQ=MONTHLY;BYDAY=-1FR;COUNT=2", -3}) ==
-             [~D[2027-01-26], ~D[2027-02-23]]
-
-    assert dates({:moved, {:holiday, {"Easter Sunday", :US}, 1, {:count, 1}}, 3}) ==
-             [~D[2027-03-31]]
+  test "a day is moved by days, months, years or working days" do
+    for {away, expected} <- [
+          {-3, ~D[2027-03-28]},
+          {{:month, -1}, ~D[2027-02-28]},
+          {{:year, 1}, ~D[2028-03-31]},
+          {{:workday, 3, :US}, ~D[2027-04-05]},
+          {{:workday, -3, :US}, ~D[2027-03-26]},
+          {{:workday, 0, :US}, ~D[2027-03-31]}
+        ] do
+      assert {away, Moved.shift(~D[2027-03-31], away)} == {away, expected}
+    end
   end
 
-  test "a rule ends with the last day it is moved to" do
-    assert dates({:moved, "FREQ=MONTHLY;BYMONTHDAY=1;UNTIL=2027-02-26", -3}) ==
-             [~D[2027-01-29], ~D[2027-02-26]]
+  test "the days that are moved to a date are all of them" do
+    assert Moved.sources(~D[2027-03-28], -3) == [~D[2027-03-31]]
+
+    assert Moved.sources(~D[2027-02-28], {:month, -1}) ==
+             [~D[2027-03-28], ~D[2027-03-29], ~D[2027-03-30], ~D[2027-03-31]]
+
+    # The working day before a Saturday, a Sunday and a Monday is one Friday.
+    assert Moved.sources(~D[2027-03-26], {:workday, -1, :US}) ==
+             [~D[2027-03-27], ~D[2027-03-28], ~D[2027-03-29]]
   end
 
-  test "a rule that has no days has none when moved" do
-    assert Moved.days({:moved, "FREQ=MONTHLY;BYMONTHDAY=1;UNTIL=2026-01-01", 1}, @from) ==
-             {:error, :no_dates}
-  end
+  test "no day before the first or after the last is moved to a date" do
+    for away <- [-3, 5, {:month, -1}, {:month, 2}, {:workday, 2, :US}, {:workday, -2, :US}],
+        date <- Date.range(~D[2027-01-01], ~D[2027-03-31]) do
+      reached =
+        date
+        |> Date.add(-100)
+        |> Date.range(Date.add(date, 100))
+        |> Enum.filter(&(Moved.shift(&1, away) == date))
 
-  test "a rule is taken apart from the days it is moved by" do
-    assert Moved.apart({:moved, "FREQ=DAILY", 2}) == {"FREQ=DAILY", 2}
-    assert Moved.apart("FREQ=DAILY") == {"FREQ=DAILY", 0}
-  end
-
-  defp dates(rule) do
-    {:ok, set} = Moved.days(rule, @from)
-
-    set
-    |> Tempo.IntervalSet.members()
-    |> Enum.map(&Tempo.to_date!(Tempo.Interval.from(&1)))
+      assert {away, date, Moved.sources(date, away)} == {away, date, reached}
+    end
   end
 end

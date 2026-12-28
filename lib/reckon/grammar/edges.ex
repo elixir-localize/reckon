@@ -454,6 +454,19 @@ defmodule Reckon.Grammar.Edges do
         tree: {:add, {:nth, -1, :day, {:relative, :weekend, 0}}, {:slot, :length}}
       },
       %{
+        name: :before_weekend,
+        means: "days before a weekend, which are counted from its first",
+        slots: [length: {:length, [{3, :day}]}],
+        said: %{
+          en: ["{length} before the weekend"],
+          de: ["{length} vor dem Wochenende"],
+          fr: ["{length} avant le week-end"],
+          es: ["{length} antes del fin de semana"],
+          ja: ["週末の{length}前"]
+        },
+        tree: {:sub, {:nth, 1, :day, {:relative, :weekend, 0}}, {:slot, :length}}
+      },
+      %{
         name: :before_period,
         means: "days before a period, which are counted from its first",
         slots: [length: {:length, [{10, :day}]}, period: {:choice, [:month, :next_month]}],

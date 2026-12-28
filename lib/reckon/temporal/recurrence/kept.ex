@@ -8,7 +8,7 @@ defmodule Reckon.Temporal.Recurrence.Kept do
 
   alias Reckon.Locales
   alias Reckon.Temporal.Recurrence
-  alias Reckon.Temporal.Recurrence.{DayParts, Hourly, LeftOut, Moved, TimesOfDay}
+  alias Reckon.Temporal.Recurrence.{DayParts, Hourly, LeftOut, Occurrences, TimesOfDay}
   alias Reckon.Temporal.Window
 
   @most_doubled 12
@@ -95,9 +95,7 @@ defmodule Reckon.Temporal.Recurrence.Kept do
   end
 
   defp moved(rule, from, days) do
-    {rule, _days} = Moved.apart(rule)
-
-    if is_binary(rule) and rule =~ "INTERVAL" do
+    if Occurrences.spaced?(rule) do
       from
     else
       Date.add(from, days)
@@ -105,14 +103,15 @@ defmodule Reckon.Temporal.Recurrence.Kept do
   end
 
   defp kept(rule, from, context) do
-    case count(rule) do
-      nil -> filtered(rule, from, context)
-      count -> filled(rule, from, context, count, count, 0)
+    case Occurrences.limit(rule) do
+      {:until, _last} -> filtered(rule, from, context)
+      {:count, count} -> filled(rule, from, context, count, count, 0)
     end
   end
 
   defp filled(rule, from, context, wanted, asked, doubled) do
-    with {:ok, occurrences} <- filtered(with_count(rule, asked), from, context) do
+    with {:ok, occurrences} <-
+           filtered(Occurrences.with_limit(rule, {:count, asked}), from, context) do
       if length(occurrences) >= wanted or doubled == @most_doubled do
         {:ok, Enum.take(occurrences, wanted)}
       else
@@ -122,14 +121,12 @@ defmodule Reckon.Temporal.Recurrence.Kept do
   end
 
   defp filtered(rule, from, context) do
-    with {:ok, set} <- Recurrence.occurrences(rule, from) do
+    with {:ok, found} <- Occurrences.list(rule, from) do
       occurrences =
-        set
-        |> Tempo.IntervalSet.members()
-        |> Enum.flat_map(&date/1)
-        |> without(context.except, rule)
-        |> Enum.flat_map(fn date ->
-          Enum.map(context.slots, &interval(date, &1, context.zone))
+        found
+        |> without(context.except)
+        |> Enum.flat_map(fn occurrence ->
+          Enum.map(context.slots, &interval(occurrence, &1, context.zone))
         end)
         |> Enum.reject(&over?(&1, context))
 
@@ -139,22 +136,14 @@ defmodule Reckon.Temporal.Recurrence.Kept do
 
   # `3 days before every New Year's Day except 2028` leaves out the New Year's Day of
   # 2028, and not a day in it.
-  defp without(dates, except, rule) do
-    {_rule, days} = Moved.apart(rule)
+  defp without(found, except) do
+    kept =
+      found
+      |> Enum.map(&elem(&1, 0))
+      |> LeftOut.without(except)
+      |> MapSet.new()
 
-    dates
-    |> Enum.map(&Date.add(&1, -days))
-    |> LeftOut.without(except)
-    |> Enum.map(&Date.add(&1, days))
-  end
-
-  defp date(interval) do
-    first = Tempo.Interval.from(interval)
-
-    case Tempo.to_date(first) do
-      {:ok, date} -> [date]
-      {:error, _reason} -> []
-    end
+    Enum.filter(found, fn {base, _first, _last} -> MapSet.member?(kept, base) end)
   end
 
   # A day is not over while it is today.
@@ -189,37 +178,6 @@ defmodule Reckon.Temporal.Recurrence.Kept do
     end
   end
 
-  defp count({:moved, rule, _days}) do
-    count(rule)
-  end
-
-  defp count({:holiday, _holiday, _interval, {:count, count}}) do
-    count
-  end
-
-  defp count({:holiday, _holiday, _interval, _until}) do
-    nil
-  end
-
-  defp count(rule) do
-    case Regex.run(~r/COUNT=(\d+)/, rule) do
-      [_all, count] -> String.to_integer(count)
-      nil -> nil
-    end
-  end
-
-  defp with_count({:moved, rule, days}, count) do
-    {:moved, with_count(rule, count), days}
-  end
-
-  defp with_count({:holiday, holiday, interval, _count}, count) do
-    {:holiday, holiday, interval, {:count, count}}
-  end
-
-  defp with_count(rule, count) do
-    String.replace(rule, ~r/COUNT=\d+/, "COUNT=#{count}")
-  end
-
   defp placed([]) do
     {:error, :no_dates}
   end
@@ -228,22 +186,22 @@ defmodule Reckon.Temporal.Recurrence.Kept do
     Tempo.IntervalSet.new(occurrences)
   end
 
-  defp interval(date, :day, _zone) do
-    whole(date)
+  defp interval(occurrence, :day, _zone) do
+    Occurrences.interval(occurrence)
   end
 
-  defp interval(date, {:at, time}, zone) do
+  defp interval({_base, date, _last}, {:at, time}, zone) do
     date
     |> TimesOfDay.moment(time)
     |> on_clock(zone)
     |> whole()
   end
 
-  defp interval(date, {:during, span}, zone) do
+  defp interval({_base, date, _last}, {:during, span}, zone) do
     between(TimesOfDay.hours(date, span), zone, %{})
   end
 
-  defp interval(date, {:part, part, {from, before}}, zone) do
+  defp interval({_base, date, _last}, {:part, part, {from, before}}, zone) do
     span = {{div(from, 60), rem(from, 60), 0}, {div(before, 60), rem(before, 60), 0}}
 
     between(TimesOfDay.hours(date, span), zone, %{part: part, day: date})

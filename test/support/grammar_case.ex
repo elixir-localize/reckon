@@ -22,9 +22,9 @@ defmodule Reckon.GrammarCase do
     ~U[2027-07-01 00:00:00Z]
   ]
 
-  # What another English says is something else: the dollar is its own, and the
-  # day of a date in figures comes first.
-  @regional [:money, :numeric_date]
+  # What another English says is something else: the dollar is its own, the day of a
+  # date in figures comes first, and the week begins on Monday.
+  @regional [:money, :numeric_date, :end_of_every_week, :start_of_every_week]
 
   # What the sheets of a few rules declare on the lines before the one read.
   @declared %{

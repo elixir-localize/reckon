@@ -811,19 +811,28 @@ defmodule Reckon.Reference do
     end
   end
 
-  # Every day of the repeat from a year ago on, each moved, and those from today.
-  def value({:repeat, every, [_, {:away, days} | _] = which, []}, context) do
-    a_year_ago = %{context | now: DateTime.add(context.now, -366, :day)}
-    unmoved = Keyword.delete(which, :away)
+  # The days of all of them.
+  def value({:repeat, every, [any: several], bounds}, context) do
+    found =
+      Enum.flat_map(several, fn which ->
+        {:dates, dates} = value({:repeat, every, which, bounds}, context)
+        dates
+      end)
 
-    {:dates, dates} = value({:repeat, every, unmoved, [times: 40]}, a_year_ago)
+    {:dates, found |> Enum.sort_by(&on_day/1, Date) |> Enum.take(5)}
+  end
 
-    moved =
-      dates
-      |> Enum.map(&Date.add(&1, days))
-      |> Enum.reject(&Date.before?(&1, today(context)))
+  def value({:repeat, every, [_, {:away, away} | _] = which, bounds}, context) do
+    moved(every, which, away, bounds, context)
+  end
 
-    {:dates, Enum.take(moved, 5)}
+  # Those of a year ago on that are not over, each to the next day there is of the last.
+  def value({:repeat, every, [first, {:through, last}], []}, context) do
+    stretches(every, [first], last, context)
+  end
+
+  def value({:repeat, every, [first, second, {:through, last}], []}, context) do
+    stretches(every, [first, second], last, context)
   end
 
   def value({:repeat, {interval, "year"}, [holiday: name], bounds}, context) do
@@ -876,6 +885,62 @@ defmodule Reckon.Reference do
     else
       {:dates, Enum.take(dates, Keyword.get(bounds, :times, 5))}
     end
+  end
+
+  # Every day of the repeat from a year ago on that is not left out, each moved, and
+  # those from today.
+  defp moved(every, which, away, bounds, context) do
+    unmoved = Keyword.delete(which, :away)
+    asked = [{:times, 70} | Keyword.take(bounds, [:except])]
+    {:dates, dates} = value({:repeat, every, unmoved, asked}, a_year_ago(context))
+
+    moved =
+      dates
+      |> Enum.map(&so_far(&1, away))
+      |> Enum.reject(&Date.before?(&1, today(context)))
+      |> Enum.dedup()
+      |> kept(Keyword.take(bounds, [:at]), context)
+
+    {:dates, Enum.take(moved, 5)}
+  end
+
+  defp a_year_ago(context) do
+    %{context | now: DateTime.add(context.now, -366, :day)}
+  end
+
+  defp so_far(date, days) when is_integer(days) do
+    Date.add(date, days)
+  end
+
+  defp so_far(date, {count, "workday"}) do
+    step = div(count, abs(count))
+
+    date
+    |> Stream.iterate(&Date.add(&1, step))
+    |> Stream.drop(1)
+    |> Stream.filter(&workday?/1)
+    |> Enum.at(abs(count) - 1)
+  end
+
+  defp so_far(date, {count, "month"}) do
+    Date.shift(date, month: count)
+  end
+
+  # Those from a year ago on that are not over, each to the next day that is the last.
+  defp stretches(every, which, last, context) do
+    {:dates, dates} = value({:repeat, every, which, [times: 7]}, a_year_ago(context))
+
+    stretches =
+      for first <- dates,
+          to =
+            first
+            |> Stream.iterate(&Date.add(&1, 1))
+            |> Enum.find(&left_out?(last, &1, context)),
+          not Date.before?(to, today(context)) do
+        {first, to}
+      end
+
+    {:dates, Enum.take(stretches, 5)}
   end
 
   defp beginning(now, nil, _step) do
@@ -1834,6 +1899,10 @@ defmodule Reckon.Reference do
     Date.day_of_week(date) == weekday
   end
 
+  defp left_out?({:away, days, day}, date, context) do
+    left_out?(day, Date.add(date, -days), context)
+  end
+
   defp left_out?({:holiday, :every, name}, date, context) do
     holiday(name, date.year, context.locale) == date
   end
@@ -2138,7 +2207,27 @@ defmodule Reckon.Reference do
     day(Date.convert!(day, Calendar.ISO))
   end
 
+  # Several days at a time say which is the last of them.
   defp plain(value) do
+    case intervals(value) do
+      [%{metadata: %{through: _last}} | _rest] = stretches ->
+        {:dates,
+         Enum.map(stretches, &{Tempo.to_date!(Tempo.Interval.from(&1)), &1.metadata.through})}
+
+      _days ->
+        written(value)
+    end
+  end
+
+  defp intervals(%Tempo{form: {:all, _members}} = set) do
+    Tempo.IntervalSet.members(set)
+  end
+
+  defp intervals(_value) do
+    []
+  end
+
+  defp written(value) do
     written = to_string(value)
 
     case Regex.run(~r/^\{(.*)\}(?:\[(.*)\])?$/, written, capture: :all_but_first) do

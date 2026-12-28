@@ -16,6 +16,8 @@ defmodule Reckon.Tokenizer.BesideDays do
       "day preceding" => {1, :before}
     },
     de: %{
+      "vortag" => {1, :before},
+      "folgetag" => {1, :after},
       "vortag des" => {1, :before},
       "vortag vom" => {1, :before},
       "folgetag des" => {1, :after},
@@ -39,6 +41,14 @@ defmodule Reckon.Tokenizer.BesideDays do
       "día anterior al" => {1, :before},
       "día anterior a" => {1, :before}
     }
+  }
+
+  @sides %{
+    en: %{before: ["before"], after: ["after"]},
+    de: %{before: ["vor"], after: ["nach"]},
+    fr: %{before: ["avant"], after: ["après"]},
+    es: %{before: ["antes", "de"], after: ["después", "de"]},
+    ja: %{before: ["前"], after: ["後"]}
   }
 
   # After a length of time.
@@ -71,16 +81,122 @@ defmodule Reckon.Tokenizer.BesideDays do
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     language = Locales.language(locale)
+    tokens = placed(tokens, locale)
+    repeats? = Enum.any?(tokens, &repeats?(&1, locale))
 
-    if language == :ja or Enum.any?(tokens, &repeats?(&1, locale)) do
-      japanese(tokens)
-    else
-      beside(tokens, %{
-        beside: Map.fetch!(@beside, language),
-        counted_from: Map.fetch!(@counted_from, language),
-        article: Map.get(@articles, language)
-      })
+    cond do
+      language == :ja and repeats? ->
+        tokens
+        |> japanese()
+        |> japanese_repeat()
+
+      language == :ja ->
+        japanese(tokens)
+
+      repeats? ->
+        in_repeat(tokens, Map.fetch!(@beside, language), locale)
+
+      true ->
+        beside(tokens, %{
+          beside: Map.fetch!(@beside, language),
+          counted_from: Map.fetch!(@counted_from, language),
+          article: Map.get(@articles, language)
+        })
     end
+  end
+
+  # `the third day after Easter` is three days after it. In `every third day after June
+  # 5` the place is how far apart the days are, which a repeat reads.
+  defp placed([%Token{} = place, %Token{value: "day"} = day, %Token{} = side | rest], locale) do
+    count = place(place, locale)
+
+    if side.value in [:before, :after] and is_integer(count) and count > 0 do
+      [%{place | kind: :number, value: count, alternatives: []}, day, side | rest]
+    else
+      [place | placed([day, side | rest], locale)]
+    end
+  end
+
+  defp placed([token | rest] = tokens, locale) do
+    if repeats?(token, locale) do
+      tokens
+    else
+      [token | placed(rest, locale)]
+    end
+  end
+
+  defp placed([], _locale) do
+    []
+  end
+
+  defp place(%Token{kind: :ordinal, value: count}, _locale) do
+    count
+  end
+
+  defp place(%Token{kind: :number}, _locale) do
+    nil
+  end
+
+  defp place(%Token{source: source}, locale) do
+    case Lexicon.ordinal(String.downcase(source), locale) do
+      {:ok, count} -> count
+      :error -> nil
+    end
+  end
+
+  # `la veille de chaque Noël`, `every Monday except the eve of June 5`
+  defp in_repeat([token | rest] = tokens, words, locale) do
+    case said(tokens, Map.keys(words), &(dated?(&1) or repeats?(&1, locale))) do
+      {:ok, taken, after_it} ->
+        beside_one(taken, words, locale) ++ in_repeat(after_it, words, locale)
+
+      :error ->
+        [token | in_repeat(rest, words, locale)]
+    end
+  end
+
+  defp in_repeat([], _words, _locale) do
+    []
+  end
+
+  # A repeat reads the side by its words.
+  defp beside_one(taken, words, locale) do
+    [count, unit, side] = beside_a_day(taken, words)
+
+    [count, unit | Enum.map(side_words(side.value, locale), &%{side | source: &1})]
+  end
+
+  @doc false
+  # The words that say which side of a day another is on.
+  @spec side_words(:before | :after, Locales.tag()) :: [String.t()]
+  def side_words(side, locale) do
+    @sides
+    |> Map.fetch!(Locales.language(locale))
+    |> Map.fetch!(side)
+  end
+
+  # `毎月末の前日`, `毎年クリスマスの翌日`
+  defp japanese_repeat([%Token{source: "の"} = of, %Token{} = side | rest]) do
+    case Map.fetch(@japanese, side.source) do
+      {:ok, {count, unit, role}} ->
+        [
+          of,
+          Token.new(:number, count, ""),
+          Token.new(:unit, unit, ""),
+          %{side | kind: :keyword, value: role, alternatives: []} | japanese_repeat(rest)
+        ]
+
+      :error ->
+        [of | japanese_repeat([side | rest])]
+    end
+  end
+
+  defp japanese_repeat([token | rest]) do
+    [token | japanese_repeat(rest)]
+  end
+
+  defp japanese_repeat([]) do
+    []
   end
 
   defp repeats?(%Token{source: source}, locale) do
@@ -155,9 +271,7 @@ defmodule Reckon.Tokenizer.BesideDays do
   defp other_day([token | rest] = tokens, words) do
     case said(tokens, Map.keys(words.beside)) do
       {:ok, taken, rest} ->
-        {count, role} = Map.fetch!(words.beside, spoken(taken))
-
-        [Token.new(:number, count, ""), Token.new(:unit, "day", ""), side(taken, role) | rest]
+        beside_a_day(taken, words.beside) ++ rest
 
       :error ->
         [token | beside(rest, words)]
@@ -168,6 +282,12 @@ defmodule Reckon.Tokenizer.BesideDays do
     []
   end
 
+  defp beside_a_day(taken, words) do
+    {count, role} = Map.fetch!(words, spoken(taken))
+
+    [Token.new(:number, count, ""), Token.new(:unit, "day", ""), side(taken, role)]
+  end
+
   defp hour_on([%Token{value: hour} | _rest] = taken, date) do
     fields = Map.merge(date, %{hour: hour, minute: 0})
 
@@ -176,11 +296,15 @@ defmodule Reckon.Tokenizer.BesideDays do
     |> Token.covering(taken)
   end
 
-  defp said(tokens, phrases) do
+  defp dated?(%Token{kind: kind}) do
+    kind == :temporal
+  end
+
+  defp said(tokens, phrases, day? \\ &dated?/1) do
     Enum.find_value(@longest..1//-1, :error, fn length ->
       {taken, rest} = Enum.split(tokens, length)
 
-      if spoken(taken) in phrases and match?([%Token{kind: :temporal} | _rest], rest) do
+      if spoken(taken) in phrases and Enum.any?(Enum.take(rest, 1), day?) do
         {:ok, taken, rest}
       end
     end)

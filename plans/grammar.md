@@ -134,7 +134,13 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **A day beside a repeat** — `every Monday June 5` and `10日後毎週月曜日` are refused, since no word says what the day is to the repeat. `every Monday the 13th` is each Monday that is a 13th, and with `starting`, `until` or `から` the day is where the repeat begins or ends.
 
-* **So many days from a day that comes round** — `3 days before the end of every month` is `BYMONTHDAY=-4`, counted from the last day. What passes the end of a month is counted in the next. Where no such rule says it, as for Easter, the last Friday of a month or 30 days before its end, the tree has the day that comes round and `:away`, and each of those days is moved. What is left out is one of the days counted from, and what ends the repeat is one of the days moved to. A count of hours, and one from a weekend, are refused.
+* **So many days from a day that comes round** — `3 days before the end of every month` is `BYMONTHDAY=-4`, counted from the last day. What passes the end of a month is counted in the next. Where no such rule says it, as for Easter, the last Friday of a month or 30 days before its end, the tree has the day that comes round and `:away`, and each of those days is moved. What is left out is one of the days counted from, and what ends the repeat is one of the days moved to. Months and working days are moved in the same way, with `:away` a pair, `{-2, "month"}`. Hours before a day are a time of the day before it, so `3 hours before every Christmas` is each December 24 at 21:00. Before a weekend, a week, a month or a year is before its first day, and after it is after its last. `half a day before every Monday` is refused, since a day has no half here.
+
+* **The end of every week** — a week ends the day before the reader's own week begins, so `the end of every week` is Saturday in the United States and Sunday in Germany, as `the end of the week` is. `the middle of every month` is refused.
+
+* **Several days of a year** — `every June 5 and July 10` has a `which` for each, under `:any`. `every June 5 to July 10` is one stretch of days in each year, with its last day under `:through`, and has no time: `every June 5 to July 10 at 9am` is refused, as is a stretch counted from another day. `every June 5 to December 30, 2028` ends with that day, as it does with `until`.
+
+* **A repeat at the time of the sun** — `every Monday at sunset` is refused, since each sunset is at another time and the days alone would leave it out. `sunrise yoga every Monday` names something else, and is every Monday.
 
 * **What comes round within a day** — `every hour` begins now, and `every hour from 9am` keeps to the hours from 9 and leaves out those that are over. `every hour on Monday` and `every hour 3 times` are refused.
 

@@ -6,7 +6,7 @@ defmodule Reckon.Grammar.Repeats do
 
   @doc false
   def rules do
-    List.flatten([weekly(), monthly(), others(), bounded(), timed(), left_out()])
+    List.flatten([weekly(), monthly(), others(), bounded(), away(), timed(), left_out()])
   end
 
   defp weekly do
@@ -582,45 +582,6 @@ defmodule Reckon.Grammar.Repeats do
         tree: {:repeat, {2, "month"}, [days: [-4]], []}
       },
       %{
-        name: :end_of_every_week,
-        means: "the end of every week, which is one day to some and another to others",
-        slots: [],
-        said: %{
-          en: ["the end of every (week|other week)"],
-          de: ["Ende jeder Woche"],
-          fr: ["la fin de chaque semaine"],
-          es: ["el final de cada semana"],
-          ja: {:not_said, "`毎週末` is every weekend"}
-        },
-        tree: :refused
-      },
-      %{
-        name: :hours_before_every_holiday,
-        means: "so many hours before a day that comes round, which is no day",
-        slots: [],
-        said: %{
-          en: ["3 hours before every Christmas"],
-          de: ["3 Stunden vor jedem Weihnachten"],
-          fr: ["3 heures avant chaque Noël"],
-          es: ["3 horas antes de cada Navidad"],
-          ja: ["毎年クリスマスの3時間前"]
-        },
-        tree: :refused
-      },
-      %{
-        name: :but_days_before_a_holiday,
-        means: "a repeat that leaves out a day counted from another",
-        slots: [],
-        said: %{
-          en: ["every Monday except 3 days before Christmas"],
-          de: ["jeden Montag außer 3 Tage vor Weihnachten"],
-          fr: ["tous les lundis sauf 3 jours avant Noël"],
-          es: ["cada lunes excepto 3 días antes de Navidad"],
-          ja: ["毎週月曜日クリスマスの3日前を除く"]
-        },
-        tree: :refused
-      },
-      %{
         name: :day_beside_a_repeat,
         means: "a day beside a repeat that no word joins to it",
         slots: [],
@@ -1149,6 +1110,394 @@ defmodule Reckon.Grammar.Repeats do
           ja: {:not_said, "`2030年まで` takes in the year itself"}
         },
         tree: {:repeat, {1, "year"}, [holiday: "Easter Sunday"], [until: ~D[2029-12-31]]}
+      }
+    ]
+  end
+
+  # Days counted from those that come round, several days of a year and stretches of them.
+  defp away do
+    [
+      %{
+        name: :end_of_every_week,
+        means:
+          "the last day of every week, which is the day before the week of the reader begins",
+        slots: [],
+        said: %{
+          en: ["[the] (end|last day) of every week"],
+          de: ["Ende jeder Woche", "der letzte Tag jeder Woche"],
+          fr: ["la fin de chaque semaine", "le dernier jour de chaque semaine"],
+          es: ["el final de cada semana", "el último día de cada semana"],
+          ja: ["毎週の(最終日|終わり)"]
+        },
+        tree: [
+          {[language: [:en, :ja]], {:repeat, {1, "week"}, [weekdays: [{nil, 6}]], []}},
+          {[language: [:de, :fr, :es]], {:repeat, {1, "week"}, [weekdays: [{nil, 7}]], []}}
+        ]
+      },
+      %{
+        name: :start_of_every_week,
+        means: "the first day of every week, which is that of the week of the reader",
+        slots: [],
+        said: %{
+          en: ["[the] (start|beginning|first day) of every week"],
+          de: ["Anfang jeder Woche", "der erste Tag jeder Woche"],
+          fr: ["le début de chaque semaine", "le premier jour de chaque semaine"],
+          es: ["el inicio de cada semana", "el primer día de cada semana"],
+          ja: ["毎週の初日"]
+        },
+        tree: [
+          {[language: [:en, :ja]], {:repeat, {1, "week"}, [weekdays: [{nil, 7}]], []}},
+          {[language: [:de, :fr, :es]], {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], []}}
+        ]
+      },
+      %{
+        name: :hours_before_every_holiday,
+        means:
+          "so many hours before a day that comes round, which is a time of the day before it",
+        slots: [],
+        said: %{
+          en: ["(3|three) hours before every Christmas", "3 hours before Christmas every year"],
+          de: ["3 Stunden vor jedem Weihnachten"],
+          fr: ["3 heures avant chaque Noël"],
+          es: ["3 horas antes de cada Navidad"],
+          ja: ["毎年クリスマスの3時間前"]
+        },
+        tree:
+          {:repeat, {1, "year"}, [holiday: "Christmas Day", away: -1], [at: {:time, 21, 0, 0}]}
+      },
+      %{
+        name: :minutes_before_every_weekday,
+        means:
+          "so many minutes before a weekday of every week, which is a time of the one before it",
+        slots: [],
+        said: %{
+          en: ["(30 minutes|half an hour) before every Monday"],
+          de: ["30 Minuten vor jedem Montag"],
+          fr: ["30 minutes avant chaque lundi"],
+          es: ["30 minutos antes de cada lunes"],
+          ja: ["毎週月曜日の30分前"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 7}]], [at: {:time, 23, 30, 0}]}
+      },
+      %{
+        name: :hours_before_a_time_every_week,
+        means: "so many hours before a time of every week",
+        slots: [],
+        said: %{
+          en: ["2 hours before every Monday at 9am"],
+          de: ["2 Stunden vor jedem Montag um 9 Uhr"],
+          fr: ["2 heures avant chaque lundi à 9h"],
+          es: ["2 horas antes de cada lunes a las 9:00"],
+          ja: ["毎週月曜日午前9時の2時間前"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [at: {:time, 7, 0, 0}]}
+      },
+      %{
+        name: :months_before_every_holiday,
+        means: "so many months before a day with a name, in every year",
+        slots: [],
+        said: %{
+          en: ["(2|two) months before every Christmas"],
+          de: ["2 Monate vor jedem Weihnachten"],
+          fr: ["2 mois avant chaque Noël"],
+          es: ["2 meses antes de cada Navidad"],
+          ja: ["毎年クリスマスの2ヶ月前"]
+        },
+        tree: {:repeat, {1, "year"}, [holiday: "Christmas Day", away: {-2, "month"}], []}
+      },
+      %{
+        name: :months_before_the_end_of_every_month,
+        means:
+          "so many months before the last day of every month, which ends on the last of a shorter one",
+        slots: [],
+        said: %{
+          en: ["2 months before the end of every month"],
+          de: ["2 Monate vor dem Ende jedes Monats"],
+          fr: ["2 mois avant la fin de chaque mois"],
+          es: ["2 meses antes del fin de cada mes"],
+          ja: ["毎月末の2ヶ月前"]
+        },
+        tree: {:repeat, {1, "month"}, [days: [-1], away: {-2, "month"}], []}
+      },
+      %{
+        name: :workdays_before_every_holiday,
+        means: "so many working days before a day with a name, in every year",
+        slots: [],
+        said: %{
+          en: ["2 (workdays|working days|business days) before every Christmas"],
+          de: ["2 (Werktage|Arbeitstage) vor jedem Weihnachten"],
+          fr: ["2 jours (ouvrés|ouvrables) avant chaque Noël"],
+          es: ["2 días (laborables|hábiles) antes de cada Navidad"],
+          ja: ["毎年クリスマスの2営業日前"]
+        },
+        tree: {:repeat, {1, "year"}, [holiday: "Christmas Day", away: {-2, "workday"}], []}
+      },
+      %{
+        name: :day_before_every_holiday,
+        means: "the day before a day with a name, in every year",
+        slots: [],
+        said: %{
+          en: ["the day before every Christmas", "the day before Christmas every year"],
+          de: ["der Tag vor jedem Weihnachten"],
+          fr: ["(la veille de|le jour avant) chaque Noël"],
+          es: ["(la víspera de|el día antes de) cada Navidad"],
+          ja: ["毎年クリスマスの前日"]
+        },
+        tree: {:repeat, {1, "year"}, [holiday: "Christmas Day", away: -1], []}
+      },
+      %{
+        name: :day_after_every_holiday,
+        means: "the day after a day with a name, in every year",
+        slots: [],
+        said: %{
+          en: ["the day after every Easter"],
+          de: ["der Tag nach jedem Ostern"],
+          fr: ["le (lendemain de|jour après) chaque Pâques"],
+          es: ["el día después de cada Pascua"],
+          ja: ["毎年復活祭の翌日"]
+        },
+        tree: {:repeat, {1, "year"}, [holiday: "Easter Sunday", away: 1], []}
+      },
+      %{
+        name: :days_before_every_weekend,
+        means: "so many days before every weekend, counted from its first day",
+        slots: [],
+        said: %{
+          en: ["3 days before every weekend"],
+          de: ["3 Tage vor jedem Wochenende"],
+          fr: ["3 jours avant chaque week-end"],
+          es: ["3 días antes de cada fin de semana"],
+          ja: ["毎週末の3日前"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 3}]], []}
+      },
+      %{
+        name: :days_after_every_weekend,
+        means: "so many days after every weekend, counted from its last day",
+        slots: [],
+        said: %{
+          en: ["2 days after every weekend"],
+          de: ["2 Tage nach jedem Wochenende"],
+          fr: ["2 jours après chaque week-end"],
+          es: ["2 días después de cada fin de semana"],
+          ja: ["毎週末の2日後"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 2}]], []}
+      },
+      %{
+        name: :last_day_of_a_month_every_year,
+        means: "the last day of a month of every year",
+        slots: [],
+        said: %{
+          en: ["the (last day|end) of every June"],
+          de: ["der letzte Tag jedes Juni", "Ende jedes Juni"],
+          fr: ["le dernier jour de chaque mois de juin"],
+          es: ["el último día de cada junio"],
+          ja: ["毎年6月の末日"]
+        },
+        tree: {:repeat, {1, "year"}, [days: [-1], months: [6]], []}
+      },
+      %{
+        name: :every_date_less_days,
+        means: "so many days before a date of every year, taken from it",
+        slots: [],
+        said: %{
+          en: ["every June 5 (-|minus) 3 days"],
+          de: ["jeden 5. Juni (-|minus) 3 Tage"],
+          fr: ["chaque 5 juin (-|moins) 3 jours"],
+          es: ["cada 5 de junio (-|menos) 3 días"],
+          ja: ["毎年6月5日 - 3日"]
+        },
+        tree: {:repeat, {1, "year"}, [days: [2], months: [6]], []}
+      },
+      %{
+        name: :end_of_every_other_quarter,
+        means: "the last day of every second quarter",
+        slots: [],
+        said: %{
+          en: ["the end of every other quarter"],
+          de: ["Ende jedes zweiten Quartals"],
+          fr: {:not_said, "said as every six months"},
+          es: {:not_said, "said as every six months"},
+          ja: {:not_said, "said as every six months"}
+        },
+        tree: {:repeat, {6, "month"}, [days: [-1], months: [3, 6, 9, 12]], []}
+      },
+      %{
+        name: :every_two_dates,
+        means: "two dates of every year",
+        slots: [],
+        said: %{
+          en: ["every June 5 and July 10", "every year on June 5 and July 10"],
+          de: ["jeden 5. Juni und 10. Juli", "jedes Jahr am 5. Juni und 10. Juli"],
+          fr: ["chaque 5 juin et 10 juillet", "chaque année le 5 juin et le 10 juillet"],
+          es: ["cada 5 de junio y 10 de julio", "cada año el 5 de junio y el 10 de julio"],
+          ja: ["毎年6月5日と7月10日"]
+        },
+        tree:
+          {:repeat, {1, "year"}, [any: [[days: [5], months: [6]], [days: [10], months: [7]]]], []}
+      },
+      %{
+        name: :every_two_days_of_a_month,
+        means: "two days of one month of every year",
+        slots: [],
+        said: %{
+          en: ["every June 5 and 10"],
+          de: ["jeden 5. und 10. Juni"],
+          fr: ["chaque 5 et 10 juin"],
+          es: ["cada 5 y 10 de junio"],
+          ja: ["毎年6月5日と10日"]
+        },
+        tree:
+          {:repeat, {1, "year"}, [any: [[days: [5], months: [6]], [days: [10], months: [6]]]], []}
+      },
+      %{
+        name: :every_two_holidays,
+        means: "two days with names, in every year",
+        slots: [],
+        said: %{
+          en: ["every Christmas and Easter"],
+          de: ["jedes Weihnachten und Ostern"],
+          fr: ["chaque Noël et Pâques"],
+          es: ["cada Navidad y Pascua"],
+          ja: ["毎年クリスマスと復活祭"]
+        },
+        tree:
+          {:repeat, {1, "year"}, [any: [[holiday: "Christmas Day"], [holiday: "Easter Sunday"]]],
+           []}
+      },
+      %{
+        name: :every_two_dates_at,
+        means: "two dates of every year at a time",
+        slots: [],
+        said: %{
+          en: ["every June 5 and July 10 at 9am"],
+          de: ["jeden 5. Juni und 10. Juli um 9 Uhr"],
+          fr: ["chaque 5 juin et 10 juillet à 9h"],
+          es: ["cada 5 de junio y 10 de julio a las 9:00"],
+          ja: ["毎年6月5日と7月10日9時"]
+        },
+        tree:
+          {:repeat, {1, "year"}, [any: [[days: [5], months: [6]], [days: [10], months: [7]]]],
+           [at: {:time, 9, 0, 0}]}
+      },
+      %{
+        name: :every_two_dates_but_a_year,
+        means: "two dates of every year but one",
+        slots: [],
+        said: %{
+          en: ["every June 5 and July 10 except 2028"],
+          de: ["jeden 5. Juni und 10. Juli außer 2028"],
+          fr: ["chaque 5 juin et 10 juillet sauf 2028"],
+          es: ["cada 5 de junio y 10 de julio excepto 2028"],
+          ja: ["2028年を除く毎年6月5日と7月10日"]
+        },
+        tree:
+          {:repeat, {1, "year"}, [any: [[days: [5], months: [6]], [days: [10], months: [7]]]],
+           [except: [{:year, 2028}]]}
+      },
+      %{
+        name: :every_stretch_of_days,
+        means: "the days from one date to another, in every year",
+        slots: [],
+        said: %{
+          en: ["every June 5 (to|through) July 10", "every year from June 5 to July 10"],
+          de: ["jeden 5. Juni bis 10. Juli", "jedes Jahr vom 5. Juni bis 10. Juli"],
+          fr: ["chaque 5 juin au 10 juillet", "chaque année du 5 juin au 10 juillet"],
+          es: ["cada 5 de junio al 10 de julio", "cada año del 5 de junio al 10 de julio"],
+          ja: ["毎年6月5日から7月10日[まで]"]
+        },
+        tree:
+          {:repeat, {1, "year"}, [days: [5], months: [6], through: {:date, :every, 7, 10}], []}
+      },
+      %{
+        name: :every_stretch_of_holidays,
+        means: "the days from one with a name to another, in every year",
+        slots: [],
+        said: %{
+          en: ["every Christmas to New Year's Eve"],
+          de: ["jedes Weihnachten bis Silvester"],
+          fr: ["chaque Noël à la Saint-Sylvestre"],
+          es: ["cada Navidad a Nochevieja"],
+          ja: ["毎年クリスマスから大晦日まで"]
+        },
+        tree:
+          {:repeat, {1, "year"},
+           [holiday: "Christmas Day", through: {:holiday, :every, "New Year’s Eve"}], []}
+      },
+      %{
+        name: :every_date_before_a_day,
+        means: "a date of every year before a day of one year",
+        slots: [],
+        said: %{
+          en: ["every June 5 before December 30, 2028"],
+          de: ["jeden 5. Juni vor dem 30. Dezember 2028"],
+          fr: ["chaque 5 juin avant le 30 décembre 2028"],
+          es: ["cada 5 de junio antes del 30 de diciembre de 2028"],
+          ja: ["2028年12月30日より前の毎年6月5日"]
+        },
+        tree: {:repeat, {1, "year"}, [days: [5], months: [6]], [until: ~D[2028-12-29]]}
+      },
+      %{
+        name: :but_days_before_a_holiday,
+        means: "a repeat that leaves out a day counted from another",
+        slots: [],
+        said: %{
+          en: ["every Monday except 3 days before Christmas"],
+          de: ["jeden Montag außer 3 Tage vor Weihnachten"],
+          fr: ["tous les lundis sauf 3 jours avant Noël"],
+          es: ["cada lunes excepto 3 días antes de Navidad"],
+          ja: ["毎週月曜日クリスマスの3日前を除く"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, 1}]],
+           [except: [{:away, -3, {:holiday, :every, "Christmas Day"}}]]}
+      },
+      %{
+        name: :but_a_holiday_and_the_day_before,
+        means: "a repeat that leaves out a day with a name and the day before another",
+        slots: [],
+        said: %{
+          en: ["every day except Christmas and the day before Easter"],
+          de: ["jeden Tag außer Weihnachten und dem Tag vor Ostern"],
+          fr: ["chaque jour sauf Noël et la veille de Pâques"],
+          es: ["cada día excepto Navidad y la víspera de Pascua"],
+          ja: ["クリスマスと復活祭の1日前を除く毎日"]
+        },
+        tree:
+          {:repeat, {1, "day"}, [],
+           [
+             except: [
+               {:holiday, :every, "Christmas Day"},
+               {:away, -1, {:holiday, :every, "Easter Sunday"}}
+             ]
+           ]}
+      },
+      %{
+        name: :repeat_at_an_event_of_the_sky,
+        means: "a repeat at the time of the sun, which is another each day",
+        slots: [],
+        said: %{
+          en: ["every Monday at sunset", "sunset every day", "every Monday 1 hour before sunset"],
+          de: ["jeden Montag bei Sonnenuntergang"],
+          fr: ["chaque lundi au coucher du soleil"],
+          es: ["cada lunes al atardecer"],
+          ja: ["毎週月曜日の日没"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :middle_of_every_month,
+        means: "the middle of every month, which is no one day",
+        slots: [],
+        said: %{
+          en: ["the middle of every month"],
+          de: ["Mitte jedes Monats"],
+          fr: ["le milieu de chaque mois"],
+          es: ["mediados de cada mes"],
+          ja: ["毎月中旬"]
+        },
+        tree: :refused
       }
     ]
   end

@@ -1087,6 +1087,19 @@ defmodule Reckon.Grammar.Dates do
         tree: {:add, {:slot, :date}, {:slot, :length}}
       },
       %{
+        name: :day_by_its_place_after_date,
+        means: "a day by its place among those after a date",
+        slots: [],
+        said: %{
+          en: ["the (third|3rd) day after June 5, 2027"],
+          de: ["der (dritte|3.) Tag nach dem 5. Juni 2027"],
+          fr: ["le (troisième|3e) jour après le 5 juin 2027"],
+          es: ["el (tercer|3.er) día después del 5 de junio de 2027"],
+          ja: {:not_said, "said as so many days after, in the rule after_date"}
+        },
+        tree: {:add, {:date, 2027, 6, 5}, {:quantity, 3, "day"}}
+      },
+      %{
         name: :before_date,
         means: "a length of time before a date",
         slots: [length: {:length, @short_lengths}, date: {:date, @days}],

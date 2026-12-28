@@ -16,7 +16,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   alias Almanac.Weekdays
   alias Reckon.{Lexicon, Locales, Token}
   alias Reckon.Temporal.Holidays
-  alias Reckon.Temporal.Recurrence.{Lasting, SharedMonth, TimesOfDay}
+  alias Reckon.Temporal.Recurrence.{Bounds, Distance, Lasting, Moved, SharedMonth, TimesOfDay}
 
   # What may stand before a date or a month that is left out.
   @opening ~w(on in the during am den dem der die das im vom von zum zur le la les en au
@@ -57,6 +57,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
           | {:weekday, position :: integer(), 1..7}
           | {:place, position :: integer(), :all | [1..7]}
           | {:through, day(), day()}
+          | {:away, Moved.away(), day()}
           | {:year, integer()}
 
   @doc false
@@ -119,14 +120,23 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
     end)
   end
 
+  # The day of `3日前クリスマス` is one that another is counted from.
   defp ending_in(rest, {:ok, days, _spent, []}) do
-    if dated?(days) and not linked?(Enum.reverse(rest)) do
+    if dated?(days) and not linked?(Enum.reverse(rest)) and not counted_from?(List.last(rest)) do
       {rest, days}
     end
   end
 
   defp ending_in(_rest, _more_or_no_days) do
     nil
+  end
+
+  defp counted_from?(nil) do
+    false
+  end
+
+  defp counted_from?(%Token{value: value}) do
+    value in [:before, :after]
   end
 
   # `毎週月曜日`, whose Monday is the repeat's own.
@@ -170,7 +180,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   end
 
   defp linked?([%Token{} = link | _rest]) do
-    spoken(link) in (@links ++ @to) and spoken(link) != ","
+    spoken(link) in (@links ++ @to) and spoken(link) not in [",", "、"]
   end
 
   defp linked?([]) do
@@ -229,9 +239,78 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   defp item(tokens, locale) do
     {opening, rest} = Enum.split_while(tokens, &opening?/1)
 
-    with {:ok, day, rest} <- one(rest, opening, locale) do
+    with :error <- away(rest, locale),
+         {:ok, day, rest} <- one(rest, opening, locale),
+         {:ok, day, rest} <- japanese_away(day, rest, locale) do
       through(day, rest, opening, locale)
     end
+  end
+
+  # `3 days before Christmas`, `the day after Easter`
+  defp away(tokens, locale) do
+    case Distance.read(tokens, locale) do
+      {:ok, distance, rest} -> beside(distance, rest, locale)
+      _no_distance -> :error
+    end
+  end
+
+  # `3日前クリスマス`, as `Reckon.Tokenizer.MovedDates` has put `クリスマスの3日前`.
+  defp beside(distance, [%Token{value: side}, %Token{kind: :temporal} = day | rest], locale)
+       when side in [:before, :after] do
+    sign =
+      if side == :before do
+        -1
+      else
+        1
+      end
+
+    with {:ok, day, rest} <- one([day | rest], [], locale) do
+      moved(day, distance, sign, rest, locale)
+    end
+  end
+
+  defp beside(distance, rest, locale) do
+    with {:ok, sign, taken} <- Bounds.side(rest, locale) do
+      {opening, day} = rest |> Enum.drop(taken) |> Enum.split_while(&opening?/1)
+      {skipped, _day} = rest |> Enum.drop(1) |> Enum.split(taken - 1)
+
+      with {:ok, day, rest} <- one(day, opening ++ skipped, locale) do
+        moved(day, distance, sign, rest, locale)
+      end
+    end
+  end
+
+  # `クリスマスの3日前`
+  defp japanese_away(day, [%Token{source: "の"} | counted] = rest, locale) do
+    case Distance.read(counted, locale) do
+      {:ok, distance, [%Token{value: :before} | after_it]} ->
+        moved(day, distance, -1, after_it, locale)
+
+      {:ok, distance, [%Token{value: :after} | after_it]} ->
+        moved(day, distance, 1, after_it, locale)
+
+      _not_counted ->
+        {:ok, day, rest}
+    end
+  end
+
+  defp japanese_away(day, rest, _locale) do
+    {:ok, day, rest}
+  end
+
+  # A place among the dates of the repeat is no day to count from, and an hour before a
+  # day is a part of another.
+  defp moved({place, _position}, _distance, _sign, _rest, _locale)
+       when place in [:placed, :placed_in_month] do
+    :error
+  end
+
+  defp moved(_day, {:minute, _minutes}, _sign, _rest, _locale) do
+    :error
+  end
+
+  defp moved(day, distance, sign, rest, locale) do
+    {:ok, {:away, Distance.away(distance, sign, locale), day}, rest}
   end
 
   defp through(day, [%Token{} = link | tokens] = rest, opening, locale) do
@@ -702,6 +781,12 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
 
   defp on?(date, %Date{} = day) do
     Date.compare(date, day) == :eq
+  end
+
+  defp on?(date, {:away, away, day}) do
+    date
+    |> Moved.sources(away)
+    |> Enum.any?(&on?(&1, day))
   end
 
   defp on?(date, {:date, :every, :every, -1}) do

@@ -378,7 +378,7 @@ defmodule Reckon.Parser do
       |> SpanYears.join(locale)
       |> LetterTimes.mark(variables)
       |> AtRate.mark(variables, locale)
-      |> SpokenSums.apart()
+      |> SpokenSums.apart(locale)
       |> recognise(variables, options)
     end
   end
@@ -1360,6 +1360,13 @@ defmodule Reckon.Parser do
     {:binary, :add, right, left}
   end
 
+  #
+  # Before a week or a weekend is before its first day, as before a month is.
+  defp combine({:binary, :mul, _count, {:unit, "day"}} = left, :before, {:temporal, period})
+       when is_tuple(period) and elem(period, 0) in [:week, :weekend] do
+    {:binary, :sub, {:temporal, {:period_day, first_day_of(period), 1}}, left}
+  end
+
   defp combine(left, :before, right) do
     {:binary, :sub, right, left}
   end
@@ -1407,6 +1414,14 @@ defmodule Reckon.Parser do
 
   defp combine(left, operator, right) do
     {:binary, @operator_nodes[operator], left, right}
+  end
+
+  defp first_day_of({:week, offset, first_day}) do
+    {{:week, first_day}, offset}
+  end
+
+  defp first_day_of(weekend) do
+    weekend
   end
 
   # Multiplied before it is divided, so that a third of 90 is 30 exactly.

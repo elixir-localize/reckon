@@ -21,7 +21,7 @@ msgstr "いいえ"
 msgid "yes"
 msgstr "はい"
 
-#: lib/reckon/value.ex:487
+#: lib/reckon/value.ex:494
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""

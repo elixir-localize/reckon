@@ -12,9 +12,8 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   # in it, and Easter in none in its year.
 
   alias Reckon.{Lexicon, Locales, Token}
-  alias Reckon.Temporal.Recurrence.{Bounds, CountedDay}
-
-  @days %{day: 1, week: 7}
+  alias Reckon.Temporal.Recurrence.{Bounds, Distance, Moved, PeriodEnds}
+  alias Reckon.Tokenizer.BesideDays
 
   # Every month has this many days.
   @shortest_month 28
@@ -22,27 +21,57 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   @articles ~w(les los las)
   @lengths ~w(for für während pendant durante)
 
-  # A day is so many days from another, and not so many of these.
-  @parts_of_a_day ~w(hour minute second)
-
-  # What is a stretch of days, and no one day to count from.
-  @weekend "SA,SU"
-  @workdays 5
+  # `the` of `the day before`
+  @the ~w(the der dem den am le la el)
 
   @weekdays ~w(MO TU WE TH FR SA SU)
 
   # A year without a leap day and one with it.
   @years [2027, 2028]
 
+  @signs %{minus: :before, plus: :after}
+
+  @minutes_a_day 24 * 60
+  @days_of_a_weekend 2
+
+  @type away :: Moved.away() | {:minute, integer()} | {:clock, integer()}
+
   @doc false
   @spec split([Token.t()], Locales.tag()) ::
-          {:ok, [Token.t()], integer() | nil} | {:error, :not_a_day}
+          {:ok, [Token.t()], away() | nil} | {:error, :not_a_day}
   def split(tokens, locale) do
+    tokens = counted_first(tokens, locale)
+
     if Enum.any?(tokens, &(every?(&1, locale) or &1.value == :per_reversed)) do
       find([], tokens, locale)
     else
       {:ok, tokens, nil}
     end
+  end
+
+  # `every Christmas - 3 days`, `jeden 5. Juni plus 3 Tage`
+  defp counted_first(tokens, locale) do
+    case Enum.split(tokens, -3) do
+      {[_ | _] = day, [%Token{value: sign}, %Token{kind: :number} = count, %Token{} = unit]}
+      when is_map_key(@signs, sign) and unit.kind == :unit ->
+        in_order([count, unit | side_said(Map.fetch!(@signs, sign), locale)], day, locale)
+
+      _another_line ->
+        tokens
+    end
+  end
+
+  # Japanese has the count last, `毎年6月5日の3日前`.
+  defp in_order(counted, day, locale) do
+    if Locales.language(locale) == :ja do
+      day ++ [Token.new(:keyword, :of_reversed, "の") | counted]
+    else
+      counted ++ day
+    end
+  end
+
+  defp side_said(side, locale) do
+    for said <- BesideDays.side_words(side, locale), do: Token.new(:keyword, side, said)
   end
 
   defp find(before, [], _locale) do
@@ -51,38 +80,170 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
   defp find(before, [token | rest] = tokens, locale) do
     case counted(before, tokens, locale) do
-      {:ok, line, days} -> {:ok, line, days}
+      {:ok, line, away} -> {:ok, line, away}
       {:error, _reason} = error -> error
       :error -> find([token | before], rest, locale)
     end
   end
 
   defp counted(before, tokens, locale) do
-    if counts?(List.first(before), locale) do
+    if counts?(List.first(before), locale) or spaced?(before, locale) do
       :error
     else
-      with {:ok, count, rest} <- days(tokens, locale),
-           {:ok, sign, day} <- side(rest, before, locale) do
-        taken_out(count, Enum.reverse(without_of(before)), day, sign, locale)
+      with {:ok, distance, rest} <- distance(tokens, before, locale),
+           :ok <- whole(before, locale) do
+        {line, away} =
+          before
+          |> without_of()
+          |> without_the()
+          |> Enum.reverse()
+          |> from_edge(rest, distance, locale)
+
+        {:ok, line, away}
       end
     end
   end
 
-  defp taken_out(count, before, day, sign, locale) do
-    if is_nil(count) or excepted?(before, day, locale) do
+  # The day of `half a day before every Monday` is not all that is counted, where the
+  # year of `every year 3 days before Christmas` is what comes round.
+  defp whole([before | rest], locale) do
+    part? = before.kind in [:number, :unit] or Lexicon.half?(word(before), locale)
+
+    if part? and not Enum.any?(rest, &every?(&1, locale)) do
       {:error, :not_a_day}
     else
-      {:ok, before ++ day, sign * count}
+      :ok
     end
   end
 
-  # The days of `every Monday except 3 days before Christmas` are counted from no
-  # day of the repeat. The Japanese `クリスマスの3日前を除く` has a particle first.
+  defp whole([], _locale) do
+    :ok
+  end
+
+  # What is counted, unless that is a day that is left out, `every Monday except 3 days
+  # before Christmas`, which is `LeftOut`'s.
+  defp distance(tokens, before, locale) do
+    case Distance.read(tokens, locale) do
+      {:ok, distance, rest} -> beside(distance, rest, before, locale)
+      {:error, _reason} = error -> refused(error, tokens, before, locale)
+      :error -> uncounted(tokens, before, locale)
+    end
+  end
+
+  # `anderthalb Stunden vor jedem Montag`, of which only the unit is known.
+  defp uncounted([%Token{value: unit} | _rest] = tokens, before, locale)
+       when unit in ["hour", "minute", "second"] do
+    refused({:error, :not_a_day}, [hd(tokens) | tokens], before, locale)
+  end
+
+  # `2.5 days before every Monday`
+  defp uncounted([%Token{kind: :number}, %Token{kind: :unit} | rest], before, locale) do
+    unless_excepted(rest, before, locale)
+  end
+
+  # `days before every Monday`, or a count of them in words that are not known, but not
+  # the days of `tous les 3 jours à partir du 1er juin`.
+  defp uncounted([%Token{kind: :unit} | rest], before, locale) do
+    if counts?(Enum.at(before, 1), locale) do
+      :error
+    else
+      unless_excepted(rest, before, locale)
+    end
+  end
+
+  defp uncounted(_tokens, _before, _locale) do
+    :error
+  end
+
+  defp unless_excepted(rest, before, locale) do
+    with {:ok, _sign, day} <- side(rest, before, locale) do
+      if excepted?(before, day, locale) do
+        :error
+      else
+        {:error, :not_a_day}
+      end
+    end
+  end
+
+  defp beside(distance, rest, before, locale) do
+    with {:ok, sign, day} <- side(rest, before, locale) do
+      if excepted?(before, day, locale) do
+        :error
+      else
+        {:ok, {distance, sign}, day}
+      end
+    end
+  end
+
+  defp refused(error, tokens, before, locale) do
+    case side(Enum.drop(tokens, 2), before, locale) do
+      {:ok, _sign, _day} -> error
+      :error -> :error
+    end
+  end
+
+  # Three days before a weekend are before its Saturday, and three after it are after
+  # its Sunday. A month and a year have a first and a last day as well.
+  defp from_edge(before, day, {distance, sign}, locale) do
+    away = Distance.away(distance, sign, locale)
+
+    case weekend(before ++ day, locale) do
+      {:ok, line} -> {line, beyond_weekend(away, sign)}
+      :error -> {before ++ PeriodEnds.from_edge(day, sign, locale), away}
+    end
+  end
+
+  defp weekend(tokens, locale) do
+    words = words(tokens)
+
+    0..(length(tokens) - 1)//1
+    |> Enum.find_value(:error, fn index ->
+      taken = Lexicon.weekend(Enum.drop(words, index), locale) || japanese_weekend(tokens, index)
+
+      if not is_nil(taken) do
+        {before, rest} = Enum.split(tokens, index)
+
+        {:ok, before ++ [PeriodEnds.saturday(locale) | Enum.drop(rest, taken)]}
+      end
+    end)
+  end
+
+  # `毎週末` is cut after the `週`.
+  defp japanese_weekend(tokens, index) when index > 0 do
+    before = Enum.at(tokens, index - 1)
+
+    if Enum.at(tokens, index).source == "末" and before.source in ["毎週", "隔週"] do
+      1
+    end
+  end
+
+  defp japanese_weekend(_tokens, _first) do
+    nil
+  end
+
+  defp beyond_weekend(away, -1) do
+    away
+  end
+
+  defp beyond_weekend(days, 1) when is_integer(days) do
+    days + 1
+  end
+
+  defp beyond_weekend({:minute, minutes}, 1) do
+    {:minute, minutes + @days_of_a_weekend * @minutes_a_day}
+  end
+
+  # The first working day after a Saturday is the first after its Sunday.
+  defp beyond_weekend(away, 1) do
+    away
+  end
+
+  # Japanese has what is left out first, `クリスマスの3日前を除く`, with a particle.
   defp excepted?(before, rest, locale) do
     Enum.any?(Lexicon.exceptions(locale), fn {phrase, side} ->
       count = length(phrase)
 
-      (side != :after and said?(before, phrase, count)) or
+      (side != :after and said?(before |> Enum.reverse(), phrase, count)) or
         (side != :before and said?(Enum.take(rest, count + 1), phrase, count))
     end)
   end
@@ -96,22 +257,6 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
     phrase in chunks
   end
 
-  # A month or a year is no number of days, and an hour is not one day from another.
-  defp days([%Token{kind: :number}, %Token{kind: :unit, value: unit} | rest], _locale)
-       when unit in @parts_of_a_day do
-    {:ok, nil, rest}
-  end
-
-  defp days(tokens, locale) do
-    case CountedDay.amount(tokens, locale) do
-      {:ok, {unit, count}, rest} when is_map_key(@days, unit) ->
-        {:ok, count * Map.fetch!(@days, unit), rest}
-
-      _no_days ->
-        :error
-    end
-  end
-
   # `every 3 days after June 5` is a spacing, and `for 3 days` a length.
   defp counts?(nil, _locale) do
     false
@@ -120,6 +265,33 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   defp counts?(token, locale) do
     Locales.language(locale) != :ja and
       (every?(token, locale) or word(token) in @articles or word(token) in @lengths)
+  end
+
+  # `every other day after June 5`, and the week of `for a week from June 5`
+  defp spaced?([count, before | _rest], locale) do
+    Locales.language(locale) != :ja and
+      ((every?(before, locale) and interval?(count, locale)) or word(before) in @lengths)
+  end
+
+  defp spaced?(_before, _locale) do
+    false
+  end
+
+  defp interval?(count, locale) do
+    count.kind in [:number, :ordinal] or
+      match?({:ok, _interval}, Lexicon.interval(word(count), locale))
+  end
+
+  defp without_the([token | rest] = before) do
+    if word(token) in @the do
+      rest
+    else
+      before
+    end
+  end
+
+  defp without_the([]) do
+    []
   end
 
   # Japanese has the day first, `毎月10日の3日前`, and what it runs from or to after that.
@@ -182,29 +354,60 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   end
 
   @doc false
-  # The frequency and the parts of the rule whose days are so many days later,
-  # `:moved` where no rule says that, and an error where there is no day to count from.
-  @spec moved({String.t(), String.t()}, integer() | nil, pos_integer()) ::
-          {:ok, {String.t(), String.t()}} | :moved | {:error, :not_a_day}
-  def moved(rule, nil, _interval) do
-    {:ok, rule}
-  end
-
-  def moved({_frequency, parts} = rule, away, interval) do
-    if one_day?(parts) do
-      in_a_rule(rule, away, interval)
-    else
-      {:error, :not_a_day}
+  # Hours before a day, or before a time in it, are a time of their own, on that day
+  # or on another: 3 hours before Christmas is 9 pm the day before.
+  @spec clock(away() | nil, keyword()) ::
+          {:ok, Moved.away() | {:clock, integer()} | nil, keyword()} | {:error, :not_a_day}
+  def clock({:minute, minutes}, stated) do
+    case Keyword.take(stated, [:at, :during, :part]) do
+      [] -> on_days([{0, 0, 0}], minutes, stated)
+      [at: times] -> on_days(times, minutes, stated)
+      _hours -> {:error, :not_a_day}
     end
   end
 
-  defp one_day?(parts) do
-    weekdays = Regex.run(~r/BYDAY=([^;]+)/, parts)
+  def clock(away, stated) do
+    {:ok, away, stated}
+  end
 
+  defp on_days(times, minutes, stated) do
+    moved = Enum.map(times, &moved_time(&1, minutes))
+
+    case moved |> Enum.map(&elem(&1, 0)) |> Enum.uniq() do
+      [days] -> {:ok, {:clock, days}, Keyword.put(stated, :at, Enum.map(moved, &elem(&1, 1)))}
+      _several_days -> {:error, :not_a_day}
+    end
+  end
+
+  defp moved_time({hour, minute, second}, minutes) do
+    total = hour * 60 + minute + minutes
+    of_day = Integer.mod(total, @minutes_a_day)
+
+    {Integer.floor_div(total, @minutes_a_day), {div(of_day, 60), rem(of_day, 60), second}}
+  end
+
+  @doc false
+  # The frequency and the parts of the rule whose days are so far on, `:moved` where no
+  # rule says that, and an error where there is no day to count from.
+  @spec moved({String.t(), String.t()}, Moved.away() | {:clock, integer()} | nil, pos_integer()) ::
+          {:ok, {String.t(), String.t()}} | :moved | {:error, :not_a_day}
+  def moved(rule, away, _interval) when away in [nil, 0, {:clock, 0}] do
+    {:ok, rule}
+  end
+
+  def moved({"DAILY", ""} = rule, {:clock, _days}, 1) do
+    {:ok, rule}
+  end
+
+  def moved(rule, {:clock, days}, interval) do
+    moved(rule, days, interval)
+  end
+
+  def moved({_frequency, parts} = rule, away, interval) do
     cond do
-      is_nil(weekdays) -> String.contains?(parts, "BYMONTHDAY=")
-      List.last(weekdays) == @weekend -> false
-      true -> length(String.split(List.last(weekdays), ",")) < @workdays
+      not String.contains?(parts, ["BYDAY=", "BYMONTHDAY="]) -> {:error, :not_a_day}
+      is_integer(away) -> in_a_rule(rule, away, interval)
+      true -> :moved
     end
   end
 

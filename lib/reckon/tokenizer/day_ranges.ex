@@ -78,8 +78,21 @@ defmodule Reckon.Tokenizer.DayRanges do
     for [first, last, month] <-
           Regex.scan(pattern, text, return: :index, capture: ["first", "last", "month"]),
         in_order?(slice(text, first), slice(text, last)),
-        month?(slice(text, month), language, locale) do
+        month?(slice(text, month), language, locale),
+        first > month or not after_month?(text, first, language, locale) do
       {month, first, last}
+    end
+  end
+
+  # The 5 of `every June 5 until 30 December 2028` has a month of its own.
+  defp after_month?(_text, _first, :ja, _locale) do
+    false
+  end
+
+  defp after_month?(text, {start, _length}, language, locale) do
+    case Regex.run(~r/(\p{L}{3,9})\.? $/u, binary_part(text, 0, start)) do
+      [_all, word] -> language == :en and month?(word, language, locale)
+      nil -> false
     end
   end
 

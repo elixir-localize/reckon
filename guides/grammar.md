@@ -2558,6 +2558,24 @@ A length of time after a date.
 {:add, {:slot, :date}, {:slot, :length}}
 ```
 
+### `day_by_its_place_after_date`
+
+A day by its place among those after a date.
+
+* **English** — `the (third|3rd) day after June 5, 2027`.
+
+* **German** — `der (dritte|3.) Tag nach dem 5. Juni 2027`.
+
+* **French** — `le (troisième|3e) jour après le 5 juin 2027`.
+
+* **Spanish** — `el (tercer|3.er) día después del 5 de junio de 2027`.
+
+* **Japanese** — not said: said as so many days after, in the rule after_date.
+
+```elixir
+{:add, {:date, 2027, 6, 5}, {:quantity, 3, "day"}}
+```
+
 ### `before_date`
 
 A length of time before a date.
@@ -3630,6 +3648,26 @@ Days after a weekend, which are counted from its last.
 
 ```elixir
 {:add, {:nth, -1, :day, {:relative, :weekend, 0}}, {:slot, :length}}
+```
+
+### `before_weekend`
+
+Days before a weekend, which are counted from its first.
+
+* `{length}` is a `length`: `[{3, :day}]`.
+
+* **English** — `{length} before the weekend`.
+
+* **German** — `{length} vor dem Wochenende`.
+
+* **French** — `{length} avant le week-end`.
+
+* **Spanish** — `{length} antes del fin de semana`.
+
+* **Japanese** — `週末の{length}前`.
+
+```elixir
+{:sub, {:nth, 1, :day, {:relative, :weekend, 0}}, {:slot, :length}}
 ```
 
 ### `before_period`
@@ -5909,60 +5947,6 @@ So many days before the last day of every second month.
 {:repeat, {2, "month"}, [days: [-4]], []}
 ```
 
-### `end_of_every_week`
-
-The end of every week, which is one day to some and another to others.
-
-* **English** — `the end of every (week|other week)`.
-
-* **German** — `Ende jeder Woche`.
-
-* **French** — `la fin de chaque semaine`.
-
-* **Spanish** — `el final de cada semana`.
-
-* **Japanese** — not said: `毎週末` is every weekend.
-
-```elixir
-:refused
-```
-
-### `hours_before_every_holiday`
-
-So many hours before a day that comes round, which is no day.
-
-* **English** — `3 hours before every Christmas`.
-
-* **German** — `3 Stunden vor jedem Weihnachten`.
-
-* **French** — `3 heures avant chaque Noël`.
-
-* **Spanish** — `3 horas antes de cada Navidad`.
-
-* **Japanese** — `毎年クリスマスの3時間前`.
-
-```elixir
-:refused
-```
-
-### `but_days_before_a_holiday`
-
-A repeat that leaves out a day counted from another.
-
-* **English** — `every Monday except 3 days before Christmas`.
-
-* **German** — `jeden Montag außer 3 Tage vor Weihnachten`.
-
-* **French** — `tous les lundis sauf 3 jours avant Noël`.
-
-* **Spanish** — `cada lunes excepto 3 días antes de Navidad`.
-
-* **Japanese** — `毎週月曜日クリスマスの3日前を除く`.
-
-```elixir
-:refused
-```
-
 ### `day_beside_a_repeat`
 
 A day beside a repeat that no word joins to it.
@@ -6620,6 +6604,505 @@ A day with a name, every year before another year.
 
 ```elixir
 {:repeat, {1, "year"}, [holiday: "Easter Sunday"], [until: ~D[2029-12-31]]}
+```
+
+### `end_of_every_week`
+
+The last day of every week, which is the day before the week of the reader begins.
+
+* **English** — `[the] (end|last day) of every week`.
+
+* **German** — `Ende jeder Woche`; `der letzte Tag jeder Woche`.
+
+* **French** — `la fin de chaque semaine`; `le dernier jour de chaque semaine`.
+
+* **Spanish** — `el final de cada semana`; `el último día de cada semana`.
+
+* **Japanese** — `毎週の(最終日|終わり)`.
+
+```elixir
+# where language is [:en, :ja]
+{:repeat, {1, "week"}, [weekdays: [nil: 6]], []}
+
+# where language is [:de, :fr, :es]
+{:repeat, {1, "week"}, [weekdays: [nil: 7]], []}
+```
+
+### `start_of_every_week`
+
+The first day of every week, which is that of the week of the reader.
+
+* **English** — `[the] (start|beginning|first day) of every week`.
+
+* **German** — `Anfang jeder Woche`; `der erste Tag jeder Woche`.
+
+* **French** — `le début de chaque semaine`; `le premier jour de chaque semaine`.
+
+* **Spanish** — `el inicio de cada semana`; `el primer día de cada semana`.
+
+* **Japanese** — `毎週の初日`.
+
+```elixir
+# where language is [:en, :ja]
+{:repeat, {1, "week"}, [weekdays: [nil: 7]], []}
+
+# where language is [:de, :fr, :es]
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], []}
+```
+
+### `hours_before_every_holiday`
+
+So many hours before a day that comes round, which is a time of the day before it.
+
+* **English** — `(3|three) hours before every Christmas`; `3 hours before Christmas every year`.
+
+* **German** — `3 Stunden vor jedem Weihnachten`.
+
+* **French** — `3 heures avant chaque Noël`.
+
+* **Spanish** — `3 horas antes de cada Navidad`.
+
+* **Japanese** — `毎年クリスマスの3時間前`.
+
+```elixir
+{:repeat, {1, "year"}, [holiday: "Christmas Day", away: -1], [at: {:time, 21, 0, 0}]}
+```
+
+### `minutes_before_every_weekday`
+
+So many minutes before a weekday of every week, which is a time of the one before it.
+
+* **English** — `(30 minutes|half an hour) before every Monday`.
+
+* **German** — `30 Minuten vor jedem Montag`.
+
+* **French** — `30 minutes avant chaque lundi`.
+
+* **Spanish** — `30 minutos antes de cada lunes`.
+
+* **Japanese** — `毎週月曜日の30分前`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 7]], [at: {:time, 23, 30, 0}]}
+```
+
+### `hours_before_a_time_every_week`
+
+So many hours before a time of every week.
+
+* **English** — `2 hours before every Monday at 9am`.
+
+* **German** — `2 Stunden vor jedem Montag um 9 Uhr`.
+
+* **French** — `2 heures avant chaque lundi à 9h`.
+
+* **Spanish** — `2 horas antes de cada lunes a las 9:00`.
+
+* **Japanese** — `毎週月曜日午前9時の2時間前`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [at: {:time, 7, 0, 0}]}
+```
+
+### `months_before_every_holiday`
+
+So many months before a day with a name, in every year.
+
+* **English** — `(2|two) months before every Christmas`.
+
+* **German** — `2 Monate vor jedem Weihnachten`.
+
+* **French** — `2 mois avant chaque Noël`.
+
+* **Spanish** — `2 meses antes de cada Navidad`.
+
+* **Japanese** — `毎年クリスマスの2ヶ月前`.
+
+```elixir
+{:repeat, {1, "year"}, [holiday: "Christmas Day", away: {-2, "month"}], []}
+```
+
+### `months_before_the_end_of_every_month`
+
+So many months before the last day of every month, which ends on the last of a shorter one.
+
+* **English** — `2 months before the end of every month`.
+
+* **German** — `2 Monate vor dem Ende jedes Monats`.
+
+* **French** — `2 mois avant la fin de chaque mois`.
+
+* **Spanish** — `2 meses antes del fin de cada mes`.
+
+* **Japanese** — `毎月末の2ヶ月前`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [-1], away: {-2, "month"}], []}
+```
+
+### `workdays_before_every_holiday`
+
+So many working days before a day with a name, in every year.
+
+* **English** — `2 (workdays|working days|business days) before every Christmas`.
+
+* **German** — `2 (Werktage|Arbeitstage) vor jedem Weihnachten`.
+
+* **French** — `2 jours (ouvrés|ouvrables) avant chaque Noël`.
+
+* **Spanish** — `2 días (laborables|hábiles) antes de cada Navidad`.
+
+* **Japanese** — `毎年クリスマスの2営業日前`.
+
+```elixir
+{:repeat, {1, "year"}, [holiday: "Christmas Day", away: {-2, "workday"}], []}
+```
+
+### `day_before_every_holiday`
+
+The day before a day with a name, in every year.
+
+* **English** — `the day before every Christmas`; `the day before Christmas every year`.
+
+* **German** — `der Tag vor jedem Weihnachten`.
+
+* **French** — `(la veille de|le jour avant) chaque Noël`.
+
+* **Spanish** — `(la víspera de|el día antes de) cada Navidad`.
+
+* **Japanese** — `毎年クリスマスの前日`.
+
+```elixir
+{:repeat, {1, "year"}, [holiday: "Christmas Day", away: -1], []}
+```
+
+### `day_after_every_holiday`
+
+The day after a day with a name, in every year.
+
+* **English** — `the day after every Easter`.
+
+* **German** — `der Tag nach jedem Ostern`.
+
+* **French** — `le (lendemain de|jour après) chaque Pâques`.
+
+* **Spanish** — `el día después de cada Pascua`.
+
+* **Japanese** — `毎年復活祭の翌日`.
+
+```elixir
+{:repeat, {1, "year"}, [holiday: "Easter Sunday", away: 1], []}
+```
+
+### `days_before_every_weekend`
+
+So many days before every weekend, counted from its first day.
+
+* **English** — `3 days before every weekend`.
+
+* **German** — `3 Tage vor jedem Wochenende`.
+
+* **French** — `3 jours avant chaque week-end`.
+
+* **Spanish** — `3 días antes de cada fin de semana`.
+
+* **Japanese** — `毎週末の3日前`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 3]], []}
+```
+
+### `days_after_every_weekend`
+
+So many days after every weekend, counted from its last day.
+
+* **English** — `2 days after every weekend`.
+
+* **German** — `2 Tage nach jedem Wochenende`.
+
+* **French** — `2 jours après chaque week-end`.
+
+* **Spanish** — `2 días después de cada fin de semana`.
+
+* **Japanese** — `毎週末の2日後`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 2]], []}
+```
+
+### `last_day_of_a_month_every_year`
+
+The last day of a month of every year.
+
+* **English** — `the (last day|end) of every June`.
+
+* **German** — `der letzte Tag jedes Juni`; `Ende jedes Juni`.
+
+* **French** — `le dernier jour de chaque mois de juin`.
+
+* **Spanish** — `el último día de cada junio`.
+
+* **Japanese** — `毎年6月の末日`.
+
+```elixir
+{:repeat, {1, "year"}, [days: [-1], months: [6]], []}
+```
+
+### `every_date_less_days`
+
+So many days before a date of every year, taken from it.
+
+* **English** — `every June 5 (-|minus) 3 days`.
+
+* **German** — `jeden 5. Juni (-|minus) 3 Tage`.
+
+* **French** — `chaque 5 juin (-|moins) 3 jours`.
+
+* **Spanish** — `cada 5 de junio (-|menos) 3 días`.
+
+* **Japanese** — `毎年6月5日 - 3日`.
+
+```elixir
+{:repeat, {1, "year"}, [days: [2], months: [6]], []}
+```
+
+### `end_of_every_other_quarter`
+
+The last day of every second quarter.
+
+* **English** — `the end of every other quarter`.
+
+* **German** — `Ende jedes zweiten Quartals`.
+
+* **French** — not said: said as every six months.
+
+* **Spanish** — not said: said as every six months.
+
+* **Japanese** — not said: said as every six months.
+
+```elixir
+{:repeat, {6, "month"}, [days: [-1], months: [3, 6, 9, 12]], []}
+```
+
+### `every_two_dates`
+
+Two dates of every year.
+
+* **English** — `every June 5 and July 10`; `every year on June 5 and July 10`.
+
+* **German** — `jeden 5. Juni und 10. Juli`; `jedes Jahr am 5. Juni und 10. Juli`.
+
+* **French** — `chaque 5 juin et 10 juillet`; `chaque année le 5 juin et le 10 juillet`.
+
+* **Spanish** — `cada 5 de junio y 10 de julio`; `cada año el 5 de junio y el 10 de julio`.
+
+* **Japanese** — `毎年6月5日と7月10日`.
+
+```elixir
+{:repeat, {1, "year"}, [any: [[days: [5], months: [6]], [days: [10], months: [7]]]], []}
+```
+
+### `every_two_days_of_a_month`
+
+Two days of one month of every year.
+
+* **English** — `every June 5 and 10`.
+
+* **German** — `jeden 5. und 10. Juni`.
+
+* **French** — `chaque 5 et 10 juin`.
+
+* **Spanish** — `cada 5 y 10 de junio`.
+
+* **Japanese** — `毎年6月5日と10日`.
+
+```elixir
+{:repeat, {1, "year"}, [any: [[days: [5], months: [6]], [days: [10], months: [6]]]], []}
+```
+
+### `every_two_holidays`
+
+Two days with names, in every year.
+
+* **English** — `every Christmas and Easter`.
+
+* **German** — `jedes Weihnachten und Ostern`.
+
+* **French** — `chaque Noël et Pâques`.
+
+* **Spanish** — `cada Navidad y Pascua`.
+
+* **Japanese** — `毎年クリスマスと復活祭`.
+
+```elixir
+{:repeat, {1, "year"}, [any: [[holiday: "Christmas Day"], [holiday: "Easter Sunday"]]], []}
+```
+
+### `every_two_dates_at`
+
+Two dates of every year at a time.
+
+* **English** — `every June 5 and July 10 at 9am`.
+
+* **German** — `jeden 5. Juni und 10. Juli um 9 Uhr`.
+
+* **French** — `chaque 5 juin et 10 juillet à 9h`.
+
+* **Spanish** — `cada 5 de junio y 10 de julio a las 9:00`.
+
+* **Japanese** — `毎年6月5日と7月10日9時`.
+
+```elixir
+{:repeat, {1, "year"}, [any: [[days: [5], months: [6]], [days: [10], months: [7]]]],
+ [at: {:time, 9, 0, 0}]}
+```
+
+### `every_two_dates_but_a_year`
+
+Two dates of every year but one.
+
+* **English** — `every June 5 and July 10 except 2028`.
+
+* **German** — `jeden 5. Juni und 10. Juli außer 2028`.
+
+* **French** — `chaque 5 juin et 10 juillet sauf 2028`.
+
+* **Spanish** — `cada 5 de junio y 10 de julio excepto 2028`.
+
+* **Japanese** — `2028年を除く毎年6月5日と7月10日`.
+
+```elixir
+{:repeat, {1, "year"}, [any: [[days: [5], months: [6]], [days: [10], months: [7]]]],
+ [except: [year: 2028]]}
+```
+
+### `every_stretch_of_days`
+
+The days from one date to another, in every year.
+
+* **English** — `every June 5 (to|through) July 10`; `every year from June 5 to July 10`.
+
+* **German** — `jeden 5. Juni bis 10. Juli`; `jedes Jahr vom 5. Juni bis 10. Juli`.
+
+* **French** — `chaque 5 juin au 10 juillet`; `chaque année du 5 juin au 10 juillet`.
+
+* **Spanish** — `cada 5 de junio al 10 de julio`; `cada año del 5 de junio al 10 de julio`.
+
+* **Japanese** — `毎年6月5日から7月10日[まで]`.
+
+```elixir
+{:repeat, {1, "year"}, [days: [5], months: [6], through: {:date, :every, 7, 10}], []}
+```
+
+### `every_stretch_of_holidays`
+
+The days from one with a name to another, in every year.
+
+* **English** — `every Christmas to New Year's Eve`.
+
+* **German** — `jedes Weihnachten bis Silvester`.
+
+* **French** — `chaque Noël à la Saint-Sylvestre`.
+
+* **Spanish** — `cada Navidad a Nochevieja`.
+
+* **Japanese** — `毎年クリスマスから大晦日まで`.
+
+```elixir
+{:repeat, {1, "year"}, [holiday: "Christmas Day", through: {:holiday, :every, "New Year’s Eve"}],
+ []}
+```
+
+### `every_date_before_a_day`
+
+A date of every year before a day of one year.
+
+* **English** — `every June 5 before December 30, 2028`.
+
+* **German** — `jeden 5. Juni vor dem 30. Dezember 2028`.
+
+* **French** — `chaque 5 juin avant le 30 décembre 2028`.
+
+* **Spanish** — `cada 5 de junio antes del 30 de diciembre de 2028`.
+
+* **Japanese** — `2028年12月30日より前の毎年6月5日`.
+
+```elixir
+{:repeat, {1, "year"}, [days: [5], months: [6]], [until: ~D[2028-12-29]]}
+```
+
+### `but_days_before_a_holiday`
+
+A repeat that leaves out a day counted from another.
+
+* **English** — `every Monday except 3 days before Christmas`.
+
+* **German** — `jeden Montag außer 3 Tage vor Weihnachten`.
+
+* **French** — `tous les lundis sauf 3 jours avant Noël`.
+
+* **Spanish** — `cada lunes excepto 3 días antes de Navidad`.
+
+* **Japanese** — `毎週月曜日クリスマスの3日前を除く`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]],
+ [except: [{:away, -3, {:holiday, :every, "Christmas Day"}}]]}
+```
+
+### `but_a_holiday_and_the_day_before`
+
+A repeat that leaves out a day with a name and the day before another.
+
+* **English** — `every day except Christmas and the day before Easter`.
+
+* **German** — `jeden Tag außer Weihnachten und dem Tag vor Ostern`.
+
+* **French** — `chaque jour sauf Noël et la veille de Pâques`.
+
+* **Spanish** — `cada día excepto Navidad y la víspera de Pascua`.
+
+* **Japanese** — `クリスマスと復活祭の1日前を除く毎日`.
+
+```elixir
+{:repeat, {1, "day"}, [],
+ [except: [{:holiday, :every, "Christmas Day"}, {:away, -1, {:holiday, :every, "Easter Sunday"}}]]}
+```
+
+### `repeat_at_an_event_of_the_sky`
+
+A repeat at the time of the sun, which is another each day.
+
+* **English** — `every Monday at sunset`; `sunset every day`; `every Monday 1 hour before sunset`.
+
+* **German** — `jeden Montag bei Sonnenuntergang`.
+
+* **French** — `chaque lundi au coucher du soleil`.
+
+* **Spanish** — `cada lunes al atardecer`.
+
+* **Japanese** — `毎週月曜日の日没`.
+
+```elixir
+:refused
+```
+
+### `middle_of_every_month`
+
+The middle of every month, which is no one day.
+
+* **English** — `the middle of every month`.
+
+* **German** — `Mitte jedes Monats`.
+
+* **French** — `le milieu de chaque mois`.
+
+* **Spanish** — `mediados de cada mes`.
+
+* **Japanese** — `毎月中旬`.
+
+```elixir
+:refused
 ```
 
 ### `every_weekday_at`

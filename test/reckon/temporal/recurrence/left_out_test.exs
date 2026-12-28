@@ -87,4 +87,12 @@ defmodule Reckon.Temporal.Recurrence.LeftOutTest do
                Reckon.calculate("第#{position}月曜日を除く毎週月曜日", locale: :ja)
     end
   end
+
+  test "a day counted from another is left out" do
+    assert_answers([
+      {:en, "every day from March 26, 2027 until March 29, 2027 except the day before Easter",
+       "Mar 26, 2027, Mar 28, 2027, Mar 29, 2027"},
+      {:ja, "2026年12月30日まで毎日、1月1日の3日前を除く", "2026/12/27, 2026/12/28, 2026/12/30"}
+    ])
+  end
 end

@@ -10,7 +10,7 @@ defmodule Reckon.Tokenizer.SpokenSums do
   #
   # An operator that nobody wrote has an empty source and no place.
 
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Lexicon, Locales, Token}
 
   # Before a value: how many times it is wanted, its root or a power of it.
   @before %{
@@ -896,57 +896,74 @@ defmodule Reckon.Tokenizer.SpokenSums do
   @doc false
   # `6pm in 6pm` and `6pm before 8pm` are no length of time. The parser asks,
   # since `Mondays in June` and `Mondays before June` have been read by then.
-  @spec apart([Token.t()]) :: [Token.t()]
-  def apart(tokens) do
-    apart(tokens, false)
+  @spec apart([Token.t()], Locales.tag()) :: [Token.t()]
+  def apart(tokens, locale) do
+    if Enum.any?(tokens, &every?(&1, locale)) and not Enum.any?(tokens, &hour?/1) do
+      tokens
+    else
+      sides_apart(tokens, false)
+    end
+  end
+
+  # `every June 5 before December 30, 2028` ends with a day, and `every day except
+  # Christmas and the day before Easter` leaves one out.
+  defp every?(token, locale) do
+    Lexicon.every?(String.downcase(token.source), locale)
+  end
+
+  defp hour?(token) do
+    match?(%Token{value: %{hour: _hour}}, token)
   end
 
   # `20時間後18時`, whose `後` comes after what it is said of. `18時の20時間後`
   # has been put in the same order by now, and its time was written first.
-  defp apart([%Token{source: side} = word, %Token{} = next | rest], _after_moment?)
+  defp sides_apart([%Token{source: side} = word, %Token{} = next | rest], _after_moment?)
        when side in ["前", "後"] do
     if moment?(next) and next.start > word.start do
       [%{word | kind: :malformed}, next | rest]
     else
-      [word | apart([next | rest], false)]
+      [word | sides_apart([next | rest], false)]
     end
   end
 
   # `every June 5 until 2030` ends with a year.
-  defp apart([%Token{value: %{day: _day} = fields} = day, %Token{} = until, year | rest], _after?)
+  defp sides_apart(
+         [%Token{value: %{day: _day} = fields} = day, %Token{} = until, year | rest],
+         _after?
+       )
        when not is_map_key(fields, :hour) and year.kind == :number and year.value in 1901..9999 do
     if String.downcase(until.source) in @until do
-      [day, until | apart([year | rest], false)]
+      [day, until | sides_apart([year | rest], false)]
     else
-      [day | apart([until, year | rest], true)]
+      [day | sides_apart([until, year | rest], true)]
     end
   end
 
   # `18:00 antes de 19:00`
-  defp apart([%Token{} = word, %Token{value: :of} = of, %Token{} = next | rest], true) do
+  defp sides_apart([%Token{} = word, %Token{value: :of} = of, %Token{} = next | rest], true) do
     if moment?(next) and String.downcase(word.source) in @no_span do
       [%{word | kind: :malformed}, of, next | rest]
     else
-      [word | apart([of, next | rest], word.kind != :operator)]
+      [word | sides_apart([of, next | rest], word.kind != :operator)]
     end
   end
 
-  defp apart([%Token{} = word, %Token{} = next | rest], true) do
+  defp sides_apart([%Token{} = word, %Token{} = next | rest], true) do
     source = String.downcase(word.source)
 
     # `18:00 hasta 20` is not 18:00.
     if (moment?(next) and source in @no_span) or (next.kind == :number and source in @until) do
       [%{word | kind: :malformed}, next | rest]
     else
-      [word | apart([next | rest], word.kind != :operator)]
+      [word | sides_apart([next | rest], word.kind != :operator)]
     end
   end
 
-  defp apart([token | rest], _after_moment?) do
-    [token | apart(rest, moment?(token))]
+  defp sides_apart([token | rest], _after_moment?) do
+    [token | sides_apart(rest, moment?(token))]
   end
 
-  defp apart([], _after_moment?) do
+  defp sides_apart([], _after_moment?) do
     []
   end
 

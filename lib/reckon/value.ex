@@ -393,8 +393,15 @@ defmodule Reckon.Value do
     end
   end
 
-  # A day, a day with a time, the hours from one time to another, or a part of a day.
+  # Days on end, a day, a day with a time, the hours from one time to another, or a part
+  # of a day.
   # A time on another clock is written as it is there.
+  defp occurrence(%{metadata: %{through: last}} = interval, locale) do
+    with {:ok, first} <- Tempo.to_date(Tempo.Interval.from(interval)) do
+      Localize.Interval.to_string(first, last, locale: locale, format: :medium)
+    end
+  end
+
   defp occurrence(interval, locale) do
     first = Tempo.Interval.from(interval)
 

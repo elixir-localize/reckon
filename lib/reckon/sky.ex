@@ -582,6 +582,55 @@ defmodule Reckon.Sky do
     match?([_ | _], Lexicon.sky_events(words, locale)) or Phases.named?(words, locale)
   end
 
+  @doc false
+  # Whether a line says when the sun or the moon does something, and does not only have
+  # the word in the name of something else: `sunrise every Monday`, and not `sunrise yoga
+  # every Monday`.
+  @spec time_of?([Token.t()], Locales.tag()) :: boolean()
+  def time_of?(tokens, locale) do
+    words = words_of(tokens)
+
+    words
+    |> Lexicon.sky_events(locale)
+    |> Enum.any?(fn {_event, form} ->
+      form = without_spaces(form)
+
+      Enum.any?(0..(length(words) - 1)//1, &on_its_own?(Enum.drop(tokens, &1), form, locale))
+    end)
+  end
+
+  # Whether the tokens open with the event, and with no more of a name behind it.
+  defp on_its_own?(tokens, form, locale) do
+    case after_form(words_of(tokens), form) do
+      {:ok, count} -> not another_name?(Enum.at(tokens, count), locale)
+      :error -> false
+    end
+  end
+
+  # How many words the form takes that the words open with.
+  defp after_form(words, form) do
+    said = Enum.scan(words, &(&2 <> &1))
+
+    case Enum.find_index(said, &(without_spaces(&1) == form)) do
+      nil -> :error
+      index -> {:ok, index + 1}
+    end
+  end
+
+  defp without_spaces(text) do
+    String.replace(text, " ", "")
+  end
+
+  defp another_name?(%Token{kind: :word, source: source}, locale) do
+    word = String.downcase(source)
+
+    not (Lexicon.every?(word, locale) or String.length(word) < 3)
+  end
+
+  defp another_name?(_token, _locale) do
+    false
+  end
+
   defp words_of(tokens) do
     Enum.map(tokens, &String.downcase(String.trim(&1.source)))
   end

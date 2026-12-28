@@ -18,6 +18,10 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **Hours, months and working days from a day that comes round** — `3 hours before every Christmas`, `2 workdays before every Christmas`, `3 days before every weekend` and `the end of every week`, in all five languages. 2026-12-28.
+
+* [x] **Several days of a year, and stretches of them** — `every June 5 and July 10` and `every June 5 to July 10`, and `every Monday except 3 days before Christmas`. `every Monday at sunset` answered with the Mondays alone, and is refused. 2026-12-28.
+
 * [x] **So many days from any day that comes round** — `3 days before every Christmas`, `3 days before the last Friday of every month` and `the end of every other month`, in all five languages. 2026-12-28.
 
 * [x] **So many days from a day that comes round** — `3 days before the end of every month` and `2 days after the 15th of every month`, by days that Tempo counts from the end of a month. 2026-12-28.

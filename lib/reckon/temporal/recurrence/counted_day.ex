@@ -140,7 +140,7 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
   end
 
   defp japanese_day(amount, sign, {tokens, rest}, [%Token{source: "の"} = of | day], context) do
-    if comes_round?(day, rest, context) do
+    if comes_round?(day, rest, context) or left_out?(rest, context) do
       {side, _rest} = Enum.split(tokens, 3)
 
       japanese(rest, Enum.reverse(side, [of | day]), context)
@@ -149,11 +149,45 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
     end
   end
 
-  defp japanese_day(amount, sign, {[token | others], rest}, before, context) do
-    case shift(context.today, amount, sign) do
+  # `毎年クリスマスの前日`, whose day has been put last.
+  defp japanese_day(
+         _amount,
+         _sign,
+         {tokens, [%Token{kind: :temporal, value: %{day: _day}} | _] = rest},
+         [every | _] = before,
+         context
+       ) do
+    {side, _rest} = Enum.split(tokens, 3)
+
+    if every?(every, context.locale) do
+      japanese(rest, Enum.reverse(side, before), context)
+    else
+      japanese_from_today(tokens, rest, before, context)
+    end
+  end
+
+  defp japanese_day(_amount, _sign, {tokens, rest}, before, context) do
+    japanese_from_today(tokens, rest, before, context)
+  end
+
+  defp japanese_from_today([token | others] = tokens, rest, before, context) do
+    [_count, _unit, %Token{value: side} | _] = tokens
+
+    {:ok, amount, _side} = amount(tokens, context.locale)
+
+    case shift(context.today, amount, sign(side)) do
       {:ok, date} -> japanese(rest, [dated(date) | before], context)
       :error -> japanese(others, [token | before], context)
     end
+  end
+
+  # `クリスマスの3日前を除く毎日`
+  defp left_out?(rest, context) do
+    said = Enum.map(rest, &word/1)
+
+    Enum.any?(Lexicon.exceptions(context.locale), fn {phrase, side} ->
+      side == :after and List.starts_with?(said, phrase)
+    end)
   end
 
   # `毎月末の3日前` is a day of every month, which `DaysAway` reads.
@@ -220,7 +254,10 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
     :error
   end
 
-  defp in_words(said, locale) do
+  @doc false
+  # A count that is said: `a`, `three`.
+  @spec in_words(String.t(), Locales.tag()) :: {:ok, pos_integer()} | :error
+  def in_words(said, locale) do
     if said in Map.get(@one, Locales.language(locale), []) do
       {:ok, 1}
     else

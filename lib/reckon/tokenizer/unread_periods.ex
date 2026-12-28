@@ -4,7 +4,7 @@ defmodule Reckon.Tokenizer.UnreadPeriods do
   # Lines about a whole month or week that would be answered with a part of what they
   # say. `every June` does not say which day of it comes round, and `next week in the
   # evening` has seven evenings. They are refused, and not answered with the June or the
-  # week alone. So is `every June 5 to July 10`, a stretch of days in each year.
+  # week alone.
 
   alias Almanac.Weekdays
   alias Reckon.{Lexicon, Locales, Token}
@@ -19,45 +19,27 @@ defmodule Reckon.Tokenizer.UnreadPeriods do
   @day_fields [:day, :day_of_week, :holiday, :hour]
   @periods [:week, :month, :quarter, :year]
   @quarters ~w(Q q T t)
-  @to ~w(to à au a al から)
 
   @doc false
   @spec check([Token.t()], Locales.tag()) :: :ok | {:error, {:unexpected, String.t()}}
   def check(tokens, locale) do
-    case stretch_that_repeats(tokens, locale) do
-      nil -> read(tokens, locale)
-      %Token{source: source} -> {:error, {:unexpected, source}}
-    end
-  end
-
-  defp stretch_that_repeats([every, from, %Token{source: to} = joining, last | rest], locale) do
-    if String.downcase(to) in @to and date?(from) and date?(last) and
-         Lexicon.every?(String.downcase(every.source), locale) do
-      last
-    else
-      stretch_that_repeats([from, joining, last | rest], locale)
-    end
-  end
-
-  defp stretch_that_repeats(_tokens, _locale) do
-    nil
-  end
-
-  defp date?(%Token{kind: :temporal, value: %{month: _month, day: _day}}) do
-    true
-  end
-
-  defp date?(_token) do
-    false
-  end
-
-  defp read(tokens, locale) do
-    if Enum.any?(tokens, &(amount?(&1) or day?(&1, locale))) or
+    if Enum.any?(tokens, &(amount?(&1) or day?(&1, locale))) or a_day_of_it?(tokens, locale) or
          PeriodEnds.of_a_month?(tokens, locale) do
       :ok
     else
       refused(tokens, locale)
     end
+  end
+
+  # `the last day of every June`, `3 days before every June`
+  defp a_day_of_it?(tokens, locale) do
+    tokens
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.any?(fn [one, other] ->
+      (one.value == "day" and other.value in [:before, :after]) or
+        (other.value == "day" and
+           match?({:ok, _place}, Lexicon.ordinal(String.downcase(one.source), locale)))
+    end)
   end
 
   defp refused(tokens, locale) do

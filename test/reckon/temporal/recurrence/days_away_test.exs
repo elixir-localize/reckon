@@ -55,20 +55,47 @@ defmodule Reckon.Temporal.Recurrence.DaysAwayTest do
     ])
   end
 
-  test "a count that is of no one day is refused" do
-    for line <- [
-          "3 days before every weekend",
-          "3 days before every workday",
-          "3 days before every day",
-          "3 hours before every Christmas",
-          "every Monday except 3 days before Christmas",
-          "every Monday except 2 days after the 15th",
-          "2 months before the end of every year"
-        ] do
-      sheet = Reckon.Sheet.new(line, locale: :en)
+  test "months and working days are counted from each" do
+    assert_answers([
+      {:en, "2 months before the end of every year 2 times", "Oct 31, 2027, Oct 31, 2028"},
+      {:en, "a month after every January 31 2 times", "Feb 28, 2027, Feb 29, 2028"},
+      {:en, "2 workdays before every Christmas 2 times", "Dec 23, 2027, Dec 21, 2028"}
+    ])
+  end
 
-      assert {line, nil} == {line, hd(sheet.lines).formatted}
-    end
+  test "hours before a day are a time of the one before" do
+    assert_answers([
+      {:en, "3 hours before every Christmas 2 times",
+       "Dec 24, 2027, 9:00 PM; Dec 24, 2028, 9:00 PM"},
+      {:en, "2 hours before every Monday at 9am 2 times",
+       "Dec 28, 2026, 7:00 AM; Jan 4, 2027, 7:00 AM"},
+      {:en, "half a day before every Monday", :refused},
+      {:en, "2.5 days before every Monday", :refused},
+      {:en, "-3 days before every Monday", :refused},
+      {:en, "1.5 months before every Christmas", :refused},
+      {:en, "days before every Monday", :refused},
+      {:de, "2,5 Tage vor jedem Montag", :refused},
+      {:ja, "毎週月曜日の2.5日前", :refused},
+      {:de, "anderthalb Stunden vor jedem Montag", :refused}
+    ])
+  end
+
+  test "a weekend is counted from either end, and so are longer periods" do
+    assert_answers([
+      {:en, "3 days before every weekend 2 times", "Dec 30, 2026, Jan 6, 2027"},
+      {:en, "3 days after every weekend 2 times", "Dec 30, 2026, Jan 6, 2027"},
+      {:en, "3 days before every month 2 times", "Dec 29, 2026, Jan 29, 2027"},
+      {:en, "3 days after every June until 2029", "Jul 3, 2027, Jul 3, 2028"}
+    ])
+  end
+
+  test "a count beside a repeat that is of another thing is left alone" do
+    assert_answers([
+      {:en, "every other day for a week from June 1, 2027",
+       "Jun 1, 2027, Jun 3, 2027, Jun 5, 2027, Jun 7, 2027"},
+      {:en, "every third day after June 5, 2027 2 times", "Jun 6, 2027, Jun 9, 2027"},
+      {:en, "3 days before every day", :refused}
+    ])
   end
 
   test "a rule is moved past either end of its month" do

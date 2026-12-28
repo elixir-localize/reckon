@@ -270,10 +270,14 @@ defmodule Reckon.SkyTest do
       assert answer("19 + 22") == "41"
     end
 
-    test "a line that names an event and a recurrence keeps its recurrence" do
-      # `Sky.match/2` runs last for exactly this: claiming the line would
-      # drop the `every` on the floor and answer for one day.
-      assert answer("sunrise every Monday in June 2026") =~ "dates"
+    test "a repeat at the time of an event is refused, since each is at another time" do
+      assert is_nil(answer("sunrise every Monday in June 2026"))
+      assert is_nil(answer("every Monday at sunset"))
+      assert is_nil(answer("every Monday 1 hour before sunset"))
+    end
+
+    test "a repeat of something named for one is still a repeat" do
+      assert answer("sunrise yoga every Monday in June 2026") =~ "dates"
     end
 
     test "and a date on its own is a date" do

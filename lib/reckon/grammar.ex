@@ -276,7 +276,8 @@ defmodule Reckon.Grammar do
   * `slots` is one of `cells/1`.
 
   * `language` is one of `languages/0`. It makes a difference only to a rule with a
-    name in it, `price` or `Preis`, that the sheet itself declares.
+    name in it, `price` or `Preis`, that the sheet itself declares, and to one of the
+    days of a week, which begins on another day in each.
 
   ### Returns
 
@@ -287,7 +288,10 @@ defmodule Reckon.Grammar do
   def tree(rule, slots, language \\ :en)
 
   def tree(%{tree: [_ | _] = trees} = rule, slots, language) do
-    {_values, tree} = Enum.find(trees, fn {values, _tree} -> fits?(values, slots) end)
+    {_values, tree} =
+      Enum.find(trees, fn {values, _tree} ->
+        fits?(values, Map.put(slots, :language, language))
+      end)
 
     tree(%{rule | tree: tree}, slots, language)
   end

@@ -24,7 +24,7 @@ defmodule Reckon.Temporal.Recurrence.HolidayRepeats do
         {:ok, nil}
 
       [%Token{value: %{holiday: holiday} = fields}]
-      when not is_map_key(fields, :year) and not is_map_key(fields, :relative) ->
+      when not is_map_key(fields, :relative) ->
         if Enum.any?(others, &placed?/1) do
           {:error, :not_a_day}
         else
