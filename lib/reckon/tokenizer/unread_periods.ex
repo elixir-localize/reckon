@@ -8,7 +8,7 @@ defmodule Reckon.Tokenizer.UnreadPeriods do
 
   alias Almanac.Weekdays
   alias Reckon.{Lexicon, Locales, Token}
-  alias Reckon.Temporal.Recurrence.DayParts
+  alias Reckon.Temporal.Recurrence.{DayParts, PeriodEnds}
 
   # The words of a repeat that name no day. `daily in June` is every day of it.
   @yearly ~w(yearly annually quarterly monthly fortnightly biweekly weekly
@@ -23,7 +23,8 @@ defmodule Reckon.Tokenizer.UnreadPeriods do
   @doc false
   @spec check([Token.t()], Locales.tag()) :: :ok | {:error, {:unexpected, String.t()}}
   def check(tokens, locale) do
-    if Enum.any?(tokens, &(amount?(&1) or day?(&1, locale))) do
+    if Enum.any?(tokens, &(amount?(&1) or day?(&1, locale))) or
+         PeriodEnds.of_a_month?(tokens, locale) do
       :ok
     else
       refused(tokens, locale)

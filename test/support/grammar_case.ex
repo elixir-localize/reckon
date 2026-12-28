@@ -139,6 +139,15 @@ defmodule Reckon.GrammarCase do
          ["*から毎日", "*は何曜日", "*の午前9時", "1日20ユーロ *まで", "*は営業日ですか"]}
   }
 
+  # A day beside a repeat that no word joins to it, which is used or refused.
+  @beside_a_repeat %{
+    en: ["* every Monday", "every Monday *"],
+    de: ["* jeden Montag", "jeden Montag *"],
+    fr: ["* tous les lundis", "tous les lundis *"],
+    es: ["* cada lunes", "cada lunes *"],
+    ja: ["*毎週月曜日", "毎週月曜日*"]
+  }
+
   # What has a word before the day already, after which another says nothing: `9am
   # on by the 15th`.
   @placed_already %{
@@ -379,7 +388,9 @@ defmodule Reckon.GrammarCase do
         day?(tree),
         {:days, day, last} <- [Reference.value(tree, %{now: now, locale: locale})],
         day == last,
-        {frame, law} <- [{monday, :monday_after} | Enum.map(frames, &{&1, :holds})],
+        {frame, law} <-
+          [{monday, :monday_after} | Enum.map(frames, &{&1, :holds})] ++
+            Enum.map(Map.fetch!(@beside_a_repeat, language), &{&1, :beside}),
         said = String.replace(frame, "*", phrase),
         line = line(said, locale, now),
         wrong_day?({frame, law}, line, tree, {day, DateTime.to_date(now)}, language) do
@@ -389,6 +400,10 @@ defmodule Reckon.GrammarCase do
 
   # A plain day ahead is answered in every phrase but the ones that are always
   # refused, so that a usual line is not lost to a refusal.
+  defp wrong_day?({_frame, :beside}, %{formatted: nil}, _tree, _days, _language) do
+    false
+  end
+
   defp wrong_day?({frame, _law}, %{formatted: nil}, tree, {day, today}, _language) do
     plain?(tree) and Date.diff(day, today) > 7 and not (frame =~ @not_ahead)
   end
@@ -434,6 +449,19 @@ defmodule Reckon.GrammarCase do
       end)
   end
 
+  # `every Monday Friday` is both days, and `every Monday the 15th` each Monday
+  # that is one. `jeden Montag morgen` is its morning.
+  defp of_day?(:beside, {:repeat, _step, parts, stated} = read, tree, day, _language) do
+    holds?(read, tree) or Enum.any?(coming(day), &holds?(read, &1)) or
+      elem(tree, 0) == :weekday or its_week?(parts, stated, day) or
+      Keyword.has_key?(stated, :part) or
+      (parts[:days] == [day.day] and is_nil(parts[:months]))
+  end
+
+  defp of_day?(:beside, read, tree, day, _language) do
+    holds?(read, tree) or holds?(read, day)
+  end
+
   # `every 2 weeks starting Monday` is on Mondays, from the coming one.
   defp of_day?(:holds, {:repeat, _step, [weekdays: [{nil, weekday}]], []}, tree, day, _language) do
     elem(tree, 0) == :weekday and weekday == Date.day_of_week(day)
@@ -452,6 +480,16 @@ defmodule Reckon.GrammarCase do
 
   defp of_day?(:holds, read, tree, day, _language) do
     holds?(read, tree) or Enum.any?(coming(day), &holds?(read, &1))
+  end
+
+  # `every Monday Monday of next week` is that Monday.
+  defp its_week?(parts, stated, day) do
+    parts[:weekdays] == [{nil, Date.day_of_week(day)}] and
+      match?(
+        [{:from, first}, {:until, last}] when is_struct(first, Date) and is_struct(last, Date),
+        stated
+      ) and
+      day in Date.range(stated[:from], stated[:until])
   end
 
   # A day with no year is the nearest alone, and the coming one in a repeat.
@@ -863,6 +901,14 @@ defmodule Reckon.GrammarCase do
     {:length, 0, seconds} = Reference.canonical(line.value, context.locale)
 
     abs(DateTime.diff(finish, start) - seconds) <= 120
+  end
+
+  # The tree has the day that is so far from the first of the clocks.
+  defp right?(:every_weekday_from_counted, slots, {:repeat, step, days, _from}, line, context) do
+    {count, unit} = slots.length
+    from = Date.shift(DateTime.to_date(context.now), [{unit, count}])
+
+    right?(:counted, slots, {:repeat, step, days, [from: from]}, line, context)
   end
 
   # Two answers are each right.

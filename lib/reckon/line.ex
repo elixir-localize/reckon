@@ -69,6 +69,8 @@ defmodule Reckon.Line do
     Value
   }
 
+  alias Reckon.Temporal.Recurrence.Unread
+
   @type kind ::
           :blank
           | :heading
@@ -548,13 +550,22 @@ defmodule Reckon.Line do
   defp compute_or_retry(tokens, context) do
     case compute(tokens, context) do
       {:error, reason} when reason == :not_a_day or elem(reason, 0) == :unexpected ->
-        again(Token.demote_days(tokens), tokens, context, reason)
+        without_days(tokens, context, reason)
 
       {:error, reason} when elem(reason, 0) in @disagreements ->
         retry(tokens, context, reason)
 
       result ->
         result
+    end
+  end
+
+  # The 13 of `tous les lundis vendredi dernier 13` is no amount beside a remark.
+  defp without_days(tokens, context, reason) do
+    if reason == :not_a_day and Unread.beside_a_day?(tokens, context.locale) do
+      {:error, reason}
+    else
+      again(Token.demote_days(tokens), tokens, context, reason)
     end
   end
 

@@ -5630,6 +5630,213 @@ A weekday of every week, from a date on.
 {:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2028-12-15]]}
 ```
 
+### `every_weekday_from_counted`
+
+A weekday of every week, from a number of days, weeks or months on.
+
+* `{length}` is a `length`: `[{10, :day}, {2, :week}, {3, :month}]`.
+
+* **English** — `every Monday (starting|beginning) in {length}`; `every Monday from {length} from (now|today)`.
+
+* **German** — `jeden Montag ab in {length.dative}`.
+
+* **French** — `chaque lundi à partir de dans {length}`.
+
+* **Spanish** — `cada lunes a partir de dentro de {length}`.
+
+* **Japanese** — `{length}後から毎週月曜日`.
+
+```elixir
+# where length is {10, :day}
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2027-01-06]]}
+
+# where length is {2, :week}
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2027-01-10]]}
+
+# where length is {3, :month}
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2027-03-27]]}
+```
+
+### `every_weekday_from_days_after`
+
+A weekday of every week, from so many days after a date on.
+
+* **English** — `every Monday (starting|from) 10 days after March 31, 2027`.
+
+* **German** — `jeden Montag ab 10 Tage nach dem 31. März 2027`.
+
+* **French** — `chaque lundi à partir de 10 jours après le 31 mars 2027`.
+
+* **Spanish** — `cada lunes desde 10 días después del 31 de marzo de 2027`.
+
+* **Japanese** — `2027年3月31日の10日後から毎週月曜日`; `2027年3月末の10日後から毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2027-04-10]]}
+```
+
+### `every_day_until_days_before`
+
+Every day until so many days before a date.
+
+* **English** — `every day until 3 days before June 5, 2029`.
+
+* **German** — `jeden Tag bis 3 Tage vor dem 5. Juni 2029`.
+
+* **French** — `chaque jour jusqu'à 3 jours avant le 5 juin 2029`.
+
+* **Spanish** — `cada día hasta 3 días antes del 5 de junio de 2029`.
+
+* **Japanese** — `2029年6月5日の3日前まで毎日`.
+
+```elixir
+{:repeat, {1, "day"}, [], [until: ~D[2029-06-02]]}
+```
+
+### `end_of_a_month_every_year`
+
+The last day of a month, every year.
+
+* **English** — `every year at the end of March`; `[the] end of March every year`; `every end of March`.
+
+* **German** — `jedes Jahr Ende März`; `Ende März jedes Jahr`.
+
+* **French** — `chaque année fin mars`; `chaque année à la fin de mars`.
+
+* **Spanish** — `cada año a fin de marzo`; `cada año al final de marzo`.
+
+* **Japanese** — `毎年3月末`; `3月末毎年`.
+
+```elixir
+{:repeat, {1, "year"}, [days: [-1], months: [3]], []}
+```
+
+### `days_before_the_end_of_every_month`
+
+So many days before the last day of every month.
+
+* **English** — `(3|three) days before [the] end of every month`; `3 days before the last day of every month`; `every month 3 days before the end`.
+
+* **German** — `3 Tage vor dem Ende jedes Monats`; `3 Tage vor jedem Monatsende`; `jeden Monat 3 Tage vor Monatsende`.
+
+* **French** — `3 jours avant la fin de chaque mois`; `3 jours avant le dernier jour de chaque mois`.
+
+* **Spanish** — `3 días antes del (fin|final) de cada mes`; `3 días antes del último día de cada mes`.
+
+* **Japanese** — `毎月末の3日前`; `毎月末日の3日前`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [-4]], []}
+```
+
+### `days_after_a_day_of_every_month`
+
+So many days after a day of every month.
+
+* **English** — `2 days after the 15th of every month`.
+
+* **German** — `2 Tage nach dem 15. jedes Monats`.
+
+* **French** — `2 jours après le 15 de chaque mois`.
+
+* **Spanish** — `2 días después del 15 de cada mes`.
+
+* **Japanese** — `毎月15日の2日後`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [17]], []}
+```
+
+### `days_before_the_first_of_every_month`
+
+So many days before the first of every month, counted from the end of the one before.
+
+* **English** — `3 days before the 1st of every month`.
+
+* **German** — `3 Tage vor dem 1. jedes Monats`.
+
+* **French** — `3 jours avant le 1er de chaque mois`.
+
+* **Spanish** — `3 días antes del 1 de cada mes`.
+
+* **Japanese** — `毎月1日の3日前`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [-3]], []}
+```
+
+### `days_before_a_date_every_year`
+
+So many days before a date of every year.
+
+* **English** — `3 days before June 5 every year`; `3 days before every June 5`.
+
+* **German** — `jedes Jahr 3 Tage vor dem 5. Juni`.
+
+* **French** — `chaque année 3 jours avant le 5 juin`.
+
+* **Spanish** — `cada año 3 días antes del 5 de junio`.
+
+* **Japanese** — `毎年6月5日の3日前`.
+
+```elixir
+{:repeat, {1, "year"}, [days: [2], months: [6]], []}
+```
+
+### `days_before_every_weekday`
+
+So many days before a weekday of every week, which is another weekday.
+
+* **English** — `3 days before every Monday`.
+
+* **German** — `3 Tage vor jedem Montag`.
+
+* **French** — `3 jours avant chaque lundi`.
+
+* **Spanish** — `3 días antes de cada lunes`.
+
+* **Japanese** — `毎週月曜日の3日前`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 5]], []}
+```
+
+### `days_before_the_last_weekday`
+
+So many days before a weekday that is in no fixed place in its month.
+
+* **English** — `3 days before the last Friday of every month`.
+
+* **German** — `3 Tage vor dem letzten Freitag jedes Monats`.
+
+* **French** — `3 jours avant le dernier vendredi de chaque mois`.
+
+* **Spanish** — `3 días antes del último viernes de cada mes`.
+
+* **Japanese** — `毎月最後の金曜日の3日前`.
+
+```elixir
+:refused
+```
+
+### `day_beside_a_repeat`
+
+A day beside a repeat that no word joins to it.
+
+* **English** — `June 5 every Monday`; `every Monday June 5`; `the 5th every Monday`; `tomorrow every Monday`.
+
+* **German** — `5. Juni jeden Montag`; `jeden Montag 5. Juni`; `Ende März jeden Montag`.
+
+* **French** — `5 juin chaque lundi`; `chaque lundi 5 juin`; `fin mars chaque lundi`.
+
+* **Spanish** — `5 de junio cada lunes`; `cada lunes 5 de junio`; `fin de marzo cada lunes`.
+
+* **Japanese** — `3月末の10日後毎週月曜日9時から17時`; `10日後毎週月曜日`; `5日毎週月曜日`; `3月末毎週月曜日`; `来週の金曜日毎週月曜日`.
+
+```elixir
+:refused
+```
+
 ### `weekday_after_date`
 
 The first weekday after a date, or the last before it.

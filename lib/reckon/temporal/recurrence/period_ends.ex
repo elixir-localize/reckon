@@ -158,6 +158,80 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
       end)
   end
 
+  @doc false
+  # Whether a line has the edge of a month that is named: `every Monday at the
+  # end of March`.
+  @spec of_a_month?([Token.t()], Locales.tag()) :: boolean()
+  def of_a_month?(tokens, locale) do
+    context = %{language: Locales.language(locale), locale: locale}
+
+    Enum.any?(0..length(tokens), fn index ->
+      rest = Enum.drop(tokens, index)
+
+      match?({:ok, _position, _rest}, month_edge(rest, context)) or japanese_month_end?(rest)
+    end)
+  end
+
+  @doc false
+  # `every year at the end of March` is its last day, as `the last day of March
+  # every year` is.
+  @spec in_months([Token.t()], Locales.tag()) :: [Token.t()]
+  def in_months(tokens, locale) do
+    month_days(tokens, %{language: Locales.language(locale), locale: locale})
+  end
+
+  # `毎年3月末`, which is read as `3月末毎年` is.
+  defp month_days(
+         [%Token{source: "毎年"} = every, month, %Token{source: "末"} = edge | rest],
+         _context
+       ) do
+    [month, edge, every | rest]
+  end
+
+  defp month_days([token | rest] = tokens, context) do
+    case month_edge(tokens, context) do
+      {:ok, position, rest} -> day(position, context) ++ rest
+      :error -> [token | month_days(rest, context)]
+    end
+  end
+
+  defp month_days([], _context) do
+    []
+  end
+
+  defp month_edge([%Token{} = edge | rest], %{language: language} = context)
+       when language != :ja do
+    with {:ok, position} <- position(edge, context) do
+      {_bridge, month} = Enum.split_while(rest, &(bridge?(&1, context) or contracted?(&1)))
+
+      if named_month?(List.first(month)) do
+        {:ok, position, rest}
+      else
+        :error
+      end
+    end
+  end
+
+  defp month_edge(_tokens, _context) do
+    :error
+  end
+
+  defp japanese_month_end?([month, %Token{source: "末"} | _rest]) do
+    named_month?(month)
+  end
+
+  defp japanese_month_end?(_tokens) do
+    false
+  end
+
+  defp named_month?(%Token{kind: :temporal, value: %{month: _month} = fields}) do
+    not is_map_key(fields, :day) and not is_map_key(fields, :relative)
+  end
+
+  defp named_month?(_token) do
+    false
+  end
+
   defp arranged([], _context) do
     []
   end
@@ -178,6 +252,7 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
       ["初日" | _] -> {:ok, [token | first_day(every)], Enum.drop(rest, 1)}
       ["最初", "の", "日" | _] -> {:ok, [token | first_day(every)], Enum.drop(rest, 3)}
       ["末日" | _] -> {:ok, [token, word("末")], Enum.drop(rest, 1)}
+      ["月末" | _] when every == "毎月" -> {:ok, [token, word("末")], Enum.drop(rest, 1)}
       ["最終日" | _] -> {:ok, [token, word("末")], Enum.drop(rest, 1)}
       ["最後", "の", "日" | _] -> {:ok, [token, word("末")], Enum.drop(rest, 3)}
       [_word | _] -> in_no_day(token, rest, context)

@@ -2231,6 +2231,12 @@ defmodule Reckon.Tokenizer do
     ["から", "今", "まで" | whole_particle(rest)]
   end
 
+  # `5日毎週月曜日` comes back as `日毎`, `週` and `月曜日`.
+  defp whole_particle([counted, period | rest])
+       when counted in ["日毎", "週毎", "月毎", "年毎"] and period in ["日", "週", "月", "年"] do
+    [String.trim_trailing(counted, "毎"), "毎" <> period | whole_particle(rest)]
+  end
+
   # `3か月間` comes back as `か月` and `間`, which is also an old unit of length.
   defp whole_particle([piece, "間" | rest]) do
     if String.ends_with?(piece, ["月", "四半期"]) do

@@ -106,6 +106,7 @@ defmodule Reckon.Temporal.Recurrence do
     Bounds,
     Counted,
     DayParts,
+    DaysAway,
     Excluded,
     Habits,
     HolidayRepeats,
@@ -116,6 +117,7 @@ defmodule Reckon.Temporal.Recurrence do
     PeriodEnds,
     Positions,
     TimesOfDay,
+    Unread,
     WeekdayList
   }
 
@@ -251,6 +253,9 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   defp dates(written, locale, options) do
+    {written, away} = DaysAway.split(written, locale)
+    options = Keyword.put(options, :away, away)
+
     tokens =
       written
       |> Lasting.counts_apart(locale)
@@ -272,6 +277,7 @@ defmodule Reckon.Temporal.Recurrence do
       Habits.no_repeat?(tokens, locale) -> {:error, :no_dates}
       how_many_days?(tokens) -> :error
       every? and last_week_of?(written, locale) -> {:error, :not_a_day}
+      every? and Unread.beside_a_day?(written, locale) -> {:error, :not_a_day}
       every? -> every(tokens, locale, options)
       true -> unsaid(tokens, words, locale, options)
     end
@@ -580,16 +586,29 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   defp ruled(tokens, locale, options) do
-    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    reference = today(options)
 
     with {:ok, tokens, length} <- Lasting.split(tokens, locale),
          {:ok, tokens, bounds} <- Bounds.split(tokens, locale, reference) do
-      if repeats?(tokens, locale) and (numbered?(tokens) or PeriodEnds.left_over?(tokens, locale)) do
+      if repeats?(tokens, locale) and unread?(tokens, locale) do
         {:error, :not_a_day}
       else
-        build(tokens, Map.put(bounds, :length, length), locale, reference)
+        bounds = Map.merge(bounds, %{length: length, away: options[:away]})
+
+        build(tokens, bounds, locale, reference)
       end
     end
+  end
+
+  defp today(options) do
+    Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+  end
+
+  defp unread?(tokens, locale) do
+    {spacing, _spent} = find_spacing(tokens, locale)
+
+    numbered?(tokens) or PeriodEnds.left_over?(tokens, locale) or
+      Unread.day?(tokens, spacing, locale)
   end
 
   defp repeats?(tokens, locale) do
@@ -601,6 +620,7 @@ defmodule Reckon.Temporal.Recurrence do
   defp build(tokens, bounds, locale, reference) do
     tokens =
       tokens
+      |> in_months(locale)
       |> Enum.flat_map(&WeekdayOnDay.apart/1)
       |> Enum.flat_map(&part_ordinal/1)
       |> MonthDays.mark(locale)
@@ -609,8 +629,17 @@ defmodule Reckon.Temporal.Recurrence do
 
     case holiday(spend(tokens, spent), locale) do
       {:ok, nil} -> build(tokens, {spacing, spent}, bounds, locale, reference)
+      {:ok, _holiday} when not is_nil(bounds.away) -> {:error, :not_a_day}
       {:ok, holiday} -> each_year(holiday, tokens, spacing, bounds, reference)
       {:error, _reason} = error -> error
+    end
+  end
+
+  defp in_months(tokens, locale) do
+    if repeats?(tokens, locale) do
+      PeriodEnds.in_months(tokens, locale)
+    else
+      tokens
     end
   end
 
@@ -662,7 +691,8 @@ defmodule Reckon.Temporal.Recurrence do
   defp build(tokens, {spacing, spent}, bounds, locale, reference) do
     with {:ok, facts} <- facts(spend(tokens, spent), spacing, locale),
          {:ok, {frequency, parts}} <- compose(facts),
-         {:ok, frequency, interval} <- space(frequency, facts) do
+         {:ok, frequency, interval} <- space(frequency, facts),
+         {:ok, {frequency, parts}} <- DaysAway.moved({frequency, parts}, bounds.away, interval) do
       begins = bounds.start || start_date(tokens)
       from = begins || reference
       repeats = write(frequency, interval, parts)

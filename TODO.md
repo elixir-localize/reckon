@@ -18,6 +18,12 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **So many days from a day that comes round** — `3 days before the end of every month` and `2 days after the 15th of every month`, by days that Tempo counts from the end of a month. 2026-12-28.
+
+* [x] **A day beside a repeat** — `3月末の10日後毎週月曜日` was Sundays and `June 5 every Monday` dropped the 5. A day that no word joins to a repeat is refused, and a law puts every day of the grammar there. 2026-12-28.
+
+* [x] **A repeat that begins or ends so far from a day** — `every Monday starting in 10 days`, `10日後から毎週月曜日`, `every day until 3 days before June 5` and `every year at the end of March`. 2026-12-28.
+
 * [x] **Names for times and lengths** — `start in Berlin`, `every Monday at start` and `in shift` read as their values do, and `now` keeps the reader's clock. 2026-12-28.
 
 * [x] **A repeat for so many hours** — `every Monday at 9am for 8 hours`, in every language, and `6pm - now` and `9am to now`. 2026-12-28.

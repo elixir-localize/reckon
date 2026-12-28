@@ -100,6 +100,8 @@ defmodule Reckon.Parser do
     ZoneQuestion
   }
 
+  alias Reckon.Temporal.Recurrence.CountedDay
+
   alias Reckon.Tokenizer.{
     AtRate,
     BesideBrackets,
@@ -353,6 +355,7 @@ defmodule Reckon.Parser do
       |> BesideBrackets.arrange(variables)
       |> OutOf.arrange(locale)
       |> ToldSums.arrange(locale)
+      |> CountedDay.join(locale, today(options))
 
     # `100 EUR in francs` is refused before its last words are a remark.
     with :ok <- SharedCurrencies.check(tokens, variables, locale),
@@ -378,6 +381,10 @@ defmodule Reckon.Parser do
       |> SpokenSums.apart()
       |> recognise(variables, options)
     end
+  end
+
+  defp today(options) do
+    Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
   end
 
   defp with_prices(tokens, variables, locale) do

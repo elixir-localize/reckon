@@ -132,6 +132,10 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **A time beside the sun** — `sunset tomorrow at 5pm` and `sunset next week` are refused, since the sunset of tomorrow or of today would leave a part of them out.
 
+* **A day beside a repeat** — `every Monday June 5` and `10日後毎週月曜日` are refused, since no word says what the day is to the repeat. `every Monday the 13th` is each Monday that is a 13th, and with `starting`, `until` or `から` the day is where the repeat begins or ends.
+
+* **So many days from a day that comes round** — `3 days before the end of every month` is `BYMONTHDAY=-4`, counted from the last day. What passes the end of a month is counted in the next. `3 days before the last Friday of every month` and `30 days before the end of every month` are refused, since no one day of a month is meant, and so is a count from a holiday.
+
 * **What comes round within a day** — `every hour` begins now, and `every hour from 9am` keeps to the hours from 9 and leaves out those that are over. `every hour on Monday` and `every hour 3 times` are refused.
 
 * **`1 month in days`** — a month has no one number of days.

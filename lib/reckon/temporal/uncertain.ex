@@ -74,6 +74,7 @@ defmodule Reckon.Temporal.Uncertain do
     vocabulary = Lexicon.uncertainty(locale)
 
     cond do
+      Enum.any?(words, &Lexicon.every?(&1, locale)) -> :error
       year = named_before_era(tokens) -> {:ok, {:uncertain, era_year(year)}}
       year = around_year(words, tokens, locale) -> {:ok, {:uncertain, "#{pad(year)}~"}}
       decade = find_decade(tokens, locale) -> {:ok, {:uncertain, decade}}

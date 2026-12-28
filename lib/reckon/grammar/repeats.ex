@@ -354,6 +354,183 @@ defmodule Reckon.Grammar.Repeats do
         tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [from: ~D[2028-12-15]]}
       },
       %{
+        name: :every_weekday_from_counted,
+        means: "a weekday of every week, from a number of days, weeks or months on",
+        slots: [length: {:length, [{10, :day}, {2, :week}, {3, :month}]}],
+        said: %{
+          en: [
+            "every Monday (starting|beginning) in {length}",
+            "every Monday from {length} from (now|today)"
+          ],
+          de: ["jeden Montag ab in {length.dative}"],
+          fr: ["chaque lundi à partir de dans {length}"],
+          es: ["cada lunes a partir de dentro de {length}"],
+          ja: ["{length}後から毎週月曜日"]
+        },
+        tree: [
+          {[length: {10, :day}],
+           {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [from: ~D[2027-01-06]]}},
+          {[length: {2, :week}],
+           {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [from: ~D[2027-01-10]]}},
+          {[length: {3, :month}],
+           {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [from: ~D[2027-03-27]]}}
+        ]
+      },
+      %{
+        name: :every_weekday_from_days_after,
+        means: "a weekday of every week, from so many days after a date on",
+        slots: [],
+        said: %{
+          en: ["every Monday (starting|from) 10 days after March 31, 2027"],
+          de: ["jeden Montag ab 10 Tage nach dem 31. März 2027"],
+          fr: ["chaque lundi à partir de 10 jours après le 31 mars 2027"],
+          es: ["cada lunes desde 10 días después del 31 de marzo de 2027"],
+          ja: ["2027年3月31日の10日後から毎週月曜日", "2027年3月末の10日後から毎週月曜日"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], [from: ~D[2027-04-10]]}
+      },
+      %{
+        name: :every_day_until_days_before,
+        means: "every day until so many days before a date",
+        slots: [],
+        said: %{
+          en: ["every day until 3 days before June 5, 2029"],
+          de: ["jeden Tag bis 3 Tage vor dem 5. Juni 2029"],
+          fr: ["chaque jour jusqu'à 3 jours avant le 5 juin 2029"],
+          es: ["cada día hasta 3 días antes del 5 de junio de 2029"],
+          ja: ["2029年6月5日の3日前まで毎日"]
+        },
+        tree: {:repeat, {1, "day"}, [], [until: ~D[2029-06-02]]}
+      },
+      %{
+        name: :end_of_a_month_every_year,
+        means: "the last day of a month, every year",
+        slots: [],
+        said: %{
+          en: [
+            "every year at the end of March",
+            "[the] end of March every year",
+            "every end of March"
+          ],
+          de: ["jedes Jahr Ende März", "Ende März jedes Jahr"],
+          fr: ["chaque année fin mars", "chaque année à la fin de mars"],
+          es: ["cada año a fin de marzo", "cada año al final de marzo"],
+          ja: ["毎年3月末", "3月末毎年"]
+        },
+        tree: {:repeat, {1, "year"}, [days: [-1], months: [3]], []}
+      },
+      %{
+        name: :days_before_the_end_of_every_month,
+        means: "so many days before the last day of every month",
+        slots: [],
+        said: %{
+          en: [
+            "(3|three) days before [the] end of every month",
+            "3 days before the last day of every month",
+            "every month 3 days before the end"
+          ],
+          de: [
+            "3 Tage vor dem Ende jedes Monats",
+            "3 Tage vor jedem Monatsende",
+            "jeden Monat 3 Tage vor Monatsende"
+          ],
+          fr: [
+            "3 jours avant la fin de chaque mois",
+            "3 jours avant le dernier jour de chaque mois"
+          ],
+          es: [
+            "3 días antes del (fin|final) de cada mes",
+            "3 días antes del último día de cada mes"
+          ],
+          ja: ["毎月末の3日前", "毎月末日の3日前"]
+        },
+        tree: {:repeat, {1, "month"}, [days: [-4]], []}
+      },
+      %{
+        name: :days_after_a_day_of_every_month,
+        means: "so many days after a day of every month",
+        slots: [],
+        said: %{
+          en: ["2 days after the 15th of every month"],
+          de: ["2 Tage nach dem 15. jedes Monats"],
+          fr: ["2 jours après le 15 de chaque mois"],
+          es: ["2 días después del 15 de cada mes"],
+          ja: ["毎月15日の2日後"]
+        },
+        tree: {:repeat, {1, "month"}, [days: [17]], []}
+      },
+      %{
+        name: :days_before_the_first_of_every_month,
+        means:
+          "so many days before the first of every month, counted from the end of the one before",
+        slots: [],
+        said: %{
+          en: ["3 days before the 1st of every month"],
+          de: ["3 Tage vor dem 1. jedes Monats"],
+          fr: ["3 jours avant le 1er de chaque mois"],
+          es: ["3 días antes del 1 de cada mes"],
+          ja: ["毎月1日の3日前"]
+        },
+        tree: {:repeat, {1, "month"}, [days: [-3]], []}
+      },
+      %{
+        name: :days_before_a_date_every_year,
+        means: "so many days before a date of every year",
+        slots: [],
+        said: %{
+          en: ["3 days before June 5 every year", "3 days before every June 5"],
+          de: ["jedes Jahr 3 Tage vor dem 5. Juni"],
+          fr: ["chaque année 3 jours avant le 5 juin"],
+          es: ["cada año 3 días antes del 5 de junio"],
+          ja: ["毎年6月5日の3日前"]
+        },
+        tree: {:repeat, {1, "year"}, [days: [2], months: [6]], []}
+      },
+      %{
+        name: :days_before_every_weekday,
+        means: "so many days before a weekday of every week, which is another weekday",
+        slots: [],
+        said: %{
+          en: ["3 days before every Monday"],
+          de: ["3 Tage vor jedem Montag"],
+          fr: ["3 jours avant chaque lundi"],
+          es: ["3 días antes de cada lunes"],
+          ja: ["毎週月曜日の3日前"]
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 5}]], []}
+      },
+      %{
+        name: :days_before_the_last_weekday,
+        means: "so many days before a weekday that is in no fixed place in its month",
+        slots: [],
+        said: %{
+          en: ["3 days before the last Friday of every month"],
+          de: ["3 Tage vor dem letzten Freitag jedes Monats"],
+          fr: ["3 jours avant le dernier vendredi de chaque mois"],
+          es: ["3 días antes del último viernes de cada mes"],
+          ja: ["毎月最後の金曜日の3日前"]
+        },
+        tree: :refused
+      },
+      %{
+        name: :day_beside_a_repeat,
+        means: "a day beside a repeat that no word joins to it",
+        slots: [],
+        said: %{
+          en: [
+            "June 5 every Monday",
+            "every Monday June 5",
+            "the 5th every Monday",
+            "tomorrow every Monday"
+          ],
+          de: ["5. Juni jeden Montag", "jeden Montag 5. Juni", "Ende März jeden Montag"],
+          fr: ["5 juin chaque lundi", "chaque lundi 5 juin", "fin mars chaque lundi"],
+          es: ["5 de junio cada lunes", "cada lunes 5 de junio", "fin de marzo cada lunes"],
+          ja: ["3月末の10日後毎週月曜日9時から17時", "10日後毎週月曜日", "5日毎週月曜日", "3月末毎週月曜日", "来週の金曜日毎週月曜日"]
+        },
+        tree: :refused
+      },
+      %{
         name: :weekday_after_date,
         means: "the first weekday after a date, or the last before it",
         slots: [side: {:choice, [:after, :before]}, date: {:date, [{2027, 6, 2}]}],

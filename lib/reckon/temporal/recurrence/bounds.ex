@@ -227,6 +227,43 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     :error
   end
 
+  @doc false
+  # How many tokens the word takes that the tokens open with, where it begins or
+  # ends a repeat.
+  @spec opening([Token.t()], Locales.tag()) :: {:ok, pos_integer()} | :error
+  def opening(tokens, locale) do
+    case phrase(tokens, true, Lexicon.bounds(locale)) do
+      {_kind, taken} -> {:ok, taken}
+      nil -> :error
+    end
+  end
+
+  @doc false
+  # Which side of a day the tokens open by counting to, as `after June 5` and
+  # `from now` do, and how many come before the day.
+  @spec side([Token.t()], Locales.tag()) :: {:ok, 1 | -1, pos_integer()} | :error
+  def side(tokens, locale) do
+    phrases = Lexicon.bounds(locale)
+
+    case phrase(tokens, false, phrases) do
+      {kind, taken} when kind in [:after, :from, :before] ->
+        {skipped, _day} = skip(Enum.drop(tokens, taken), phrases.skip)
+
+        {:ok, sign(kind), taken + skipped}
+
+      _no_side ->
+        :error
+    end
+  end
+
+  defp sign(:before) do
+    -1
+  end
+
+  defp sign(_after) do
+    1
+  end
+
   defp weekday_token?(%Token{kind: :temporal, value: %{day_of_week: _weekday}}) do
     true
   end
