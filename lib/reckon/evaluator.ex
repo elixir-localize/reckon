@@ -45,6 +45,7 @@ defmodule Reckon.Evaluator do
     Calendars,
     Countdown,
     DayQuestion,
+    HoursFrom,
     Moment,
     Occasions,
     Uncertain,
@@ -255,6 +256,13 @@ defmodule Reckon.Evaluator do
     with {:ok, one} <- eval(ahead(one, options), environment, options),
          {:ok, another} <- eval(ahead(another, options), environment, options) do
       {:ok, [one | List.wrap(another)]}
+    end
+  end
+
+  # `Monday at 9am for 2 hours`, which is written as those of a repeat are.
+  defp value_of({:lasting, moment, minutes}, environment, options) do
+    with {:ok, value} <- eval(moment, environment, options) do
+      HoursFrom.evaluate(value, minutes)
     end
   end
 

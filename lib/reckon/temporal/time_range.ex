@@ -22,7 +22,7 @@ defmodule Reckon.Temporal.TimeRange do
   # `17h` is an hour of the day to some and a length of time to others, so a
   # range needs more of it: see `joined?/3`.
 
-  alias Almanac.Months
+  alias Almanac.{Months, Weekdays}
   alias Reckon.{Lexicon, Locales, Units}
 
   # An hour, its minutes, and the word after it. `時間` is a length of time and
@@ -47,13 +47,16 @@ defmodule Reckon.Temporal.TimeRange do
 
   # What a number that opens a range may follow: nothing, a space, a bracket,
   # or a character of a language written without spaces.
-  @opens ~r/(?:^|[\s(（「、。]|[\p{Han}\p{Hiragana}\p{Katakana}])$/u
+  @opens ~r/(?:^|[\s(（「、。]|[\p{Han}\p{Hiragana}\p{Katakana}ー])$/u
 
   # And what it may not: the sum it belongs to, or the month it is a day of.
   @part_of_a_sum ~r/(?:[-+*\/×÷^−]\s*|[年月]\s*)$/u
 
   # `le 15 à 15h` is a day and its time, and `table pour 5 à 18h` a table for five.
-  @day_article ~r/(?<!\p{L})(?:le|pour)\s+$/iu
+  @day_article %{
+    fr: ~r/(?<!\p{L})(?:le|au|du|pour|sur)\s+$/iu,
+    es: ~r/(?<!\p{L})(?:el|al|del|día)\s+$/iu
+  }
 
   @last_word ~r/(\p{L}+)\.?\s+$/u
 
@@ -62,6 +65,9 @@ defmodule Reckon.Temporal.TimeRange do
 
   # `18 Uhr bis 15. Dezember`
   @day_of_month ~r/^\.\s?(\p{L}+)/u
+
+  # `las 9 a 5 de junio`
+  @of_month ~r/^\s*de\s+(\p{L}+)/iu
 
   # `9:00-1700`, whose far end is on the clock of twenty-four hours. A nought
   # before it could be an offset from UTC, `6:00-0800`.
@@ -316,8 +322,24 @@ defmodule Reckon.Temporal.TimeRange do
     before = binary_part(text, 0, start)
 
     Regex.match?(@opens, before) and not Regex.match?(@part_of_a_sum, before) and
-      not (Locales.language(locale) == :fr and Regex.match?(@day_article, before)) and
+      not day?(before, locale) and
       not month?(Regex.run(@last_word, before), locale)
+  end
+
+  # `le 13 à 22h`, `viernes 13 a medianoche`
+  defp day?(before, locale) do
+    article = Map.get(@day_article, Locales.language(locale))
+
+    not is_nil(article) and
+      (Regex.match?(article, before) or weekday?(Regex.run(@last_word, before), locale))
+  end
+
+  defp weekday?([_all, word], locale) do
+    match?({:ok, _weekday}, Weekdays.resolve(word, locale))
+  end
+
+  defp weekday?(nil, _locale) do
+    false
   end
 
   defp month?([_all, word], locale) do
@@ -333,6 +355,7 @@ defmodule Reckon.Temporal.TimeRange do
     not Regex.match?(@measured, after_byte(text, finish)) and
       not match?({:ok, _month}, Months.resolve(word, locale)) and
       not month?(Regex.run(@day_of_month, after_byte(text, finish)), locale) and
+      not month?(Regex.run(@of_month, after_byte(text, finish)), locale) and
       not measure?(word, locale)
   end
 

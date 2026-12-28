@@ -282,7 +282,7 @@ defmodule Reckon.Connectives do
   @unjoined %{
     {:de, :at} => [:"date-clock"],
     {:de, :convert} => ~w(number-clock clock-clock date-clock date-date)a,
-    {:es, :convert} => ~w(number-money date-clock)a,
+    {:es, :convert} => ~w(number-money)a,
     {:fr, :convert} => ~w(number-money)a
   }
 
@@ -452,6 +452,10 @@ defmodule Reckon.Connectives do
     end
   end
 
+  defp worked_out?({:together, one, another}, [first, second], locale) do
+    worked_out?(one, first, locale) and worked_out?(another, second, locale)
+  end
+
   defp worked_out?(tree, value, locale) do
     context = %{now: @now, locale: locale, names: %{}, lines: %{}}
 
@@ -484,6 +488,12 @@ defmodule Reckon.Connectives do
   end
 
   # What is said in some of the languages and not in the others.
+  # `las 18:00 de 5 de junio`, `18:00 à 5 juin`
+  defp in_language(locale, role, :"clock-date", {left, right})
+       when {locale, role} in [{:fr, :convert}, {:es, :of}] do
+    {:at, right, left}
+  end
+
   defp in_language(locale, role, pair, {left, right}) do
     cond do
       pair in Map.get(@unjoined, {locale, role}, []) ->
@@ -583,6 +593,13 @@ defmodule Reckon.Connectives do
 
   defp operation(operation, left, right) do
     {operation, left, right}
+  end
+
+  # Two times are answered in order of the clock.
+  defp other(:listed, :"clock-clock", left, right) do
+    [first, second] = Enum.sort([left, right])
+
+    {:together, first, second}
   end
 
   # `20 - 7pm` and `20 to 7pm` begin at eight in the evening.

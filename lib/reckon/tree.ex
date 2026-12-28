@@ -91,6 +91,9 @@ defmodule Reckon.Tree do
   * `{:span, from, to}` is the time from one end to the other, and
     `{:both, left, right}` what two spans share.
 
+  * `{:lasting, moment, length}` is the time from a moment on, `Monday at 9am for 2
+    hours`, whose length is a `{:quantity, 2, "hour"}`.
+
   * `{:together, left, right}` is two answers on one line, `sunrise and sunset` or
     `Christmas and Easter`, and another of the same to the right where there are more.
     The `:nearest` of a date in one is the next.
@@ -199,7 +202,7 @@ defmodule Reckon.Tree do
     :in_zone,
     :in_calendar
   ]
-  @pairs [:span, :both, :together, :at_price]
+  @pairs [:span, :both, :together, :at_price, :lasting]
 
   @kinds [
            :now,
@@ -299,6 +302,7 @@ defmodule Reckon.Tree do
           | {:span, t(), t()}
           | {:both, t(), t()}
           | {:together, t(), t()}
+          | {:lasting, t(), t()}
           | {:until, String.t() | :length, t()}
           | {:since, String.t() | :length, t()}
           | {:workdays, integer(), t()}
@@ -847,6 +851,17 @@ defmodule Reckon.Tree do
 
   defp node({:binary, :intersect, left, right}, today) do
     {:both, node(left, today), node(right, today)}
+  end
+
+  defp node({:lasting, moment, minutes}, today) do
+    length =
+      if rem(minutes, 60) == 0 do
+        {:quantity, div(minutes, 60), "hour"}
+      else
+        {:quantity, minutes, "minute"}
+      end
+
+    {:lasting, node(moment, today), length}
   end
 
   defp node({:together, one, another}, today) do

@@ -134,7 +134,7 @@ defmodule Reckon.Plain do
     | (?<![\p{L}\p{N}．])．(?=\p{N})
     | ：(?=\s)
     | (?<=\p{N})[Ａ-Ｚａ-ｚ]++
-    | (?<![Ａ-Ｚａ-ｚ])[Ａ-Ｚａ-ｚ]++(?![\p{Han}\p{Katakana}])
+    | (?<![Ａ-Ｚａ-ｚ])[Ａ-Ｚａ-ｚ]++(?![\p{Han}\p{Katakana}ー])
     | [#{@anywhere}∕⁄∗⋅⨯﹡﹦﹙﹚]
     | (?<=\p{N}|\p{N}\s)[·∙](?=\s*\p{N})
     | (?<!^|^\s)[✕✖➕➖➗#{Enum.join(@arrows)}]\x{FE0F}?

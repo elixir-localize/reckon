@@ -14,7 +14,9 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
 
   @at ~w(at um à a at. に)
   @from ~w(from between von zwischen de des entre desde)
-  @to ~w(to until till - – — bis à a から ~ 〜 ～)
+  @to ~w(to until till - – — bis à a jusqu'à jusqu’à hasta から ~ 〜 ～)
+
+  @at_or_to ~w(à a al)
 
   # `between 9 and 5`, where `at 9 and 5` is two times.
   @between ~w(between zwischen entre)
@@ -169,6 +171,12 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
 
   defp day_and_hour([]) do
     []
+  end
+
+  # `cada viernes 13 al mediodía` is a day, and at noon on it.
+  defp leads_to_time?([%Token{} = link, %Token{kind: :temporal} | _])
+       when link.source in @at_or_to do
+    false
   end
 
   defp leads_to_time?([%Token{} = link | rest]) do

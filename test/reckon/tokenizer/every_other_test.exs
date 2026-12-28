@@ -18,4 +18,13 @@ defmodule Reckon.Tokenizer.EveryOtherTest do
       {:fr, "3 jours avant un mercredi sur deux 2 fois", "27 déc. 2026, 10 janv. 2027"}
     ])
   end
+
+  test "a time after the count leaves it one of so many weeks" do
+    assert_answers([
+      {:fr, "un mercredi sur deux à 9h 2 fois", "30 déc. 2026, 09:00; 13 janv. 2027, 09:00"},
+      {:fr, "un lundi sur 3 à 9h 2 fois", "28 déc. 2026, 09:00; 18 janv. 2027, 09:00"},
+      {:fr, "3 heures avant un mercredi sur deux à 6h du soir 2 fois",
+       "30 déc. 2026, 15:00; 13 janv. 2027, 15:00"}
+    ])
+  end
 end

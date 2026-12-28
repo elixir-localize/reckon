@@ -114,6 +114,7 @@ defmodule Reckon.Parser do
     JapaneseKilos,
     LetterTimes,
     MixedUnits,
+    Moments,
     MovedDates,
     OutOf,
     Places,
@@ -121,6 +122,7 @@ defmodule Reckon.Parser do
     Scales,
     SeveralDays,
     SeveralPrices,
+    SeveralTimes,
     SharedCurrencies,
     SpanYears,
     SpokenSums,
@@ -240,6 +242,7 @@ defmodule Reckon.Parser do
           | {:variable, String.t()}
           | {:line_ref, pos_integer()}
           | {:temporal, map()}
+          | {:lasting, ast(), pos_integer()}
           | {:zone, Reckon.Temporal.Zones.t()}
           | {:percentage, number()}
           | {:share, pos_integer(), pos_integer()}
@@ -316,9 +319,14 @@ defmodule Reckon.Parser do
   """
   @spec parse([Token.t()], keyword()) :: {:ok, ast()} | {:error, atom()}
   def parse(tokens, options) when is_list(tokens) do
-    tokens = EveryOther.arrange(tokens, Keyword.fetch!(options, :locale))
+    locale = Keyword.fetch!(options, :locale)
 
-    case CalendarFact.match(tokens, Keyword.fetch!(options, :locale)) do
+    tokens =
+      tokens
+      |> EveryOther.arrange(locale)
+      |> Moments.join(locale)
+
+    case CalendarFact.match(tokens, locale) do
       {:ok, fact} -> calendar_fact(fact, options)
       :error -> one_or_more(tokens, options)
     end
@@ -326,9 +334,18 @@ defmodule Reckon.Parser do
 
   # `3 days before Christmas and Easter` is two answers.
   defp one_or_more(tokens, options) do
-    case SeveralDays.split(tokens, Keyword.fetch!(options, :locale)) do
+    locale = Keyword.fetch!(options, :locale)
+
+    case several(tokens, locale) do
       {:ok, lines} -> together(lines, options)
+      {:lasting, lines, minutes} -> lasting(lines, minutes, options)
       :error -> parse_sum(tokens, options)
+    end
+  end
+
+  defp several(tokens, locale) do
+    with :error <- SeveralTimes.split(tokens, locale) do
+      SeveralDays.split(tokens, locale)
     end
   end
 
@@ -341,6 +358,26 @@ defmodule Reckon.Parser do
          {:ok, others} <- together(rest, options) do
       {:ok, {:together, one, others}}
     end
+  end
+
+  # `Monday at 9am and 5pm for 2 hours`
+  defp lasting([line | rest], minutes, options) do
+    with {:ok, moment} <- parse_sum(line, options),
+         {:ok, others} <- lasting(rest, minutes, options) do
+      {:ok, with_others({:lasting, moment, minutes}, others)}
+    end
+  end
+
+  defp lasting([], _minutes, _options) do
+    {:ok, nil}
+  end
+
+  defp with_others(one, nil) do
+    one
+  end
+
+  defp with_others(one, others) do
+    {:together, one, others}
   end
 
   # `what week is it`
@@ -584,6 +621,11 @@ defmodule Reckon.Parser do
 
   defp placed?(value, {:convert, node, _target}) do
     placed?(value, node)
+  end
+
+  # `3 hours before every Monday at midnight` is from where the day begins without it.
+  defp placed?(%Token{value: %{hour: 0}}, {:recurrence, _rule, _from, stated}) do
+    Keyword.has_key?(stated, :at)
   end
 
   defp placed?(_value, _node) do

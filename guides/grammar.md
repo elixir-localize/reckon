@@ -8883,6 +8883,159 @@ A day of every year without the years from one to another.
  [except: [{:through, {:year, 2028}, {:year, 2030}}]]}
 ```
 
+## Moments
+
+A time on a day beside another, and the hours from one.
+
+### `two_times_on_a_day`
+
+Two times on one day, each of which is answered.
+
+* **English** — `tomorrow at 9am and [at ]5pm`.
+
+* **German** — `morgen um 9 Uhr und [um ]17 Uhr`.
+
+* **French** — `demain à 9h et [à ]17h`.
+
+* **Spanish** — `mañana a las 9:00 y a las 17:00`.
+
+* **Japanese** — `明日[の]9時と17時`.
+
+```elixir
+{:together, {:at, {:relative, :day, 1}, {:time, 9, 0, 0}},
+ {:at, {:relative, :day, 1}, {:time, 17, 0, 0}}}
+```
+
+### `two_moments`
+
+Two times, each on a day of its own.
+
+* **English** — `Monday at 9am and Friday at 5pm`.
+
+* **German** — `Montag um 9 Uhr und Freitag um 17 Uhr`.
+
+* **French** — `lundi à 9h et vendredi à 17h`.
+
+* **Spanish** — `lunes a las 9:00 y viernes a las 17:00`.
+
+* **Japanese** — `月曜日の9時と金曜日の17時`.
+
+```elixir
+{:together, {:at, {:weekday, :coming, 1}, {:time, 9, 0, 0}},
+ {:at, {:weekday, :coming, 5}, {:time, 17, 0, 0}}}
+```
+
+### `hours_until_two_times`
+
+How many hours until each of two times on one day.
+
+* **English** — `hours until tomorrow at 9am and 5pm`.
+
+* **German** — `Stunden bis morgen um 9 Uhr und 17 Uhr`.
+
+* **French** — `heures jusqu'à demain à 9h et 17h`.
+
+* **Spanish** — `horas hasta mañana a las 9:00 y a las 17:00`.
+
+* **Japanese** — `明日の9時と17時まで何時間`.
+
+```elixir
+{:together, {:until, "hour", {:at, {:relative, :day, 1}, {:time, 9, 0, 0}}},
+ {:until, "hour", {:at, {:relative, :day, 1}, {:time, 17, 0, 0}}}}
+```
+
+### `hours_from_a_moment`
+
+The hours from a time on a day, answered with both ends.
+
+* **English** — `Monday at 9am for 2 hours`.
+
+* **German** — `Montag um 9 Uhr für 2 Stunden`.
+
+* **French** — `lundi à 9h pendant 2 heures`.
+
+* **Spanish** — `lunes a las 9:00 durante 2 horas`.
+
+* **Japanese** — `月曜日の9時から2時間`.
+
+```elixir
+{:lasting, {:at, {:weekday, :coming, 1}, {:time, 9, 0, 0}}, {:quantity, 2, "hour"}}
+```
+
+### `moment_to_moment`
+
+How long it is from a time on one day to a time on another.
+
+* **English** — `[from ]Monday at 9am to Friday at 5pm`; `from Monday at 9am until Friday at 5pm`.
+
+* **German** — `[von ]Montag um 9 Uhr bis Freitag um 17 Uhr`.
+
+* **French** — `de lundi à 9h (à|jusqu'à) vendredi à 17h`.
+
+* **Spanish** — `de lunes a las 9:00 a viernes a las 17:00`; `desde lunes a las 9:00 hasta viernes a las 17:00`.
+
+* **Japanese** — `月曜日の9時から金曜日の17時まで`.
+
+```elixir
+{:span, {:at, {:weekday, :coming, 1}, {:time, 9, 0, 0}},
+ {:at, {:weekday, :coming, 5}, {:time, 17, 0, 0}}}
+```
+
+### `times_in_two_places`
+
+A time on the clock of each of two places.
+
+* **English** — `9am in Berlin and 5pm in Tokyo`.
+
+* **German** — `9 Uhr in Berlin und 17 Uhr in Tokio`.
+
+* **French** — `9h à Berlin et 17h à Tokyo`.
+
+* **Spanish** — `las 9:00 en Berlín y las 17:00 en Tokio`.
+
+* **Japanese** — `ベルリンの9時と東京の17時`.
+
+```elixir
+{:together, {:in_zone, {:time, 9, 0, 0}, "Europe/Berlin"},
+ {:in_zone, {:time, 17, 0, 0}, "Asia/Tokyo"}}
+```
+
+### `hours_before_every_weekday_at`
+
+A length before a time on a day that comes round.
+
+* **English** — `3 hours before every Monday at noon`.
+
+* **German** — `3 Stunden vor jedem Montag um 12 Uhr mittags`.
+
+* **French** — `3 heures avant chaque lundi à midi`.
+
+* **Spanish** — `3 horas antes de cada lunes al mediodía`.
+
+* **Japanese** — `毎週月曜日の正午の3時間前`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [at: {:time, 9, 0, 0}]}
+```
+
+### `every_other_weekday_at`
+
+A weekday of every other week at a time.
+
+* **English** — `every other Wednesday at 9am`.
+
+* **German** — `jeden zweiten Mittwoch um 9 Uhr`.
+
+* **French** — `un mercredi sur deux à 9h`.
+
+* **Spanish** — `un miércoles de cada dos a las 9:00`.
+
+* **Japanese** — `隔週水曜日の9時`.
+
+```elixir
+{:repeat, {2, "week"}, [weekdays: [nil: 3]], [at: {:time, 9, 0, 0}]}
+```
+
 ## Parts_of_day
 
 A part of one day, an hour in it, and what is counted from it.

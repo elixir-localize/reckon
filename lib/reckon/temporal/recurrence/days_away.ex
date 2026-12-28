@@ -187,9 +187,12 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   defp from_edge(before, day, {distance, sign}, locale) do
     away = Distance.away(distance, sign, locale)
 
-    case weekend(before ++ day, locale) do
+    # `3 hours before every weekend at 9am` is before nine on each of its days.
+    timed? = Enum.any?(day, &(is_map(&1.value) and is_map_key(&1.value, :hour)))
+
+    case not timed? and weekend(before ++ day, locale) do
       {:ok, line} -> {line, beyond_weekend(away, sign)}
-      :error -> {before ++ PeriodEnds.from_edge(day, sign, locale), away}
+      _no_weekend -> {before ++ PeriodEnds.from_edge(day, sign, locale), away}
     end
   end
 

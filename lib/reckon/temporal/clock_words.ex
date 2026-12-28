@@ -48,7 +48,7 @@ defmodule Reckon.Temporal.ClockWords do
   # A word for the middle of the day in a line with a price is a remark: `Lunch
   # at noon $20`.
   @priced ~r/\p{Sc}|\d\s*[A-Z]{3}(?!\p{L})/u
-  @amount_next ~r/^\s*\d/u
+  @amount_next ~r/^\s*\d(?!\d*\s*(?:times|x|mal|fois|veces|vez)(?!\p{L}))/iu
 
   # An hour with the part of the day it is in: `9 in the evening`. The groups are
   # the hour, its minutes and the part.
@@ -104,7 +104,7 @@ defmodule Reckon.Temporal.ClockWords do
   ]
   @late ["evening", "night", "abend", "soir", "noche"]
   @night 6
-  @near_hour ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/-])((\d{1,2})(?: ?h| Uhr| heures?)?)(?: ?[-–—] ?| (?:to|until|till|bis|à|a|and|und|et|y) (?:las )?)$/iu
+  @near_hour ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/-])(?<!sur )(?<!cada )((\d{1,2})(?: ?h| Uhr| heures?)?)(?: ?[-–—] ?| (?:to|until|till|bis|à|a|and|und|et|y) (?:las )?)$/iu
   @far_hour ~r/(?:午後|夕方|夜|今晩)の?(\d{1,2})時(?:半|\d{1,2}分)?(?:から|[-〜～–—])(?=((?<!\d)\d{1,2})時(?!間))(\d{1,2}時)/u
   @month_before ~r/(?<!\p{L})(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+$/iu
   @nights ["at night", "nachts", "noche", "夜", "深夜", "mittags", "昼"]
@@ -134,10 +134,19 @@ defmodule Reckon.Temporal.ClockWords do
        15},
       {~r/(?<![\p{L}\p{N}])(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) moins le quart(?!\p{L})/iu,
        -15},
-      {~r/(?<=à )(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) et demie?(?!\p{L})/iu, 30},
-      {~r/(?<=avant |après )(?<hour>\d{1,2}) ?h(?![\d\p{L}])(?! \d)/iu, 0}
+      {~r/(?<=à |entre )(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) et demie?(?!\p{L})/iu, 30},
+      {~r/(?<=de )(?<hour>\d{1,2}) ?h et demie?(?= (?:à|jusqu['’]à) )/iu, 30},
+      # The second of two, `à 9h et 10h et demie`.
+      {~r/(?<!\p{L})(?:à|de|entre) (?:\d{1,2}(?: ?h ?(?:\d\d)?|:\d\d)|midi|minuit)(?: et demie?| et quart| du soir| du matin)? (?:et|à|jusqu['’]à) (?:à )?\K(?<hour>\d{1,2}) ?h et demie?(?!\p{L})/iu,
+       30},
+      {~r/(?<![\p{L}\p{N}:.,])(?<!de )(?<hour>\d{1,2}) ?h et demie?(?= à \p{Lu})/u, 30},
+      {~r/(?<=avant |après )(?<hour>\d{1,2}) ?h et demie?(?!\p{L}| de )/iu, 30},
+      {~r/(?<![\p{L}\p{N}:])(?:midi|minuit|\d{1,2}:\d\d|\d{1,2} ?h du (?:soir|matin)) et \K(?<hour>\d{1,2}) ?h et demie?(?!\p{L}| de )/iu,
+       30},
+      {~r/(?<=avant |après )(?<hour>\d{1,2}) ?h(?![\d\p{L}])(?! \d| et demie?)/iu, 0}
     ],
     es: [
+      {~r/(?:(?<=a las )|(?<=a la )|(?<= y las )|(?<=^las ))(?<hour>\d{1,2})(?= en \p{Lu})/u, 0},
       {~r/(?<=\blas |\bla )(?<hour>\d{1,2}|\p{L}+) y media(?!\p{L})/iu, 30},
       {~r/(?<=\blas |\bla )(?<hour>\d{1,2}|\p{L}+) y cuarto(?!\p{L})/iu, 15},
       {~r/(?<=\blas |\bla )(?<hour>\d{1,2}|\p{L}+) menos cuarto(?!\p{L})/iu, -15},
@@ -154,12 +163,12 @@ defmodule Reckon.Temporal.ClockWords do
       {~r/(?<![\p{L}\p{N}])half past (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu, 30},
       {~r/(?<![\p{L}\p{N}])(?:a )?quarter (?<way>past|to) (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu,
        15},
-      {~r/(?<![\p{L}\p{N}-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five)(?: min(?:ute)?s?)? (?<way>past|to) (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu,
+      {~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five)(?: min(?:ute)?s?)? (?<way>past|to) (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu,
        0}
     ],
     de: [
       {~r/(?<![\p{L}\p{N}])Viertel (?<way>nach|vor) Mitternacht(?![\p{L}\p{N}-])/iu, 15},
-      {~r/(?<![\p{L}\p{N}-])(?<count>\d{1,2}|fünf|zehn|zwanzig|fünfundzwanzig)(?: Min(?:uten|\.)?)? (?<way>nach|vor) Mitternacht(?![\p{L}\p{N}-])/iu,
+      {~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|fünf|zehn|zwanzig|fünfundzwanzig)(?: Min(?:uten|\.)?)? (?<way>nach|vor) Mitternacht(?![\p{L}\p{N}-])/iu,
        0}
     ],
     fr: [
@@ -177,13 +186,13 @@ defmodule Reckon.Temporal.ClockWords do
   # word for a moment is before it.
   @minutes_past %{
     en: [
-      ~r/(?<![\p{L}\p{N}-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five)(?: min(?:ute)?s?)? (?<way>past) (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
-      ~r/(?<![\p{L}\p{N}-])(?<count>five|ten|twenty|twenty[- ]five) (?<way>to) (?!(?:12|twelve) ?[ap]\.?m)(?<hour>\d{1,2}|\p{L}+)(?= ?[ap]\.?m)/iu,
-      ~r/(?<![\p{L}\p{N}-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five) min(?:ute)?s? (?<way>to) (?<hour>\d{1,2}|\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu,
+      ~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five)(?: min(?:ute)?s?)? (?<way>past) (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
+      ~r/(?<![\p{L}\p{N}:.,-])(?<count>five|ten|twenty|twenty[- ]five) (?<way>to) (?!(?:12|twelve) ?[ap]\.?m)(?<hour>\d{1,2}|\p{L}+)(?= ?[ap]\.?m)/iu,
+      ~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five) min(?:ute)?s? (?<way>to) (?<hour>\d{1,2}|\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu,
       ~r/(?:^|(?<=\bat |\bby |\buntil |\btill |\bbefore |\bafter |\bis |['’]s ))(?<count>five|ten|twenty|twenty[- ]five) (?<way>to) (?<hour>\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu
     ],
     de: [
-      ~r/(?<![\p{L}\p{N}-])(?<count>5|10|20|25|fünf|zehn|zwanzig|fünfundzwanzig)(?: Min(?:uten|\.)?)? (?<way>nach|vor) (?<half>halb )?(?<hour>\d{1,2}|\p{L}+)(?: Uhr)?(?=\s*(?:$|[,;.!?)]))/iu
+      ~r/(?<![\p{L}\p{N}:.,-])(?<count>5|10|20|25|fünf|zehn|zwanzig|fünfundzwanzig)(?: Min(?:uten|\.)?)? (?<way>nach|vor) (?<half>halb )?(?<hour>\d{1,2}|\p{L}+)(?: Uhr)?(?=\s*(?:$|[,;.!?)]))/iu
     ],
     fr: [
       ~r/(?<![\p{L}\p{N}-])(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) (?<way>moins) (?<count>cinq|dix|vingt|vingt[- ]cinq)(?![\p{L}\p{N}-])(?! (?:minutes?|heures?|jours?)(?!\p{L}))/iu,
@@ -205,6 +214,8 @@ defmodule Reckon.Temporal.ClockWords do
     ja: ~r/(?<!\d)(\d{1,2})時(?:([0-5]?\d)分|半)(?=\s*[-–—−~〜～]\s*\d)/u
   }
 
+  @before_count ~r/(?<![\p{L}\p{N}.,:])(\d{1,2}) Uhr(?=\s+\d+\s?(?:Mal|x)(?!\p{L}))/iu
+
   @worded [:fr, :es]
 
   @hour "([01]?\\d|2[0-4])"
@@ -219,14 +230,17 @@ defmodule Reckon.Temporal.ClockWords do
 
   # An end of a range, written in any of the ways a time is.
   @end_after Regex.compile!(
-               "^(\\s*[-–—−]\\s*|\\s+(?:à|a|et|y)\\s+(?:las\\s+|la\\s+)?)#{@hour}(?::([0-5]\\d)|#{@unit}#{@minutes})(?!\\d)",
+               "^(\\s*[-–—−]\\s*|\\s+(?:à|a|et|y|jusqu['’]à|hasta)\\s+(?:las\\s+|la\\s+)?)#{@hour}(?::([0-5]\\d)|#{@unit}#{@minutes})(?!\\d)",
                "iu"
              )
   @end_before Regex.compile!(
-                "(?<![\\p{N}.,:])#{@hour}(?::([0-5]\\d)(?:\\s*h)?|#{@unit}#{@minutes})(\\s*[-–—−]\\s*|\\s+(?:à|a|et|y)\\s+(?:las\\s+|la\\s+)?)$",
+                "(?<![\\p{N}.,:])#{@hour}(?::([0-5]\\d)(?:\\s*h)?|#{@unit}#{@minutes})(\\s*[-–—−]\\s*|\\s+(?:à|a|et|y|jusqu['’]à|hasta)\\s+(?:las\\s+|la\\s+)?)$",
                 "iu"
               )
-  @opening ~r/(?<!\p{L})(?:de|entre)\s+(?:las\s+|la\s+)?$/iu
+  @opening ~r/(?<!\p{L})(?:de|entre|à)\s+(?:las\s+|la\s+)?$/iu
+
+  # `14:45 et 9h`, and `midi et 9h`, which `in_place/2` has made `12h  et 9h`.
+  @clear_time ~r/(?::[0-5]\d|h\d*\s)\s+(?:et|y)\s+(?:las\s+)?$/iu
 
   @noon 12
   @afternoon 13
@@ -239,7 +253,7 @@ defmodule Reckon.Temporal.ClockWords do
   @is_time ~r/(?<!\p{L})(?:il est|temps depuis|cuando son las|cuando es la)\s+$/iu
   @counted_from ~r/(?<!\p{L})(?:avant|après)\s+$/iu
   @early 7
-  @at_place ~r/^\s+(?:à|en)\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s*(?:$|[,?+−-]|(?:à|en|a|vers)\s)/u
+  @at_place ~r/^\s+(?:à|en)\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s*(?:$|[,?+−-]|(?:à|en|a|vers|et|y)\s)/u
   @place_on_day ~r/^\s+(?:à|en)\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s+(?:(?:le|el)\s+)?([\p{L}'’-]+|\d)/u
   @place_alone ~r/^\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s*(?:$|[,?+−-])/u
   # `9h - maintenant` and `9h à maintenant`
@@ -254,7 +268,7 @@ defmodule Reckon.Temporal.ClockWords do
   def digits(text, locale) do
     language = Locales.language(locale)
 
-    [
+    said = [
       middles(text, language),
       beside_middles(text, language, locale),
       near_parts(text, language),
@@ -264,12 +278,31 @@ defmodule Reckon.Temporal.ClockWords do
       spoken(text, language, locale),
       minutes_past(text, language, locale),
       before_dash(text, language),
-      worded(text, language, locale)
+      before_count(text, language)
     ]
-    |> Enum.concat()
+
+    said = Enum.concat(said)
+
+    said
+    |> Enum.concat(worded(in_place(text, said), language, locale))
     |> Enum.sort_by(fn {start, length, _digits} -> {start, -length} end)
     |> apart(0)
     |> Spelled.written(text)
+  end
+
+  # The line with each time in figures that take no more room than its words did, so that
+  # the `9h` of `entre midi et 9h` is beside a time.
+  defp in_place(text, said) do
+    Enum.reduce(said, text, fn {start, length, digits}, text ->
+      digits = String.replace_suffix(digits, ":00", "h")
+
+      if byte_size(digits) <= length and digits =~ ~r/^\d/ do
+        binary_part(text, 0, start) <>
+          String.pad_trailing(digits, length) <> rest_after(text, start + length)
+      else
+        text
+      end
+    end)
   end
 
   # What was read first by one of the patterns is not read again by another.
@@ -512,8 +545,24 @@ defmodule Reckon.Temporal.ClockWords do
     for {pattern, minutes} <- Map.get(@spoken, language, []),
         match <- matches(pattern, text),
         {:ok, hour} <- [hour_named(match["hour"], locale)] do
-      {match.start, match.length, from_hour(hour, minutes)}
+      rest = rest_after(text, match.start + match.length)
+
+      {match.start, match.length, from_hour(hour, minutes) <> hour_word(rest, language)}
     end
+  end
+
+  # The `morgen` of `um halb 10 morgen` is tomorrow, and that of `9:30 morgen` would be
+  # taken for the morning.
+  defp hour_word(rest, :de) do
+    if rest =~ ~r/^ morgen(?!\p{L})/iu do
+      " Uhr"
+    else
+      ""
+    end
+  end
+
+  defp hour_word(_rest, _language) do
+    ""
   end
 
   defp minutes_past(text, language, locale) do
@@ -607,6 +656,17 @@ defmodule Reckon.Temporal.ClockWords do
 
       {start, length, in_figures(String.to_integer(slice(text, hour)), minute)}
     end
+  end
+
+  # `um 9 Uhr 3 Mal`, whose 3 is no minutes.
+  defp before_count(text, :de) do
+    for [{start, length}, hour] <- scan(@before_count, text) do
+      {start, length, in_figures(String.to_integer(slice(text, hour)), 0)}
+    end
+  end
+
+  defp before_count(_text, _language) do
+    []
   end
 
   # ── French and Spanish hours ──
@@ -756,6 +816,7 @@ defmodule Reckon.Temporal.ClockWords do
     opening = binary_part(before, 0, byte_size(before) - byte_size(whole))
 
     dashed?(joiner, {far, time}, [minute, far_minute]) or subtracted?(joiner, far, time) or
+      Regex.match?(@clear_time, whole) or
       (worded_joiner?(joiner) and (far < time or Regex.match?(@opening, opening)))
   end
 

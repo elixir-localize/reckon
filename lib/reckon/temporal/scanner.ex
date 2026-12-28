@@ -121,7 +121,7 @@ defmodule Reckon.Temporal.Scanner do
   # The characters of a language written without spaces, for a character class.
   # The punctuation is named because the regular expression engine of OTP 28
   # counts it as Han and the one before it does not.
-  @cjk "\\p{Han}\\p{Hiragana}\\p{Katakana}、。，；「」『』〜～・"
+  @cjk "\\p{Han}\\p{Hiragana}\\p{Katakana}ー、。，；「」『』〜～・"
 
   # A full CJK date, longest form first. Used to carve candidates out of an
   # unspaced run; the shape filter above decides whether one is worth parsing.

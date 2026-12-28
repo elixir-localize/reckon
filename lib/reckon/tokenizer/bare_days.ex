@@ -22,7 +22,7 @@ defmodule Reckon.Tokenizer.BareDays do
     de: %{
       after: ~w(am zum vom),
       opens: ~w(der den dem),
-      leads: ~w(bis ab seit vor nach auf ist war und oder)
+      leads: ~w(von zwischen bis ab seit vor nach auf ist war und oder)
     },
     fr: %{after: ~w(le au du jusqu'au jusqu’au), opens: [], leads: []},
     es: %{after: ~w(el al del día), opens: [], leads: []}
@@ -40,7 +40,13 @@ defmodule Reckon.Tokenizer.BareDays do
   @japanese_links ~w(と 、 または か)
   @another_article ~w(the am dem den der le la el every each jeden jede jedes chaque cada)
 
-  @at %{en: [["at"]], de: [["um"]], fr: [["à"]], es: [["a", "las"], ["a", "la"]]}
+  # What may be between a day and its hours, `the 13th from 9am to 5pm`.
+  @hours %{
+    en: ~w(at from between),
+    de: ~w(um von zwischen),
+    fr: ~w(à de entre),
+    es: ~w(a al de del desde entre las la el)
+  }
   # `is the 15th a workday`
   @asked %{en: ["a"], de: ["ein"], fr: ["un", "est-il"], es: ["un"]}
   @workdays %{
@@ -196,6 +202,20 @@ defmodule Reckon.Tokenizer.BareDays do
 
   defp word(%Token{source: source}) do
     String.downcase(source)
+  end
+
+  # `月曜日の9時から13日の22時`
+  defp linked(
+         [
+           %Token{kind: :number, value: day} = number,
+           %Token{source: "日"} = unit,
+           %Token{source: "の"} = of,
+           %Token{kind: :temporal, value: %{hour: _hour}} = time | rest
+         ],
+         _before
+       )
+       when day in @days do
+    [on_day(day, [number, unit]), of, time | linked(rest, time)]
   end
 
   # `13日とクリスマス`, `月曜日と13日`, `13日と15日`, where `13日と3時間` is a length.
@@ -454,7 +474,7 @@ defmodule Reckon.Tokenizer.BareDays do
 
   defp ends(tokens, language) do
     if joins?(tokens, language) or beside_a_day?(tokens) or workday_asked?(tokens, language) or
-         Enum.any?(Map.fetch!(@at, language), &time_at?(tokens, &1)) do
+         hours_after?(tokens, language) do
       :ok
     else
       :error
@@ -498,12 +518,15 @@ defmodule Reckon.Tokenizer.BareDays do
     false
   end
 
-  # `the 15th at 3pm`
-  defp time_at?(tokens, words) do
-    {at, rest} = Enum.split(tokens, length(words))
+  # `the 15th at 3pm`, `the 15th 14:45`, `the 15th between 9am and 5pm`
+  defp hours_after?(tokens, language) do
+    case Enum.drop_while(tokens, &(word(&1) in Map.fetch!(@hours, language))) do
+      [%Token{kind: :temporal, value: %{hour: _hour} = time} | _rest] ->
+        not is_map_key(time, :day) and not is_map_key(time, :day_of_week)
 
-    Enum.map(at, &String.downcase(&1.source)) == words and
-      match?([%Token{kind: :temporal, value: %{hour: _hour}} | _rest], rest)
+      _no_time ->
+        false
+    end
   end
 
   defp on_day(day, taken) do

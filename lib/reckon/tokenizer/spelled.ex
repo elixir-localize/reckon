@@ -275,12 +275,22 @@ defmodule Reckon.Tokenizer.Spelled do
     {article, rest} = article_after(words, context)
 
     with {:ok, half, rest} <- half(rest, context),
+         :ok <- check(not hour_next?(half, rest, context)),
          {second_article, rest} = article_after(rest, context),
          taken = article ++ [half | second_article],
          :ok <- own(taken, context),
          :ok <- check(quantity_next?(rest, taken, context)) do
       {:ok, [replacement(taken, 0.5, " ", rest)], rest}
     end
+  end
+
+  # `halb 10` is half past nine, and never half of ten.
+  defp hour_next?(%{name: "halb"}, [%{text: text} | _rest], %{locale: locale}) do
+    Locales.language(locale) == :de and match?({_hour, ""}, Integer.parse(text))
+  end
+
+  defp hour_next?(_half, _rest, _context) do
+    false
   end
 
   defp half([%{name: name} = half | rest], context) do

@@ -17,9 +17,9 @@ defmodule Reckon.Tokenizer.EveryOther do
   @spec mark([Token.t()], Locales.tag()) :: [Token.t()]
   def mark([%Token{} = one, %Token{kind: :temporal, value: %{}} = day, on, two | rest], locale) do
     one =
-      if word(one) == "un" and word(on) == "sur" and interval?(two, locale) and
+      if word(one) in ["un", "1"] and word(on) == "sur" and interval?(two, locale) and
            Locales.language(locale) == :fr do
-        %{one | source: "chaque", value: "chaque"}
+        %{one | kind: :word, source: "chaque", value: "chaque"}
       else
         one
       end
@@ -76,14 +76,27 @@ defmodule Reckon.Tokenizer.EveryOther do
 
   defp interval(every, two, rest, locale) do
     if interval?(two, locale) do
-      {:ok, every, two, rest}
+      {:ok, every, spacing(two), rest}
     else
       :error
     end
   end
 
+  # The 2 of `un lundi sur 2 à 9h` has been left as a word, since no unit follows it.
+  defp spacing(%Token{} = two) do
+    case Integer.parse(two.source) do
+      {count, ""} -> %{two | kind: :number, value: count}
+      _in_words -> two
+    end
+  end
+
   defp interval?(%Token{kind: :number, value: count}, _locale) do
     count in 2..100
+  end
+
+  defp interval?(%Token{source: <<digit, _more::binary>> = count}, _locale)
+       when digit in ?1..?9 do
+    match?({number, ""} when number in 2..100, Integer.parse(count))
   end
 
   defp interval?(two, locale) do

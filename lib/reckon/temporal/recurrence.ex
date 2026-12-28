@@ -126,7 +126,7 @@ defmodule Reckon.Temporal.Recurrence do
     YearDays
   }
 
-  alias Reckon.Tokenizer.{PeriodParts, WeekdayOnDay}
+  alias Reckon.Tokenizer.{Moments, PeriodParts, WeekdayOnDay}
 
   # Enough occurrences to answer "when is the next one" and see the pattern,
   # few enough to render in a margin. A stated year bounds it instead.
@@ -436,7 +436,7 @@ defmodule Reckon.Temporal.Recurrence do
   # A line that does not say `every`.
   defp unsaid(tokens, words, locale, options) do
     cond do
-      weekday_on_date?(tokens) -> :error
+      weekday_on_date?(tokens) or Moments.span?(tokens) -> :error
       one_named_day?(tokens) -> {:error, :not_a_day}
       beside_date?(tokens, locale) -> beside_date(tokens, locale, options)
       recurring?(words, tokens, locale) -> placed(tokens, locale, options)
@@ -739,7 +739,7 @@ defmodule Reckon.Temporal.Recurrence do
          {:ok, tokens, time} <- TimesOfDay.split(tokens, locale),
          {:ok, tokens, time} <- Lasting.hours(tokens, time, locale),
          {:ok, away, time} <- DaysAway.clock(options[:away], time),
-         options = Keyword.put(options, :away, away),
+         options = Keyword.merge(options, away: away, timed?: match?([_ | _], time)),
          {:ok, {:recurrence, rule, from, stated}} <- ruled(tokens, locale, options),
          {:ok, except} <- LeftOut.with_places(except, rule, stated) do
       {:ok, {:recurrence, rule, from, stated ++ time ++ excepted(except)}}
@@ -773,6 +773,7 @@ defmodule Reckon.Temporal.Recurrence do
           Map.merge(bounds, %{
             length: length,
             away: options[:away],
+            timed?: options[:timed?],
             except?: Keyword.fetch!(options, :except?)
           })
 
@@ -1713,8 +1714,8 @@ defmodule Reckon.Temporal.Recurrence do
       not is_nil(bounds.finish) ->
         {:error, :no_dates}
 
-      # `every week 3 times` is how often in one.
-      not String.contains?(repeats, [";BY", "INTERVAL="]) ->
+      # `every week 3 times` is how often in one, and `every day at 9am 3 times` is three days.
+      not bounds.timed? and not String.contains?(repeats, [";BY", "INTERVAL="]) ->
         {:error, {:unexpected, Integer.to_string(count)}}
 
       true ->

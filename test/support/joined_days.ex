@@ -302,6 +302,28 @@ defmodule Reckon.JoinedDays do
     ]
   }
 
+  @doc """
+  The single days of a language: what each is called, how it is said and its tree.
+
+  """
+  @spec single_days(atom()) :: [{atom(), String.t(), tuple()}]
+  def single_days(locale) do
+    for {day, said} <- Map.fetch!(@said, locale) do
+      {day, said, single(day, locale)}
+    end
+  end
+
+  @doc """
+  The days of a language that come round: what each kind is called and how it is said.
+
+  """
+  @spec repeating_days(atom()) :: [{atom(), String.t()}]
+  def repeating_days(locale) do
+    for {kind, {every, _bare}} <- Map.fetch!(@repeats, locale) do
+      {kind, every}
+    end
+  end
+
   @spec locales() :: [atom()]
   def locales do
     Map.keys(@ands)
@@ -635,8 +657,13 @@ defmodule Reckon.JoinedDays do
       Reference.same?(expected, Enum.map(line.value, &Reference.canonical(&1, context.locale)))
   end
 
-  # A year, a week or a side that is said once is that of both.
-  defp both(one, another, locale) do
+  @doc """
+  The trees of two days that are said together, where a year, a week or a side that is
+  said once is that of both.
+
+  """
+  @spec both(atom(), atom(), atom()) :: [tuple()]
+  def both(one, another, locale) do
     shared(one, another, single(one, locale), single(another, locale), locale)
   end
 

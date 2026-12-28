@@ -131,6 +131,8 @@ defmodule Reckon.Tokenizer.NamedDays do
 
   # The words around the day are left out of its source, where `last` would be
   # read as a position by whatever looks at the words of the line.
+  # `this` is no position, and is kept so that `next Monday and this Friday` has a side
+  # for each.
   defp day(value, covered) do
     source =
       covered
@@ -138,8 +140,17 @@ defmodule Reckon.Tokenizer.NamedDays do
       |> source(covered)
 
     :temporal
-    |> Token.new(value, source)
+    |> Token.new(value, this(value, covered) <> source)
     |> Token.covering(covered)
+  end
+
+  defp this(%{relative: :this}, [%Token{kind: kind, source: word} | _])
+       when kind != :temporal do
+    word <> " "
+  end
+
+  defp this(_value, _covered) do
+    ""
   end
 
   defp source(%Token{source: source}, _covered) do
@@ -253,6 +264,13 @@ defmodule Reckon.Tokenizer.NamedDays do
   # `last Friday of June`, `last Friday in the month` and `last Monday before June
   # 1` are counted in or from what follows, and are not the one that has been.
   defp counted?([%Token{kind: :operator} | _rest]) do
+    false
+  end
+
+  # `last Wednesday from 9am to 5pm`
+  defp counted?([%Token{value: from}, %Token{kind: :temporal, value: %{hour: _} = time} | _])
+       when from in [:after, :of] and not is_map_key(time, :day) and
+              not is_map_key(time, :day_of_week) do
     false
   end
 

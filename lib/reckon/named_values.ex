@@ -204,7 +204,7 @@ defmodule Reckon.NamedValues do
   end
 
   defp whole(name) do
-    if name =~ ~r/[\p{Han}\p{Hiragana}\p{Katakana}]/u do
+    if name =~ ~r/[\p{Han}\p{Hiragana}\p{Katakana}ー]/u do
       Regex.compile!(Regex.escape(name), "u")
     else
       Regex.compile!("(?<![\\p{L}\\p{N}_])#{Regex.escape(name)}(?![\\p{L}\\p{N}_])", "u")

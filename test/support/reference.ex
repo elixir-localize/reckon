@@ -232,6 +232,27 @@ defmodule Reckon.Reference do
 
   # ── Now ──
 
+  # `Monday at 9am to Friday at 5pm` is to the Friday after the Monday.
+  def value(
+        {:span, {:at, {:weekday, :coming, _}, _} = from, {:at, {:weekday, :coming, _}, _} = to},
+        context
+      ) do
+    {:moment, from} = value(from, context)
+    {:moment, to} = value(to, context)
+
+    if NaiveDateTime.before?(to, from) do
+      between({:moment, from}, {:moment, NaiveDateTime.add(to, 7, :day)})
+    else
+      between({:moment, from}, {:moment, to})
+    end
+  end
+
+  def value({:lasting, moment, {:quantity, count, unit}}, context) do
+    {:moment, from} = value(moment, context)
+
+    {:dates, [{from, NaiveDateTime.add(from, count, String.to_existing_atom(unit))}]}
+  end
+
   # `now` is the same moment on every clock.
   def value({:span, :now, {:in_zone, {:time, _, _, _}, _} = there}, context) do
     {:length, 0, Integer.mod(DateTime.diff(instant(there, context), context.now), 86_400)}
@@ -1540,7 +1561,12 @@ defmodule Reckon.Reference do
   end
 
   defp between({:moment, from}, {:moment, to}) do
-    {:length, 0, NaiveDateTime.diff(to, from)}
+    months =
+      0
+      |> Stream.iterate(&(&1 + 1))
+      |> Enum.find(&NaiveDateTime.after?(NaiveDateTime.shift(from, month: &1 + 1), to))
+
+    {:length, months, NaiveDateTime.diff(to, NaiveDateTime.shift(from, month: months))}
   end
 
   defp between({:moment, from}, {:clock, to}) do
@@ -1595,6 +1621,10 @@ defmodule Reckon.Reference do
     {:quantity, Date.diff(to, from) * 86_400, %{time: 1}}
   end
 
+  defp counted(_length, {{:moment, %NaiveDateTime{} = from}, {:moment, to}}, _unit) do
+    {:quantity, NaiveDateTime.diff(to, from), %{time: 1}}
+  end
+
   defp counted({:length, 0, seconds}, _ends, _unit) do
     {:quantity, seconds, %{time: 1}}
   end
@@ -1611,6 +1641,10 @@ defmodule Reckon.Reference do
 
   defp gone?({:days, from, _}, {:days, to, _}) do
     Date.before?(to, from)
+  end
+
+  defp gone?({:moment, %NaiveDateTime{} = from}, {:moment, %NaiveDateTime{} = to}) do
+    NaiveDateTime.before?(to, from)
   end
 
   defp gone?(_from, _to) do
@@ -1646,6 +1680,10 @@ defmodule Reckon.Reference do
 
   defp future({:date, :nearest, month, day}) do
     {:date, :future, month, day}
+  end
+
+  defp future({:at, day, time}) do
+    {:at, future(day), time}
   end
 
   defp future(moment) do

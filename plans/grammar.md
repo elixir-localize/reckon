@@ -44,6 +44,8 @@ Each of these is held for every phrase of every rule, in every language, and not
 
 * **Joined days** — every kind of day is joined to every other, twelve that come round and eleven that are single days, alone and inside each phrase that says something of days: a time, a count before or after, `until`, `for` and how many times, and every list of three. `Reckon.JoinedDays` works out each day from the calendar and not from the engine, at two clocks, and a line that is refused is wrong unless it can mean two things.
 
+* **Joined times** — eight ways of saying a time are put on every single day and every day that comes round, alone, beside a second time and inside each phrase that says something of a time: a length before or after, `until`, `for`, a place, a span and how many times. Two moments, each with a day of its own, are joined to each other. `Reckon.JoinedTimes` works out each answer apart from the engine, at the same two clocks as the days. It leaves out what can mean two things: a bare French `9h`, which is a length, and `half past 9` or `午後6時から9時` in a span, whose half of the day is not said.
+
 ## What it does not say
 
 * What the sun and moon do. Astro answers that, and is tested against Skyfield.

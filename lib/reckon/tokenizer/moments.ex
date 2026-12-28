@@ -1,0 +1,346 @@
+defmodule Reckon.Tokenizer.Moments do
+  @moduledoc false
+
+  # A day and its time as one, however they are said: `10 de julio de 2030 al mediodía`,
+  # `um halb 10 an Weihnachten`, `a las 9 del lunes`. The date scanner joins most of them,
+  # and leaves those whose day or time only the tokenizer knows.
+  #
+  # Two moments with `from` and `until` around them are made a span with `to`, which is
+  # `jusqu'à`, `hasta` and `から` here and a word anywhere else. The days of a repeat are left
+  # as they are said.
+
+  alias Reckon.{Locales, Token}
+  alias Reckon.Tokenizer.SeveralDays
+
+  # Between a day and its time.
+  @at %{en: ~w(at), de: ~w(um), fr: ~w(à), es: ~w(a al), ja: ~w(の)}
+
+  # Between a time and its day.
+  @on %{en: ~w(on), de: ~w(an am), fr: ~w(le à), es: ~w(de del el), ja: []}
+
+  # Between two moments, and before the first of them.
+  @until ~w(to until till bis jusqu'à jusqu’à jusqu'au jusqu’au hasta から à a al)
+  @from ~w(from von vom de du des desde)
+  @articles ~w(the der die das dem den le la les el las los)
+  @last ~w(まで)
+
+  @doc false
+  @spec join([Token.t()], Locales.tag()) :: [Token.t()]
+  def join(tokens, locale) do
+    language = Locales.language(locale)
+
+    cond do
+      not Enum.any?(tokens, &timed?/1) and not hour_of_day?(tokens, language) ->
+        tokens
+
+      SeveralDays.repeats?(tokens, locale) ->
+        middles(tokens, nil, language)
+
+      true ->
+        tokens
+        |> weekdays(language)
+        |> middles(nil, language)
+        |> tomorrow(language)
+        |> on_days(language)
+        |> spans([])
+    end
+  end
+
+  # `las 9 del lunes`, whose 9 is a number.
+  defp hour_of_day?(tokens, :es) do
+    tokens
+    |> Enum.chunk_every(3, 1, :discard)
+    |> Enum.any?(fn [las, number, of] ->
+      {word(las), number.kind, word(of)} == {"las", :number, "del"}
+    end)
+  end
+
+  defp hour_of_day?(_tokens, _language) do
+    false
+  end
+
+  # The Friday of `月曜日の9時と金曜日の17時`.
+  defp weekdays(tokens, language) do
+    if Enum.any?(tokens, &moment?/1) do
+      SeveralDays.weekdays_apart(tokens, language)
+    else
+      tokens
+    end
+  end
+
+  @doc false
+  # Whether a line runs from a time on one day to a time on another.
+  @spec span?([Token.t()]) :: boolean()
+  def span?(tokens) do
+    tokens
+    |> Enum.reject(&(word(&1) in @articles))
+    |> Enum.chunk_every(3, 1, :discard)
+    |> Enum.any?(fn [from, to, until] ->
+      to.value == :to and moment?(from) and moment?(until)
+    end)
+  end
+
+  # The article of `el mediodía` and that of `al mediodía`, where `de las 9 al mediodía`
+  # is to it.
+  defp middles([%Token{} = article, %Token{} = time | rest], before, :es) do
+    after_time? = is_struct(before, Token) and timed?(before)
+
+    cond do
+      not time?(time) ->
+        [article | middles([time | rest], article, :es)]
+
+      word(article) == "el" ->
+        [time | middles(rest, time, :es)]
+
+      word(article) == "al" and not after_time? ->
+        at = %{article | kind: :word, value: "a", source: "a", alternatives: []}
+
+        [at, time | middles(rest, time, :es)]
+
+      true ->
+        [article | middles([time | rest], article, :es)]
+    end
+  end
+
+  defp middles(tokens, _before, _language) do
+    tokens
+  end
+
+  # `um 9 Uhr morgen`, which the date parser takes for nine in the morning.
+  defp tomorrow(tokens, :de) do
+    Enum.map(tokens, fn token ->
+      if time?(token) and token.source =~ ~r/\smorgen$/iu do
+        %{token | value: {:at, {:deictic, :tomorrow}, by_noon(token.value, token.source)}}
+      else
+        token
+      end
+    end)
+  end
+
+  defp tomorrow(tokens, _language) do
+    tokens
+  end
+
+  defp by_noon(%{hour: 0} = time, "12" <> _rest) do
+    %{time | hour: 12}
+  end
+
+  defp by_noon(time, _source) do
+    time
+  end
+
+  # ── A day and its time ──
+
+  defp on_days([%Token{} = first | rest] = tokens, language) do
+    case on_day(tokens, language) do
+      {:ok, moment, rest} -> on_days([moment | rest], language)
+      :error -> [first | on_days(rest, language)]
+    end
+  end
+
+  defp on_days([], _language) do
+    []
+  end
+
+  defp on_day([%Token{} = first, %Token{} = link | rest], language) do
+    cond do
+      SeveralDays.day?(first) and word(link) in Map.fetch!(@at, language) ->
+        timed(first, link, rest)
+
+      time?(first) and word(link) in Map.fetch!(@on, language) ->
+        dated(first, [link], rest)
+
+      language == :es and word(first) == "las" ->
+        hour_of_day(first, link, rest)
+
+      true ->
+        :error
+    end
+  end
+
+  defp on_day(_tokens, _language) do
+    :error
+  end
+
+  # `now at 3pm`, where three days from now are counted first.
+  defp timed(%Token{source: "now"}, _link, _rest) do
+    :error
+  end
+
+  defp timed(day, link, rest) do
+    case Enum.split_while(rest, &(word(&1) in ~w(las la))) do
+      {articles, [%Token{} = time | rest]} ->
+        if time?(time) do
+          {:ok, moment(day, time, [day, link] ++ articles ++ [time]), rest}
+        else
+          :error
+        end
+
+      {_articles, []} ->
+        :error
+    end
+  end
+
+  defp dated(time, links, [%Token{} = day | rest]) do
+    if SeveralDays.day?(day) do
+      {:ok, moment(day, time, [time] ++ links ++ [day]), rest}
+    else
+      :error
+    end
+  end
+
+  defp dated(_time, _links, []) do
+    :error
+  end
+
+  # `a las 9 del lunes`
+  defp hour_of_day(article, %Token{kind: :number, value: hour} = number, [of | rest])
+       when hour in 0..23 do
+    if word(of) == "del" do
+      time = %{number | kind: :temporal, value: %{hour: hour}}
+
+      with {:ok, moment, rest} <- dated(time, [of], rest) do
+        {:ok, Token.covering(moment, [article, moment]), rest}
+      end
+    else
+      :error
+    end
+  end
+
+  defp hour_of_day(_article, _number, _rest) do
+    :error
+  end
+
+  defp moment(day, time, taken) do
+    source = Enum.map_join(taken, " ", & &1.source)
+
+    Token.covering(
+      %{day | value: SeveralDays.with_time(day.value, {:clock, time.value}), source: source},
+      taken
+    )
+  end
+
+  # ── From one to another ──
+
+  defp spans([%Token{} = from, %Token{} = until | rest] = tokens, before) do
+    case timed?(from) and until?(until, before) and far_end(rest) do
+      {:ok, to, rest} ->
+        until = %{until | kind: :keyword, value: :to, alternatives: []}
+        {before, from} = beginning(before, from)
+
+        Enum.reverse(before) ++ [from, until, in_month(to, from) | without_last(rest)]
+
+      _no_span ->
+        spans(tl(tokens), [from | before])
+    end
+  end
+
+  defp spans(tokens, before) do
+    Enum.reverse(before, tokens)
+  end
+
+  # `時給20ユーロで9時から17時まで` is a rate from one to the other.
+  defp until?(%Token{} = until, before) do
+    word(until) in @until and (word(until) != "から" or Enum.all?(before, &beside?/1))
+  end
+
+  defp beside?(token) do
+    word(token) in @at.ja or SeveralDays.day?(token)
+  end
+
+  defp far_end(tokens) do
+    case articles(tokens) do
+      {_articles, [%Token{} = to | rest]} ->
+        if timed?(to) do
+          {:ok, to, rest}
+        else
+          :error
+        end
+
+      {_articles, []} ->
+        :error
+    end
+  end
+
+  defp articles(tokens) do
+    Enum.split_while(tokens, &(word(&1) in @articles))
+  end
+
+  # The first of the two without the `from` before it, and with the day of `Noël de 9h
+  # jusqu'à 14:45`.
+  defp beginning(before, from) do
+    {articles, rest} = articles(before)
+
+    case rest do
+      [%Token{} = of, day | rest] ->
+        cond do
+          word(of) not in @from -> {before, from}
+          time?(from) and SeveralDays.day?(day) -> {rest, moment(day, from, [day, of, from])}
+          # `60 km/h von 9 bis 17 Uhr` is a rate from one to the other.
+          true -> {before, from}
+        end
+
+      [%Token{} = of] ->
+        if word(of) in @from do
+          {[], from}
+        else
+          {articles ++ rest, from}
+        end
+
+      [] ->
+        {before, from}
+    end
+  end
+
+  # The 13th of `June 5 at 9am to the 13th at 10pm` is of June.
+  defp in_month(%Token{value: %{day: _} = to} = token, %Token{value: %{day: _, month: _} = from})
+       when not is_map_key(to, :month) and not is_map_key(to, :day_of_week) and
+              not is_map_key(from, :holiday) do
+    %{token | value: Map.merge(Map.take(from, [:month, :year]), to)}
+  end
+
+  defp in_month(to, _from) do
+    to
+  end
+
+  defp without_last([%Token{} = last | rest] = tokens) do
+    if word(last) in @last and Enum.empty?(rest) do
+      []
+    else
+      tokens
+    end
+  end
+
+  defp without_last([]) do
+    []
+  end
+
+  defp timed?(token) do
+    time?(token) or moment?(token)
+  end
+
+  defp moment?(%Token{value: {:at, _day, _time}}) do
+    true
+  end
+
+  defp moment?(%Token{kind: :temporal, value: %{hour: _hour} = fields}) do
+    is_map_key(fields, :day) or is_map_key(fields, :day_of_week)
+  end
+
+  defp moment?(_token) do
+    false
+  end
+
+  # A time and no day.
+  defp time?(%Token{kind: :temporal, value: %{hour: _hour}} = token) do
+    not moment?(token)
+  end
+
+  defp time?(_token) do
+    false
+  end
+
+  defp word(%Token{source: source}) do
+    String.downcase(source)
+  end
+end

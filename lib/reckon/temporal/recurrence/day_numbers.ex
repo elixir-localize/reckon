@@ -18,8 +18,8 @@ defmodule Reckon.Temporal.Recurrence.DayNumbers do
 
   # What may follow the day.
   @follows %{
-    fr: ~w(du de et ou à a jusqu'à jusqu'au jusqu'en pendant durant dès depuis sauf pour ,),
-    es: ~w(del de y o e a al hasta durante desde salvo excepto menos por ,)
+    fr: ~w(du de et ou à a jusqu'à jusqu'au jusqu'en pendant durant dès depuis sauf pour entre ,),
+    es: ~w(entre del de y o e a al hasta durante desde salvo excepto menos por ,)
   }
 
   # Before a time, which is one of the day and not the end of a count.
@@ -130,7 +130,7 @@ defmodule Reckon.Temporal.Recurrence.DayNumbers do
 
     cond do
       said in @to -> time?(rest)
-      said in @of_the -> match?([%Token{kind: :unit, value: "month"} | _], rest)
+      said in @of_the -> match?([%Token{kind: :unit, value: "month"} | _], rest) or time?(rest)
       true -> said in Map.fetch!(@follows, language)
     end
   end

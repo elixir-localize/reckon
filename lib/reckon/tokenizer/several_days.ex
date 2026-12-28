@@ -29,6 +29,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
   @time [:hour, :minute, :second, :time_zone]
   # `9am on Monday`, and neither `Monday at 9am` nor `5 juin à 9h`.
   @time_first ~r/^(?:(?:at|um|à|a las?)\s+\d|\d{1,2}(?::\d\d|\s*(?:[ap]\.?m|uhr|h\b|時)))/iu
+  @this ~r/^(?:this|diese[nrs]?)\s/iu
   @days [:today, :tomorrow, :yesterday]
 
   @doc false
@@ -40,7 +41,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
       |> on_one_weekday()
 
     if Enum.any?(tokens, &links?/1) and not repeats?(tokens, locale) do
-      {before, rest} = asked(tokens, locale) || counted(tokens, locale)
+      {before, rest} = lead(tokens, locale)
 
       {days, after_days} =
         rest
@@ -53,6 +54,16 @@ defmodule Reckon.Tokenizer.SeveralDays do
       end
     else
       :error
+    end
+  end
+
+  @doc false
+  # What is asked of the days or counted from them, `hours until`, and the rest.
+  @spec lead([Token.t()], Locales.tag()) :: {[Token.t()], [Token.t()]}
+  def lead(tokens, locale) do
+    case asked(tokens, locale) do
+      {before, rest} -> {before, rest}
+      nil -> counted(tokens, locale)
     end
   end
 
@@ -88,8 +99,10 @@ defmodule Reckon.Tokenizer.SeveralDays do
     word(token) in @links or (token.kind == :temporal and token.source =~ @two_ordinals)
   end
 
+  @doc false
   # The dictionary has a word `と金`, which is in `月曜日と金曜日`.
-  defp weekdays_apart([%Token{kind: :temporal} = day | rest], :ja) do
+  @spec weekdays_apart([Token.t()], atom()) :: [Token.t()]
+  def weekdays_apart([%Token{kind: :temporal} = day | rest], :ja) do
     {words, after_words} = Enum.split_while(rest, &(&1.kind == :word))
     written = Enum.map_join(words, & &1.source)
 
@@ -106,11 +119,11 @@ defmodule Reckon.Tokenizer.SeveralDays do
     end
   end
 
-  defp weekdays_apart([token | rest], :ja) do
+  def weekdays_apart([token | rest], :ja) do
     [token | weekdays_apart(rest, :ja)]
   end
 
-  defp weekdays_apart(tokens, _language) do
+  def weekdays_apart(tokens, _language) do
     tokens
   end
 
@@ -129,13 +142,16 @@ defmodule Reckon.Tokenizer.SeveralDays do
       case day.value do
         {:period_day, period, _weekday} -> {:period_day, period, {:weekday, weekday}}
         %{day: _day} -> %{calendar: Calendar.ISO, day_of_week: weekday, relative: :this}
-        fields -> %{fields | day_of_week: weekday}
+        fields -> %{Map.drop(fields, [:hour, :minute]) | day_of_week: weekday}
       end
 
     %{day | source: name <> "曜日", value: value}
   end
 
-  defp repeats?(tokens, locale) do
+  @doc false
+  # Whether the days are those of every week.
+  @spec repeats?([Token.t()], Locales.tag()) :: boolean()
+  def repeats?(tokens, locale) do
     Enum.any?(tokens, &Lexicon.every?(word(&1), locale)) or plural?(tokens)
   end
 
@@ -148,12 +164,20 @@ defmodule Reckon.Tokenizer.SeveralDays do
 
   # `days until`, `how long since`. The words before the days ask it of one.
   defp asked(tokens, locale) do
-    {before, rest} = Enum.split_while(tokens, &(not day?(whole_day(&1))))
+    {before, rest} = Enum.split_while(tokens, &(not day_or_time?(&1)))
 
     if match?([_ | _], before) and match?([_ | _], rest) and
          match?({:ok, _asked}, Countdown.match(before ++ [whole_day(hd(rest))], locale: locale)) do
       {before, rest}
     end
+  end
+
+  defp day_or_time?(%Token{kind: :temporal, value: %{hour: _hour}}) do
+    true
+  end
+
+  defp day_or_time?(token) do
+    day?(whole_day(token))
   end
 
   # `3 days before`, `the day after`
@@ -306,15 +330,18 @@ defmodule Reckon.Tokenizer.SeveralDays do
     end)
   end
 
-  defp with_time(day, {:part, part}) do
+  @doc false
+  # A day at a time or in a part of it.
+  @spec with_time(term(), {:part, atom()} | {:clock, map()}) :: term()
+  def with_time(day, {:part, part}) do
     {:day_part, day, part}
   end
 
-  defp with_time(%{} = day, {:clock, time}) do
+  def with_time(%{} = day, {:clock, time}) do
     Map.merge(day, Map.take(time, @time))
   end
 
-  defp with_time(day, {:clock, time}) do
+  def with_time(day, {:clock, time}) do
     {:at, day, time}
   end
 
@@ -443,10 +470,10 @@ defmodule Reckon.Tokenizer.SeveralDays do
 
   defp on_side(%Token{value: %{day_of_week: _weekday, relative: :this} = fields} = day, side) do
     # `next Monday and this Friday` says its own.
-    if day.length == String.length(day.source) do
-      %{day | value: %{fields | relative: side}}
-    else
+    if day.source =~ @this do
       day
+    else
+      %{day | value: %{fields | relative: side}}
     end
   end
 
@@ -483,20 +510,23 @@ defmodule Reckon.Tokenizer.SeveralDays do
     day
   end
 
-  defp day?(%Token{kind: :temporal, value: %{} = fields}) do
+  @doc false
+  # Whether a word is one day, with no time.
+  @spec day?(Token.t()) :: boolean()
+  def day?(%Token{kind: :temporal, value: %{} = fields}) do
     (is_map_key(fields, :day) or is_map_key(fields, :day_of_week)) and
       not is_map_key(fields, :hour)
   end
 
-  defp day?(%Token{kind: :temporal, value: {:period_day, _period, {:weekday, _weekday}}}) do
+  def day?(%Token{kind: :temporal, value: {:period_day, _period, {:weekday, _weekday}}}) do
     true
   end
 
-  defp day?(%Token{kind: :temporal, value: {:deictic, day}}) do
+  def day?(%Token{kind: :temporal, value: {:deictic, day}}) do
     day in @days
   end
 
-  defp day?(_token) do
+  def day?(_token) do
     false
   end
 
