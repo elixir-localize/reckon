@@ -437,10 +437,24 @@ defmodule Reckon.Temporal.Recurrence do
   defp unsaid(tokens, words, locale, options) do
     cond do
       weekday_on_date?(tokens) -> :error
+      one_named_day?(tokens) -> {:error, :not_a_day}
       beside_date?(tokens, locale) -> beside_date(tokens, locale, options)
       recurring?(words, tokens, locale) -> placed(tokens, locale, options)
       true -> :error
     end
+  end
+
+  # `Friday the 13th is off` is about one day, and `Friday the 13th in 2027` is not.
+  defp one_named_day?([%Token{value: %{day_of_week: _}} = weekday | rest]) do
+    case Enum.drop_while(rest, &(&1.value == :comma or &1.kind == :word)) do
+      [%Token{kind: :ordinal}, %Token{value: :of} | _more] -> false
+      [%Token{kind: :ordinal} | _more] -> not is_map_key(weekday.value, :day)
+      _another -> false
+    end
+  end
+
+  defp one_named_day?(_tokens) do
+    false
   end
 
   # `first Monday of June`

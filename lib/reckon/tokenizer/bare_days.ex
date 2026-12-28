@@ -22,15 +22,23 @@ defmodule Reckon.Tokenizer.BareDays do
     de: %{
       after: ~w(am zum vom),
       opens: ~w(der den dem),
-      leads: ~w(bis ab seit vor nach auf ist war)
+      leads: ~w(bis ab seit vor nach auf ist war und oder)
     },
     fr: %{after: ~w(le au du jusqu'au jusqu’au), opens: [], leads: []},
     es: %{after: ~w(el al del día), opens: [], leads: []}
   }
 
+  # `le dernier 13`, where a month has the word after it.
+  @sides %{fr: %{"dernier" => :last, "prochain" => :next}}
+
   @going_on [:plus, :minus, :to, :rparen]
   # What joins two of them, `du 15 au 20`, `vom 15. bis 20.`
   @joins %{en: ~w(and), de: ~w(bis und), fr: ~w(au et), es: ~w(al y)}
+
+  # What joins one to a day of another kind, `the 13th and Christmas`.
+  @links ~w(and & or und oder et ou y o)
+  @japanese_links ~w(と 、 または か)
+  @another_article ~w(the am dem den der le la el every each jeden jede jedes chaque cada)
 
   @at %{en: [["at"]], de: [["um"]], fr: [["à"]], es: [["a", "las"], ["a", "la"]]}
   # `is the 15th a workday`
@@ -48,10 +56,24 @@ defmodule Reckon.Tokenizer.BareDays do
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
-    if repeats?(tokens, locale) do
+    language = Locales.language(locale)
+
+    cond do
+      language == :ja and not repeats?(tokens, locale) -> days(linked(tokens, nil), nil, :ja)
+      language == :ja -> tokens
+      repeats?(tokens, locale) -> on_a_side(tokens, locale)
+      true -> days(coming(on_a_side(tokens, locale)), nil, language)
+    end
+  end
+
+  @doc false
+  # `the next 13th`, which the end of a repeat may be, and which is no day of one.
+  @spec on_a_side([Token.t()], Locales.tag()) :: [Token.t()]
+  def on_a_side(tokens, locale) do
+    if Locales.language(locale) == :ja do
       tokens
     else
-      days(tokens, nil, Locales.language(locale))
+      sided(tokens, nil, locale)
     end
   end
 
@@ -76,6 +98,163 @@ defmodule Reckon.Tokenizer.BareDays do
     source
     |> String.downcase()
     |> Lexicon.every?(locale)
+  end
+
+  # `the next 13th`, `last 13th`, `le 13 prochain`, `el pasado 13`
+  defp sided([word | rest], before, locale) do
+    case side_first(word, rest, before, locale) || side_last(word, rest, locale) do
+      {day, rest} -> day ++ sided(rest, List.last(day), locale)
+      nil -> [word | sided(rest, word, locale)]
+    end
+  end
+
+  defp sided([], _before, _locale) do
+    []
+  end
+
+  defp side_first(word, rest, before, locale) do
+    language = Locales.language(locale)
+
+    day =
+      with true <- opens_side?(before, Map.fetch!(@articles, language)),
+           {:ok, side} <- side(word, :before, locale),
+           {:ok, day, taken, rest} <- numbered(rest, language) do
+        {[on_side(day, side, [word | taken])], rest}
+      end
+
+    found(day)
+  end
+
+  defp side_last(article, rest, locale) do
+    language = Locales.language(locale)
+
+    day =
+      with true <- word(article) in Map.fetch!(@articles, language).after,
+           {:ok, day, taken, [word | rest]} <- day(rest, language),
+           {:ok, side} <- side(word, :after, locale) do
+        {[article, on_side(day, side, taken ++ [word])], rest}
+      end
+
+    found(day)
+  end
+
+  defp found({[_ | _], _rest} = day) do
+    day
+  end
+
+  defp found(_no_day) do
+    nil
+  end
+
+  defp side(token, position, locale) do
+    named = @sides[Locales.language(locale)][word(token)]
+
+    if position == :before and not is_nil(named) do
+      {:ok, named}
+    else
+      Lexicon.relative_month(word(token), position, locale)
+    end
+  end
+
+  defp opens_side?(nil, _articles) do
+    true
+  end
+
+  # `week of next 13th`
+  defp opens_side?(%Token{value: :of}, _articles) do
+    true
+  end
+
+  # `every Monday last 13th`, which is refused for it.
+  defp opens_side?(%Token{kind: :temporal}, _articles) do
+    true
+  end
+
+  defp opens_side?(before, articles) do
+    word(before) in (articles.after ++ articles.opens ++ articles.leads)
+  end
+
+  defp on_side(day, side, taken) do
+    token = on_day(day, taken)
+
+    %{token | value: Map.put(token.value, :relative, side)}
+  end
+
+  # The next one is the coming one, as it is with no word for it.
+  defp coming(tokens) do
+    Enum.map(tokens, fn token ->
+      case token.value do
+        %{day: _day, relative: side} = fields
+        when side in [:next, :this] and not is_map_key(fields, :month) ->
+          %{token | value: Map.delete(fields, :relative)}
+
+        _another ->
+          token
+      end
+    end)
+  end
+
+  defp word(%Token{source: source}) do
+    String.downcase(source)
+  end
+
+  # `13日とクリスマス`, `月曜日と13日`, `13日と15日`, where `13日と3時間` is a length.
+  defp linked(
+         [%Token{kind: :number, value: day} = number, %Token{source: "日"} = unit | rest],
+         before
+       )
+       when day in @days do
+    if linked_before?(before) or linked_after?(rest) do
+      day = on_day(day, [number, unit])
+
+      [day | linked(rest, day)]
+    else
+      [number, unit | linked(rest, unit)]
+    end
+  end
+
+  defp linked([%Token{source: link} = join | rest], before) when link in @japanese_links do
+    if is_struct(before, Token) and a_day?(before) and not dated?(before) do
+      [join | linked(rest, :linked)]
+    else
+      [join | linked(rest, join)]
+    end
+  end
+
+  defp linked([token | rest], _before) do
+    [token | linked(rest, token)]
+  end
+
+  defp linked([], _before) do
+    []
+  end
+
+  # The 11th of `1月4日と11日` is of January, which `SharedMonth` says. It leaves a date with
+  # a year alone, and `SeveralDays` shares the month of that one.
+  defp dated?(%Token{value: %{month: _month} = fields}) do
+    not is_map_key(fields, :holiday) and not is_map_key(fields, :year)
+  end
+
+  defp dated?(_token) do
+    false
+  end
+
+  defp linked_before?(before) do
+    before == :linked
+  end
+
+  # The dictionary has a word `と金`, which `SeveralDays` takes apart.
+  defp linked_after?([%Token{source: "と金"}, %Token{source: "曜日"} | _rest]) do
+    true
+  end
+
+  defp linked_after?([%Token{source: link}, %Token{} = next | rest])
+       when link in @japanese_links do
+    a_day?(next) or (next.kind == :number and match?([%Token{source: "日"} | _], rest))
+  end
+
+  defp linked_after?(_tokens) do
+    false
   end
 
   defp days([], _before, _language) do
@@ -230,7 +409,7 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   defp day([%Token{kind: :ordinal, value: day} = ordinal | rest], language)
-       when day in @days and language in [:en, :fr] do
+       when day in @days and language in [:en, :fr, :de] do
     {:ok, day, [ordinal], rest}
   end
 
@@ -274,7 +453,7 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   defp ends(tokens, language) do
-    if joins?(tokens, language) or workday_asked?(tokens, language) or
+    if joins?(tokens, language) or beside_a_day?(tokens) or workday_asked?(tokens, language) or
          Enum.any?(Map.fetch!(@at, language), &time_at?(tokens, &1)) do
       :ok
     else
@@ -296,6 +475,26 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   defp joins?(_tokens, _language) do
+    false
+  end
+
+  # `Friday the 13th and Christmas`
+  defp beside_a_day?([%Token{source: link} | rest]) do
+    next = Enum.drop_while(rest, &(String.downcase(&1.source) in @another_article))
+
+    String.downcase(link) in @links and match?([_ | _], next) and a_day?(hd(next))
+  end
+
+  defp a_day?(%Token{kind: :temporal, value: %{} = fields}) do
+    is_map_key(fields, :day) or is_map_key(fields, :day_of_week)
+  end
+
+  defp a_day?(%Token{kind: :temporal, value: value}) do
+    match?({:period_day, _period, _day}, value) or
+      value in [{:deictic, :today}, {:deictic, :tomorrow}, {:deictic, :yesterday}]
+  end
+
+  defp a_day?(_token) do
     false
   end
 

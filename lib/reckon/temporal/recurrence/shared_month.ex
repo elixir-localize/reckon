@@ -125,6 +125,18 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
     end
   end
 
+  # `the 4th and 11 June`, whose 4th is a day by its article.
+  defp backwards(
+         [%Token{kind: :temporal, value: %{day: day} = bare} = token | rest],
+         %{day_first?: true} = fields
+       )
+       when not is_map_key(bare, :month) and not is_map_key(bare, :day_of_week) and
+              not is_map_key(bare, :relative) and not is_map_key(bare, :hour) do
+    value = Map.delete(%{fields | day: day}, :day_first?)
+
+    [%{token | value: value} | backwards(rest, fields)]
+  end
+
   # The full stop of `4. und 11. Januar`.
   defp backwards([%Token{source: "."}, %Token{kind: :number} = number | rest], %{} = fields) do
     backwards([number | rest], fields)

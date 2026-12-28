@@ -370,32 +370,16 @@ defmodule Reckon.Temporal do
   def resolve(%{day_of_week: weekday, day: day} = fields, options)
       when day in 1..31 and not is_map_key(fields, :month) and not is_map_key(fields, :year) and
              not is_map_key(fields, :repeats) do
-    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
-    right? = &(Date.day_of_week(&1) == weekday)
-
-    date =
-      if fields[:relative] == :last do
-        last_day(reference, day, right?)
-      else
-        coming_day(reference, day, right?)
-      end
-
     fields
-    |> Map.drop([:day_of_week, :relative])
-    |> Map.merge(%{year: date.year, month: date.month})
-    |> resolve(options)
+    |> Map.delete(:day_of_week)
+    |> resolve_day(day, &(Date.day_of_week(&1) == weekday), options)
   end
 
-  # `the 15th`, the next one there is.
+  # `the 15th`, the next one there is, and `last 15th`, the one before today.
   def resolve(%{day: day} = fields, options)
       when day in 1..31 and not is_map_key(fields, :month) and not is_map_key(fields, :year) and
              not is_map_key(fields, :day_of_week) do
-    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
-    date = coming_day(reference, day, fn _any -> true end)
-
-    fields
-    |> Map.merge(%{year: date.year, month: date.month})
-    |> resolve(options)
+    resolve_day(fields, day, fn _any -> true end, options)
   end
 
   def resolve(fields, options) when is_map(fields) do
@@ -463,6 +447,22 @@ defmodule Reckon.Temporal do
 
   defp in_part(_moment, _part) do
     {:error, :not_a_clock_time}
+  end
+
+  defp resolve_day(fields, day, right?, options) do
+    reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+
+    date =
+      if fields[:relative] == :last do
+        last_day(reference, day, right?)
+      else
+        coming_day(reference, day, right?)
+      end
+
+    fields
+    |> Map.delete(:relative)
+    |> Map.merge(%{year: date.year, month: date.month})
+    |> resolve(options)
   end
 
   defp on_date(fields, date) do

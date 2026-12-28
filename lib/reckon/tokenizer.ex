@@ -1332,6 +1332,7 @@ defmodule Reckon.Tokenizer do
       |> PlacedWeekdays.join(locale)
       |> NamedDays.join(locale)
       |> WeekdayOnDay.join(locale)
+      |> BareDays.on_a_side(locale)
       |> PeriodDays.join(locale)
 
     case joined do

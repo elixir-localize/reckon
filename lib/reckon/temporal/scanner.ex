@@ -165,6 +165,8 @@ defmodule Reckon.Temporal.Scanner do
   @closing ~r/["'“”‘’»」』\]},;:!?…，、。；：！？]+$/u
 
   # `June 15 a workday`, whose article is no era of the year 15.
+  # A word for `is` that is a time zone in capitals.
+  @is %{fr: "est", de: "ist"}
   @closing_article ~r/^\D+\s(?:\d{1,2}(?:st|nd|rd|th)?|\d{4})\s+[ab]$/u
 
   # The 3 of `June 5 3 tickets`, which is no year. `8年7月3日` has one.
@@ -649,13 +651,16 @@ defmodule Reckon.Temporal.Scanner do
 
   # `5pm at` is waiting for what comes next, and is not Atlantic Time, which is
   # written `5pm AT`.
+  #
+  # `vendredi 13 est férié` says what the day is, and has no Eastern Time in it.
   defp unfinished?(source, locale) do
     last =
       source
       |> String.split()
       |> List.last()
 
-    [last] in Lexicon.at(locale) or Regex.match?(@closing_article, source)
+    [last] in Lexicon.at(locale) or last == Map.get(@is, Locales.language(locale)) or
+      Regex.match?(@closing_article, source)
   end
 
   # `June 15 at` is a day and not three in the afternoon, Atlantic Time, and

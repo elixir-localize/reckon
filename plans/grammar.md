@@ -42,7 +42,7 @@ Each of these is held for every phrase of every rule, in every language, and not
 
 * **Days** — every single day does the same, in phrases such as `workdays until …`, `every day from …` and `is … a workday`.
 
-* **Joined days** — every kind of day is joined to every other, eleven that come round and nine that are single days, alone and inside each phrase that says something of days: a time, a count before or after, `until`, `for` and how many times, and every list of three. `Reckon.JoinedDays` works out each day from the calendar and not from the engine, at two clocks, and a line that is refused is wrong unless it can mean two things.
+* **Joined days** — every kind of day is joined to every other, twelve that come round and eleven that are single days, alone and inside each phrase that says something of days: a time, a count before or after, `until`, `for` and how many times, and every list of three. `Reckon.JoinedDays` works out each day from the calendar and not from the engine, at two clocks, and a line that is refused is wrong unless it can mean two things.
 
 ## What it does not say
 
@@ -143,6 +143,12 @@ Each of these may mean two things, and is refused unless the reading it has is g
 * **Several days of a year** — `every June 5 and July 10` has a `which` for each, under `:any`. `every June 5 to July 10` is one stretch of days in each year, with its last day under `:through`, and has no time: `every June 5 to July 10 at 9am` is refused, as is a stretch counted from another day. `every June 5 to December 30, 2028` ends with that day, as it does with `until`.
 
 * **Days of several kinds in one repeat** — `every Monday and the 15th` has each Monday and each 15th, and a day that is both comes once. The tree has `{:repeat, :several, [any: [{every, which}, …]], bounds}`. Nothing else is meant by `and` between a weekday and a date. The matrix of joined days reads every other pair. `every June 5 and the 15th` is refused, since the 15th may be June's or every month's, and so is `every Monday and June`.
+
+* **`Friday the 13th` beside other days** — a weekday on a day of the month is a kind of its own, so `every Friday the 13th and Christmas` has only the Fridays that are a 13th. A number with no article shares the weekday (`Friday the 13th and 20th` is two Fridays), and one with an article does not (`and the 20th`). After `every`, a comma with more days after it is that of a list, except the one German always writes (`Freitag, den 13.`).
+
+* **`chaque lundi 9 à 11h`** — the 9 is a day of the month, as the 13 of `vendredi 13 à 18h` is. The hours are written `de 9 à 11h` or `9h-11h`.
+
+* **`next 13th` and `last 13th`** — the coming one and the one before today. Japanese `次の13日` stays a length, the next 13 days.
 
 * **How long each day of a repeat lasts** — `every June 5 for 3 days` is June 5 to 7 of each year, with `:lasts` in the tree. A length that is less than what is between one day and the next is how long each lasts, and a longer one, or one that is as long, is how long the repeat goes on: `every Monday for 2 weeks` is two Mondays.
 

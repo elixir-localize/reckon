@@ -45,4 +45,35 @@ defmodule Reckon.Tokenizer.BareDaysTest do
   test "a Japanese number of days is a length where a length is asked for" do
     assert_answers([{:ja, "1日は何時間", "24 時間"}])
   end
+
+  test "the next one and the last one are said beside it" do
+    assert_answers([
+      {:en, "the next 13th", "January 13, 2027"},
+      {:en, "days until the next 13th", "17 days"},
+      {:en, "last 13th", "December 13, 2026"},
+      {:de, "am letzten 13.", "13. Dezember 2026"},
+      {:fr, "le 13 dernier", "13 décembre 2026"},
+      {:fr, "le prochain 13", "13 janvier 2027"},
+      {:es, "el pasado 13", "13 de diciembre de 2026"},
+      {:en, "every Monday until the next 13th", "Dec 28, 2026, Jan 4, 2027, Jan 11, 2027"},
+      {:fr, "chaque lundi jusqu'au 13 prochain", "28 déc. 2026, 4 janv. 2027, 11 janv. 2027"},
+      {:en, "every Monday until the big 13th", :refused},
+      {:en, "every Monday last 13th", :refused},
+      {:en, "the last 13th and 15th", "December 13, 2026 and December 15, 2026"},
+      {:en, "the last 13th and the 15th", "December 13, 2026 and January 15, 2027"},
+      {:en, "next 3rd attempt", "3"}
+    ])
+  end
+
+  test "a day beside another day is no length in Japanese" do
+    assert_answers([
+      {:ja, "13日と金曜日", "2027年1月13日、2027年1月1日"},
+      {:ja, "13日の金曜日と土曜日", "2027年8月13日、2027年1月2日"},
+      {:ja, "13日とクリスマス", "2027年1月13日、2027年12月25日"},
+      {:ja, "月曜日と13日", "2026年12月28日、2027年1月13日"},
+      {:ja, "13日と15日", "2027年1月13日、2027年1月15日"},
+      {:ja, "6月5日と13日", "2027年6月5日、2027年6月13日"},
+      {:ja, "13日と3時間", "13.125 日"}
+    ])
+  end
 end

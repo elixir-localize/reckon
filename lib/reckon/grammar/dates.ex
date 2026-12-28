@@ -1616,6 +1616,88 @@ defmodule Reckon.Grammar.Dates do
            {:until, "day", {:holiday, :nearest, "Easter Sunday"}}}
       },
       %{
+        name: :last_day_of_that_number,
+        means: "the last day of a month with a number, before today",
+        slots: [],
+        said: %{
+          en: ["last 13th", "the last 13th"],
+          de: ["letzten 13.", "am letzten 13."],
+          fr: ["le 13 dernier", "le dernier 13"],
+          es: ["el pasado 13", "el 13 pasado"],
+          ja: {:not_said, "a length, as the next 13 days are"}
+        },
+        tree: {:day, :last, 13}
+      },
+      %{
+        name: :next_day_of_that_number,
+        means: "the next day of a month with a number",
+        slots: [],
+        said: %{
+          en: ["next 13th", "the next 13th"],
+          de: ["nächsten 13.", "am nächsten 13."],
+          fr: ["le 13 prochain", "le prochain 13"],
+          es: ["el próximo 13", "el 13 próximo"],
+          ja: {:not_said, "a length, as the next 13 days are"}
+        },
+        tree: {:day, :coming, 13}
+      },
+      %{
+        name: :named_day_and_holiday,
+        means: "a weekday on a day of the month, and a day with a name",
+        slots: [],
+        said: %{
+          en: ["Friday the 13th and Christmas", "Friday, the 13th and Christmas"],
+          de: ["Freitag, der 13. und Weihnachten"],
+          fr: ["vendredi 13 et Noël"],
+          es: ["viernes 13 y Navidad"],
+          ja: ["13日の金曜日とクリスマス"]
+        },
+        tree:
+          {:together, {:named_day, 5, {:day, :coming, 13}}, {:holiday, :nearest, "Christmas Day"}}
+      },
+      %{
+        name: :two_named_days_of_one_weekday,
+        means: "a weekday on either of two days of the month",
+        slots: [],
+        said: %{
+          en: ["Friday the 13th and 20th"],
+          de: ["Freitag, der 13. und 20."],
+          fr: ["vendredi 13 et 20"],
+          es: ["viernes 13 y 20"],
+          ja: ["13日の金曜日と20日の金曜日"]
+        },
+        tree:
+          {:together, {:named_day, 5, {:day, :coming, 13}}, {:named_day, 5, {:day, :coming, 20}}}
+      },
+      %{
+        name: :day_of_month_and_holiday,
+        means: "a day of the month, and a day with a name",
+        slots: [],
+        said: %{
+          en: ["the 13th and Christmas"],
+          de: ["der 13. und Weihnachten"],
+          fr: ["le 13 et Noël"],
+          es: ["el 13 y Navidad"],
+          ja: ["13日とクリスマス"]
+        },
+        tree: {:together, {:day, :coming, 13}, {:holiday, :nearest, "Christmas Day"}}
+      },
+      %{
+        name: :named_day_and_holiday_at_time,
+        means: "a weekday on a day of the month and a day with a name, each at one time",
+        slots: [],
+        said: %{
+          en: ["Friday the 13th and Christmas at 9am"],
+          de: ["Freitag, der 13. und Weihnachten um 9 Uhr"],
+          fr: ["vendredi 13 et Noël à 9h"],
+          es: ["viernes 13 y Navidad a las 9:00"],
+          ja: ["13日の金曜日とクリスマスの午前9時"]
+        },
+        tree:
+          {:together, {:at, {:named_day, 5, {:day, :coming, 13}}, {:time, 9, 0, 0}},
+           {:at, {:holiday, :nearest, "Christmas Day"}, {:time, 9, 0, 0}}}
+      },
+      %{
         name: :two_weekdays_of_the_week_said_first,
         means: "two weekdays of a week, which Japanese says before them",
         slots: [],

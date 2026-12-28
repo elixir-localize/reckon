@@ -291,10 +291,12 @@ defmodule Reckon.Temporal.TimeRange do
       {range.from.hour, range.from.minutes} < {range.to.hour, range.to.minutes}
   end
 
-  # `9:30-17h` ends in the afternoon, where `18:00-2h` is an earlier time.
+  # `9:30-17h` ends after it begins, and so does the `9:00-11h` that `lundi 9h-11h` is by
+  # now, where `18:00-2h` is an earlier time. With spaces it has to end in the afternoon.
   defp joined?({from, to}, range, between) when :hours in [from, to] do
     not minus?(between) or
-      (range.to.hour >= @afternoon and range.from.hour < range.to.hour)
+      (range.from.hour < range.to.hour and
+         (range.to.hour >= @afternoon or not spaced_minus?(between)))
   end
 
   defp joined?(_kinds, _range, _between) do

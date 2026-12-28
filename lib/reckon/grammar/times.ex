@@ -509,6 +509,19 @@ defmodule Reckon.Grammar.Times do
         tree: :refused
       },
       %{
+        name: :morning_span_on_day,
+        means: "the hours of a morning, on a day",
+        slots: [],
+        said: %{
+          en: ["tomorrow 9am-11am"],
+          de: ["morgen 9-11 Uhr"],
+          fr: ["demain 9h-11h"],
+          es: ["mañana 9h-11h"],
+          ja: ["明日9時-11時"]
+        },
+        tree: {:span, {:at, {:relative, :day, 1}, {:time, 9, 0, 0}}, {:time, 11, 0, 0}}
+      },
+      %{
         name: :span_less_break,
         means: "the time between two times of day, less a break",
         slots: [

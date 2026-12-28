@@ -29,7 +29,8 @@ defmodule Reckon.JoinedDays do
     last_day: 28,
     first_weekday: 28,
     date: 365,
-    holiday: 365
+    holiday: 365,
+    named_day: 28
   }
 
   # Between the first two of three.
@@ -58,7 +59,8 @@ defmodule Reckon.JoinedDays do
       last_day: {"the last day of every month", nil},
       first_weekday: {"the first Monday of every month", nil},
       date: {"every June 5", "June 5"},
-      holiday: {"every Christmas", "Christmas"}
+      holiday: {"every Christmas", "Christmas"},
+      named_day: {"every Friday the 13th", "Friday the 13th"}
     ],
     de: [
       weekday: {"jeden Montag", "Montag"},
@@ -71,7 +73,8 @@ defmodule Reckon.JoinedDays do
       last_day: {"am letzten Tag jedes Monats", nil},
       first_weekday: {"am ersten Montag jedes Monats", nil},
       date: {"jeden 5. Juni", "am 5. Juni"},
-      holiday: {"jedes Weihnachten", "Weihnachten"}
+      holiday: {"jedes Weihnachten", "Weihnachten"},
+      named_day: {"jeden Freitag, den 13.", "Freitag, den 13."}
     ],
     fr: [
       weekday: {"chaque lundi", "lundi"},
@@ -84,7 +87,8 @@ defmodule Reckon.JoinedDays do
       last_day: {"le dernier jour de chaque mois", nil},
       first_weekday: {"le premier lundi de chaque mois", nil},
       date: {"chaque 5 juin", "le 5 juin"},
-      holiday: {"chaque Noël", "Noël"}
+      holiday: {"chaque Noël", "Noël"},
+      named_day: {"chaque vendredi 13", "vendredi 13"}
     ],
     es: [
       weekday: {"cada lunes", "lunes"},
@@ -97,7 +101,8 @@ defmodule Reckon.JoinedDays do
       last_day: {"el último día de cada mes", nil},
       first_weekday: {"el primer lunes de cada mes", nil},
       date: {"cada 5 de junio", "el 5 de junio"},
-      holiday: {"cada Navidad", "Navidad"}
+      holiday: {"cada Navidad", "Navidad"},
+      named_day: {"cada viernes 13", "viernes 13"}
     ],
     ja: [
       weekday: {"毎週月曜日", "月曜日"},
@@ -110,7 +115,8 @@ defmodule Reckon.JoinedDays do
       last_day: {"毎月最終日", nil},
       first_weekday: {"毎月第1月曜日", nil},
       date: {"毎年6月5日", "6月5日"},
-      holiday: {"毎年クリスマス", "クリスマス"}
+      holiday: {"毎年クリスマス", "クリスマス"},
+      named_day: {"毎月13日の金曜日", "13日の金曜日"}
     ]
   }
 
@@ -181,7 +187,9 @@ defmodule Reckon.JoinedDays do
     next_weekday: {:weekday, :next, 5},
     last_weekday: {:weekday, :last, 3},
     weekday_next_week: {:weekday_in, 4, {:relative, :week, 1}},
-    tomorrow: {:relative, :day, 1}
+    tomorrow: {:relative, :day, 1},
+    named_day: {:named_day, 5, {:day, :coming, 13}},
+    month_day: {:day, :coming, 13}
   }
 
   @said %{
@@ -194,7 +202,9 @@ defmodule Reckon.JoinedDays do
       next_weekday: "next Friday",
       last_weekday: "last Wednesday",
       weekday_next_week: "Thursday next week",
-      tomorrow: "tomorrow"
+      tomorrow: "tomorrow",
+      named_day: "Friday the 13th",
+      month_day: "the 13th"
     ],
     de: [
       christmas: "Weihnachten",
@@ -205,7 +215,9 @@ defmodule Reckon.JoinedDays do
       next_weekday: "nächsten Freitag",
       last_weekday: "letzten Mittwoch",
       weekday_next_week: "Donnerstag nächste Woche",
-      tomorrow: "morgen"
+      tomorrow: "morgen",
+      named_day: "Freitag, den 13.",
+      month_day: "dem 13."
     ],
     fr: [
       christmas: "Noël",
@@ -216,7 +228,9 @@ defmodule Reckon.JoinedDays do
       next_weekday: "vendredi prochain",
       last_weekday: "mercredi dernier",
       weekday_next_week: "jeudi de la semaine prochaine",
-      tomorrow: "demain"
+      tomorrow: "demain",
+      named_day: "vendredi 13",
+      month_day: "le 13"
     ],
     es: [
       christmas: "Navidad",
@@ -227,7 +241,9 @@ defmodule Reckon.JoinedDays do
       next_weekday: "próximo viernes",
       last_weekday: "miércoles pasado",
       weekday_next_week: "jueves de la próxima semana",
-      tomorrow: "mañana"
+      tomorrow: "mañana",
+      named_day: "viernes 13",
+      month_day: "el 13"
     ],
     ja: [
       christmas: "クリスマス",
@@ -238,7 +254,9 @@ defmodule Reckon.JoinedDays do
       next_weekday: "次の金曜日",
       last_weekday: "先週の水曜日",
       weekday_next_week: "来週の木曜日",
-      tomorrow: "明日"
+      tomorrow: "明日",
+      named_day: "13日の金曜日",
+      month_day: "13日"
     ]
   }
 
@@ -491,6 +509,7 @@ defmodule Reckon.JoinedDays do
       :first_weekday -> Date.day_of_week(day) == 1 and day.day <= 7
       :date -> {day.month, day.day} == {6, 5}
       :holiday -> {day.month, day.day} == {12, 25}
+      :named_day -> Date.day_of_week(day) == 5 and day.day == 13
     end
   end
 
@@ -624,6 +643,25 @@ defmodule Reckon.JoinedDays do
   defp shared(one, :date_of_year, first, second, _locale)
        when one in [:christmas, :easter, :date] do
     [put_elem(first, 1, 2030), second]
+  end
+
+  # The 13th of `June 5 and the 13th` is of June.
+  defp shared(:date, :month_day, first, _second, _locale) do
+    [first, {:date, :nearest, 6, 13}]
+  end
+
+  defp shared(:date_of_year, :month_day, first, _second, _locale) do
+    [first, {:date, 2030, 7, 13}]
+  end
+
+  # That of `le 13 et 5 juin` is too, and `the 13th and June 5` has the month first.
+  defp shared(:month_day, :date, _first, second, locale) when locale in [:de, :fr, :es] do
+    [{:date, :nearest, 6, 13}, second]
+  end
+
+  defp shared(:month_day, :date_of_year, _first, second, locale)
+       when locale in [:de, :fr, :es] do
+    [{:date, 2030, 7, 13}, second]
   end
 
   defp shared(:weekday, :weekday_next_week, _first, second, locale) when locale != :ja do

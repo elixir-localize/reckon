@@ -3224,6 +3224,115 @@ How many days until each of two days.
  {:until, "day", {:holiday, :nearest, "Easter Sunday"}}}
 ```
 
+### `last_day_of_that_number`
+
+The last day of a month with a number, before today.
+
+* **English** — `last 13th`; `the last 13th`.
+
+* **German** — `letzten 13.`; `am letzten 13.`.
+
+* **French** — `le 13 dernier`; `le dernier 13`.
+
+* **Spanish** — `el pasado 13`; `el 13 pasado`.
+
+* **Japanese** — not said: a length, as the next 13 days are.
+
+```elixir
+{:day, :last, 13}
+```
+
+### `next_day_of_that_number`
+
+The next day of a month with a number.
+
+* **English** — `next 13th`; `the next 13th`.
+
+* **German** — `nächsten 13.`; `am nächsten 13.`.
+
+* **French** — `le 13 prochain`; `le prochain 13`.
+
+* **Spanish** — `el próximo 13`; `el 13 próximo`.
+
+* **Japanese** — not said: a length, as the next 13 days are.
+
+```elixir
+{:day, :coming, 13}
+```
+
+### `named_day_and_holiday`
+
+A weekday on a day of the month, and a day with a name.
+
+* **English** — `Friday the 13th and Christmas`; `Friday, the 13th and Christmas`.
+
+* **German** — `Freitag, der 13. und Weihnachten`.
+
+* **French** — `vendredi 13 et Noël`.
+
+* **Spanish** — `viernes 13 y Navidad`.
+
+* **Japanese** — `13日の金曜日とクリスマス`.
+
+```elixir
+{:together, {:named_day, 5, {:day, :coming, 13}}, {:holiday, :nearest, "Christmas Day"}}
+```
+
+### `two_named_days_of_one_weekday`
+
+A weekday on either of two days of the month.
+
+* **English** — `Friday the 13th and 20th`.
+
+* **German** — `Freitag, der 13. und 20.`.
+
+* **French** — `vendredi 13 et 20`.
+
+* **Spanish** — `viernes 13 y 20`.
+
+* **Japanese** — `13日の金曜日と20日の金曜日`.
+
+```elixir
+{:together, {:named_day, 5, {:day, :coming, 13}}, {:named_day, 5, {:day, :coming, 20}}}
+```
+
+### `day_of_month_and_holiday`
+
+A day of the month, and a day with a name.
+
+* **English** — `the 13th and Christmas`.
+
+* **German** — `der 13. und Weihnachten`.
+
+* **French** — `le 13 et Noël`.
+
+* **Spanish** — `el 13 y Navidad`.
+
+* **Japanese** — `13日とクリスマス`.
+
+```elixir
+{:together, {:day, :coming, 13}, {:holiday, :nearest, "Christmas Day"}}
+```
+
+### `named_day_and_holiday_at_time`
+
+A weekday on a day of the month and a day with a name, each at one time.
+
+* **English** — `Friday the 13th and Christmas at 9am`.
+
+* **German** — `Freitag, der 13. und Weihnachten um 9 Uhr`.
+
+* **French** — `vendredi 13 et Noël à 9h`.
+
+* **Spanish** — `viernes 13 y Navidad a las 9:00`.
+
+* **Japanese** — `13日の金曜日とクリスマスの午前9時`.
+
+```elixir
+{:together, {:at, {:named_day, 5, {:day, :coming, 13}}, {:time, 9, 0, 0}},
+ {:at, {:holiday, :nearest, "Christmas Day"}, {:time, 9, 0, 0}}}
+```
+
 ### `two_weekdays_of_the_week_said_first`
 
 Two weekdays of a week, which Japanese says before them.
@@ -4743,6 +4852,24 @@ A time that is converted to a place, and is in none itself.
 
 ```elixir
 :refused
+```
+
+### `morning_span_on_day`
+
+The hours of a morning, on a day.
+
+* **English** — `tomorrow 9am-11am`.
+
+* **German** — `morgen 9-11 Uhr`.
+
+* **French** — `demain 9h-11h`.
+
+* **Spanish** — `mañana 9h-11h`.
+
+* **Japanese** — `明日9時-11時`.
+
+```elixir
+{:span, {:at, {:relative, :day, 1}, {:time, 9, 0, 0}}, {:time, 11, 0, 0}}
 ```
 
 ### `span_less_break`
@@ -7016,6 +7143,68 @@ A weekday of every week and a day with a name in every year.
 ```elixir
 {:repeat, :several,
  [any: [{{1, "week"}, [weekdays: [nil: 1]]}, {{1, "year"}, [holiday: "Christmas Day"]}]], []}
+```
+
+### `every_named_day_and_holiday`
+
+A weekday wherever it is on a day of the month, and a day with a name in every year.
+
+* **English** — `every Friday the 13th and Christmas`.
+
+* **German** — `jeden Freitag, den 13. und Weihnachten`.
+
+* **French** — `chaque vendredi 13 et Noël`.
+
+* **Spanish** — `cada viernes 13 y Navidad`.
+
+* **Japanese** — `毎月13日の金曜日とクリスマス`.
+
+```elixir
+{:repeat, :several,
+ [
+   any: [
+     {{1, "month"}, [weekdays: [nil: 5], days: [13]]},
+     {{1, "year"}, [holiday: "Christmas Day"]}
+   ]
+ ], []}
+```
+
+### `every_weekday_and_named_day`
+
+A weekday of every week, and another wherever it is on a day of the month.
+
+* **English** — `every Monday and Friday the 13th`; `every Monday and every Friday the 13th`.
+
+* **German** — `jeden Montag und Freitag, den 13.`.
+
+* **French** — `chaque lundi et chaque vendredi 13`.
+
+* **Spanish** — `cada lunes y cada viernes 13`.
+
+* **Japanese** — `毎週月曜日と毎月13日の金曜日`.
+
+```elixir
+{:repeat, :several,
+ [any: [{{1, "week"}, [weekdays: [nil: 1]]}, {{1, "month"}, [weekdays: [nil: 5], days: [13]]}]],
+ []}
+```
+
+### `every_named_day_of_two`
+
+A weekday wherever it is on either of two days of the month.
+
+* **English** — `every Friday the 13th and 20th`.
+
+* **German** — `jeden Freitag, den 13. und 20.`.
+
+* **French** — `chaque vendredi 13 et 20`.
+
+* **Spanish** — `cada viernes 13 y 20`.
+
+* **Japanese** — not said: said as two days, each with its weekday.
+
+```elixir
+{:repeat, {1, "month"}, [weekdays: [nil: 5], days: [13, 20]], []}
 ```
 
 ### `every_other_weekday_and_holiday`

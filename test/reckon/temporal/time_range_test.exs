@@ -182,7 +182,15 @@ defmodule Reckon.Temporal.TimeRangeTest do
       assert answer("9-17h", :de) == "8 Stunden"
     end
 
+    test "is a time of day on a day" do
+      assert answer("lundi 9h-11h", :fr) == "2 heures"
+      assert answer("demain 9h-10h", :fr) == "1 heure"
+      assert answer("mañana 9h-11h", :es) == "2 horas"
+    end
+
     test "is a length of time in a sum" do
+      assert answer("18:00-2h") == "4:00 PM"
+      assert answer("9:30 - 11h") == "10:30 PM"
       assert answer("17h-9h") == "8 hours"
       assert answer("17h - 9h") == "8 hours"
       assert answer("8h - 10h") == "-2 hours"

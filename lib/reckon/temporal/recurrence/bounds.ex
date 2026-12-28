@@ -99,7 +99,9 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   defp day_beside?(tokens, index, taken, %{side: :before} = phrases, locale) do
     {_skipped, rest} = skip(Enum.drop(tokens, index + taken), phrases.skip)
 
+    # The 13th of `until the big 13th` is no day of the repeat either.
     case rest do
+      [%Token{kind: :word}, %Token{kind: :ordinal} | _] -> true
       [token | _] -> day_said?(token, locale)
       [] -> false
     end

@@ -60,6 +60,20 @@ defmodule Reckon.Temporal.Recurrence.KindsTest do
     ])
   end
 
+  test "a weekday on a day of the month is a kind of its own" do
+    assert_answers([
+      {:en, "every Friday the 13th and Christmas 3 times",
+       "Aug 13, 2027, Dec 25, 2027, Oct 13, 2028"},
+      {:en, "every Friday, the 13th and Christmas 3 times",
+       "Jan 1, 2027, Jan 8, 2027, Jan 13, 2027"},
+      {:en, "every Friday the 13th and 20th 3 times", "Aug 13, 2027, Aug 20, 2027, Oct 13, 2028"},
+      {:en, "every Friday the 13th and the 20th 2 times", "Jan 20, 2027, Feb 20, 2027"},
+      {:de, "jeden Freitag, den 13. und Weihnachten 3 Mal", "13.08.2027, 25.12.2027, 13.10.2028"},
+      {:fr, "chaque vendredi 13 et chaque 15 à 18h 2 fois",
+       "15 janv. 2027, 18:00; 15 févr. 2027, 18:00"}
+    ])
+  end
+
   test "a day that may be of two kinds is refused" do
     assert_answers([
       {:en, "every June 5 and the 15th", :refused},

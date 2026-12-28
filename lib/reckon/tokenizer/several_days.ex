@@ -15,6 +15,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
   alias Reckon.Tokenizer.BesideDays
 
   @links ~w(and & or und oder et ou y o e u , と や か 、)
+  @said_links ~w(and & or und oder et ou y o ,)
   @articles ~w(the am an dem den der le la les el los)
   @weekdays ~w(月 火 水 木 金 土 日)
   @another_weekday ~r/(と|や|か)([月火水木金土日])曜日?/u
@@ -33,7 +34,10 @@ defmodule Reckon.Tokenizer.SeveralDays do
   @doc false
   @spec split([Token.t()], Locales.tag()) :: {:ok, [[Token.t()]]} | :error
   def split(tokens, locale) do
-    tokens = weekdays_apart(tokens, Locales.language(locale))
+    tokens =
+      tokens
+      |> weekdays_apart(Locales.language(locale))
+      |> on_one_weekday()
 
     if Enum.any?(tokens, &links?/1) and not repeats?(tokens, locale) do
       {before, rest} = asked(tokens, locale) || counted(tokens, locale)
@@ -52,6 +56,34 @@ defmodule Reckon.Tokenizer.SeveralDays do
     end
   end
 
+  # The 20th of `Friday the 13th and 20th` is a Friday, as in `every Friday the 13th and
+  # 20th`, and that of `Friday the 13th and the 20th` is a day of its own.
+  defp on_one_weekday([
+         %Token{value: %{day_of_week: weekday, day: _} = fields} = named,
+         link | rest
+       ])
+       when not is_map_key(fields, :month) do
+    case {word(link) in @said_links, rest} do
+      {true, [%Token{kind: :temporal, value: %{day: _} = day} = next | more]}
+      when not is_map_key(day, :month) and not is_map_key(day, :day_of_week) ->
+        side = Map.take(fields, [:relative])
+        next = %{next | value: day |> Map.merge(side) |> Map.put(:day_of_week, weekday)}
+
+        [named, link | on_one_weekday([next | more])]
+
+      _another ->
+        [named, link | on_one_weekday(rest)]
+    end
+  end
+
+  defp on_one_weekday([token | rest]) do
+    [token | on_one_weekday(rest)]
+  end
+
+  defp on_one_weekday([]) do
+    []
+  end
+
   defp links?(token) do
     word(token) in @links or (token.kind == :temporal and token.source =~ @two_ordinals)
   end
@@ -61,7 +93,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
     {words, after_words} = Enum.split_while(rest, &(&1.kind == :word))
     written = Enum.map_join(words, & &1.source)
 
-    if weekday?(day) and written =~ @more_weekdays do
+    if (weekday?(day) or match?(%{day: _day}, day.value)) and written =~ @more_weekdays do
       more =
         for [_whole, link, name] <- Regex.scan(@another_weekday, written),
             token <- [Token.new(:word, link, link), on_weekday(day, name)] do
@@ -96,6 +128,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
     value =
       case day.value do
         {:period_day, period, _weekday} -> {:period_day, period, {:weekday, weekday}}
+        %{day: _day} -> %{calendar: Calendar.ISO, day_of_week: weekday, relative: :this}
         fields -> %{fields | day_of_week: weekday}
       end
 
@@ -146,12 +179,12 @@ defmodule Reckon.Tokenizer.SeveralDays do
   defp days(tokens, found) do
     {links, rest} = Enum.split_while(tokens, &(word(&1) in @links))
     first? = Enum.empty?(found)
-    next = Enum.drop_while(rest, &(word(&1) in @articles))
+    {articles, next} = Enum.split_while(rest, &(word(&1) in @articles))
 
     case {first? != match?([_ | _], links), next} do
       {true, [%Token{} = day | rest]} ->
         if day?(whole_day(day)) do
-          days(rest, [day | found])
+          days(rest, [with_article(day, articles) | found])
         else
           {Enum.reverse(found), tokens}
         end
@@ -159,6 +192,15 @@ defmodule Reckon.Tokenizer.SeveralDays do
       _no_day ->
         {Enum.reverse(found), tokens}
     end
+  end
+
+  defp with_article(%Token{value: %{day: _day} = fields} = day, [article | _more])
+       when not is_map_key(fields, :month) and not is_map_key(fields, :day_of_week) do
+    %{day | source: article.source <> " " <> day.source}
+  end
+
+  defp with_article(day, _articles) do
+    day
   end
 
   # The days with no time, the time of each, and what comes after them. A time that is
@@ -276,7 +318,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
     {:at, day, time}
   end
 
-  # The 30 of `June 5, 2027 and 30` is no day.
+  # The 30 of `June 5, 2027 and 30` is no day, and that of `5 juin 2027 et le 30` is one.
   defp lines({[%Token{value: %{year: _, day: _}}, %Token{source: <<digit>>} | _], []}, _, _)
        when digit in ?0..?9 do
     :error
@@ -330,7 +372,8 @@ defmodule Reckon.Tokenizer.SeveralDays do
   defp of_one_month([%Token{value: %{month: _, day: _} = fields} = first, next | rest])
        when not is_map_key(fields, :holiday) do
     case next.value do
-      %{day: day} = bare when not is_map_key(bare, :month) ->
+      %{day: day} = bare
+      when not is_map_key(bare, :month) and not is_map_key(bare, :day_of_week) ->
         next = %{next | value: %{fields | day: day}}
         [first | of_one_month([next | rest])]
 
@@ -379,8 +422,23 @@ defmodule Reckon.Tokenizer.SeveralDays do
     [first | Enum.map(rest, &on_side(&1, side))]
   end
 
+  # `the last 13th and 15th`, where `and the 15th` is the coming one.
+  defp on_one_side([%Token{value: %{day: _, relative: :last}} = first | rest], language)
+       when language in @side_first do
+    [first | Enum.map(rest, &last_day/1)]
+  end
+
   defp on_one_side(days, _language) do
     days
+  end
+
+  defp last_day(%Token{value: %{day: _day} = fields, source: <<digit, _more::binary>>} = day)
+       when digit in ?0..?9 and not is_map_key(fields, :month) do
+    %{day | value: Map.put(fields, :relative, :last)}
+  end
+
+  defp last_day(day) do
+    day
   end
 
   defp on_side(%Token{value: %{day_of_week: _weekday, relative: :this} = fields} = day, side) do

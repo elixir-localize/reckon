@@ -1265,6 +1265,60 @@ defmodule Reckon.Grammar.Repeats do
            ], []}
       },
       %{
+        name: :every_named_day_and_holiday,
+        means:
+          "a weekday wherever it is on a day of the month, and a day with a name in every year",
+        slots: [],
+        said: %{
+          en: ["every Friday the 13th and Christmas"],
+          de: ["jeden Freitag, den 13. und Weihnachten"],
+          fr: ["chaque vendredi 13 et Noël"],
+          es: ["cada viernes 13 y Navidad"],
+          ja: ["毎月13日の金曜日とクリスマス"]
+        },
+        tree:
+          {:repeat, :several,
+           [
+             any: [
+               {{1, "month"}, [weekdays: [{nil, 5}], days: [13]]},
+               {{1, "year"}, [holiday: "Christmas Day"]}
+             ]
+           ], []}
+      },
+      %{
+        name: :every_weekday_and_named_day,
+        means: "a weekday of every week, and another wherever it is on a day of the month",
+        slots: [],
+        said: %{
+          en: ["every Monday and Friday the 13th", "every Monday and every Friday the 13th"],
+          de: ["jeden Montag und Freitag, den 13."],
+          fr: ["chaque lundi et chaque vendredi 13"],
+          es: ["cada lunes y cada viernes 13"],
+          ja: ["毎週月曜日と毎月13日の金曜日"]
+        },
+        tree:
+          {:repeat, :several,
+           [
+             any: [
+               {{1, "week"}, [weekdays: [{nil, 1}]]},
+               {{1, "month"}, [weekdays: [{nil, 5}], days: [13]]}
+             ]
+           ], []}
+      },
+      %{
+        name: :every_named_day_of_two,
+        means: "a weekday wherever it is on either of two days of the month",
+        slots: [],
+        said: %{
+          en: ["every Friday the 13th and 20th"],
+          de: ["jeden Freitag, den 13. und 20."],
+          fr: ["chaque vendredi 13 et 20"],
+          es: ["cada viernes 13 y 20"],
+          ja: {:not_said, "said as two days, each with its weekday"}
+        },
+        tree: {:repeat, {1, "month"}, [weekdays: [{nil, 5}], days: [13, 20]], []}
+      },
+      %{
         name: :every_other_weekday_and_holiday,
         means: "a weekday of every other week and a day with a name in every year",
         slots: [],

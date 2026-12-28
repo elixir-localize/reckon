@@ -45,8 +45,18 @@ defmodule Reckon.Temporal.Recurrence.DayNumbers do
       word(first) in @links and word(second) in @articles_of_day and match?([_ | _], rest) and
         not match?(%Token{kind: :number}, before)
 
+    # The 20 of `chaque vendredi 13 et 20`
+    after_named? =
+      word(first) in @links and second.kind == :number and
+        match?(%Token{value: %{day_of_week: _, day: _}}, before)
+
     with {:ok, [first | rest]} <-
-           day_if(after_every? or after_day?, [first, second | rest], language, locale),
+           day_if(
+             after_every? or after_day? or after_named?,
+             [first, second | rest],
+             language,
+             locale
+           ),
          {:ok, rest} <- numbered(rest, first, language, locale) do
       {:ok, [first | rest]}
     end

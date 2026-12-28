@@ -16,9 +16,11 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
   alias Almanac.Weekdays
   alias Reckon.{Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.Lasting
+  alias Reckon.Tokenizer.WeekdayOnDay
 
   @links ~w(and & or und oder et ou y o e u , と や か 、)
   @before_a_day ~w(on the am an dem den der im le la les el los)
+  @german_articles ~w(der den dem)
   @of ~w(of the des im du de del le)
   @period ["month", "week", "year"]
 
@@ -186,7 +188,7 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
         if one_day?(found, links, item) and not another_day?(after_it, locale) do
           {Enum.reverse(found), tokens}
         else
-          items(after_it, with_item(item, links, found), locale)
+          items(after_it, with_item(item, links, found, hd(rest)), locale)
         end
 
       _no_day ->
@@ -194,15 +196,34 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
     end
   end
 
+  # The 20th of `every Friday the 13th and 20th` is a Friday too, and that of `every Friday
+  # the 13th and the 20th` is not.
+  defp with_item(
+         %{kind: :month, every: nil} = item,
+         links,
+         [%{kind: {:named, _weekday, _day}} = named | found],
+         %Token{kind: kind}
+       )
+       when kind in [:ordinal, :number] do
+    if Enum.any?(item.day, &(&1.source == "日")) do
+      [item, named | found]
+    else
+      [%{named | day: named.day ++ links ++ item.day} | found]
+    end
+  end
+
   # The 1st of `every 1st and third Monday of the month` is a Monday as well.
-  defp with_item(%{kind: {:placed, _words} = kind} = item, links, [
-         %{kind: :month, day: [%Token{value: place}]} = first | found
-       ])
+  defp with_item(
+         %{kind: {:placed, _words} = kind} = item,
+         links,
+         [%{kind: :month, day: [%Token{value: place}]} = first | found],
+         _begins
+       )
        when place in 1..5 do
     [%{kind: kind, every: first.every, day: first.day ++ links ++ item.day} | found]
   end
 
-  defp with_item(item, _links, found) do
+  defp with_item(item, _links, found, _begins) do
     [beside(item, found) | found]
   end
 
@@ -287,7 +308,7 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
   defp day([%Token{kind: :temporal, value: %{} = fields} = day | rest] = tokens, locale) do
     case kind(fields) do
       nil -> nil
-      :week -> placed(tokens, locale) || {:week, [day], rest}
+      :week -> placed(tokens, locale) || on_day(day, rest, locale) || {:week, [day], rest}
       kind -> {kind, [day], rest}
     end
   end
@@ -297,6 +318,49 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
       [&placed/2, &numbered/2, &weekend/2, &workdays/2, &weekday/2, &spaced/2, &each_day/2],
       & &1.(tokens, locale)
     )
+  end
+
+  # `Friday the 13th for 2 weeks`, where the tokenizer has left the 13th apart. The comma
+  # of `Freitag, den 13.` is always written, and any other is that of a list.
+  defp on_day(%Token{value: %{day_of_week: weekday}} = named, rest, locale) do
+    {between, rest} =
+      Enum.split_while(rest, &(word(&1) in @before_a_day or &1.source == ","))
+
+    listed? =
+      Enum.any?(between, &(&1.source == ",")) and
+        not Enum.any?(between, &(word(&1) in @german_articles))
+
+    case not listed? && numbered(rest, locale) do
+      {:month, [number], rest} when number.kind == :ordinal ->
+        value = Map.put(named.value, :day, number.value)
+
+        if not in_month?(rest) do
+          {{:named, weekday, number.value}, [%{named | value: value}], rest}
+        end
+
+      _no_day ->
+        nil
+    end
+  end
+
+  # `Friday the 13th of August`
+  defp in_month?([%Token{value: :of} | _rest]) do
+    true
+  end
+
+  defp in_month?([%Token{value: %{month: _month}} | _rest]) do
+    true
+  end
+
+  defp in_month?(_tokens) do
+    false
+  end
+
+  # `every Friday the 13th and Christmas`
+  defp kind(%{day_of_week: weekday, day: day} = fields)
+       when not is_map_key(fields, :month) and not is_map_key(fields, :hour) and
+              not is_map_key(fields, :repeats) do
+    {:named, weekday, day}
   end
 
   defp kind(fields) do
@@ -508,16 +572,31 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
 
     days =
       items
-      |> Enum.map(& &1.day)
+      |> Enum.map(&apart_from_time/1)
       |> Enum.intersperse([link])
       |> Enum.concat()
 
     cond do
       own in first.day -> days
       not is_nil(own) -> [own | days]
-      japanese? -> [Token.new(:word, @japanese[kind], @japanese[kind]) | days]
+      japanese? -> [japanese_every(kind) | days]
       true -> [every | days]
     end
+  end
+
+  # The 13 of `chaque vendredi 13 et chaque jour à 9h` is no hour before `à 9h`.
+  defp apart_from_time(%{kind: {:named, _weekday, _day}, day: day}) do
+    Enum.flat_map(day, &WeekdayOnDay.apart/1)
+  end
+
+  defp apart_from_time(%{day: day}) do
+    day
+  end
+
+  defp japanese_every(kind) do
+    every = Map.get(@japanese, kind, "毎月")
+
+    Token.new(:word, every, every)
   end
 
   defp if_japanese(japanese?, japanese, another) do

@@ -142,6 +142,12 @@ defmodule Reckon.Temporal.Recurrence.Unread do
     false
   end
 
+  # `last 13th every Monday`
+  defp near_day?(%Token{value: %{day: _day, relative: _side} = fields})
+       when not is_map_key(fields, :month) and not is_map_key(fields, :day_of_week) do
+    true
+  end
+
   defp near_day?(%Token{kind: :temporal, value: {:deictic, day}}) do
     day in @near_days
   end

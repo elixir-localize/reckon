@@ -378,10 +378,16 @@ defmodule Reckon.Reference do
     day(dated(year, context, &holiday(name, &1, context.locale)))
   end
 
-  def value({:day, :coming, number}, context) do
-    context
-    |> today()
-    |> Stream.iterate(&Date.add(&1, 1))
+  def value({:day, side, number}, context) do
+    {first, step} =
+      if side == :last do
+        {Date.add(today(context), -1), -1}
+      else
+        {today(context), 1}
+      end
+
+    first
+    |> Stream.iterate(&Date.add(&1, step))
     |> Enum.find(&(&1.day == number))
     |> day()
   end

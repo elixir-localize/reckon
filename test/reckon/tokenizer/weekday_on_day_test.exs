@@ -62,6 +62,22 @@ defmodule Reckon.Tokenizer.WeekdayOnDayTest do
     ])
   end
 
+  test "its day is no hour in French" do
+    assert_answers([
+      {:fr, "vendredi 13 à 9h", "13 août 2027, 09:00"},
+      {:fr, "chaque vendredi 13 à 18h 2 fois", "13 août 2027, 18:00; 13 oct. 2028, 18:00"},
+      {:fr, "lundi de 9 à 11h", "2 heures"},
+      {:fr, "vendredi 13 est férié", "13 août 2027"}
+    ])
+  end
+
+  test "a remark about it is no repeat" do
+    assert_answers([
+      {:en, "Friday the 13th is off", :refused},
+      {:en, "Friday the 13th and lunch", :refused}
+    ])
+  end
+
   test "a repeat begins and ends on it" do
     assert_answers([
       {:en, "every Monday until Friday the 15th", "Dec 28, 2026, Jan 4, 2027, Jan 11, 2027"},

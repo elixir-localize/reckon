@@ -21,15 +21,64 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
-  def join([token | rest] = tokens, locale) do
+  def join([_token | _rest] = tokens, locale) do
+    tokens = no_hour(tokens, Locales.language(locale))
+
     case beside(tokens, locale) || day(tokens, locale) do
       {:ok, day, rest} -> [day | join(rest, locale)]
-      :error -> [token | join(rest, locale)]
+      :error -> [hd(tokens) | join(tl(tokens), locale)]
     end
   end
 
   def join([], _locale) do
     []
+  end
+
+  # The 13 of `vendredi 13 à 9h`, which the scanner has as the hour that `9h` is. An hour
+  # has an `h` in French, and `lundi de 9 à 11h` has a word before its first.
+  defp no_hour(
+         [%Token{value: %{day_of_week: _, hour: day} = fields} = weekday, to, time | rest],
+         :fr
+       )
+       when not is_map_key(fields, :day) do
+    if day in @days and at?(to, time) and weekday.source =~ ~r/\p{L} \d{1,2}$/u do
+      {:ok, on_day, rest} = on_day(weekday, day, [weekday], rest)
+
+      [on_day, to, time | rest]
+    else
+      [weekday, to, time | rest]
+    end
+  end
+
+  defp no_hour(
+         [
+           %Token{value: %{day_of_week: _} = fields} = weekday,
+           %Token{} = number,
+           to,
+           time | rest
+         ],
+         :fr
+       )
+       when not is_map_key(fields, :day) and not is_map_key(fields, :hour) do
+    case Integer.parse(number.source) do
+      {day, ""} when day in @days ->
+        if at?(to, time) do
+          [weekday, %{number | kind: :ordinal, value: day}, to, time | rest]
+        else
+          [weekday, number, to, time | rest]
+        end
+
+      _no_number ->
+        [weekday, number, to, time | rest]
+    end
+  end
+
+  defp no_hour(tokens, _language) do
+    tokens
+  end
+
+  defp at?(%Token{source: to}, %Token{value: value}) do
+    to == "à" and is_map(value) and is_map_key(value, :hour)
   end
 
   @doc false
@@ -199,7 +248,7 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
 
     with {:ok, number, taken, rest} <- BareDays.numbered(rest, language),
          {:ok, day, rest} <- on_day(weekday, number, [weekday | between] ++ taken, rest) do
-      day = with_comma(day, between, number)
+      day = with_comma(day, between, number, language)
 
       if in_year?(rest) do
         repeating(day, rest)
@@ -223,9 +272,12 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
   end
 
   # The comma of `every Monday, the 1st and the 15th` may be that of a list, which only
-  # the rest of the line tells.
-  defp with_comma(day, between, number) do
-    if Enum.any?(between, &(&1.value == :comma)) do
+  # the rest of the line tells. That of `Freitag, den 13.` is always written, and `am`
+  # begins another day.
+  defp with_comma(day, between, number, language) do
+    one? = language == :de and Enum.any?(between, &(&1.source in ~w(der den dem)))
+
+    if Enum.any?(between, &(&1.value == :comma)) and not one? do
       %{day | source: "#{day.source}, #{number}"}
     else
       day
