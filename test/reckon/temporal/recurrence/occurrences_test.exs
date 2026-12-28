@@ -23,6 +23,17 @@ defmodule Reckon.Temporal.Recurrence.OccurrencesTest do
              [~D[2027-01-01], ~D[2027-01-08]]
   end
 
+  test "a day may last, and one that has begun is not over" do
+    lasting =
+      {:stretch, "FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=30;COUNT=2", {:for, {3, "day"}, false}}
+
+    assert {:ok, [{_, ~D[2026-12-30], ~D[2027-01-01]}, {_, ~D[2027-12-30], ~D[2028-01-01]}]} =
+             Occurrences.list(lasting, @from)
+
+    assert Occurrences.shorter?({3, "day"}, "FREQ=WEEKLY;BYDAY=MO;COUNT=5")
+    refute Occurrences.shorter?({1, "week"}, "FREQ=WEEKLY;BYDAY=MO;COUNT=5")
+  end
+
   test "several rules are the days of all of them, in order" do
     assert days({:several, [yearly(7, 10, "COUNT=3"), yearly(6, 5, "COUNT=3")]}) ==
              [~D[2027-06-05], ~D[2027-07-10], ~D[2028-06-05]]

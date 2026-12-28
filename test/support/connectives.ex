@@ -262,6 +262,9 @@ defmodule Reckon.Connectives do
        {:div, {:money, :EUR, 1250}, {:unit, "day"}}}
   }
 
+  # Two days with one of these between them are two answers.
+  @both ~w(and or und oder et ou y o と 、 ,)
+
   # Where one of two amounts of a kind is said to be so much of the other, `20 of
   # 30`.
   @share [en: :of, de: :of, es: :of, fr: :surface]
@@ -361,6 +364,7 @@ defmodule Reckon.Connectives do
         set <- [:written, :also],
         phrase = phrase(locale, {set, left}, word, {set, right}),
         got = read(phrase, locale),
+        role = role(role, word, {left, right}),
         not expected?(role, {set, left}, {set, right}, got, locale) do
       {phrase, got}
     end
@@ -374,6 +378,20 @@ defmodule Reckon.Connectives do
       |> Enum.flat_map(fn {_role, words} -> words end)
 
     2 * length(words) * length(@kinds) ** 2
+  end
+
+  defp role(_role, word, {:date, :date}) when word in @both do
+    :both
+  end
+
+  # `20 et 5 juin 2028` says the month of both once.
+  defp role(_role, word, {:number, :date})
+       when word in ["oder", "und", "ou", "et", "o", "y", ","] do
+    :one_month
+  end
+
+  defp role(role, _word, _kinds) do
+    role
   end
 
   defp phrase(locale, left, word, right) do
@@ -407,6 +425,22 @@ defmodule Reckon.Connectives do
     else
       {line.tree, line.value}
     end
+  end
+
+  defp expected?(:one_month, {:written, _number}, {:written, _date}, got, locale)
+       when locale in [:de, :fr, :es] do
+    match?({{:together, {:date, 2028, 6, 20}, {:date, 2028, 6, 5}}, [_, _]}, got)
+  end
+
+  defp expected?(:one_month, _left, _right, got, _locale) do
+    got == :refused
+  end
+
+  defp expected?(:both, _left, _right, got, _locale) do
+    {first, second} = @written_values.date
+
+    match?({{:together, ^first, ^second}, [_, _]}, got) and
+      Enum.map(elem(got, 1), &Tempo.to_date!/1) == [~D[2027-06-05], ~D[2028-06-05]]
   end
 
   # The tree is the one stated, and the answer is what that tree works out to.

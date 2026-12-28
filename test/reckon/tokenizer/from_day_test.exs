@@ -14,6 +14,14 @@ defmodule Reckon.Tokenizer.FromDayTest do
     ])
   end
 
+  test "half a day from now is counted in hours, and a day in days" do
+    assert_answers([
+      {:en, "half a day from now", "Dec 28, 2026, 12:00 AM"},
+      {:en, "2.5 days from now", "Dec 30, 2026, 12:00 AM"},
+      {:en, "2 days from now", "December 29, 2026"}
+    ])
+  end
+
   test "a length of a repeat is no such day" do
     assert_answers([
       {:en, "every other day for a week from June 1, 2027",

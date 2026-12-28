@@ -1500,6 +1500,146 @@ defmodule Reckon.Grammar.Dates do
           ja: ["13日の金曜日の3日後"]
         },
         tree: {:add, {:named_day, 5, {:day, :coming, 13}}, {:quantity, 3, "day"}}
+      },
+      %{
+        name: :two_holidays,
+        means: "two days with a name, each the next there is",
+        slots: [],
+        said: %{
+          en: ["Christmas (and|or) Easter"],
+          de: ["Weihnachten (und|oder) Ostern"],
+          fr: ["Noël (et|ou) Pâques"],
+          es: ["Navidad (y|o) Pascua"],
+          ja: ["クリスマス(と|か)イースター"]
+        },
+        tree:
+          {:together, {:holiday, :nearest, "Christmas Day"},
+           {:holiday, :nearest, "Easter Sunday"}}
+      },
+      %{
+        name: :two_dates,
+        means: "two days of the year, each the next there is",
+        slots: [],
+        said: %{
+          en: ["June 5 and July 10"],
+          de: ["5. Juni und 10. Juli"],
+          fr: ["5 juin et 10 juillet"],
+          es: ["5 de junio y 10 de julio"],
+          ja: ["6月5日と7月10日"]
+        },
+        tree: {:together, {:date, :nearest, 6, 5}, {:date, :nearest, 7, 10}}
+      },
+      %{
+        name: :three_dates_of_a_month,
+        means: "three days that say their month once",
+        slots: [],
+        said: %{
+          en: ["June 5, 10 and 15"],
+          de: ["5., 10. und 15. Juni"],
+          fr: ["5, 10 et 15 juin"],
+          es: ["5, 10 y 15 de junio"],
+          ja: ["6月5日、10日と15日"]
+        },
+        tree:
+          {:together, {:date, :nearest, 6, 5},
+           {:together, {:date, :nearest, 6, 10}, {:date, :nearest, 6, 15}}}
+      },
+      %{
+        name: :two_weekdays,
+        means: "two weekdays to come",
+        slots: [],
+        said: %{
+          en: ["Monday and Friday"],
+          de: ["Montag und Freitag"],
+          fr: ["lundi et vendredi"],
+          es: ["lunes y viernes"],
+          ja: ["月曜日と金曜日"]
+        },
+        tree: {:together, {:weekday, :coming, 1}, {:weekday, :coming, 5}}
+      },
+      %{
+        name: :two_weekdays_next_week,
+        means: "two weekdays of next week",
+        slots: [],
+        said: %{
+          en: ["Monday and Friday next week"],
+          de: ["Montag und Freitag nächste Woche"],
+          fr: ["lundi et vendredi de la semaine prochaine"],
+          es: ["lunes y viernes de la próxima semana"],
+          ja: ["来週の月曜日と金曜日"]
+        },
+        tree:
+          {:together, {:weekday_in, 1, {:relative, :week, 1}},
+           {:weekday_in, 5, {:relative, :week, 1}}}
+      },
+      %{
+        name: :two_dates_of_a_year,
+        means: "two days of one year, which is said once",
+        slots: [],
+        said: %{
+          en: ["June 5 and July 10, 2028"],
+          de: ["5. Juni und 10. Juli 2028"],
+          fr: ["5 juin et 10 juillet 2028"],
+          es: ["5 de junio y 10 de julio de 2028"],
+          ja: {:not_said, "said with the year first, `2028年6月5日と7月10日`"}
+        },
+        tree: {:together, {:date, 2028, 6, 5}, {:date, 2028, 7, 10}}
+      },
+      %{
+        name: :days_before_two_holidays,
+        means: "so many days before each of two days with a name",
+        slots: [],
+        said: %{
+          en: ["3 days before Christmas (and|or) Easter"],
+          de: ["3 Tage vor Weihnachten und Ostern"],
+          fr: ["3 jours avant Noël et Pâques"],
+          es: ["3 días antes de Navidad y Pascua"],
+          ja: ["クリスマスとイースターの3日前"]
+        },
+        tree:
+          {:together, {:sub, {:holiday, :nearest, "Christmas Day"}, {:quantity, 3, "day"}},
+           {:sub, {:holiday, :nearest, "Easter Sunday"}, {:quantity, 3, "day"}}}
+      },
+      %{
+        name: :workdays_before_two_holidays,
+        means: "so many working days before each of two days with a name",
+        slots: [],
+        said: %{
+          en: ["2 workdays before Christmas and Easter"],
+          de: ["2 Werktage vor Weihnachten und Ostern"],
+          fr: ["2 jours ouvrés avant Noël et Pâques"],
+          es: ["2 días laborables antes de Navidad y Pascua"],
+          ja: ["クリスマスとイースターの2営業日前"]
+        },
+        tree:
+          {:together, {:workdays, -2, {:holiday, :nearest, "Christmas Day"}},
+           {:workdays, -2, {:holiday, :nearest, "Easter Sunday"}}}
+      },
+      %{
+        name: :half_a_day_before_a_holiday,
+        means: "half a day before a day with a name, which is noon of the one before it",
+        slots: [],
+        said: %{
+          en: ["half a day before Christmas"],
+          de: ["einen halben Tag vor Weihnachten"],
+          fr: ["une demi-journée avant Noël"],
+          es: ["medio día antes de Navidad"],
+          ja: ["クリスマスの半日前"]
+        },
+        tree: {:sub, {:holiday, :nearest, "Christmas Day"}, {:quantity, 0.5, "day"}}
+      },
+      %{
+        name: :days_and_a_half_from_now,
+        means: "so many days and a half from now",
+        slots: [],
+        said: %{
+          en: ["2.5 days from now", "in 2.5 days"],
+          de: ["in 2,5 Tagen"],
+          fr: ["dans 2,5 jours"],
+          es: ["en 2,5 días"],
+          ja: ["2.5日後"]
+        },
+        tree: {:add, :now, {:quantity, 2.5, "day"}}
       }
     ]
   end

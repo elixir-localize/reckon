@@ -91,7 +91,9 @@ defmodule Reckon.Tree do
   * `{:span, from, to}` is the time from one end to the other, and
     `{:both, left, right}` what two spans share.
 
-  * `{:together, left, right}` is two answers on one line, `sunrise and sunset`.
+  * `{:together, left, right}` is two answers on one line, `sunrise and sunset` or
+    `Christmas and Easter`, and another of the same to the right where there are more.
+    The `:nearest` of a date in one is the next.
 
   ## Questions
 
@@ -116,6 +118,9 @@ defmodule Reckon.Tree do
     -3 for three before and `{-2, "month"}` or `{-2, "workday"}` for other units, and
     `:except` leaves out some of those. Several days of a year are a list, `:any`, of
     such a `which` for each, and `:through` is the last day of each stretch of them.
+    `:lasts` is how long each lasts, `{3, "day"}`. Where the days are of a week and of a
+    year, or of a month, the pair is `:several`, and each of `:any` a pair of its own
+    interval and unit and its `which`.
 
     `bounds` has the days it runs `:from` and `:until`, the length it goes on `:for`,
     as a number and a unit, and how many `:times` it comes.
@@ -303,7 +308,7 @@ defmodule Reckon.Tree do
           | {:weekday_of, t()}
           | {:place_in_year, :week | :iso_week | :day, t()}
           | {:leap_year?, t()}
-          | {:repeat, {pos_integer(), String.t()}, keyword(), keyword()}
+          | {:repeat, {pos_integer(), String.t()} | :several, keyword(), keyword()}
           | {:what_percent, atom(), t(), t()}
           | {:whole, t(), t()}
           | {:proportion, t(), t(), t()}
@@ -579,6 +584,10 @@ defmodule Reckon.Tree do
 
   def valid?({:workdays_between, from, to}) do
     valid?(from) and valid?(to)
+  end
+
+  def valid?({:repeat, :several, [any: [_, _ | _] = kinds], bounds}) do
+    Enum.all?(kinds, fn {every, which} -> valid?({:repeat, every, which, bounds}) end)
   end
 
   def valid?({:repeat, {interval, unit}, which, bounds}) do
@@ -1423,7 +1432,17 @@ defmodule Reckon.Tree do
   defp repeat({:several, rules}, stated) do
     [{:repeat, every, _which, bounds} | _more] = repeats = Enum.map(rules, &repeat(&1, stated))
 
-    {:repeat, every, [any: Enum.map(repeats, &elem(&1, 2))], bounds}
+    if Enum.all?(repeats, &(elem(&1, 1) == every)) do
+      {:repeat, every, [any: Enum.map(repeats, &elem(&1, 2))], bounds}
+    else
+      {:repeat, :several, [any: Enum.flat_map(repeats, &kinds/1)], bounds}
+    end
+  end
+
+  defp repeat({:stretch, rule, {:for, length, _from_when}}, stated) do
+    {:repeat, every, which, bounds} = repeat(rule, stated)
+
+    {:repeat, every, which ++ [lasts: length], bounds}
   end
 
   defp repeat({:stretch, rule, last}, stated) do
@@ -1457,6 +1476,18 @@ defmodule Reckon.Tree do
       )
 
     {:repeat, {interval, @frequencies[parts["FREQ"]]}, which, bounds(parts["UNTIL"], stated)}
+  end
+
+  defp kinds({:repeat, :several, [any: kinds], _bounds}) do
+    kinds
+  end
+
+  defp kinds({:repeat, every, [any: several], _bounds}) do
+    Enum.map(several, &{every, &1})
+  end
+
+  defp kinds({:repeat, every, which, _bounds}) do
+    [{every, which}]
   end
 
   defp how_far(days) when is_integer(days) do

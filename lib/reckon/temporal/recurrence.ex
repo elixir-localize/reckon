@@ -282,11 +282,48 @@ defmodule Reckon.Temporal.Recurrence do
       options = Keyword.put(options, :away, away)
 
       case YearDays.split(tokens, locale) do
-        {:one, tokens} -> dated(tokens, locale, options)
-        {:several, lines} -> several(Enum.map(lines, &dated(&1, locale, options)))
+        {:one, tokens} -> each_lasts(dated(tokens, locale, options))
+        {:several, lines} -> several(Enum.map(lines, &each_lasts(dated(&1, locale, options))))
+        {:kinds, lines} -> several(Enum.map(lines, &kind(&1, locale, options)))
+        {:error, _reason} = error -> error
         {:stretch, _tokens, _last} when not is_nil(away) -> {:error, :not_a_day}
         {:stretch, tokens, last} -> stretch(dated(tokens, locale, options), last)
       end
+    end
+  end
+
+  # The days of one kind may be several, `every Monday, June 5 and July 10`.
+  defp kind(tokens, locale, options) do
+    case YearDays.split(tokens, locale) do
+      {:one, tokens} -> each_lasts(dated(tokens, locale, options))
+      {:several, lines} -> several(Enum.map(lines, &each_lasts(dated(&1, locale, options))))
+      _another -> {:error, :not_a_day}
+    end
+  end
+
+  # `every June 5 for 3 days`: a length that is less than what is between one day and
+  # the next is how long each lasts.
+  defp each_lasts({:ok, {:recurrence, rule, from, stated}} = repeat) do
+    length = stated[:for]
+
+    if not is_nil(length) and Occurrences.shorter?(length, rule) do
+      stated = Keyword.delete(stated, :for)
+      last = {:for, length, Keyword.has_key?(stated, :from)}
+
+      stretch({:ok, {:recurrence, unended(rule, stated), from, stated}}, last)
+    else
+      repeat
+    end
+  end
+
+  defp each_lasts(refused) do
+    refused
+  end
+
+  defp unended(rule, stated) do
+    case Keyword.fetch(stated, :until) do
+      {:ok, last} -> Occurrences.with_limit(rule, {:until, last})
+      :error -> Occurrences.with_limit(rule, {:count, @default_count})
     end
   end
 
@@ -312,7 +349,7 @@ defmodule Reckon.Temporal.Recurrence do
   defp stretch({:ok, {:recurrence, rule, from, stated}}, last) do
     hours = Keyword.take(stated, [:at, :during, :part, :zone])
 
-    if Enum.empty?(hours) and not match?({:moved, _rule, _away}, rule) do
+    if Enum.empty?(hours) and (not match?({:moved, _, _}, rule) or match?({:for, _, _}, last)) do
       {:ok, {:recurrence, {:stretch, rule, last}, from, stated}}
     else
       {:error, :not_a_day}
@@ -834,7 +871,12 @@ defmodule Reckon.Temporal.Recurrence do
   # The date scanner reads `2nd Monday` as one token in some locales and as two
   # in others. It is two here, so that the position can be read, and spent,
   # apart from the day.
+  #
+  # The `5th` of `June 5th` is the day of its month and no position.
   defp part_ordinal(%Token{kind: :temporal, source: source} = token) do
+    source = Regex.replace(~r/(\p{L}\.? \d+)(?:st|nd|rd|th)\b/iu, source, "\\1")
+    token = %{token | source: source}
+
     case String.split(source, ~r/\s+/u, parts: 2) do
       [first, rest] -> part_ordinal(token, Positions.written(first), first, rest)
       _one_word -> [token]

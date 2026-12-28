@@ -90,6 +90,27 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
     []
   end
 
+  # `jeden 15. bis März`, where the point ends no sentence.
+  defp joined(
+         [
+           %Token{} = every,
+           %Token{kind: :number, value: value} = number,
+           %Token{kind: :word, source: "."} = point | rest
+         ],
+         :de,
+         locale,
+         true
+       )
+       when value in 1..31 do
+    if every?(every, locale) and Token.flush?(number, point) do
+      written = Token.new(:ordinal, value, number.source <> ".")
+
+      [every, Token.covering(written, [number, point]) | joined(rest, :de, locale, true)]
+    else
+      [every | joined([number, point | rest], :de, locale, true)]
+    end
+  end
+
   # The suffix may already have been classified. `st` is Unity's abbreviation
   # for the stone, so it is a unit here where `nd` is a word.
   defp joined(

@@ -18,6 +18,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **Several days on one line, and days of several kinds in one repeat** — `3 days before Christmas and Easter`, `every Monday and the 15th`, `every June 5 for 3 days` and `half a day before every Monday`, in all five languages. `every Monday and the 15th` answered with the Mondays that are a 15th. 2026-12-29.
+
 * [x] **Hours, months and working days from a day that comes round** — `3 hours before every Christmas`, `2 workdays before every Christmas`, `3 days before every weekend` and `the end of every week`, in all five languages. 2026-12-28.
 
 * [x] **Several days of a year, and stretches of them** — `every June 5 and July 10` and `every June 5 to July 10`, and `every Monday except 3 days before Christmas`. `every Monday at sunset` answered with the Mondays alone, and is refused. 2026-12-28.

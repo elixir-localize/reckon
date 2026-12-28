@@ -95,10 +95,8 @@ defmodule Reckon.Tokenizer.NamedDaysTest do
     assert {:error, _reason} = answer("Monday, June 5, 2026")
   end
 
-  test "a short name alone and two days at once are no day" do
-    for source <- ["Sun", "Monday, Wednesday"] do
-      assert {:error, _reason} = answer(source), source
-    end
+  test "a short name alone is no day" do
+    assert {:error, _reason} = answer("Sun")
   end
 
   test "a remark after last Friday makes it no repeat" do

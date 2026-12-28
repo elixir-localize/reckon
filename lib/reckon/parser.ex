@@ -118,6 +118,7 @@ defmodule Reckon.Parser do
     Places,
     Remainders,
     Scales,
+    SeveralDays,
     SeveralPrices,
     SharedCurrencies,
     SpanYears,
@@ -316,7 +317,26 @@ defmodule Reckon.Parser do
   def parse(tokens, options) when is_list(tokens) do
     case CalendarFact.match(tokens, Keyword.fetch!(options, :locale)) do
       {:ok, fact} -> calendar_fact(fact, options)
+      :error -> one_or_more(tokens, options)
+    end
+  end
+
+  # `3 days before Christmas and Easter` is two answers.
+  defp one_or_more(tokens, options) do
+    case SeveralDays.split(tokens, Keyword.fetch!(options, :locale)) do
+      {:ok, lines} -> together(lines, options)
       :error -> parse_sum(tokens, options)
+    end
+  end
+
+  defp together([last], options) do
+    parse_sum(last, options)
+  end
+
+  defp together([line | rest], options) do
+    with {:ok, one} <- parse_sum(line, options),
+         {:ok, others} <- together(rest, options) do
+      {:ok, {:together, one, others}}
     end
   end
 

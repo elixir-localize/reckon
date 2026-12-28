@@ -811,6 +811,17 @@ defmodule Reckon.Reference do
     end
   end
 
+  # The days of every week and those of every month, and one that is both comes once.
+  def value({:repeat, :several, [any: kinds], bounds}, context) do
+    found =
+      Enum.flat_map(kinds, fn {every, which} ->
+        {:dates, dates} = value({:repeat, every, which, bounds}, context)
+        dates
+      end)
+
+    {:dates, found |> Enum.uniq() |> Enum.sort_by(&on_day/1, Date) |> Enum.take(5)}
+  end
+
   # The days of all of them.
   def value({:repeat, every, [any: several], bounds}, context) do
     found =
@@ -824,6 +835,15 @@ defmodule Reckon.Reference do
 
   def value({:repeat, every, [_, {:away, away} | _] = which, bounds}, context) do
     moved(every, which, away, bounds, context)
+  end
+
+  # Those of a year ago on that are not over, each with as many days as it lasts.
+  def value({:repeat, every, [first, {:lasts, lasts}], []}, context) do
+    lasting(every, [first], lasts, context)
+  end
+
+  def value({:repeat, every, [first, second, {:lasts, lasts}], []}, context) do
+    lasting(every, [first, second], lasts, context)
   end
 
   # Those of a year ago on that are not over, each to the next day there is of the last.
@@ -924,6 +944,19 @@ defmodule Reckon.Reference do
 
   defp so_far(date, {count, "month"}) do
     Date.shift(date, month: count)
+  end
+
+  defp lasting(every, which, {count, unit}, context) do
+    {:dates, dates} = value({:repeat, every, which, [times: 70]}, a_year_ago(context))
+
+    lasting =
+      for first <- dates,
+          to = Date.add(later(first, count, unit), -1),
+          not Date.before?(to, today(context)) do
+        {first, to}
+      end
+
+    {:dates, Enum.take(lasting, 5)}
   end
 
   # Those from a year ago on that are not over, each to the next day that is the last.

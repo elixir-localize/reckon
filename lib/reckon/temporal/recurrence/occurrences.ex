@@ -17,7 +17,7 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
 
   alias Reckon.Temporal.Holidays
   alias Reckon.Temporal.Recurrence
-  alias Reckon.Temporal.Recurrence.Moved
+  alias Reckon.Temporal.Recurrence.{Lasting, Moved}
 
   @type limit :: {:count, pos_integer()} | {:until, Date.t()}
 
@@ -29,6 +29,10 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
 
   # Enough for one of them to be on the day that is wanted or after it.
   @first_few 8
+
+  # A month in which a day is the shortest is less than one that lasts.
+  @days %{"day" => 1, "week" => 7, "month" => 31, "quarter" => 92, "year" => 365}
+  @shortest %{"WEEKLY" => 7, "MONTHLY" => 28, "YEARLY" => 365}
 
   @doc false
   @spec set(tuple(), Date.t()) :: {:ok, Tempo.t()} | {:error, term()}
@@ -87,6 +91,21 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
     end
   end
 
+  # `every June 5 for 3 days`. One that has begun is not over, unless the line says from
+  # when they are.
+  def list({:stretch, rule, {:for, length, begun?}}, from) do
+    first =
+      if begun? or spaced?(rule) do
+        from
+      else
+        Date.add(from, 1 - days(length))
+      end
+
+    with {:ok, found} <- list(rule, first) do
+      {:ok, Enum.map(found, fn {base, day, _last} -> {base, day, last_of(day, length)} end)}
+    end
+  end
+
   # One that has begun is not over.
   def list({:stretch, rule, to}, from) do
     with {:ok, earlier} <- one_before(rule, from),
@@ -105,6 +124,10 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
       {:error, :no_dates} -> {:ok, []}
       {:error, _reason} = error -> error
     end
+  end
+
+  defp last_of(day, {count, unit}) do
+    Lasting.last_day(day, for: {count, unit})
   end
 
   defp day(interval) do
@@ -190,6 +213,55 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
       {:ok, day} -> [day]
       {:error, _reason} -> []
     end
+  end
+
+  @doc false
+  # Whether a length is less than what is between one day of a rule and the next, where
+  # that is always the same number of weeks, months or years.
+  @spec shorter?({pos_integer(), String.t()}, String.t() | tuple()) :: boolean()
+  def shorter?(length, rule) do
+    days(length) < apart(rule)
+  end
+
+  defp days({count, unit}) do
+    count * Map.get(@days, unit, @days["year"])
+  end
+
+  defp apart({:holiday, _holiday, interval, _limit}) do
+    interval * @days["year"]
+  end
+
+  defp apart({:moved, rule, _away}) do
+    apart(rule)
+  end
+
+  defp apart(rule) when is_tuple(rule) do
+    0
+  end
+
+  defp apart(rule) do
+    parts = Map.new(String.split(rule, ";"), &List.to_tuple(String.split(&1, "=", parts: 2)))
+    interval = String.to_integer(Map.get(parts, "INTERVAL", "1"))
+    days = for key <- ["BYDAY", "BYMONTHDAY", "BYMONTH"], value = parts[key], do: value
+
+    if Enum.any?(days, &String.contains?(&1, ",")) or not placed?(parts) do
+      0
+    else
+      interval * Map.get(@shortest, parts["FREQ"], 0)
+    end
+  end
+
+  # A weekday of a month or a year is one of it with its place there.
+  defp placed?(%{"FREQ" => "WEEKLY"} = parts) do
+    is_map_key(parts, "BYDAY")
+  end
+
+  defp placed?(%{"BYMONTHDAY" => _day}) do
+    true
+  end
+
+  defp placed?(parts) do
+    is_map_key(parts, "BYSETPOS") or Map.get(parts, "BYDAY", "") =~ ~r/\d/
   end
 
   @doc false

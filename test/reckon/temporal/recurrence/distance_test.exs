@@ -24,7 +24,12 @@ defmodule Reckon.Temporal.Recurrence.DistanceTest do
           {:fr, "une demi-heure", {:minute, 30}},
           {:fr, "une heure et demie", {:minute, 90}},
           {:es, "media hora", {:minute, 30}},
-          {:es, "una hora y media", {:minute, 90}}
+          {:es, "una hora y media", {:minute, 90}},
+          {:de, "anderthalb Stunden", {:minute, 90}},
+          {:en, "half a day", {:minute, 720}},
+          {:en, "2.5 days", {:minute, 3600}},
+          {:fr, "une demi-journée", {:minute, 720}},
+          {:ja, "半日", {:minute, 720}}
         ] do
       assert {source, read(source, locale)} == {source, {:ok, expected, []}}
     end

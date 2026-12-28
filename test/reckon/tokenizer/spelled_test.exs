@@ -52,6 +52,7 @@ defmodule Reckon.Tokenizer.SpelledTest do
         {"eine Stunde", :de, "1 Stunde"},
         {"zweitausendfünfhundert Euro", :de, "2.500,00\u00A0€"},
         {"eine Milliarde", :de, "1.000.000.000"},
+        {"eineinhalb Millionen", :de, "1.500.000"},
         {"mille euros", :fr, "1\u202F000,00\u00A0€"},
         {"deux cent cinquante euros", :fr, "250,00\u00A0€"},
         {"deux millions d'euros", :fr, "2\u202F000\u202F000,00\u00A0€"},

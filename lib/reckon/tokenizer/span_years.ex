@@ -8,7 +8,8 @@ defmodule Reckon.Tokenizer.SpanYears do
   # 2026` may be a difference with the later day first, so there the nearer of
   # the two years is taken.
   #
-  # The day of `every June 5 until December 30, 2028` is in no one year.
+  # The day of `every June 5 until December 30, 2028` is in no one year, and neither
+  # is the second of `every Monday and June 5 until December 30, 2028`.
 
   alias Reckon.{Lexicon, Locales, Token}
 
@@ -17,11 +18,14 @@ defmodule Reckon.Tokenizer.SpanYears do
   # `zwischen dem 1. Juni und dem 5. Juni 2027`
   @articles ~w(the dem den der zum le el)
 
+  @links ~w(and or und oder et ou y o e , と や か 、)
+
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
-  def join([%Token{} = every, %Token{kind: :temporal} = day | rest], locale) do
+  def join([%Token{} = every, %Token{} = day | rest], locale) do
     if Lexicon.every?(String.downcase(every.source), locale) do
-      [every, day | join(rest, locale)]
+      {days, rest} = more_days(rest)
+      [every, day | days] ++ join(rest, locale)
     else
       joined([every, day | rest], locale)
     end
@@ -29,6 +33,24 @@ defmodule Reckon.Tokenizer.SpanYears do
 
   def join(tokens, locale) do
     joined(tokens, locale)
+  end
+
+  # The days that are of the repeat too.
+  defp more_days([%Token{} = link, %Token{} = day | rest] = tokens) do
+    {articles, days} = Enum.split_while([day | rest], &(&1.source in @articles))
+
+    case {String.downcase(link.source) in @links, days} do
+      {true, [%Token{kind: kind} = day | rest]} when kind in [:temporal, :ordinal, :number] ->
+        {more, rest} = more_days(rest)
+        {[link | articles] ++ [day | more], rest}
+
+      _no_day ->
+        {[], tokens}
+    end
+  end
+
+  defp more_days(tokens) do
+    {[], tokens}
   end
 
   defp joined([%Token{} = near, %Token{value: joiner} = joining | rest], locale)

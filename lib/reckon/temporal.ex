@@ -58,7 +58,10 @@ defmodule Reckon.Temporal do
     "century" => {:year, 100}
   }
 
+  # From 1896 to 1904 was the longest.
+  @years_to_a_leap_day 8
   @clock_seconds %{"hour" => 3600, "minute" => 60}
+  @day_seconds 24 * 60 * 60
 
   @period_formats %{year: :y, quarter: :yQQQ, month: :yMMMM}
 
@@ -511,6 +514,35 @@ defmodule Reckon.Temporal do
 
   defp resolve_dated(fields, options) do
     resolve(fields, options)
+  end
+
+  @doc false
+  # The fields of a date with the year in which it next comes, today or later. One that
+  # has a year or a side is as it was.
+  @spec next_year(fields, keyword()) :: fields when fields: term()
+  def next_year(%{month: _month, day: _day} = fields, options)
+      when not is_map_key(fields, :year) and not is_map_key(fields, :relative) do
+    today = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+
+    today.year..(today.year + @years_to_a_leap_day)
+    |> Enum.map(&Map.put(fields, :year, &1))
+    |> Enum.find(fields, &(not over?(&1, today, options)))
+  end
+
+  def next_year(fields, _options) do
+    fields
+  end
+
+  defp over?(fields, today, options) do
+    date =
+      with {:ok, value} <- resolve(fields, options) do
+        Tempo.to_date(value)
+      end
+
+    case date do
+      {:ok, date} -> Date.before?(date, today)
+      {:error, _no_date} -> true
+    end
   end
 
   defp nearest_years(%{year: _year}, _reference) do
@@ -984,10 +1016,16 @@ defmodule Reckon.Temporal do
   """
   @spec duration(Localize.Unit.t() | Tempo.Duration.t()) ::
           {:ok, Tempo.Duration.t()} | {:error, term()}
-  # `in 1.5 hours` is 5,400 seconds away. A day and a month have no half.
+  # `in 1.5 hours` is 5,400 seconds away. A week and a month have no half.
   def duration(%Localize.Unit{name: name, value: value})
       when is_float(value) and is_map_key(@clock_seconds, name) do
     Tempo.Duration.new(second: round(value * Map.fetch!(@clock_seconds, name)))
+  end
+
+  # `half a day before Monday` is 12 hours before it.
+  def duration(%Localize.Unit{name: "day", value: value})
+      when is_float(value) and trunc(value) != value do
+    Tempo.Duration.new(second: round(value * @day_seconds))
   end
 
   # `1.5 years from now` is 18 months away, where a tenth of a year is no whole

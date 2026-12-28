@@ -424,6 +424,15 @@ defmodule Reckon.Tokenizer.Spelled do
     cardinal(words, context)
   end
 
+  # How many of its scale a number is, 1.5 of `eineinhalb Millionen`.
+  defp scales(value, scale) when is_integer(value) do
+    div(value, scale)
+  end
+
+  defp scales(value, scale) do
+    value / scale
+  end
+
   # What ends in a scale keeps it, `two million`, since `Scales` knows what may
   # come after one: `deux millions d'euros`.
   defp number_in_place(value, taken, rest, context) do
@@ -431,7 +440,7 @@ defmodule Reckon.Tokenizer.Spelled do
 
     case scale(last, context) do
       {:ok, scale} when scale >= @partitive_scale and counted != [] ->
-        {:ok, [replacement(counted, div(value, scale))], rest}
+        {:ok, [replacement(counted, scales(value, scale))], rest}
 
       _no_scale ->
         if quantity_next?(rest, taken, context) or scaled?(taken, context) or

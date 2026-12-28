@@ -31,12 +31,13 @@ defmodule Reckon.Tokenizer.UnreadPeriods do
     end
   end
 
-  # `the last day of every June`, `3 days before every June`
+  # `the last day of every June`, `3 days before every June`, `毎年6月と7月の5日`
   defp a_day_of_it?(tokens, locale) do
     tokens
     |> Enum.chunk_every(2, 1, :discard)
     |> Enum.any?(fn [one, other] ->
       (one.value == "day" and other.value in [:before, :after]) or
+        (one.kind == :number and other.source == "日") or
         (other.value == "day" and
            match?({:ok, _place}, Lexicon.ordinal(String.downcase(one.source), locale)))
     end)

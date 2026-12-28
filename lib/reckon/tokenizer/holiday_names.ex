@@ -34,17 +34,18 @@ defmodule Reckon.Tokenizer.HolidayNames do
 
   # The words that may come after a day that is meant as one.
   @follows %{
-    en: ~w(last next this of in is was falls on at will it for each every a holiday
+    en: ~w(and or last next this of in is was falls on at will it for each every a holiday
       morning afternoon evening night),
-    de: ~w(letztes letzten letzter nächstes nächsten nächster dieses diesen dieser im ist war und
+    de:
+      ~w(oder letztes letzten letzter nächstes nächsten nächster dieses diesen dieser im ist war und
       um fällt auf herum vom für jedes jeden ein
       früh morgens abends morgen vormittag mittag nachmittag abend nacht),
     fr:
-      ~w(dernier dernière prochain prochaine cet cette est en de et à tombe était pendant chaque tous un sur
+      ~w(ou dernier dernière prochain prochaine cet cette est en de et à tombe était pendant chaque tous un sur
         matin après-midi soir nuit au dans
         jusqu'en jusqu’en),
     es:
-      ~w(pasado pasada próximo próxima este esta es en de del y a las cae fue que durante cada todos un hasta
+      ~w(o pasado pasada próximo próxima este esta es en de del y a las cae fue que durante cada todos un hasta
         por),
     ja: []
   }

@@ -10,7 +10,17 @@ defmodule Reckon.Temporal.Recurrence.YearDaysTest do
       {:en, "every June 5, 10 and 15 until 2028", "Jun 5, 2027, Jun 10, 2027, Jun 15, 2027"},
       {:en, "every June and July 5 until 2028", "Jun 5, 2027, Jul 5, 2027"},
       {:en, "3 days before every June 5 and July 10 until 2028", "Jun 2, 2027, Jul 7, 2027"},
-      {:en, "every June 5 and Monday", :refused}
+      {:en, "every June 5th and 10th until 2028", "Jun 5, 2027, Jun 10, 2027"},
+      {:en, "every June 5th, 10th and 15th until 2028", "Jun 5, 2027, Jun 10, 2027, Jun 15, 2027"}
+    ])
+  end
+
+  test "one day may be of several months" do
+    assert_answers([
+      {:en, "every 5 June and July until 2028", "Jun 5, 2027, Jul 5, 2027"},
+      {:fr, "chaque 5 juin et juillet et août jusqu'en 2028",
+       "5 juin 2027, 5 juil. 2027, 5 août 2027"},
+      {:ja, "2027年12月までの毎年6月と7月の5日", "2027/06/05, 2027/07/05"}
     ])
   end
 

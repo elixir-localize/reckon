@@ -290,6 +290,12 @@ defmodule Reckon.Temporal.Relative do
     {:temporal, {:deictic, :now}}
   end
 
+  # Half a day is 12 hours.
+  defp start({:binary, :mul, {:number, count}, {:unit, "day"}})
+       when is_float(count) and trunc(count) != count do
+    {:temporal, {:deictic, :now}}
+  end
+
   defp start(_duration) do
     {:temporal, {:deictic, :today}}
   end

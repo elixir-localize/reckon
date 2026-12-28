@@ -1480,6 +1480,8 @@ defmodule Reckon.Lexicon do
       "an" => "year",
       "année" => "year",
       "années" => "year",
+      "journée" => "day",
+      "journées" => "day",
       "ko" => "kilobyte",
       "mo" => "megabyte",
       "go" => "gigabyte",

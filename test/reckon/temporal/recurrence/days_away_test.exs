@@ -69,14 +69,18 @@ defmodule Reckon.Temporal.Recurrence.DaysAwayTest do
        "Dec 24, 2027, 9:00 PM; Dec 24, 2028, 9:00 PM"},
       {:en, "2 hours before every Monday at 9am 2 times",
        "Dec 28, 2026, 7:00 AM; Jan 4, 2027, 7:00 AM"},
-      {:en, "half a day before every Monday", :refused},
-      {:en, "2.5 days before every Monday", :refused},
       {:en, "-3 days before every Monday", :refused},
       {:en, "1.5 months before every Christmas", :refused},
       {:en, "days before every Monday", :refused},
-      {:de, "2,5 Tage vor jedem Montag", :refused},
-      {:ja, "毎週月曜日の2.5日前", :refused},
-      {:de, "anderthalb Stunden vor jedem Montag", :refused}
+      {:en, "half a week before every Monday", :refused}
+    ])
+  end
+
+  test "half a day is 12 hours" do
+    assert_answers([
+      {:en, "half a day before every Monday 2 times",
+       "Dec 27, 2026, 12:00 PM; Jan 3, 2027, 12:00 PM"},
+      {:en, "2.5 days before every Monday 1 time", "Jan 1, 2027, 12:00 PM"}
     ])
   end
 

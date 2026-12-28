@@ -9,7 +9,7 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
   # is read as one alone is. A stretch is the line of its first day, and the last day.
 
   alias Reckon.{Lexicon, Locales, Token}
-  alias Reckon.Temporal.Recurrence.{SharedMonth, TimesOfDay}
+  alias Reckon.Temporal.Recurrence.{Kinds, SharedMonth, TimesOfDay}
 
   @plurals ~w(les los)
   @links ~w(and & or und oder et ou y o e u , と や 、)
@@ -27,6 +27,8 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
   @spec split([Token.t()], Locales.tag()) ::
           {:one, [Token.t()]}
           | {:several, [[Token.t()]]}
+          | {:kinds, [[Token.t()]]}
+          | {:error, :not_a_day}
           | {:stretch, [Token.t()], last_day()}
   def split(tokens, locale) do
     shared =
@@ -34,6 +36,14 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
       |> Enum.flat_map(&time_apart/1)
       |> SharedMonth.dates(locale)
 
+    case Kinds.split(shared, locale) do
+      {:ok, lines} -> {:kinds, lines}
+      {:error, _reason} = error -> error
+      :error -> of_a_year(shared, tokens, locale)
+    end
+  end
+
+  defp of_a_year(shared, tokens, locale) do
     Enum.find_value(0..length(shared), {:one, until_a_day(tokens, locale)}, fn index ->
       {before, rest} = Enum.split(shared, index)
 
@@ -116,22 +126,69 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
     |> run_from(opening, locale)
   end
 
-  # The 5 of `every June and July 5` is that of both.
-  defp with_shared_day([
-         %Token{value: %{month: _month} = fields} = first,
-         %Token{} = link,
-         %Token{value: %{month: _other, day: day}} = last | rest
-       ])
-       when not is_map_key(fields, :day) and not is_map_key(fields, :year) do
-    if word(link) in @links do
-      [%{first | value: Map.put(fields, :day, day)}, link, last | rest]
+  # The 5 of `chaque 5 juin et juillet`, which is written before the months. In `June 5
+  # and July` it is of the one alone.
+  defp with_shared_day([%Token{value: %{month: _month, day: day}} = first | rest]) do
+    if day_of_year?(first) and first.source =~ ~r/^\p{L}*\s*\d/u and
+         not String.contains?(first.source, "月") do
+      [first | with_day(rest, day)]
     else
-      [first, link, last | rest]
+      [first | rest]
+    end
+  end
+
+  # The 5日 of `毎年6月と7月の5日`
+  defp with_shared_day([%Token{value: %{month: _month}} | _more] = tokens) do
+    {months, rest} = Enum.split_while(tokens, &(month?(&1) or word(&1) in @links))
+
+    case rest do
+      [%Token{source: "の"}, %Token{kind: :number, value: day}, %Token{source: "日"} | rest]
+      when day in 1..31 ->
+        Enum.map(months, &on_day(&1, day)) ++ rest
+
+      [%Token{value: %{month: _other, day: day}} = last | rest] ->
+        if day_of_year?(last) and match?([_, _ | _], months) do
+          Enum.map(months, &on_day(&1, day)) ++ [last | rest]
+        else
+          tokens
+        end
+
+      _no_day ->
+        tokens
     end
   end
 
   defp with_shared_day(tokens) do
     tokens
+  end
+
+  defp with_day([%Token{} = link, %Token{} = month | rest], day) do
+    if word(link) in @links and month?(month) do
+      [link, on_day(month, day) | with_day(rest, day)]
+    else
+      [link, month | rest]
+    end
+  end
+
+  defp with_day(tokens, _day) do
+    tokens
+  end
+
+  defp on_day(token, day) do
+    if month?(token) do
+      %{token | value: Map.put(token.value, :day, day)}
+    else
+      token
+    end
+  end
+
+  # A month with no day and of no one year.
+  defp month?(%Token{kind: :temporal, value: %{month: _month} = fields}) do
+    not Enum.any?([:day, :year, :hour, :relative, :day_of_week], &is_map_key(fields, &1))
+  end
+
+  defp month?(_token) do
+    false
   end
 
   defp run_from([%Token{} = first, %Token{} = joining | rest], opening, locale) do

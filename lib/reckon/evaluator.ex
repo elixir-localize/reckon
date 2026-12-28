@@ -250,11 +250,11 @@ defmodule Reckon.Evaluator do
     Sky.evaluate(event, slots, options)
   end
 
-  # `sunrise and sunset`
+  # `sunrise and sunset`, `June 5, June 10 and July 5`
   defp value_of({:together, one, another}, environment, options) do
-    with {:ok, one} <- eval(one, environment, options),
-         {:ok, another} <- eval(another, environment, options) do
-      {:ok, [one, another]}
+    with {:ok, one} <- eval(ahead(one, options), environment, options),
+         {:ok, another} <- eval(ahead(another, options), environment, options) do
+      {:ok, [one | List.wrap(another)]}
     end
   end
 
@@ -990,6 +990,32 @@ defmodule Reckon.Evaluator do
       _not_a_rate ->
         nil
     end)
+  end
+
+  # ── Several days ──
+
+  # Several dates with no year are each the next one, as those of a repeat are.
+  defp ahead({:temporal, %{month: _month, day: _day} = fields}, options) do
+    {:temporal, Temporal.next_year(fields, options)}
+  end
+
+  defp ahead({:workdays, way, %{date: date} = asked}, options) do
+    {:workdays, way, %{asked | date: Temporal.next_year(date, options)}}
+  end
+
+  defp ahead(node, options) when is_tuple(node) do
+    node
+    |> Tuple.to_list()
+    |> Enum.map(&ahead(&1, options))
+    |> List.to_tuple()
+  end
+
+  defp ahead(nodes, options) when is_list(nodes) do
+    Enum.map(nodes, &ahead(&1, options))
+  end
+
+  defp ahead(value, _options) do
+    value
   end
 
   defp apply_operator(:add, left, right) when is_number(left) and is_number(right) do

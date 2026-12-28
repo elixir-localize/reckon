@@ -935,12 +935,21 @@ defmodule Reckon.GrammarCase do
     right?(:counted, slots, {:repeat, step, days, [from: from]}, line, context)
   end
 
-  # Two answers are each right.
+  # Two answers are each right, and more of them are two and those after them. Each day
+  # is the next there is.
   defp right?(name, slots, {:together, one, another}, line, context) do
-    [first, second] = line.value
+    case line.value do
+      [first, second] ->
+        right?(name, slots, next(one), %{line | value: first}, context) and
+          right?(name, slots, next(another), %{line | value: second}, context)
 
-    right?(name, slots, one, %{line | value: first}, context) and
-      right?(name, slots, another, %{line | value: second}, context)
+      [first | [_, _ | _] = others] ->
+        right?(name, slots, next(one), %{line | value: first}, context) and
+          right?(name, slots, another, %{line | value: others}, context)
+
+      _one_answer ->
+        false
+    end
   end
 
   # On another clock it is the same moment.
@@ -1087,6 +1096,31 @@ defmodule Reckon.GrammarCase do
     {_point, zone} = where(place)
 
     DateTime.shift_zone!(now, zone)
+  end
+
+  defp next({:date, :nearest, month, day}) do
+    {:date, :future, month, day}
+  end
+
+  defp next({:holiday, :nearest, name}) do
+    {:holiday, :future, name}
+  end
+
+  defp next({way, day, length}) when way in [:add, :sub] do
+    {way, next(day), length}
+  end
+
+  defp next({:workdays, count, day}) do
+    {:workdays, count, next(day)}
+  end
+
+  defp next(day) do
+    day
+  end
+
+  # Several answers are not one.
+  defp answered?(_expected, _tree, %{value: [%Tempo{} | _more]}, _context) do
+    false
   end
 
   defp answered?(expected, tree, line, context) do

@@ -61,7 +61,8 @@ defmodule Reckon.Temporal.Recurrence.MonthDays do
       Enum.all?(tokens, fn %Token{kind: kind, source: source} ->
         word = String.downcase(source)
 
-        kind == :ordinal or Lexicon.every?(word, locale) or word == "," or
+        # What was read of `every 15th until March` is left empty.
+        kind == :ordinal or word == "" or Lexicon.every?(word, locale) or word == "," or
           Lexicon.link(word, locale) == {:ok, :join}
       end)
   end

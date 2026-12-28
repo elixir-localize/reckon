@@ -10,8 +10,11 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
   @articles ~w(les el le den dem am the)
   @links ~w(and or und oder et ou y o e , と や 、 to through thru bis au al a - – — から ~ 〜 ～)
 
-  # `January 4, 11`, which the scanner has as a day of 2011.
-  @two_days ~r/^(.*\d),\s(\d{1,2})$/u
+  # `January 4, 11`, which the scanner has as a day of 2011, and `June 5th, 10th`.
+  @two_days ~r/^(.*\d(?:st|nd|rd|th)?),\s(\d{1,2})(?:st|nd|rd|th)?$/u
+
+  # `11. Januar`, and neither `January 11` nor `2027-01-11`.
+  @day_first ~r/^\d{1,2}[^\d\p{L}]{0,2}(?:\p{L}+[^\d\p{L}]+){0,2}(?!月)\p{L}{3}/u
 
   @doc false
   @spec dates([Token.t()], Locales.tag()) :: [Token.t()]
@@ -73,6 +76,14 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
   end
 
   # The month of the date before.
+  defp forwards([%Token{} = link, %Token{kind: :ordinal} = number | rest], %{} = fields) do
+    if link?(link) and day?(number) and not of_another?(rest) do
+      forwards([link, %{number | kind: :number} | rest], fields)
+    else
+      [link | forwards([number | rest], nil)]
+    end
+  end
+
   defp forwards([%Token{} = link, %Token{kind: :number} = number | rest], %{} = fields) do
     if link?(link) and day?(number) do
       date = date(number, fields)
@@ -91,8 +102,22 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
     []
   end
 
-  # The month of the date after, and the tokens are last first.
-  defp backwards([%Token{kind: :number} = number | rest], %{} = fields) do
+  # The first Monday of `every June 5th and 1st Monday of the month`
+  defp of_another?([next | _rest]) do
+    next.kind in [:temporal, :unit]
+  end
+
+  defp of_another?([]) do
+    false
+  end
+
+  # The month of the date after, and the tokens are last first. The 15th of `every 15th
+  # and June 5` is of any month, and that of `15th and 20th of June` is not.
+  defp backwards([%Token{kind: :ordinal} = number | rest], %{day_first?: true} = fields) do
+    backwards([%{number | kind: :number} | rest], fields)
+  end
+
+  defp backwards([%Token{kind: :number} = number | rest], %{day_first?: true} = fields) do
     if day?(number) do
       [date(number, fields) | backwards(rest, fields)]
     else
@@ -113,9 +138,11 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
     []
   end
 
-  defp month(%Token{kind: :temporal, value: %{month: _month, day: _day} = fields})
+  defp month(%Token{kind: :temporal, value: %{month: _month, day: _day} = fields} = date)
        when not is_map_key(fields, :holiday) do
-    Map.drop(fields, [:hour, :minute, :second, :time_zone])
+    fields
+    |> Map.drop([:hour, :minute, :second, :time_zone])
+    |> Map.put(:day_first?, date.source =~ @day_first)
   end
 
   defp month(_token) do
@@ -150,6 +177,11 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
   end
 
   defp date(number, fields) do
-    %{number | kind: :temporal, value: %{fields | day: number.value}}
+    %{
+      number
+      | kind: :temporal,
+        source: Integer.to_string(number.value),
+        value: Map.delete(%{fields | day: number.value}, :day_first?)
+    }
   end
 end

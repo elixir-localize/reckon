@@ -60,6 +60,18 @@ jobs:
       - name: Install dependencies
         run: mix deps.get
 
+      # The `test` alias downloads the dictionaries, and one failed download fails
+      # the job. It fetches no file that has the hash it expects, so what is
+      # restored is checked. They are text, the same for every Elixir and OTP, and
+      # the task that is hashed here names their release.
+      - name: Restore dictionary cache
+        uses: actions/cache@v6
+        with:
+          path: deps/unicode_string/priv/dictionaries
+          key: dictionaries-${{ hashFiles('deps/unicode_string/lib/tasks/download_dictionaries.ex') }}
+          restore-keys: |
+            dictionaries-
+
       - name: Check formatting
         if: matrix.lint
         run: mix format --check-formatted
@@ -119,8 +131,8 @@ jobs:
         run: mix docs --warnings-as-errors
 
   # The matrix runs the committed lock, but an application resolves the newest
-  # versions the requirements allow. Nothing is cached: resolving afresh is the
-  # point.
+  # versions the requirements allow. No dependency is cached, since resolving
+  # afresh is the point, and only the dictionaries are.
   dependencies:
     name: "Dependencies: latest"
     runs-on: ubuntu-latest
@@ -139,6 +151,18 @@ jobs:
         run: |
           mix deps.unlock --all
           mix deps.get
+
+      # The `test` alias downloads the dictionaries, and one failed download fails
+      # the job. It fetches no file that has the hash it expects, so what is
+      # restored is checked. They are text, the same for every Elixir and OTP, and
+      # the task that is hashed here names their release.
+      - name: Restore dictionary cache
+        uses: actions/cache@v6
+        with:
+          path: deps/unicode_string/priv/dictionaries
+          key: dictionaries-${{ hashFiles('deps/unicode_string/lib/tasks/download_dictionaries.ex') }}
+          restore-keys: |
+            dictionaries-
 
       - name: Compile (warnings as errors)
         run: mix compile --warnings-as-errors

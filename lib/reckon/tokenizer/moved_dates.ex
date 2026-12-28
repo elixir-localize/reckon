@@ -11,9 +11,27 @@ defmodule Reckon.Tokenizer.MovedDates do
   @directions [:after, :before]
   @from ["から", "より"]
   @lengths ~w(day week month year)
+  @every ~w(毎年 毎月 毎週)
 
   @doc false
   @spec arrange([Token.t()]) :: [Token.t()]
+  # `毎年6月5日から3日間`, `毎月5日から3日間` are how long each lasts.
+  def arrange([%Token{source: every} = first, %Token{} = day | rest]) when every in @every do
+    {mark, after_day} = Enum.split_while(rest, &(day.kind == :number and &1.source == "日"))
+
+    case after_day do
+      [%Token{source: "から"}, number, %Token{kind: :unit} = unit | more] ->
+        if String.ends_with?(unit.source, "間") do
+          [first, day | mark] ++ [number, unit | arrange(more)]
+        else
+          [first | arrange([day | rest])]
+        end
+
+      _another ->
+        [first | arrange([day | rest])]
+    end
+  end
+
   def arrange([%Token{kind: :temporal} = date, %Token{} = joining | rest]) do
     if joins?(joining) do
       moved(date, joining, rest)

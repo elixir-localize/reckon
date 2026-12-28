@@ -180,8 +180,8 @@ defmodule Reckon.Value do
     Localize.Date.to_string(date, locale: locale_of(options), format: :long)
   end
 
-  # `sunrise and sunset`, whose answer is both.
-  def format([_one, _another] = times, options) do
+  # `sunrise and sunset`, whose answer is both, and `June 5, 10 and 15`, which has three.
+  def format([_one, _another | _more] = times, options) do
     written = Enum.map(times, &format(&1, options))
 
     with nil <- Enum.find(written, &match?({:error, _reason}, &1)) do

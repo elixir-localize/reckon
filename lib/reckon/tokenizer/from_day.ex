@@ -167,8 +167,14 @@ defmodule Reckon.Tokenizer.FromDay do
   defp from_now?(tokens, locale) do
     Enum.any?(tokens, &(&1.value == :after)) and
       Enum.any?(tokens, &(&1.value == {:deictic, :now})) and
-      Enum.any?(tokens, &day_long?(&1, locale)) and
+      Enum.any?(tokens, &day_long?(&1, locale)) and not half_a_day?(tokens) and
       not Enum.any?(tokens, &(&1.kind == :unit and &1.value in @short_lengths))
+  end
+
+  # `half a day from now` is 12 hours.
+  defp half_a_day?(tokens) do
+    Enum.any?(tokens, &(is_float(&1.value) and trunc(&1.value) != &1.value)) and
+      Enum.any?(tokens, &(&1.value == "day"))
   end
 
   defp day_long?(%Token{kind: :unit, value: unit}, _locale) do
