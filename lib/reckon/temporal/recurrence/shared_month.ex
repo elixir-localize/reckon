@@ -4,11 +4,11 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
   # Days that say their month once: `January 4 and 11`, `am 4. und 11. Januar`,
   # `1月4日と11日`. Each is made a date of its own.
 
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Recurrence.Lasting
 
-  @articles ~w(les el le den dem am the)
-  @links ~w(and or und oder et ou y o e , と や 、 to through thru bis au al a - – — から ~ 〜 ～)
+  @articles Language.words(:left_out_articles)
+  @links Language.words(:shared_month_links) ++ ~w(, 、 - – — ~ 〜 ～)
 
   # `January 4, 11`, which the scanner has as a day of 2011, and `June 5th, 10th`.
   @two_days ~r/^(.*\d(?:st|nd|rd|th)?),\s(\d{1,2})(?:st|nd|rd|th)?$/u

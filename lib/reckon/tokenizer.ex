@@ -46,8 +46,10 @@ defmodule Reckon.Tokenizer do
 
   """
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Text
-  alias Reckon.{Currency, Lexicon, Locales, NamedValues, Plain, SalesTax, Token, Units}
+  alias Reckon.{Currency, Language, Lexicon, Locales, NamedValues, Plain, SalesTax, Token, Units}
   alias Reckon.Sky.Place
   alias Reckon.Temporal.{ClockWords, Scanner, TimeRange, Zones}
 
@@ -65,6 +67,7 @@ defmodule Reckon.Tokenizer do
     DayRanges,
     Decades,
     DeclaredNames,
+    Elisions,
     Everyday,
     EverydayUnits,
     EveryOther,
@@ -72,9 +75,11 @@ defmodule Reckon.Tokenizer do
     FromDay,
     HalvedMonths,
     HolidayNames,
+    HourOrNow,
     ImpossibleDates,
     JapaneseKilos,
     LengthMarks,
+    Moments,
     MoneyPeriods,
     MonthDaySpans,
     NamedDays,
@@ -126,8 +131,7 @@ defmodule Reckon.Tokenizer do
   # `$`, and not `USD`.
   @symbol_alone ~r/^\p{Sc}$/u
 
-  @not_inches ~w(the a an my our your his her their this that total all stock
-    der die das den dem einer einem meiner meinem)
+  @not_inches Language.words(:tokenizer_not_inches)
 
   @operator_pattern ~r/(->|\*\*|[+*\/^()=,;×÷%]|[¼-¾⅐-⅞↉]|(?<!\p{L})[xX](?=\p{Sc})|(?<!\p{L})-|-(?!\p{L}))/u
 
@@ -207,7 +211,7 @@ defmodule Reckon.Tokenizer do
   @maximum_zone_words 3
 
   # What is between the two names of a country.
-  @joiners ~w(and und et y &)
+  @joiners Language.words(:link_and) ++ ~w(&)
 
   # `this month`, `le trimestre prochain`, 今四半期 — a locale names a period
   # relative to today in two or three words where it names a day in one, so
@@ -313,6 +317,7 @@ defmodule Reckon.Tokenizer do
       |> place_chunks(locale)
       |> DeclaredNames.join(Keyword.get(options, :variables, []), input)
       |> NamedValues.put(Keyword.get(options, :values, %{}))
+      |> HourOrNow.join(locale)
       |> HolidayNames.join(locale, options)
       |> EveryOther.mark(locale)
       |> ImpossibleDates.join()
@@ -374,6 +379,7 @@ defmodule Reckon.Tokenizer do
       |> join_taxes(locale)
       |> join_zones(locale)
       |> CityNames.join(locale)
+      |> Moments.hours_apart()
       |> SaidWith.join(locale)
       |> SpokenSums.join(locale)
       |> AroundAmounts.join(locale)
@@ -414,7 +420,8 @@ defmodule Reckon.Tokenizer do
       |> Plain.plain()
       |> LengthMarks.words()
 
-    {monthly, days} = MonthDaySpans.digits(marked, locale)
+    {elided, elisions} = Elisions.digits(marked, locale)
+    {monthly, days} = MonthDaySpans.digits(elided, locale)
     {told, lengths} = SaidLengths.digits(monthly, locale)
     {said, sentence} = Sentence.digits(told, locale, Keyword.get(options, :variables, []))
     {dated, months} = ShortDates.digits(said, locale)
@@ -424,7 +431,18 @@ defmodule Reckon.Tokenizer do
     {parted, parts} = PartsOfDay.apart(counted, locale, Keyword.get(options, :variables, []))
 
     {PeriodParts.middle_apart(parted, locale),
-     [parts, ordinals, ranges, months, sentence, lengths, days, marks, Plain.replaced(written)]}
+     [
+       parts,
+       ordinals,
+       ranges,
+       months,
+       sentence,
+       lengths,
+       days,
+       elisions,
+       marks,
+       Plain.replaced(written)
+     ]}
   end
 
   # `two hours` as `2 hours`, with where each number was written.
@@ -487,7 +505,8 @@ defmodule Reckon.Tokenizer do
   defp together?(number, hour, minutes, locale) do
     flush = {Token.flush?(number, hour), Token.flush?(hour, minutes)}
 
-    flush == {true, true} or (flush == {false, false} and Locales.language(locale) == :fr)
+    flush == {true, true} or
+      (flush == {false, false} and trait?(Locales.language(locale), :hours_set_apart))
   end
 
   # `2h30m`
@@ -2133,7 +2152,7 @@ defmodule Reckon.Tokenizer do
     taken = Enum.take(words, length)
 
     joiners =
-      if language == :ja do
+      if trait?(language, :unspaced) do
         [" ", ""]
       else
         [" "]
@@ -2360,7 +2379,7 @@ defmodule Reckon.Tokenizer do
       # An everyday word keeps both readings and starts as prose. The line
       # decides which one wins — see `Reckon.Tokenizer.Everyday`.
       {:error, {:ok, unit_name}} ->
-        if Units.everyday?(word) and Locales.language(locale) == :en do
+        if Units.everyday?(word) and trait?(Locales.language(locale), :english_units) do
           Token.new(:word, word, word, unit: unit_name)
         else
           Token.new(:unit, unit_name, word)
@@ -2419,7 +2438,7 @@ defmodule Reckon.Tokenizer do
   # Unity's gallon is American, whoever is writing, and so are its `gal`, `pt`
   # and `qt`. English is where the word alone does not say which is meant.
   defp local_unit(unit, locale) do
-    if Locales.language(locale) == :en do
+    if trait?(Locales.language(locale), :english_units) do
       Almanac.Units.local(unit, locale)
     else
       unit
@@ -2432,7 +2451,7 @@ defmodule Reckon.Tokenizer do
   # `nights` so that `3 nights` stays prose, and re-adding it here would undo
   # that on every English sheet.
   defp localized_unit(word, locale) do
-    if Locales.language(locale) == :en do
+    if trait?(Locales.language(locale), :english_units) do
       :error
     else
       Almanac.Units.resolve(word, locale)

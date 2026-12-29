@@ -11,18 +11,17 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   # each so many later: three before the last Friday of a month is in no fixed place
   # in it, and Easter in none in its year.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.{Bounds, Distance, Moved, PeriodEnds}
   alias Reckon.Tokenizer.BesideDays
 
   # Every month has this many days.
   @shortest_month 28
 
-  @articles ~w(les los las)
-  @lengths ~w(for für während pendant durante)
-
   # `the` of `the day before`
-  @the ~w(the der dem den am le la el)
+  @the Language.words(:days_away_the)
 
   # A year without a leap day and one with it.
   @years [2027, 2028]
@@ -61,7 +60,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
   # Japanese has the count last, `毎年6月5日の3日前`.
   defp in_order(counted, day, locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       day ++ [Token.new(:keyword, :of_reversed, "の") | counted]
     else
       counted ++ day
@@ -264,14 +263,16 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   end
 
   defp counts?(token, locale) do
-    Locales.language(locale) != :ja and
-      (every?(token, locale) or word(token) in @articles or word(token) in @lengths)
+    not trait?(Locales.language(locale), :particles) and
+      (every?(token, locale) or Language.word?(:days_away_articles, word(token), locale) or
+         Language.word?(:days_away_lengths, word(token), locale))
   end
 
   # `every other day after June 5`, and the week of `for a week from June 5`
   defp spaced?([count, before | _rest], locale) do
-    Locales.language(locale) != :ja and
-      ((every?(before, locale) and interval?(count, locale)) or word(before) in @lengths)
+    not trait?(Locales.language(locale), :particles) and
+      ((every?(before, locale) and interval?(count, locale)) or
+         Language.word?(:days_away_lengths, word(before), locale))
   end
 
   defp spaced?(_before, _locale) do
@@ -297,7 +298,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
   # Japanese has the day first, `毎月10日の3日前`, and what it runs from or to after that.
   defp side(rest, before, locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       japanese_side(rest, before)
     else
       case Bounds.side(rest, locale) do
@@ -332,18 +333,20 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
   defp without_side(tokens, locale) do
     case Bounds.opening(tokens, locale) do
-      {:ok, taken} -> after_side(Enum.drop(tokens, taken - 1))
+      {:ok, taken} -> after_side(Enum.drop(tokens, taken - 1), Locales.language(locale))
       :error -> tokens
     end
   end
 
   # The `el` of `después del 15` says that the 15 is a day.
-  defp after_side([%Token{source: "del"} = contracted | day]) do
-    [%{contracted | kind: :word, value: "el", source: "el"} | day]
-  end
+  defp after_side([%Token{} = side | day], language) do
+    article = Language.get(:days_away_contracted, language, %{})[word(side)]
 
-  defp after_side([_side | day]) do
-    day
+    if is_nil(article) do
+      day
+    else
+      [%{side | kind: :word, value: article, source: article} | day]
+    end
   end
 
   defp without_of([%Token{source: "の"} | before]) do

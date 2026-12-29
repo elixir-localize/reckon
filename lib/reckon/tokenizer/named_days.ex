@@ -11,6 +11,8 @@ defmodule Reckon.Tokenizer.NamedDays do
   # German `so` and Spanish `mar`. One is a day only beside a time, a week or a
   # word such as `next`.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Weekdays
   alias Reckon.{Lexicon, Locales, Token}
   alias Reckon.Tokenizer.PeriodDays
@@ -73,7 +75,7 @@ defmodule Reckon.Tokenizer.NamedDays do
          locale
        )
        when not is_map_key(date, :day_of_week) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :unspaced) do
       with {:ok, weekday} <- Weekdays.resolve(day.source, locale) do
         {:ok, Map.put(date, :day_of_week, weekday), [first, day], rest}
       end
@@ -167,6 +169,19 @@ defmodule Reckon.Tokenizer.NamedDays do
          locale
        ) do
     in_week(day, week, [day, of, last], rest, locale)
+  end
+
+  # `lunedì della settimana prossima`, whose `della` is a word.
+  defp in_week(
+         [%Token{} = day, %Token{} = of, %Token{value: {:week, _, _} = week} = last | rest],
+         locale
+       )
+       when of.kind == :word do
+    if Lexicon.genitive?(of.source, locale) do
+      in_week(day, week, [day, of, last], rest, locale)
+    else
+      :error
+    end
   end
 
   defp in_week([%Token{value: {:week, _, _} = week} = first, %Token{} = of, day | rest], locale)
@@ -317,7 +332,7 @@ defmodule Reckon.Tokenizer.NamedDays do
 
   # The date scanner leaves the `月曜日` of `月曜日の9時` a word.
   defp alone(%Token{kind: :word} = token, _before, _rest, locale) do
-    case Locales.language(locale) == :ja and weekday(token, locale) do
+    case trait?(Locales.language(locale), :unspaced) and weekday(token, locale) do
       {:ok, fields} -> %{token | kind: :temporal, value: Map.put(fields, :relative, :this)}
       _no_day -> token
     end

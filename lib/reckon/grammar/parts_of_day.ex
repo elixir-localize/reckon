@@ -32,6 +32,11 @@ defmodule Reckon.Grammar.PartsOfDay do
             {[part: :afternoon], ["{day} après-midi"]},
             {[part: :evening], ["{day} soir", "{day} au soir"]}
           ],
+          it: [
+            {[part: :morning], ["{day} mattina"]},
+            {[part: :afternoon], ["{day} pomeriggio"]},
+            {[part: :evening], ["{day} sera"]}
+          ],
           es: [
             {[part: :morning], ["[el ]{day} por la mañana"]},
             {[part: :afternoon], ["[el ]{day} por la tarde"]},
@@ -53,6 +58,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["Friday night", "Friday at night"],
           de: ["Freitagnacht", "Freitag Nacht"],
           fr: ["vendredi (nuit|dans la nuit)"],
+          it: ["venerdì notte"],
           es: ["[el ]viernes por la noche"],
           ja: ["金曜日[の]夜"]
         },
@@ -86,6 +92,14 @@ defmodule Reckon.Grammar.PartsOfDay do
             {[day: 0, part: :night], ["cette nuit"]},
             {[day: 1, part: :morning], ["demain matin"]},
             {[day: 1, part: :night], ["demain dans la nuit"]}
+          ],
+          it: [
+            {[day: -1, part: :morning], ["ieri mattina"]},
+            {[day: -1, part: :night], ["ieri notte", "la notte scorsa", "la scorsa notte"]},
+            {[day: 0, part: :morning], ["stamattina", "questa mattina", "oggi di mattina"]},
+            {[day: 0, part: :night], ["stanotte", "questa notte"]},
+            {[day: 1, part: :morning], ["domani mattina", "domattina"]},
+            {[day: 1, part: :night], ["domani notte"]}
           ],
           es: [
             {[day: -1, part: :morning], ["ayer por la mañana"]},
@@ -124,6 +138,10 @@ defmodule Reckon.Grammar.PartsOfDay do
             {[part: :morning], ["[le ]7 juin au matin", "le matin du 7 juin"]},
             {[part: :evening], ["[le ]7 juin au soir", "le soir du 7 juin"]}
           ],
+          it: [
+            {[part: :morning], ["[il ]7 giugno (di|la) mattina", "la mattina del 7 giugno"]},
+            {[part: :evening], ["[il ]7 giugno (di|la) sera", "la sera del 7 giugno"]}
+          ],
           es: [
             {[part: :morning], ["[el ]7 de junio por la mañana", "la mañana del 7 de junio"]},
             {[part: :evening], {:not_said, "Spanish has no evening between `tarde` and `noche`"}}
@@ -140,6 +158,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["Christmas morning"],
           de: ["Weihnachten morgens"],
           fr: ["Noël au matin", "le matin de Noël"],
+          it: ["la mattina di Natale", "Natale mattina"],
           es: ["Navidad por la mañana"],
           ja: ["クリスマスの朝"]
         },
@@ -153,6 +172,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["Monday to Friday", "from Monday until Friday"],
           de: ["Montag bis Freitag"],
           fr: ["de lundi à vendredi", "de lundi jusqu'à vendredi"],
+          it: ["da lunedì a venerdì", "da lunedì fino a venerdì", "dal lunedì al venerdì"],
           es: ["de lunes a viernes", "desde el lunes hasta el viernes"],
           ja: ["月曜[日]から金曜[日][まで]"]
         },
@@ -166,6 +186,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["first Monday of June in the morning"],
           de: ["erster Montag im Juni morgens"],
           fr: ["premier lundi de juin au matin"],
+          it: ["primo lunedì di giugno di mattina"],
           es: ["primer lunes de junio por la mañana"],
           ja: ["6月の第1月曜日の朝"]
         },
@@ -179,6 +200,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["the morning after Christmas"],
           de: ["(der|am) Morgen nach Weihnachten"],
           fr: ["le matin après Noël"],
+          it: ["la mattina dopo Natale"],
           es: ["la mañana después de Navidad"],
           ja: ["クリスマスの(翌朝|次の朝|翌日の朝)"]
         },
@@ -194,6 +216,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["the night before Christmas"],
           de: ["die Nacht vor Weihnachten"],
           fr: ["la nuit avant Noël"],
+          it: ["la notte prima di Natale"],
           es: ["la noche antes de Navidad"],
           ja: ["クリスマス[の](前夜|前の晩|前日の夜|前の日の夜)"]
         },
@@ -209,6 +232,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["Saturday and Sunday mornings", "every weekend morning"],
           de: ["Samstag und Sonntag morgens"],
           fr: ["chaque samedi et dimanche matin"],
+          it: ["ogni sabato e domenica mattina"],
           es: ["cada sábado y domingo por la mañana"],
           ja: ["毎週末の朝"]
         },
@@ -222,6 +246,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["weekday mornings", "every weekday morning"],
           de: ["werktags morgens"],
           fr: ["en semaine le matin"],
+          it: ["nei giorni feriali di mattina", "ogni giorno feriale di mattina"],
           es: ["entre semana por la mañana"],
           ja: ["平日の朝"]
         },
@@ -237,6 +262,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["3 days before June 7 at night"],
           de: ["3 Tage vor dem 7. Juni nachts"],
           fr: ["3 jours avant le 7 juin dans la nuit"],
+          it: ["3 giorni prima del 7 giugno di notte"],
           es: ["3 días antes del 7 de junio por la noche"],
           ja: ["6月7日の3日前の(晩|夜)"]
         },
@@ -261,6 +287,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           ],
           de: ["Freitagabend um (7|19)[ Uhr]", "19 Uhr am Freitagabend"],
           fr: ["vendredi soir à (7h|19h)"],
+          it: ["venerdì sera alle (7|19:00)"],
           es: ["viernes por la tarde a las (7|19:00)"],
           ja: ["金曜日[の]夜[の]7時"]
         },
@@ -274,6 +301,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["June 7 in the evening at 8", "the evening of June 7 at 8"],
           de: ["7. Juni abends um 8"],
           fr: ["7 juin au soir à 8h"],
+          it: ["7 giugno di sera alle 8", "la sera del 7 giugno alle 8"],
           es: ["7 de junio por la noche a las 8"],
           ja: ["6月7日の夜8時"]
         },
@@ -287,6 +315,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["Friday night at (1|1am)"],
           de: ["Freitagnacht um 1[ Uhr]"],
           fr: ["vendredi dans la nuit à 1h"],
+          it: ["venerdì notte all'1", "venerdì notte all'una"],
           es: ["viernes por la noche a la 1"],
           ja: ["金曜日の夜[の]1時"]
         },
@@ -300,6 +329,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["every Friday night at (1|1am)"],
           de: ["jeden Freitag nachts um 1[ Uhr]"],
           fr: ["chaque vendredi dans la nuit à 1h"],
+          it: ["ogni venerdì notte all'1"],
           es: ["cada viernes por la noche a la 1"],
           ja: ["毎週金曜日の夜1時"]
         },
@@ -313,6 +343,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["Friday [at ]24:00", "24:00 on Friday"],
           de: ["Freitag um (24 Uhr|24:00)"],
           fr: ["vendredi à 24h"],
+          it: ["venerdì alle 24:00"],
           es: ["viernes a las 24:00"],
           ja: ["金曜日[の]24時"]
         },
@@ -326,6 +357,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["Friday evening (7 to 9|from 7 to 9|7pm to 9pm|7-9pm)"],
           de: ["Freitagabend (7 bis 9|von 7 bis 9|19 Uhr bis 21 Uhr)"],
           fr: ["vendredi soir de 19h à 21h"],
+          it: ["venerdì sera dalle 19:00 alle 21:00"],
           es: ["viernes por la tarde de 19:00 a 21:00"],
           ja: ["金曜日の夜7時から9時"]
         },
@@ -339,6 +371,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["every Friday at 24:00"],
           de: ["jeden Freitag um 24 Uhr"],
           fr: ["chaque vendredi à 24:00"],
+          it: ["ogni venerdì alle 24:00"],
           es: ["cada viernes a las 24:00"],
           ja: ["毎週金曜日24時"]
         },
@@ -352,6 +385,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["7( to |-)9 in the evening", "from 7 to 9 in the evening"],
           de: ["[von ]7 bis 9 Uhr abends"],
           fr: ["de 7h à 9h du soir"],
+          it: ["dalle 7 alle 9 di sera"],
           es: ["de 7 a 9 de la noche"],
           ja: ["(夜|午後)7時から9時[まで]"]
         },
@@ -365,6 +399,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["midnight tonight", "tonight at midnight"],
           de: ["Mitternacht heute Nacht", "heute (Nacht|Abend) um Mitternacht"],
           fr: ["minuit ce soir", "ce soir à minuit"],
+          it: ["mezzanotte stanotte", "stanotte a mezzanotte"],
           es: ["medianoche esta noche", "esta noche a medianoche"],
           ja: ["(今夜|今晩)[の](0時|零時)"]
         },
@@ -378,6 +413,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["7pm tonight", "dinner at 7 tonight", "7pm this evening"],
           de: ["19 Uhr heute Abend"],
           fr: ["19h ce soir"],
+          it: ["19:00 stasera", "stasera alle 7"],
           es: ["19:00 esta noche"],
           ja: {:not_said, "the hour comes after the part"}
         },
@@ -396,6 +432,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["working days until Friday[ evening]"],
           de: ["Arbeitstage bis Freitagabend"],
           fr: ["jours ouvrés jusqu'à vendredi soir"],
+          it: ["giorni lavorativi fino a venerdì[ sera]"],
           es: ["días laborables hasta el viernes por la noche"],
           ja: ["金曜日[の夜]まで何営業日", "金曜日の夜までの営業日[数]"]
         },
@@ -409,6 +446,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["[how many ]days until Monday morning"],
           de: ["Tage bis Montagmorgen"],
           fr: ["jours jusqu'à lundi matin"],
+          it: ["[quanti ]giorni fino a lunedì mattina"],
           es: ["días hasta el lunes por la mañana"],
           ja: ["月曜日の朝まで何日"]
         },
@@ -422,6 +460,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["Monday morning + 3 days", "3 days after Monday morning"],
           de: ["Montagmorgen + 3 Tage", "3 Tage nach Montagmorgen"],
           fr: ["lundi matin + 3 jours", "3 jours après lundi matin"],
+          it: ["lunedì mattina + 3 giorni"],
           es: ["lunes por la mañana + 3 días"],
           ja: ["月曜日の朝 + 3日"]
         },
@@ -438,6 +477,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           ],
           de: ["Montagmorgen bis Mittwochabend"],
           fr: ["de lundi matin à mercredi soir"],
+          it: ["da lunedì mattina a mercoledì sera"],
           es: {:not_said, "Spanish has no evening between `tarde` and `noche`"},
           ja: ["月曜日の朝から水曜日の夕方"]
         },
@@ -458,6 +498,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["every June", "yearly in June", "monthly in June", "every January and July"],
           de: ["jeden Juni", "jährlich im Juni"],
           fr: ["chaque juin", "chaque année en juin"],
+          it: ["ogni giugno", "ogni anno a giugno"],
           es: ["cada junio", "cada año en junio"],
           ja: ["毎年6月"]
         },
@@ -471,6 +512,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["next week in the evening", "June evening"],
           de: ["nächste Woche abends"],
           fr: ["juin au matin"],
+          it: ["giugno di mattina"],
           es: ["junio por la mañana"],
           ja: ["来週の夜"]
         },
@@ -484,6 +526,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["Friday evening at 9am", "tomorrow morning at 9pm", "every evening at 9am"],
           de: ["Montagmorgen um 21 Uhr"],
           fr: ["lundi matin à 21h", "chaque matin à 21h"],
+          it: ["lunedì mattina alle 21:00"],
           es: ["lunes por la mañana a las 21:00"],
           ja: ["月曜日の朝21時"]
         },
@@ -497,6 +540,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["hours until Monday morning"],
           de: ["Stunden bis Montagmorgen"],
           fr: ["heures jusqu'à lundi matin"],
+          it: ["ore fino a lunedì mattina"],
           es: ["horas hasta el lunes por la mañana"],
           ja: ["月曜日の朝まで何時間"]
         },
@@ -510,6 +554,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           en: ["Monday morning + 2 hours"],
           de: ["Montagmorgen + 2 Stunden"],
           fr: ["lundi matin + 2 heures"],
+          it: ["lunedì mattina + 2 ore"],
           es: ["lunes por la mañana + 2 horas"],
           ja: ["月曜日の朝 + 2時間"]
         },

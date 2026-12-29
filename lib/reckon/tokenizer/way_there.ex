@@ -4,14 +4,12 @@ defmodule Reckon.Tokenizer.WayThere do
   # `flight of 9 hours to Tokyo` and `3 Stunden nach Berlin` are how long the way takes. The
   # place is where it leads, and no clock that nine hours could be on.
 
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
 
   @lengths ["hour", "minute"]
 
-  @to %{en: ["to"], de: ["nach"], fr: ["à"], es: ["a"], ja: ["まで", "へ"]}
-
   # `il y a 2 heures à Tokyo` is a time on the clock there.
-  @counted_from_now ~w(il y dans in vor hace dentro en)
+  @counted_from_now Language.words(:way_there_counted_from_now)
 
   @doc false
   @spec without_place([Token.t()], Locales.tag()) :: [Token.t()]
@@ -48,7 +46,7 @@ defmodule Reckon.Tokenizer.WayThere do
 
   # `2 hours in Tokyo` is no way there.
   defp to?(%Token{source: source}, language) do
-    String.downcase(source) in Map.fetch!(@to, language)
+    String.downcase(source) in Language.fetch!(:way_there_to, language)
   end
 
   defp length_alone?(tokens) do

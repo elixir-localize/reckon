@@ -10,15 +10,7 @@ defmodule Reckon.Tokenizer.OutOf do
   #
   # The words become one operator that `Reckon.Inversion` reads.
 
-  alias Reckon.{Locales, Token}
-
-  @words %{
-    en: [["out", "of"], ["of"]],
-    de: [["von"]],
-    fr: [["sur"]],
-    es: [["de"]],
-    ja: [["中"], ["のう", "ち"], ["の", "うち"]]
-  }
+  alias Reckon.{Language, Locales, Token}
 
   # `10 m sur 12 m` is how large a room is.
   @sides ~w(meter centimeter millimeter kilometer foot inch yard)
@@ -31,7 +23,7 @@ defmodule Reckon.Tokenizer.OutOf do
   def arrange(tokens, locale) do
     language = Locales.language(locale)
 
-    Enum.find_value(Map.fetch!(@words, language), tokens, fn words ->
+    Enum.find_value(Language.fetch!(:out_of_words, language), tokens, fn words ->
       arranged(tokens, words, language)
     end)
   end

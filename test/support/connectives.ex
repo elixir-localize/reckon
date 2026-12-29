@@ -60,6 +60,17 @@ defmodule Reckon.Connectives do
       speed: {"20 km/h", "30 km/h"},
       rate: {"20 €/hora", "30 €/hora"}
     },
+    it: %{
+      number: {"20", "30"},
+      money: {"20 €", "30 €"},
+      percent: {"20 %", "30 %"},
+      length: {"20 km", "30 km"},
+      time: {"20 ore", "30 ore"},
+      clock: {"18:00", "19:00"},
+      date: {"5 giugno 2027", "5 giugno 2028"},
+      speed: {"20 km/h", "30 km/h"},
+      rate: {"20 €/ora", "30 €/ora"}
+    },
     ja: %{
       number: {"20", "30"},
       money: {"20ユーロ", "30ユーロ"},
@@ -118,6 +129,17 @@ defmodule Reckon.Connectives do
       date: {"2027-06-05", "2028-06-05"},
       speed: {"12 m/s", "7 m/s"},
       rate: {"12,50 €/día", "1250 €/día"}
+    },
+    it: %{
+      number: {"7,5", "1.250"},
+      money: {"12,50 €", "1.250 €"},
+      percent: {"2,5 %", "7,5 %"},
+      length: {"12 m", "7 m"},
+      time: {"45 minuti", "90 minuti"},
+      clock: {"18:30", "19:45"},
+      date: {"2027-06-05", "2028-06-05"},
+      speed: {"12 m/s", "7 m/s"},
+      rate: {"12,50 €/giorno", "1.250 €/giorno"}
     },
     ja: %{
       number: {"7.5", "1,250"},
@@ -216,6 +238,24 @@ defmodule Reckon.Connectives do
       listed: ["y"],
       comma: [","]
     ],
+    it: [
+      plus: ["+", "più"],
+      minus: ["-"],
+      less: ["meno"],
+      times: ["×"],
+      divided: ["/", "diviso"],
+      of: ["di"],
+      surface: ["su"],
+      convert: ["a"],
+      in: ["in"],
+      after: ["dopo"],
+      starting: ["da"],
+      before: ["prima di"],
+      more: ["più di"],
+      beside: ["o", "con", "senza"],
+      listed: ["e"],
+      comma: [","]
+    ],
     ja: [
       plus: ["+"],
       times: ["×"],
@@ -263,11 +303,11 @@ defmodule Reckon.Connectives do
   }
 
   # Two days with one of these between them are two answers.
-  @both ~w(and or und oder et ou y o と 、 ,)
+  @both ~w(and or und oder et ou y o e と 、 ,)
 
   # Where one of two amounts of a kind is said to be so much of the other, `20 of
   # 30`.
-  @share [en: :of, de: :of, es: :of, fr: :surface]
+  @share [en: :of, de: :of, es: :of, it: :of, it: :surface, fr: :surface]
 
   # What so much an hour comes to by a time or a day.
   @ended ~w(speed-clock speed-date rate-clock rate-date)a
@@ -283,6 +323,7 @@ defmodule Reckon.Connectives do
     {:de, :at} => [:"date-clock"],
     {:de, :convert} => ~w(number-clock clock-clock date-clock date-date)a,
     {:es, :convert} => ~w(number-money)a,
+    {:it, :convert} => ~w(number-money)a,
     {:fr, :convert} => ~w(number-money)a
   }
 
@@ -386,7 +427,7 @@ defmodule Reckon.Connectives do
 
   # `20 et 5 juin 2028` says the month of both once.
   defp role(_role, word, {:number, :date})
-       when word in ["oder", "und", "ou", "et", "o", "y", ","] do
+       when word in ["oder", "und", "ou", "et", "o", "e", "y", ","] do
     :one_month
   end
 
@@ -428,7 +469,7 @@ defmodule Reckon.Connectives do
   end
 
   defp expected?(:one_month, {:written, _number}, {:written, _date}, got, locale)
-       when locale in [:de, :fr, :es] do
+       when locale in [:de, :fr, :es, :it] do
     match?({{:together, {:date, 2028, 6, 20}, {:date, 2028, 6, 5}}, [_, _]}, got)
   end
 
@@ -490,8 +531,14 @@ defmodule Reckon.Connectives do
   # What is said in some of the languages and not in the others.
   # `las 18:00 de 5 de junio`, `18:00 à 5 juin`
   defp in_language(locale, role, :"clock-date", {left, right})
-       when {locale, role} in [{:fr, :convert}, {:es, :of}] do
+       when {locale, role} in [{:fr, :convert}, {:es, :of}, {:it, :of}] do
     {:at, right, left}
+  end
+
+  # `20 € e 30`
+  defp in_language(:it, :listed, :"money-number", {{:money, code, amount}, {:number, cents}})
+       when cents in 0..99 do
+    {:money, code, amount |> Decimal.add(Decimal.new(1, cents, -2)) |> Decimal.normalize()}
   end
 
   # `bis` is until, and is to where there is a beginning.

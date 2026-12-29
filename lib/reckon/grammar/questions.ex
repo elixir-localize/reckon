@@ -36,6 +36,12 @@ defmodule Reckon.Grammar.Questions do
             {[pair: {"minute", "day"}], ["combien de minutes dans un jour"]},
             {[pair: {"month", "year"}], ["combien de mois dans un an"]}
           ],
+          it: [
+            {[pair: {"hour", "week"}],
+             ["quante ore (ci sono in|ha) una settimana[?]", "quante ore in una settimana"]},
+            {[pair: {"minute", "day"}], ["quanti minuti ha un giorno[?]"]},
+            {[pair: {"month", "year"}], ["quanti mesi ha un anno[?]"]}
+          ],
           es: [
             {[pair: {"hour", "week"}],
              ["cuántas horas (hay en|tiene) una semana", "cuántas horas en una semana"]},
@@ -62,6 +68,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["[how many] days in {month}[?]", "how many days does {month} have[?]"],
           de: ["wie viele Tage hat (|der ){month}[?]", "[wie viele] Tage im {month}"],
           fr: ["[combien de] jours en {month}"],
+          it: ["quanti giorni ha {month}[?]", "[quanti] giorni (a|in) {month}"],
           es: ["cuántos días tiene {month}", "[cuántos] días en {month}"],
           ja: ["{month}は何日"]
         },
@@ -75,6 +82,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["[how many] days in {year}[?]"],
           de: ["wie viele Tage hat [das Jahr] {year}[?]"],
           fr: ["[combien de] jours en {year}"],
+          it: ["[quanti] giorni nel {year}[?]"],
           es: ["cuántos días tiene {year}", "[cuántos] días en {year}"],
           ja: ["{year}年は何日"]
         },
@@ -102,6 +110,10 @@ defmodule Reckon.Grammar.Questions do
             {[day: :day], ["combien de temps (jusqu'au|avant le) 1er juin"]},
             {[day: :time], ["combien de temps jusqu'à 17 h"]}
           ],
+          it: [
+            {[day: :day], ["quanto [tempo] manca al 1 giugno[?]"]},
+            {[day: :time], ["quanto [tempo] manca alle 17:00[?]"]}
+          ],
           es: [
             {[day: :day], ["cuánto [tiempo] falta para el 1 de junio"]},
             {[day: :time], ["cuánto [tiempo] falta para las 17:00"]}
@@ -121,6 +133,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["how long since June 1, 1980[?]", "how old if born June 1, 1980[?]"],
           de: ["wie lange seit 1. Juni 1980", "wie alt wenn geboren am 1. Juni 1980"],
           fr: ["combien de temps depuis le 1er juin 1980"],
+          it: ["quanto tempo dal 1 giugno 1980"],
           es: ["cuánto tiempo desde el 1 de junio de 1980"],
           ja: {:not_said, "asked in a unit, `1980年6月1日から何年`"}
         },
@@ -149,6 +162,12 @@ defmodule Reckon.Grammar.Questions do
             {[hole: 3], ["5 est à 10 ce que quoi est à 6"]},
             {[hole: 4], ["5 est à 10 ce que 3 est à quoi"]}
           ],
+          it: [
+            {[hole: 1], ["quanto sta a 10 come 3 sta a 6"]},
+            {[hole: 2], ["5 sta a quanto come 3 sta a 6"]},
+            {[hole: 3], ["5 sta a 10 come quanto sta a 6"]},
+            {[hole: 4], ["5 sta a 10 come 3 sta a quanto"]}
+          ],
           es: [
             {[hole: 1], ["qué es a 10 como 3 es a 6"]},
             {[hole: 2], ["5 es a qué como 3 es a 6"]},
@@ -172,6 +191,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["what day is it in 100 days[?]", "what date will it be in 100 days[?]"],
           de: ["welcher Tag ist in 100 Tagen[?]"],
           fr: ["quel jour (serons-nous|sera-t-on) dans 100 jours"],
+          it: ["che (giorno|data) sarà tra 100 giorni[?]"],
           es: ["qué (día|fecha) será dentro de 100 días"],
           ja: ["100日後は何日[ですか]", "100日後は何月何日"]
         },
@@ -185,6 +205,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["what day of the week is it in 100 days[?]", "what weekday is it in 100 days"],
           de: ["welcher Wochentag ist in 100 Tagen[?]"],
           fr: ["quel jour de la semaine (|serons-nous )dans 100 jours"],
+          it: ["che giorno della settimana sarà tra 100 giorni[?]"],
           es: ["qué día de la semana será dentro de 100 días"],
           ja: ["100日後は何曜日[ですか]"]
         },
@@ -201,6 +222,7 @@ defmodule Reckon.Grammar.Questions do
             "(Kalenderwoche|KW) am {date.main}"
           ],
           fr: ["numéro de semaine du {date.main}", "quelle semaine est le {date.main}[?]"],
+          it: ["numero della settimana {date.del}", "che settimana è {date.il}[?]"],
           es: ["número de semana del {date.main}", "en qué semana cae el {date.main}[?]"],
           ja: ["{date.main}は(何週目|第何週)[ですか][?]", "{date.main}の週番号"]
         },
@@ -214,6 +236,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["ISO week number of {date.main}"],
           de: {:not_said, "`KW` is that week already"},
           fr: ["ISO numéro de semaine du {date.main}"],
+          it: ["ISO numero della settimana {date.del}"],
           es: ["ISO número de semana del {date.main}"],
           ja: ["ISO {date.main}の週番号"]
         },
@@ -227,6 +250,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["what week (is it|number is it)[?]", "current week number"],
           de: ["welche (Kalenderwoche|KW) haben wir[?]", "aktuelle KW"],
           fr: ["en quelle semaine sommes-nous"],
+          it: ["in che settimana siamo[?]"],
           es: ["en qué semana estamos"],
           ja: {:not_said, "names the day, `今日は第何週`"}
         },
@@ -240,6 +264,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["what day of the year is {date.main}[?]"],
           de: ["welcher Tag des Jahres ist der {date.main}[?]"],
           fr: ["quel jour de l'année est le {date.main}[?]"],
+          it: ["che giorno dell'anno è {date.il}[?]"],
           es: ["qué día del año es el {date.main}[?]"],
           ja: ["{date.main}は年の何日目[?]"]
         },
@@ -253,6 +278,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["is {year} a leap year[?]"],
           de: ["ist {year} ein Schaltjahr[?]"],
           fr: ["{year} est-elle [une année ]bissextile[?]"],
+          it: ["il {year} è [un anno ]bisestile[?]"],
           es: ["es {year} [un año ]bisiesto[?]"],
           ja: ["{year}年は(うるう年|閏年)[ですか][?]"]
         },
@@ -266,6 +292,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["time until 5 pm"],
           de: ["Zeit bis 17 Uhr"],
           fr: ["temps jusqu'à 17 h"],
+          it: ["tempo fino alle 17:00"],
           es: ["tiempo hasta las 17:00"],
           ja: {:not_said, "asked in a unit, `17時まで何時間`"}
         },
@@ -279,6 +306,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["(time|how long) since 9 am[?]"],
           de: ["wie lange seit 9 Uhr[?]"],
           fr: ["combien de temps depuis 9 h"],
+          it: ["quanto tempo dalle 9:00"],
           es: ["cuánto tiempo desde las 9:00"],
           ja: {:not_said, "asked in a unit, `9時から何時間`"}
         },
@@ -292,6 +320,7 @@ defmodule Reckon.Grammar.Questions do
           en: ["how many inches (are |)in a foot", "inches in a foot"],
           de: ["(wie viele |)Zoll in einem Fuß"],
           fr: ["(combien de |)pouces dans un pied"],
+          it: ["(quanti |)pollici in un piede"],
           es: ["(cuántas |)pulgadas en un pie"],
           ja: ["1フィートは何インチ"]
         },
@@ -309,6 +338,7 @@ defmodule Reckon.Grammar.Questions do
           ],
           de: ["Alter bei Geburt am 3. März 1985"],
           fr: ["âge si né le 3 mars 1985"],
+          it: ["quanti anni ha chi è nato il 3 marzo 1985", "età di chi è nato il 3 marzo 1985"],
           es: [
             "cuántos años tiene alguien nacido el 3 de marzo de 1985",
             "edad si nació el 3 de marzo de 1985"

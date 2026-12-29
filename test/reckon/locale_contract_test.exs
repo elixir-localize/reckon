@@ -17,7 +17,7 @@ defmodule Reckon.LocaleContractTest do
     Reckon.Value
   ]
 
-  @names [:en, :de, :fr, :es, :ja]
+  @names [:en, :de, :fr, :es, :it, :ja]
 
   defp internal do
     {:ok, modules} = :application.get_key(:reckon, :modules)

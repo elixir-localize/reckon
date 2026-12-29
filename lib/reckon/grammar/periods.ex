@@ -32,6 +32,13 @@ defmodule Reckon.Grammar.Periods do
             {[offset: 0], ["ce (week-end|weekend)"]},
             {[offset: 1], ["[le] (week-end|weekend) prochain"]}
           ],
+          it: [
+            {[offset: -1],
+             ["[lo] scorso (fine settimana|weekend)", "(fine settimana|weekend) scorso"]},
+            {[offset: 0], ["questo (fine settimana|weekend)"]},
+            {[offset: 1],
+             ["[il] prossimo (fine settimana|weekend)", "(fine settimana|weekend) prossimo"]}
+          ],
           es: [
             {[offset: -1], ["[el] fin de semana pasado"]},
             {[offset: 0], ["este fin de semana"]},
@@ -58,6 +65,7 @@ defmodule Reckon.Grammar.Periods do
           en: ["week 10"],
           de: ["KW 10", "Woche 10", "Kalenderwoche 10"],
           fr: ["semaine 10"],
+          it: ["settimana 10"],
           es: ["semana 10"],
           ja: ["第10週"]
         },
@@ -71,6 +79,7 @@ defmodule Reckon.Grammar.Periods do
           en: ["week 10[,] [of] {year}", "[the] 10th week of {year}"],
           de: ["(KW|Woche|Kalenderwoche) 10 {year}", "KW 10/{year}"],
           fr: ["semaine 10 [de] {year}"],
+          it: ["settimana 10 del {year}"],
           es: ["semana 10 de {year}"],
           ja: ["{year}年第10週"]
         },
@@ -84,6 +93,7 @@ defmodule Reckon.Grammar.Periods do
           en: ["{year}-W10"],
           de: ["{year}-W10"],
           fr: ["{year}-W10"],
+          it: ["{year}-W10"],
           es: ["{year}-W10"],
           ja: ["{year}-W10"]
         },
@@ -97,6 +107,7 @@ defmodule Reckon.Grammar.Periods do
           en: ["[the] {half} half of {year}", "H{half.number} {year}"],
           de: ["{half.es} Halbjahr {year}", "{half.digits} Halbjahr {year}"],
           fr: ["{half.m} semestre [de] {year}", "S{half.number} {year}"],
+          it: ["{half.m} semestre del {year}"],
           es: ["{half.m} semestre de {year}"],
           ja: [
             {[half: 1], ["{year}年(上半期|前半)"]},
@@ -118,6 +129,7 @@ defmodule Reckon.Grammar.Periods do
           en: ["[the] 1990s"],
           de: ["[die] 1990er [Jahre]"],
           fr: ["[les] années 1990"],
+          it: ["[gli] anni 1990", "[gli] anni '90"],
           es: ["[los] años 1990", "[la] década de 1990"],
           ja: ["1990年代"]
         },
@@ -131,6 +143,7 @@ defmodule Reckon.Grammar.Periods do
           en: [{[year: 1], ["1 (BC|BCE)"]}, {[year: 600], ["600 (BC|BCE)"]}],
           de: [{[year: 1], ["1 v. Chr."]}, {[year: 600], ["600 (v. Chr.|v.Chr.)"]}],
           fr: [{[year: 1], ["1 av. J.-C."]}, {[year: 600], ["600 av. J.-C."]}],
+          it: [{[year: 1], ["1 a.C."]}, {[year: 600], ["600 (a.C.|a. C.)"]}],
           es: [{[year: 1], ["1 a. C."]}, {[year: 600], ["600 (a. C.|a.C.)"]}],
           ja: [{[year: 1], ["紀元前1年"]}, {[year: 600], ["紀元前600年"]}]
         },

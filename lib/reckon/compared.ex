@@ -8,84 +8,14 @@ defmodule Reckon.Compared do
   # say `what`.
 
   alias Localize.Unit
-  alias Reckon.{Inversion, Lexicon, Locales, Token}
-
-  @targets %{
-    en: [
-      "as a percentage",
-      "as a percent",
-      "as percentage",
-      "as percent",
-      "as a %",
-      "as %",
-      "in percent",
-      "in %",
-      "to percent",
-      "to a percentage",
-      "to %"
-    ],
-    de: ["in prozent", "in %", "als prozent", "als prozentsatz", "als %"],
-    fr: ["en pourcentage", "en pour cent", "en %"],
-    es: ["en porcentaje", "como porcentaje", "en por ciento", "en %", "como %"],
-    ja: ["をパーセントで", "をパーセントに", "を%で", "を%に", "は何%", "は何パーセント"]
-  }
-
-  # Before a part and its whole, `what percent is 50 of 200`.
-  @questions %{
-    en: ["what percent is", "what percentage is", "what % is"],
-    de: [
-      "wie viel prozent sind",
-      "wie viel prozent ist",
-      "wieviel prozent sind",
-      "wie viel % sind"
-    ],
-    fr: ["quel pourcentage est", "quel pourcentage représente", "quel pourcentage représentent"],
-    es: ["qué porcentaje es", "qué porcentaje son", "qué porcentaje representa"],
-    ja: []
-  }
-
-  # Between a part and its whole. Japanese has the whole first.
-  @parts %{
-    en: ["/", "out of", "of", "over", "divided by"],
-    de: ["/", "von", "aus", "durch", "geteilt durch"],
-    fr: ["/", "sur", "de", "divisé par"],
-    es: ["/", "de", "sobre", "entre", "dividido por", "dividido entre"],
-    ja: ["/", "÷"]
-  }
+  alias Reckon.{Inversion, Language, Lexicon, Locales, Token}
 
   @of_whole ["のうち", "の中の"]
 
-  @rises %{
-    en: ~w(change changed increase increased rise growth gain difference),
-    de: ~w(änderung veränderung anstieg zunahme steigerung wachstum erhöhung),
-    fr: ~w(variation changement évolution augmentation hausse),
-    es: ~w(cambio variación aumento incremento subida),
-    ja: ~w(変化率 増加率 増減率 上昇率)
-  }
-
-  @falls %{
-    en: ~w(decrease decreased drop fall reduction loss decline),
-    de: ~w(rückgang abnahme senkung verringerung reduzierung),
-    fr: ~w(baisse diminution réduction),
-    es: ~w(disminución reducción bajada descenso),
-    ja: ~w(減少率 下落率)
-  }
-
   @adjectives ~w(prozentuale prozentualer prozentual porcentual)
 
-  # Before two values with `and` between them, and what may come before that.
-  @differences %{
-    en: ["difference between", "the difference between"],
-    de: ["differenz zwischen", "unterschied zwischen", "differenz von"],
-    fr: ["différence entre", "l'écart entre", "écart entre"],
-    es: ["diferencia entre"],
-    ja: ["の差", "の差は", "の違い"]
-  }
-
   # The words that may stand around the two values of a change.
-  @around ~w(from to the of in as a is % von auf zu bis die der eine einer
-    de à du la le une d' en desde hasta el un por l'
-    から へ への の は に まで)
+  @around Language.words(:compared_around) ++ ~w(%)
 
   @doc false
   @spec match([Token.t()], keyword()) :: {:ok, Inversion.node_type()} | :error
@@ -115,7 +45,7 @@ defmodule Reckon.Compared do
       :error
     else
       {before, [_and | rest]} = Enum.split(tokens, index)
-      said = Map.fetch!(@differences, language)
+      said = Language.fetch!(:compared_differences, language)
 
       apart(ends(before, rest, said, context), context)
     end
@@ -182,8 +112,8 @@ defmodule Reckon.Compared do
 
     kind =
       cond do
-        names?(joined, Map.fetch!(@falls, language), language) -> :percent_off
-        names?(joined, Map.fetch!(@rises, language), language) -> :percent_more
+        names?(joined, Language.fetch!(:compared_falls, language), language) -> :percent_off
+        names?(joined, Language.fetch!(:compared_rises, language), language) -> :percent_more
         true -> nil
       end
 
@@ -229,7 +159,9 @@ defmodule Reckon.Compared do
   end
 
   defp only?(said, %{language: language, locale: locale}) do
-    known = Map.fetch!(@rises, language) ++ Map.fetch!(@falls, language) ++ @adjectives
+    known =
+      Language.fetch!(:compared_rises, language) ++
+        Language.fetch!(:compared_falls, language) ++ @adjectives
 
     Enum.all?(said, &(&1 in @around or &1 in known or percent?(&1, locale)))
   end
@@ -252,7 +184,7 @@ defmodule Reckon.Compared do
   end
 
   defp asked(tokens, context) do
-    questions = Map.fetch!(@questions, context.language)
+    questions = Language.fetch!(:compared_questions, context.language)
 
     Enum.find_value(4..3//-1, :error, fn length ->
       {question, values} = Enum.split(tokens, length)
@@ -264,7 +196,7 @@ defmodule Reckon.Compared do
   end
 
   defp target(tokens, %{language: language} = context) do
-    targets = Map.fetch!(@targets, language)
+    targets = Language.fetch!(:compared_targets, language)
 
     Enum.find_value(3..2//-1, fn length ->
       {before, last} = Enum.split(tokens, -length)
@@ -292,7 +224,7 @@ defmodule Reckon.Compared do
       not (value?(first) and value?(second)) ->
         :error
 
-      said in Map.fetch!(@parts, context.language) ->
+      said in Language.fetch!(:compared_parts, context.language) ->
         percent_of(first.value, second.value, context)
 
       said in @of_whole ->

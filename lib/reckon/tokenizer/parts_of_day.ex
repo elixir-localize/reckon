@@ -13,7 +13,9 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   # A line that repeats has its parts read by `Reckon.Temporal.Recurrence.DayParts`,
   # whose words these are.
 
-  alias Reckon.{Lexicon, Locales, Plain, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Plain, Token}
   alias Reckon.Temporal.Recurrence.DayParts
   alias Reckon.Tokenizer.{BareDays, Spelled}
 
@@ -26,63 +28,6 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   @hour_and_day ~r/^\d{1,2} \p{L}+$/u
 
   @short_weekday ~r/[月火水木金土日]曜(?!日)/u
-
-  # The words that are a day and a part of it, with how far the day is from today.
-  @named %{
-    en: %{"tonight" => {0, :night}},
-    de: %{},
-    fr: %{},
-    es: %{"anoche" => {-1, :night}},
-    ja: %{
-      "今朝" => {0, :morning},
-      "今晩" => {0, :night},
-      "今夜" => {0, :night},
-      "昨夜" => {-1, :night},
-      "昨晩" => {-1, :night},
-      "明朝" => {1, :morning},
-      "明晩" => {1, :night}
-    }
-  }
-
-  # `this morning`, `ce soir`, and `last night`, whose word is not said of others.
-  @this %{
-    en: ~w(this),
-    de: ~w(diesen diese),
-    fr: ~w(ce cet cette),
-    es: ~w(esta),
-    ja: []
-  }
-  @last_night %{
-    en: [~w(last night)],
-    de: [~w(letzte nacht)],
-    fr: [~w(la nuit dernière), ~w(nuit dernière)],
-    es: [~w(la noche pasada)],
-    ja: []
-  }
-
-  # `the morning of June 7`, `am Abend des 7. Juni`, `le soir du 7 juin`.
-  @of %{
-    en: ~w(of on),
-    de: ~w(des vom am von),
-    fr: ~w(du de),
-    es: ~w(del de),
-    ja: []
-  }
-  @articles %{en: ~w(the), de: ~w(dem der), fr: ~w(le), es: ~w(el), ja: []}
-
-  # `the morning after`, `la mañana después de`, `クリスマスの翌朝`
-  @beside %{
-    en: [{~w(after), :after}, {~w(before), :before}],
-    de: [{~w(nach), :after}, {~w(vor), :before}],
-    fr: [{~w(après), :after}, {~w(avant), :before}],
-    es: [
-      {~w(después de), :after},
-      {~w(después del), :after},
-      {~w(antes de), :before},
-      {~w(antes del), :before}
-    ],
-    ja: []
-  }
 
   # `翌朝`, `前の晩` and `前日の夜`, whose last word is the part where it is not one word.
   @beside_japanese [
@@ -100,7 +45,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
     {~w(前 の), :before}
   ]
 
-  @until ["hasta", "jusqu'à", "jusqu’à", "jusqu'au", "jusqu’au"]
+  @until Language.words(:parts_of_day_until)
 
   @offsets %{-1 => :yesterday, 0 => :today, 1 => :tomorrow}
 
@@ -269,8 +214,10 @@ defmodule Reckon.Tokenizer.PartsOfDay do
 
   # `desde el viernes hasta el domingo`, `de lundi jusqu'à vendredi`
   defp through([%Token{} = from, %Token{} = word | rest], language)
-       when language in [:es, :fr] do
-    days = Enum.drop_while(rest, &(spoken(&1) in Map.fetch!(@articles, language)))
+       when trait?(language, :from_and_to_with_articles) do
+    days =
+      Enum.drop_while(rest, &(spoken(&1) in Language.fetch!(:parts_of_day_articles, language)))
+
     to = List.first(days)
 
     if spoken(word) in @until and whole_day?(from) and whole_day?(to) do
@@ -345,10 +292,14 @@ defmodule Reckon.Tokenizer.PartsOfDay do
         {offset, part} = Map.fetch!(context_names(context), said)
         {offset, part, 1}
 
-      phrase = Enum.find(Map.fetch!(@last_night, context.language), &starts?(tokens, &1)) ->
+      phrase =
+          Enum.find(
+            Language.fetch!(:parts_of_day_last_night, context.language),
+            &starts?(tokens, &1)
+          ) ->
         {-1, :night, length(phrase)}
 
-      said in Map.fetch!(@this, context.language) ->
+      said in Language.fetch!(:parts_of_day_this, context.language) ->
         this(rest, context)
 
       true ->
@@ -357,7 +308,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   end
 
   defp context_names(%{language: language}) do
-    Map.fetch!(@named, language)
+    Language.fetch!(:parts_of_day_named, language)
   end
 
   defp this([%Token{} = word | _rest], context) do
@@ -500,7 +451,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
     end
   end
 
-  defp many?(%Token{} = word, %{language: language}) when language in [:en, :fr, :es] do
+  defp many?(%Token{} = word, %{language: language}) when trait?(language, :plural_in_s) do
     String.ends_with?(spoken(word), "s")
   end
 
@@ -536,7 +487,12 @@ defmodule Reckon.Tokenizer.PartsOfDay do
 
   defp next_day_part([%Token{} = word | rest], context) do
     part = DayParts.named_by(word, context.locale)
-    side = Enum.find(Map.fetch!(@beside, context.language), &starts?(rest, elem(&1, 0)))
+
+    side =
+      Enum.find(
+        Language.fetch!(:parts_of_day_beside, context.language),
+        &starts?(rest, elem(&1, 0))
+      )
 
     if not is_nil(part) and not many?(word, context) and not is_nil(side) do
       {phrase, direction} = side
@@ -599,7 +555,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
     part = DayParts.named_by(word, context.locale)
 
     if not is_nil(part) and not many?(word, context) and
-         spoken(of) in Map.fetch!(@of, context.language) do
+         spoken(of) in Language.fetch!(:parts_of_day_of, context.language) do
       of_day(rest, part, 2, context)
     end
   end
@@ -613,7 +569,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
       day?(token) or timed_day?(token) ->
         {token.value, part, count + 1}
 
-      spoken(token) in Map.fetch!(@articles, context.language) ->
+      spoken(token) in Language.fetch!(:parts_of_day_articles, context.language) ->
         of_day(rest, part, count + 1, context)
 
       true ->

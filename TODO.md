@@ -6,11 +6,7 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
-* [ ] **One module for each language** — the words and the branches of a language are in about a hundred files, so a sixth cannot be added with any certainty. Design in [plans/languages-and-tree.md](plans/languages-and-tree.md).
-
-* [ ] **Evaluate a tree** — `Reckon.evaluate/2`, so that a host can make or change a tree and have its answer, and the engine runs one tree and not two. Design in [plans/languages-and-tree.md](plans/languages-and-tree.md).
-
-* [ ] **Italian** — the sixth language, and the proof of the first of these.
+* [ ] **A language of a host's own** — the behaviour that a language module has is internal, and its tables need documentation before another library can give one. Design in [plans/languages-and-tree.md](plans/languages-and-tree.md).
 
 ## Blocked
 
@@ -23,6 +19,12 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **Prove the grammar with Lynx** — the rules and trees are in the form a proof would start from. Design in [plans/grammar.md](plans/grammar.md).
 
 ## Done
+
+* [x] **Italian** — the sixth language, through every rule of the grammar and the whole matrix of days and times. 2026-12-29.
+
+* [x] **Evaluate a tree** — `Reckon.evaluate/2`, with types for a repeat, `Reckon.Tree.prewalk/2` and `Reckon.Tree.nodes/1`. Every phrase of the grammar is evaluated from its tree. 2026-12-29.
+
+* [x] **One module for each language** — every table and trait that the engine asks for is listed, and a module that does not give one does not compile. 2026-12-29.
 
 * [x] **Repeats and imprecise dates from data** — no RRULE or ISO 8601 text is written to be parsed again. A locale that Reckon has no words for raised in every line, `circa 1955` was explained in English in every language, and `600 BC to 44 BC` answered 600 BC. 2026-12-29.
 

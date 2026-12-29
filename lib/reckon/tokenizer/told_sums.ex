@@ -8,42 +8,14 @@ defmodule Reckon.Tokenizer.ToldSums do
   # the line is parsed, and not in its tokens, which a highlighter reads in the
   # order they are written.
 
-  alias Reckon.{Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Locales, Token}
 
   @amounts [:number, :money, :unit, :percentage, :line_ref, :temporal, :duration]
 
   # `add 10% to $50` is $50 and a tenth of it.
-  @onto ~w(to zu à a)
-
-  # The verbs of each sum with the words between its two amounts. A sum that is
-  # turned has its second amount first.
-  @told %{
-    en: [
-      {~w(add), ~w(to and), :plus},
-      {~w(subtract take deduct), ~w(from), {:turned, :minus}},
-      {~w(multiply), ~w(by with and), :times},
-      {~w(divide split), ~w(by), :divide}
-    ],
-    de: [
-      {~w(addiere addieren), ~w(und zu mit), :plus},
-      {~w(subtrahiere subtrahieren ziehe zieh), ~w(von), {:turned, :minus}},
-      {~w(multipliziere multiplizieren), ~w(mit und), :times},
-      {~w(teile dividiere teilen dividieren), ~w(durch), :divide}
-    ],
-    fr: [
-      {~w(ajoute ajouter ajoutez additionne additionner additionnez), ~w(à et), :plus},
-      {~w(soustrais soustraire soustrayez retire retirer retirez enlève enlever enlevez),
-       ~w(de à), {:turned, :minus}},
-      {~w(multiplie multiplier multipliez), ~w(par), :times},
-      {~w(divise diviser divisez), ~w(par), :divide}
-    ],
-    es: [
-      {~w(suma sumar sume añade añadir), ~w(y a más), :plus},
-      {~w(resta restar reste quita quitar), ~w(de a), {:turned, :minus}},
-      {~w(multiplica multiplicar multiplique), ~w(por), :times},
-      {~w(divide dividir divida), ~w(entre por), :divide}
-    ]
-  }
+  @onto Language.words(:told_sums_onto)
 
   # `3と4を足す`, whose verb is last.
   @japanese %{
@@ -52,19 +24,6 @@ defmodule Reckon.Tokenizer.ToldSums do
     "足した" => :plus,
     "掛ける" => :times,
     "かける" => :times
-  }
-
-  # `3 more than 10`, whose second amount is the one that is changed.
-  @compared %{
-    en: %{"more than" => :plus, "less than" => :minus, "fewer than" => :minus},
-    de: %{"mehr als" => :plus, "weniger als" => :minus},
-    fr: %{"de plus que" => :plus, "de moins que" => :minus},
-    es: %{
-      "más que" => :plus,
-      "más de" => :plus,
-      "menos que" => :minus
-    },
-    ja: %{}
   }
 
   # `10より3多い`
@@ -80,11 +39,11 @@ defmodule Reckon.Tokenizer.ToldSums do
   def arrange(tokens, locale) do
     language = Locales.language(locale)
 
-    if language == :ja do
+    if trait?(language, :particles) do
       japanese(tokens)
     else
-      with :error <- compared(tokens, Map.fetch!(@compared, language)) do
-        told(tokens, Map.fetch!(@told, language))
+      with :error <- compared(tokens, Language.fetch!(:told_sums_compared, language)) do
+        told(tokens, Language.fetch!(:told_sums_told, language))
       end
     end
   end

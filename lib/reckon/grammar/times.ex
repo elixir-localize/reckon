@@ -19,7 +19,14 @@ defmodule Reckon.Grammar.Times do
         name: :now,
         means: "the moment the line is read",
         slots: [],
-        said: %{en: ["now"], de: ["jetzt"], fr: ["maintenant"], es: ["ahora"], ja: ["今"]},
+        said: %{
+          en: ["now"],
+          de: ["jetzt"],
+          fr: ["maintenant"],
+          es: ["ahora"],
+          it: ["(adesso|ora)"],
+          ja: ["今"]
+        },
         tree: :now
       },
       %{
@@ -33,6 +40,7 @@ defmodule Reckon.Grammar.Times do
           en: ["[at] {time}"],
           de: ["[um] {time}"],
           fr: ["{time.main}", "à {time}"],
+          it: ["{time}", "{time.alle}"],
           es: ["{time}", "a las {time.main}"],
           ja: ["{time}[に]"]
         },
@@ -46,6 +54,7 @@ defmodule Reckon.Grammar.Times do
           en: [{[hour: 12], ["[at] noon", "midday"]}, {[hour: 0], ["[at] midnight"]}],
           de: [{[hour: 12], ["12 Uhr mittags"]}, {[hour: 0], ["Mitternacht", "um Mitternacht"]}],
           fr: [{[hour: 12], ["[à] midi"]}, {[hour: 0], ["[à] minuit"]}],
+          it: [{[hour: 12], ["[a] mezzogiorno"]}, {[hour: 0], ["[a] mezzanotte"]}],
           es: [{[hour: 12], ["[al] mediodía"]}, {[hour: 0], ["[a] medianoche"]}],
           ja: [{[hour: 12], ["正午"]}, {[hour: 0], ["午前0時"]}]
         },
@@ -60,7 +69,7 @@ defmodule Reckon.Grammar.Times do
           length: {:length, @lengths}
         ],
         said:
-          Map.new([:en, :de, :fr, :es, :ja], fn locale ->
+          Map.new([:en, :de, :fr, :es, :it, :ja], fn locale ->
             {locale,
              [
                {[sign: :add], ["{time.clock} + {length}"]},
@@ -88,6 +97,7 @@ defmodule Reckon.Grammar.Times do
           ],
           de: [{[sign: :add], ["in {length.dative}"]}, {[sign: :sub], ["vor {length.dative}"]}],
           fr: [{[sign: :add], ["dans {length}"]}, {[sign: :sub], ["il y a {length}"]}],
+          it: [{[sign: :add], ["(tra|fra) {length}"]}, {[sign: :sub], ["{length} fa"]}],
           es: [{[sign: :add], ["(en|dentro de) {length}"]}, {[sign: :sub], ["hace {length}"]}],
           ja: [{[sign: :add], ["{length}後[に]"]}, {[sign: :sub], ["{length}前[に]"]}]
         },
@@ -112,6 +122,7 @@ defmodule Reckon.Grammar.Times do
             {[day: 0], ["aujourd'hui à {time}"]},
             {[day: 1], ["demain à {time}", "demain {time.clock}", "{time} demain"]}
           ],
+          it: [{[day: 0], ["oggi {time.alle}"]}, {[day: 1], ["domani {time.alle}"]}],
           es: [{[day: 0], ["hoy a las {time}"]}, {[day: 1], ["mañana a las {time}"]}],
           ja: [{[day: 0], ["今日[の]{time}"]}, {[day: 1], ["明日[の]{time}[に]"]}]
         },
@@ -125,6 +136,7 @@ defmodule Reckon.Grammar.Times do
           en: ["{day} at 9"],
           de: ["{day} um 9"],
           fr: {:not_said, "written with an h, as in the rule time_on_weekday"},
+          it: ["{day} alle 9"],
           es: ["[el] {day} a las 9"],
           ja: {:not_said, "written with 時, as in the rule time_on_weekday"}
         },
@@ -149,6 +161,11 @@ defmodule Reckon.Grammar.Times do
             {[when: :tonight], ["ce soir à 8 h", "ce soir à 20 h"]},
             {[when: :tomorrow_morning], ["demain matin à 9 h"]},
             {[when: :tomorrow_evening], ["demain soir à 7 h 30"]}
+          ],
+          it: [
+            {[when: :tonight], ["stasera alle 8[:00]", "questa sera alle 8"]},
+            {[when: :tomorrow_morning], ["domani mattina alle 9", "domattina alle 9"]},
+            {[when: :tomorrow_evening], ["domani sera alle 7:30"]}
           ],
           es: [
             {[when: :tonight], ["esta noche a las 8[:00]"]},
@@ -184,6 +201,10 @@ defmodule Reckon.Grammar.Times do
             {[hours: 0.5], ["dans une demi-heure"]},
             {[hours: 1.5], ["dans 1,5 heure", "dans une heure et demie"]}
           ],
+          it: [
+            {[hours: 0.5], ["(tra|fra) mezz'ora"]},
+            {[hours: 1.5], ["tra 1,5 ore", "tra un'ora e mezza"]}
+          ],
           es: [
             {[hours: 0.5], ["en media hora", "dentro de media hora"]},
             {[hours: 1.5], ["en 1,5 horas", "en una hora y media"]}
@@ -203,6 +224,7 @@ defmodule Reckon.Grammar.Times do
           en: ["9 am (UTC|GMT)+2 in Tokyo"],
           de: ["9 Uhr (UTC|GMT)+2 in Tokio"],
           fr: ["9:00 (UTC|GMT)+2 à Tokyo"],
+          it: ["9:00 (UTC|GMT)+2 a Tokyo"],
           es: ["9:00 (UTC|GMT)+2 en Tokio"],
           ja: ["9:00 (UTC|GMT)+2 を東京で"]
         },
@@ -216,6 +238,7 @@ defmodule Reckon.Grammar.Times do
           en: ["{day} [at] {time}", "{time} on {day}"],
           de: ["{day} [um] {time}", "{time} am {day}"],
           fr: ["{day} à {time}", "{day} {time.clock}"],
+          it: ["{day} {time.alle}"],
           es: ["[el] {day} a las {time}"],
           ja: ["{day}[の]{time}[に]"]
         },
@@ -229,6 +252,7 @@ defmodule Reckon.Grammar.Times do
           en: ["{date.main} at {time}", "{time} on {date.main}"],
           de: ["[am] {date.main} [um] {time}", "{time} am {date.main}"],
           fr: ["[le] {date.main} à {time}"],
+          it: ["[il ]{date.main} {time.alle}"],
           es: ["[el] {date.main} a las {time}"],
           ja: ["{date.main}[の]{time}"]
         },
@@ -255,6 +279,7 @@ defmodule Reckon.Grammar.Times do
             "{from}(-| – |–){to}"
           ],
           fr: ["de {from} à {to}", "entre {from.main} et {to.main}", "{from}(-| – |–){to}"],
+          it: ["{from.dalle} {to.alle}", "tra {from.le} e {to.le}", "{from}(-| – |–){to}"],
           es: ["de {from} a {to}", "entre las {from.main} y las {to.main}", "{from}(-| – |–){to}"],
           ja: ["{from}から{to}まで", "{from}(〜|～|-|–){to}"]
         },
@@ -265,7 +290,7 @@ defmodule Reckon.Grammar.Times do
         means: "how far apart two times of day are, whichever is first",
         slots: [from: {:time, [{9, 0}, {17, 30}]}, to: {:time, [{17, 0}, {12, 15}]}],
         said:
-          Map.new([:en, :de, :fr, :es, :ja], fn locale ->
+          Map.new([:en, :de, :fr, :es, :it, :ja], fn locale ->
             {locale, ["{from.clock} - {to.clock}"]}
           end),
         tree: {:sub, {:slot, :from}, {:slot, :to}}
@@ -278,6 +303,7 @@ defmodule Reckon.Grammar.Times do
           en: ["[from] {from} to {to}"],
           de: ["[von] {from} bis {to}"],
           fr: ["de {from} à {to}"],
+          it: ["{from.dalle} {to.alle}"],
           es: ["de {from} a {to}"],
           ja: ["{from}から{to}まで"]
         },
@@ -304,6 +330,10 @@ defmodule Reckon.Grammar.Times do
             {[day: :tomorrow], ["demain de {from} à {to}"]},
             {[day: :date], ["le 15 juin 2027 de {from} à {to}"]}
           ],
+          it: [
+            {[day: :tomorrow], ["domani {from.dalle} {to.alle}"]},
+            {[day: :date], ["15 giugno 2027 {from.dalle} {to.alle}"]}
+          ],
           es: [
             {[day: :tomorrow], ["mañana de {from} a {to}"]},
             {[day: :date], ["15 de junio de 2027 de {from} a {to}"]}
@@ -326,6 +356,7 @@ defmodule Reckon.Grammar.Times do
           en: ["9am to 5pm London in (New York|New York time)"],
           de: ["9 bis 17 Uhr London in New York"],
           fr: ["9h à 17h Londres à New York"],
+          it: {:not_said, "`a New York` is where the hours are"},
           es: ["9:00 a 17:00 Londres en Nueva York"],
           ja: ["ロンドン時間9時から17時をニューヨークで", "ロンドンの9時から17時をニューヨークで"]
         },
@@ -341,6 +372,7 @@ defmodule Reckon.Grammar.Times do
           en: ["9am to 5pm (|in )New York"],
           de: ["9 bis 17 Uhr (|in )New York"],
           fr: ["9h à 17h (|à )New York"],
+          it: ["dalle 9:00 alle 17:00 (|a )New York"],
           es: ["9:00 a 17:00 (|en )Nueva York"],
           ja: ["ニューヨークの9時から17時"]
         },
@@ -354,6 +386,7 @@ defmodule Reckon.Grammar.Times do
           en: ["9am to 5pm in London in New York"],
           de: ["9 bis 17 Uhr in London in New York"],
           fr: ["9h à 17h à Londres à New York"],
+          it: {:not_said, "`a New York` is where the hours are"},
           es: ["9:00 a 17:00 en Londres en Nueva York"],
           ja: ["ロンドンの9時から17時をニューヨークで"]
         },
@@ -369,6 +402,7 @@ defmodule Reckon.Grammar.Times do
           en: ["{time} (|in ){place}", "in {place} at {time}"],
           de: ["{time} (|in ){place}", "in {place} um {time}"],
           fr: ["{time} (|à ){place}", "à {place} à {time}"],
+          it: ["{time} (|a ){place}", "a {place} {time.alle}"],
           es: ["{time} (|en ){place}", "en {place} a las {time}"],
           ja: ["{place}(の|で|時間){time}"]
         },
@@ -386,6 +420,7 @@ defmodule Reckon.Grammar.Times do
           ],
           de: ["morgen um {time} in {place}", "{time} in {place} morgen"],
           fr: ["demain à {time} à {place}", "{time} à {place} demain"],
+          it: ["domani {time.alle} a {place}", "{time} a {place} domani"],
           es: ["mañana a las {time} en {place}", "{time} en {place} mañana"],
           ja: ["{place}の明日{time}", "明日{place}で{time}"]
         },
@@ -399,6 +434,7 @@ defmodule Reckon.Grammar.Times do
           en: ["6pm in Tokyo - 2 hours", "2 hours before 6pm in Tokyo"],
           de: ["18 Uhr in Tokio - 2 Stunden", "2 Stunden vor 18 Uhr in Tokio"],
           fr: ["18h à Tokyo - 2 heures", "2 heures avant 18h à Tokyo"],
+          it: ["18:00 a Tokyo - 2 ore", "2 ore prima delle 18:00 a Tokyo"],
           es: ["18:00 en Tokio - 2 horas", "2 horas antes de las 18:00 en Tokio"],
           ja: ["東京の18時の2時間前"]
         },
@@ -412,6 +448,7 @@ defmodule Reckon.Grammar.Times do
           en: ["(5pm + 1 hour) in Tokyo"],
           de: ["(17 Uhr + 1 Stunde) in Tokio"],
           fr: ["(17:00 + 1 heure) à Tokyo"],
+          it: ["(17:00 + 1 ora) a Tokyo"],
           es: ["(17:00 + 1 hora) en Tokio"],
           ja: [{:not_said, "the place is written before the time and is only its own"}]
         },
@@ -425,6 +462,7 @@ defmodule Reckon.Grammar.Times do
           en: ["now + 2 hours in Tokyo"],
           de: ["jetzt + 2 Stunden in Tokio"],
           fr: ["maintenant + 2 heures à Tokyo"],
+          it: ["adesso + 2 ore a Tokyo"],
           es: ["ahora + 2 horas en Tokio"],
           ja: ["(今+2時間)を東京で"]
         },
@@ -438,6 +476,7 @@ defmodule Reckon.Grammar.Times do
           en: ["(in 2 hours|2 hours from now) in Tokyo"],
           de: ["in 2 Stunden in Tokio"],
           fr: ["dans 2 heures à Tokyo"],
+          it: ["(tra|fra) 2 ore a Tokyo"],
           es: ["(en|dentro de) 2 horas en Tokio"],
           ja: ["2時間後を東京で"]
         },
@@ -451,6 +490,7 @@ defmodule Reckon.Grammar.Times do
           en: ["2 hours ago in Tokyo"],
           de: ["vor 2 Stunden in Tokio"],
           fr: ["il y a 2 heures à Tokyo"],
+          it: ["2 ore fa a Tokyo"],
           es: ["hace 2 horas en Tokio"],
           ja: ["2時間前を東京で"]
         },
@@ -464,6 +504,7 @@ defmodule Reckon.Grammar.Times do
           en: ["{time} - now"],
           de: ["{time} - jetzt"],
           fr: ["{time} - maintenant"],
+          it: ["{time} - adesso"],
           es: ["{time} - ahora"],
           ja: ["{time} - 今"]
         },
@@ -477,6 +518,7 @@ defmodule Reckon.Grammar.Times do
           en: ["{time} to now"],
           de: ["{time} bis jetzt"],
           fr: ["{time} à maintenant"],
+          it: {:not_said, "said with `fino a`"},
           es: ["{time} a ahora"],
           ja: ["{time}から今まで"]
         },
@@ -490,6 +532,7 @@ defmodule Reckon.Grammar.Times do
           en: ["now to 6pm (in |)Tokyo"],
           de: ["jetzt bis 18 Uhr (in |)Tokio"],
           fr: ["maintenant à 18h (à |)Tokyo"],
+          it: {:not_said, "said with `fino a`"},
           es: ["ahora a 18:00 (en |)Tokio"],
           ja: ["今から東京の18時まで"]
         },
@@ -503,6 +546,7 @@ defmodule Reckon.Grammar.Times do
           en: ["6pm to Tokyo", "convert 6pm to Tokyo time"],
           de: [{:not_said, "`nach Tokio` is said of a journey"}],
           fr: [{:not_said, "the same word says where a time is"}],
+          it: {:not_said, "`a Tokyo` is where the time is"},
           es: [{:not_said, "`a Tokio` is said of a journey"}],
           ja: ["18時を東京で"]
         },
@@ -516,6 +560,7 @@ defmodule Reckon.Grammar.Times do
           en: ["tomorrow 9am-11am"],
           de: ["morgen 9-11 Uhr"],
           fr: ["demain 9h-11h"],
+          it: ["domani 9:00-11:00"],
           es: ["mañana 9h-11h"],
           ja: ["明日9時-11時"]
         },
@@ -533,6 +578,7 @@ defmodule Reckon.Grammar.Times do
           en: ["{from} to {to} - {length}"],
           de: ["{from} bis {to} - {length}"],
           fr: ["de {from} à {to} - {length}"],
+          it: ["{from.dalle} {to.alle} - {length}"],
           es: ["de {from} a {to} - {length}"],
           ja: ["{from}から{to}まで - {length}"]
         },
@@ -555,8 +601,25 @@ defmodule Reckon.Grammar.Times do
             "[current] time in {place}[?]"
           ],
           de: ["jetzt in {place}", "Uhrzeit in {place}", "wie spät ist es in {place}[?]"],
-          fr: ["maintenant à {place}", "heure à {place}", "quelle heure est-il à {place}[?]"],
-          es: ["ahora en {place}", "hora en {place}", "qué hora es en {place}[?]"],
+          fr: [
+            "maintenant à {place}",
+            "heure à {place}",
+            "heure de {place}",
+            "quelle heure est-il à {place}[?]"
+          ],
+          it: [
+            "adesso a {place}",
+            "ora a {place}",
+            "ora di {place}",
+            "che ore sono a {place}[?]",
+            "che ora è a {place}[?]"
+          ],
+          es: [
+            "ahora en {place}",
+            "hora en {place}",
+            "hora de {place}",
+            "qué hora es en {place}[?]"
+          ],
           ja: ["{place}の(今|時刻)", "{place}は今何時[?]"]
         },
         tree: {:convert, :now, {:zone, {:slot, :place}}}
@@ -573,6 +636,7 @@ defmodule Reckon.Grammar.Times do
           en: ["{time} {from} in {to}", "{time} in {from} to {to}"],
           de: ["{time} {from} in {to}"],
           fr: ["{time} {from} à {to}"],
+          it: ["{time} {from} a {to}"],
           es: ["{time} {from} en {to}"],
           ja: ["{from}の{time}を{to}で"]
         },
@@ -586,6 +650,7 @@ defmodule Reckon.Grammar.Times do
           en: ["8 hours before 6am"],
           de: ["8 Stunden vor 6 Uhr"],
           fr: ["8 heures avant 6h"],
+          it: ["8 ore prima delle 6"],
           es: ["8 horas antes de las 6"],
           ja: ["6時の8時間前"]
         },
@@ -599,6 +664,7 @@ defmodule Reckon.Grammar.Times do
           en: ["table for 5 at 6pm", "room 5 at 6pm"],
           de: ["(Tisch für|Zimmer) 5 um 18 Uhr"],
           fr: ["table pour 5 à 18h"],
+          it: ["tavolo per 5 alle 18:00"],
           es: ["mesa para 5 a las 18:00"],
           ja: ["18時に5人"]
         },
@@ -612,6 +678,7 @@ defmodule Reckon.Grammar.Times do
           en: ["dinner for 4 tomorrow at 6pm"],
           de: ["Tisch für 4 morgen um 18 Uhr"],
           fr: ["table pour 4 demain à 18h"],
+          it: ["tavolo per 4 domani alle 18:00"],
           es: ["mesa para 4 mañana a las 18:00"],
           ja: ["明日18時に4人"]
         },

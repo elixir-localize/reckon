@@ -1,0 +1,1448 @@
+defmodule Reckon.Language.German do
+  @moduledoc false
+
+  use Reckon.Language, code: :de
+
+  traits(
+    so: [:capital_nouns, :ordinal_days, :morning_is_tomorrow, :side_before_day],
+    not_so: [
+      :for_is_times,
+      :hour_of_a_place,
+      :particles,
+      :unspaced,
+      :kanji,
+      :bare_day_numbers,
+      :weeks_of_eight_days,
+      :article_for_every,
+      :opened_plurals,
+      :hours_in_words,
+      :hours_set_apart,
+      :half_day_clock,
+      :marked_ordinals,
+      :millions_of,
+      :metric_horsepower,
+      :english_units,
+      :from_and_to_with_articles,
+      :plural_in_s,
+      :one_word_for_to_and_at,
+      :decade_after_years,
+      :quarter_in_t,
+      :month_before_day,
+      :a_begins_a_sentence
+    ]
+  )
+
+  # The words that phrases are held together with.
+
+  table(:link_between, ~w(zwischen))
+  table(:link_and, ~w(und))
+  table(:link_and_or, ~w(und oder))
+  none(:plural_articles_after_every)
+  none(:plural_articles)
+  none(:day_numbers_articles)
+  table(:distance_joining, ~w(und))
+  table(:hourly_at, ~w(um))
+  table(:link_any, ~w(und oder))
+  table(:left_out_articles, ~w(den dem am))
+  table(:span_to, ~w(bis))
+  table(:compared_around, ~w(in von auf zu bis die der eine einer))
+  table(:listed_of, ~w(von aus zwischen des der))
+  table(:span_both, ~w(und))
+  table(:span_articles, ~w(dem der den))
+  table(:clock_words_before_hour, ~w(vor))
+  table(:countdown_there_are, ~w(sind es))
+  table(:nested_weekday_articles, ~w(der die das den dem))
+  table(:nested_weekday_contracted, ~w(dem den))
+  table(:bounds_links, ~w(und))
+  none(:day_numbers_links)
+  none(:day_numbers_articles_of_day)
+  none(:day_numbers_plurals_and_articles)
+  none(:day_numbers_of_the)
+  none(:day_numbers_to)
+  table(:day_parts_links, ~w(und oder))
+  table(:day_parts_between_days, ~w(und oder))
+  table(:day_parts_whole_days, ~w(wochenende werktags wochentags))
+  none(:day_parts_working_week)
+  table(:day_parts_bounding, ~w(in um von ab bis zwischen außer im am))
+  none(:days_away_articles)
+  table(:days_away_lengths, ~w(für während))
+  table(:days_away_the, ~w(der dem den am))
+  table(:habits_at, ~w(um))
+  table(:habits_articles, ~w(die))
+  table(:habits_on, ~w(am ab))
+  table(:habits_around, ~w(in um im in von des))
+  none(:hourly_half_hours)
+  none(:hourly_articles)
+  table(:kinds_before_a_day, ~w(am dem den der im))
+  table(:kinds_of, ~w(des im))
+  table(:left_out_opening, ~w(in am den dem der die das im vom von zum zur zwischen für))
+  table(:left_out_links, ~w(und oder))
+  none(:left_out_until)
+  table(:left_out_from, ~w(vom von))
+  table(:left_out_of, ~w(in im des jedes eines))
+  table(:left_out_several, ~w(zwei drei vier))
+  table(:left_out_times, ~w(mal))
+  table(:shared_month_links, ~w(und oder bis))
+  table(:times_of_day_at, ~w(um))
+  table(:times_of_day_from, ~w(von zwischen des))
+  table(:times_of_day_to, ~w(bis))
+  none(:times_of_day_at_or_to)
+  table(:times_of_day_one_end, ~w(bis vor nach))
+  table(:times_of_day_of_place, ~w(Uhr))
+  table(:unread_articles, ~w(der die das am))
+  table(:year_days_links, ~w(und oder))
+  table(:year_days_opening, ~w(am dem den vom von zwischen))
+  table(:relative_at, ~w(um))
+  table(:relative_not_on_a_day, ~w(zu bis))
+  table(:tokenizer_not_inches, ~w(der die das den dem einer einem meiner meinem))
+  none(:around_amounts_of_things)
+  table(:around_amounts_linking, ~w(von))
+  table(:bare_days_another_article, ~w(am dem den der jeden jede jedes))
+  table(:everyday_units_converting, ~w(nach zu als bis))
+  table(:factorials_articles, ~w(die))
+  table(:moments_until, ~w(bis))
+  table(:moments_only_until, ~w(bis))
+  table(:moments_from, ~w(von vom des))
+  table(:moments_articles, ~w(der die das dem den))
+  table(:operator_words_no_sign, ~w(oder und))
+  none(:parts_of_day_until)
+  table(:per_thing_signs, ~w(mal))
+  table(:places_articles, ~w(den der))
+  table(:said_with_heads, ~w(kopf nase))
+  table(:said_with_no_thing, ~w(mehr weniger alle))
+  table(:said_with_less, ~w(minus weniger abzüglich))
+  table(:said_with_with, ~w(mit inklusive))
+  none(:said_with_linking)
+  table(:several_days_articles, ~w(am dem den der))
+  table(:several_places_beside, ~w(am um der die das dem den))
+  table(:several_times_for, ~w(für))
+  table(:several_times_beside, ~w(am der die das dem den))
+  none(:small_change_bare)
+  table(:small_change_joining, ~w(und))
+  table(:span_years_articles, ~w(dem den der zum am))
+  table(:span_years_links, ~w(und oder))
+  none(:spoken_sums_until)
+  table(:spoken_sums_no_span, ~w(in als vor zu))
+  table(:stated_tax_plus, ~w(plus zzgl zzgl. zuzüglich))
+  table(:taken_numbers_people, ~w(personen leute gäste kinder erwachsene))
+  none(:unknown_targets_working)
+  table(:unknown_targets_working_days, ~w(Arbeitstagen Arbeitstage Werktagen Werktage))
+  table(:times_each_each, ~w(jeweils))
+  table(:city_names_differences, ~w(zeitunterschied zeitverschiebung zeitdifferenz))
+  none(:scanner_era)
+  table(:stated_tax_linking, ~w(von))
+  table(:times_there_on, ~w(am))
+  table(:told_sums_onto, ~w(zu))
+  table(:way_there_counted_from_now, ~w(in vor))
+
+  # Reckon.Compared
+
+  table(:compared_targets, ["in prozent", "in %", "als prozent", "als prozentsatz", "als %"])
+
+  table(:compared_questions, [
+    "wie viel prozent sind",
+    "wie viel prozent ist",
+    "wieviel prozent sind",
+    "wie viel % sind"
+  ])
+
+  table(:compared_parts, ["/", "von", "aus", "durch", "geteilt durch"])
+
+  table(:compared_rises, ~w(änderung veränderung anstieg zunahme steigerung wachstum erhöhung))
+
+  table(:compared_falls, ~w(rückgang abnahme senkung verringerung reduzierung))
+
+  table(:compared_differences, ["differenz zwischen", "unterschied zwischen", "differenz von"])
+
+  # Reckon.HowMany
+
+  table(:how_many_holding, [
+    "in",
+    "im",
+    "hat",
+    "haben",
+    "sind",
+    "ist",
+    "sind in",
+    "sind es in",
+    "gibt es in"
+  ])
+
+  table(:how_many_equal, ~w(ist sind))
+
+  table(:how_many_one, ~w(einem einer ein eine))
+
+  none(:how_many_trailing)
+
+  # Reckon.Inversion
+
+  table(:inversion_proportions, ["wie"])
+
+  # Reckon.Lexicon
+
+  table(:lexicons, %{
+    # `1.234,5 Meter in Kilometer`. `nach` is deliberately absent: it is the
+    # relative-date "after", and one word cannot be both.
+    to: ["in", "zu", "als", "bis"],
+    per: ["pro", "je"],
+    after: ["nach"],
+    before: ["vor"],
+    # `20 % von 700`.
+    of: ["von"],
+    off: ["weniger"],
+    on: ["plus"],
+    intersect: ["und", "∩"]
+  })
+
+  none(:never_ordinals)
+
+  table(:recurrence, %{
+    # `jeden Montag`, `alle zwei Wochen`.
+    every: ["jeden", "jede", "jedes", "jeder", "jedem", "alle"],
+    intervals: %{},
+    exceptions: %{
+      before: ["außer", "ausser", "ausgenommen", "bis auf", "mit ausnahme von", "aber nicht"],
+      maybe: ["ohne", "nicht"]
+    },
+    links: %{join: ["und", "oder", "sowie", "am", "den"], span: ["bis"]},
+    bounds: %{
+      from: ["ab"],
+      pair: ["von", "vom", "zwischen"],
+      after: ["nach"],
+      before: ["vor"],
+      until: ["bis"],
+      through: ["bis ende", "bis zum ende des", "bis einschließlich"],
+      to: ["bis"],
+      skip: ["zum", "zur", "am", "dem", "den", "der", "in", "im"]
+    },
+    # `vor 3 Werktagen` as well.
+    weekday: [
+      "werktag",
+      "werktage",
+      "werktagen",
+      "arbeitstag",
+      "arbeitstage",
+      "arbeitstagen"
+    ],
+    day_of_week: [["wochentag"], ["welcher", "tag", "ist"], ["welcher", "tag", "war"]],
+    what: ["was", "wieviel"],
+    how_many: ["wie", "viele", "wieviele"],
+    # Strong and weak endings both, because both are written.
+    ordinals: %{
+      "letzte" => -1,
+      "letzten" => -1,
+      "letzter" => -1,
+      "vorletzter" => -2,
+      "vorletzten" => -2,
+      "vorletzte" => -2
+    }
+  })
+
+  table(:aggregates, %{
+    sum: ["summe", "zwischensumme", "gesamt", "gesamtsumme", "total"],
+    average: ["durchschnitt", "mittelwert", "mittel"],
+    median: ["median", "zentralwert"],
+    count: ["anzahl"],
+    minimum: ["min", "minimum", "kleinster wert"],
+    maximum: ["max", "maximum", "größter wert", "grösster wert"]
+  })
+
+  table(:subtotals, ["zwischensumme"])
+
+  table(:sky, %{
+    sunrise: ["sonnenaufgang", "morgendämmerung"],
+    sunset: ["sonnenuntergang", "abenddämmerung"],
+    moonrise: ["mondaufgang"],
+    moonset: ["monduntergang"],
+    moon_phase: ["mondphase", "mondphasen"],
+    daylight: ["tageslänge", "länge des tages", "stunden tageslicht"]
+  })
+
+  table(:trip, %{
+    opens: ["reise"],
+    ends: ["endet", "ende", "endend", "schluss"],
+    stays: ["nacht", "nächte", "naechte", "tag", "tage"],
+    at: ["in"]
+  })
+
+  table(:taxes, ["mwst", "mwst.", "mehrwertsteuer", "ust", "umsatzsteuer", "vat"])
+
+  table(:uncertainty, %{
+    within: ["in", "während"],
+    approximate: ["circa", "ca", "ca.", "etwa", "ungefähr", "gegen"],
+    before_era: ["v.chr.", "vchr", "vuz", "bce", "bc"]
+  })
+
+  table(:finance, %{
+    repayment: [
+      "rate",
+      "raten",
+      "tilgung",
+      "annuität",
+      "monatsrate",
+      "monatsraten",
+      "kreditrate",
+      "darlehensrate",
+      "tilgen"
+    ],
+    loans: [
+      "kredit",
+      "darlehen",
+      "hypothek",
+      "baukredit",
+      "autokredit",
+      "ratenkredit",
+      "immobilienkredit",
+      "leihen"
+    ],
+    interest: ["zinsen", "zins"],
+    rates: ["zinssatz"],
+    present_value: ["barwert", "gegenwartswert"],
+    joins: ["nach", "bei", "über", "für", "zu", "@"],
+    total: ["gesamt", "insgesamt"],
+    compounding: ["verzinst", "zinseszins"],
+    frequencies: %{
+      "täglich" => :daily,
+      "wöchentlich" => :weekly,
+      "monatlich" => :monthly,
+      "monatliche" => :monthly,
+      "vierteljährlich" => :quarterly,
+      "jährlich" => :annually,
+      "jährliche" => :annually
+    }
+  })
+
+  table(:preferences, [
+    "bevorzugt",
+    "bevorzugte",
+    "bevorzugten",
+    "lokal",
+    "lokale",
+    "lokalen",
+    "ortsüblich"
+  ])
+
+  table(:at, ["um"])
+
+  table(:operator_words, %{
+    "plus" => :plus,
+    "minus" => :minus,
+    "weniger" => :minus,
+    "mal" => :times,
+    "multipliziert mit" => :times,
+    "geteilt durch" => :divide,
+    "dividiert durch" => :divide,
+    "durch" => :divide,
+    "rabatt auf" => :off,
+    "nachlass auf" => :off,
+    "ermäßigung auf" => :off,
+    "auf" => :on,
+    "aufschlag auf" => :on,
+    "vom" => :of,
+    "von der" => :of,
+    "von dem" => :of,
+    "der" => :of,
+    "trinkgeld auf" => :of,
+    "provision auf" => :of,
+    "anzahlung auf" => :of,
+    "gebühr auf" => :of,
+    "skonto auf" => :off,
+    "zuschlag auf" => :on,
+    "zinsen auf" => :of,
+    "abzüglich" => :minus,
+    "zuzüglich" => :plus,
+    "mehr als" => :on,
+    "höher als" => :on,
+    "weniger als" => :off,
+    "hoch" => :power
+  })
+
+  table(:questions, %{
+    holes: ["was", "wie viel", "wie viele", "wieviel", "wieviele", "welcher", "welchem"],
+    comparisons: %{"von" => :percent_of},
+    expressed: ["in % von", "in prozent von", "als prozent von", "als prozentsatz von"],
+    compared: :after
+  })
+
+  table(:counting, %{
+    until: ~w(bis),
+    since: ~w(seit),
+    before: ["vor"],
+    between: ~w(zwischen von vom),
+    joining: ~w(und bis),
+    article: ~w(zum zur dem der)
+  })
+
+  table(:ages, ["wie alt", "alter bei geburt", "alter wenn geboren"])
+
+  table(:how_long, %{
+    until: ["wie lange bis", "wie lange noch bis", "wie lange ist es noch bis", "zeit bis"],
+    since: ["wie lange seit", "zeit seit"]
+  })
+
+  none(:appointments)
+
+  table(:on_day, ["am"])
+
+  table(:range_openings, ["von"])
+
+  table(:relative_months, %{
+    before:
+      Map.merge(
+        Map.new(~w(letzter letzten letztem letztes), &{&1, :last}),
+        Map.merge(
+          Map.new(~w(dieser diesen diesem dieses), &{&1, :this}),
+          Map.new(~w(nächster nächsten nächstem nächstes), &{&1, :next})
+        )
+      )
+  })
+
+  table(:more_deictics, %{
+    {:weekend, -1} => ["letztes wochenende", "letzten wochenende", "am letzten wochenende"],
+    {:weekend, 0} => [
+      "dieses wochenende",
+      "diesem wochenende",
+      "das wochenende",
+      "dem wochenende"
+    ],
+    {:weekend, 1} => ["nächstes wochenende", "nächsten wochenende", "am nächsten wochenende"],
+    {:week, -2} => ["vorletzte woche", "vorletzter woche", "der vorletzten woche"],
+    {:week, 2} => ["übernächste woche", "übernächster woche", "der übernächsten woche"],
+    {:month, -2} => ["vorletzter monat", "vorletzten monat", "vorletzten monats"],
+    {:month, 2} => ["übernächster monat", "übernächsten monat", "übernächsten monats"],
+    {:year, -2} => ["vorletztes jahr", "vorletzten jahr", "vorletzten jahres"],
+    {:year, 2} => ["übernächstes jahr", "übernächsten jahr", "übernächsten jahres"],
+    {:week, -1} => [
+      "letzter woche",
+      "der letzten woche",
+      "vorige woche",
+      "voriger woche",
+      "vergangene woche",
+      "der vergangenen woche"
+    ],
+    {:week, 0} => ["dieser woche"],
+    {:week, 1} => [
+      "nächster woche",
+      "der nächsten woche",
+      "kommende woche",
+      "kommender woche",
+      "der kommenden woche"
+    ],
+    {:month, -1} => [
+      "letzter monat",
+      "letzten monat",
+      "letzten monats",
+      "vorigen monat",
+      "voriger monat",
+      "vergangenen monat",
+      "vergangener monat"
+    ],
+    {:month, 0} => ["dieser monat", "diesen monat", "diesem monat", "dieses monats"],
+    {:month, 1} => [
+      "nächster monat",
+      "nächsten monat",
+      "nächsten monats",
+      "kommender monat",
+      "kommenden monat",
+      "kommenden monats"
+    ],
+    {:quarter, -1} => ["letztes quartal", "letzten quartal", "vorigen quartal"],
+    {:quarter, 0} => ["dieses quartal", "diesem quartal"],
+    {:quarter, 1} => ["nächstes quartal", "nächsten quartal", "kommendes quartal"],
+    {:year, -1} => [
+      "letzten jahr",
+      "letzten jahres",
+      "voriges jahr",
+      "vorigen jahr",
+      "vorigen jahres",
+      "vergangenes jahr",
+      "vergangenen jahr",
+      "vergangenen jahres"
+    ],
+    {:year, 0} => ["diesem jahr", "dieses jahres"],
+    {:year, 1} => ["nächsten jahr", "nächsten jahres", "kommendes jahr", "kommenden jahr"]
+  })
+
+  table(:articles, ~w(ein eine einen einem einer))
+
+  table(:halves, ~w(halb halbe halben halbem halber halbes))
+
+  table(:parts, %{"einhalb" => 0.5, "und eine halbe" => 0.5, "und ein halb" => 0.5})
+
+  table(:number_compounds, %{
+    scales: [{~r/^(.*?)tausend(.*)$/, 1000}, {~r/^(.*?)hundert(.*)$/, 100}],
+    joining: "und",
+    half: "einhalb",
+    others: %{"anderthalb" => 1.5}
+  })
+
+  table(:more_numbers, %{"eins" => 1})
+
+  table(:alone, ~w(hundert tausend))
+
+  table(:percents, ["v.h."])
+
+  table(:unit_words, %{
+    "mon" => "month",
+    "mon." => "month",
+    "mt." => "month",
+    "qm" => "square-meter",
+    "qkm" => "square-kilometer",
+    "cbm" => "cubic-meter",
+    "el" => "tablespoon",
+    "tl" => "teaspoon",
+    "mbit" => "megabit",
+    "gbit" => "gigabit",
+    "std" => "hour",
+    "std." => "hour",
+    "stdn." => "hour",
+    "min." => "minute",
+    "ps" => "metric-horsepower",
+    "zentner" => "zentner",
+    "ztr" => "zentner",
+    "ztr." => "zentner",
+    "sek" => "second",
+    "sek." => "second"
+  })
+
+  none(:kilos_of)
+
+  none(:speeds)
+
+  table(:never_zones, ~w(ist Ist))
+
+  table(:weekends, ["wochenende", "wochenenden"])
+
+  table(:half_years, ~w(halbjahr halbjahrs))
+
+  table(:before_year, ["um"])
+
+  table(:plural_units, ~w(tage wochen monate jahre stunden minuten sekunden))
+
+  table(:date_articles, ~w(den dem der))
+
+  table(:rate_articles, ~w(der die das))
+
+  table(:at_rate, ["zu", "à", "bei", "@"])
+
+  none(:wages)
+
+  table(:rate_first, ["für"])
+
+  table(:scales, %{
+    12 => ~w(dutzend),
+    100 => ~w(hundert),
+    1_000 => ~w(tausend tsd),
+    1_000_000 => ~w(million millionen mio),
+    1_000_000_000 => ~w(milliarde milliarden mrd),
+    1_000_000_000_000 => ~w(billion billionen)
+  })
+
+  table(:shares, %{
+    2 => ~w(hälfte),
+    3 => ~w(drittel),
+    4 => ~w(viertel),
+    5 => ~w(fünftel),
+    6 => ~w(sechstel),
+    7 => ~w(siebtel),
+    8 => ~w(achtel),
+    9 => ~w(neuntel),
+    10 => ~w(zehntel),
+    100 => ~w(hundertstel),
+    1_000 => ~w(tausendstel)
+  })
+
+  table(:counts, %{
+    "zwei" => 2,
+    "drei" => 3,
+    "vier" => 4,
+    "fünf" => 5,
+    "sechs" => 6,
+    "sieben" => 7,
+    "acht" => 8,
+    "neun" => 9
+  })
+
+  table(:genitives, ~w(der des))
+
+  table(:never_units, ~w(aus ins ums teilen))
+
+  table(:unit_prepositions, ~w(um))
+
+  table(:amounts, ~w(
+      mehr weniger höher niedriger länger kürzer größer kleiner breiter schwerer leichter teurer
+      billiger günstiger schneller langsamer mal pro je
+      erhöht erhöhen erhöhte gestiegen steigen steigt stieg angehoben anheben gewachsen
+      gesenkt senken senkt sinken sinkt gesunken gefallen fallen fällt fiel reduziert reduzieren
+      gekürzt kürzen verringert verringern verlängert verlängern verkürzt verkürzen
+      franken kronen rappen cent punkte
+    ))
+
+  table(:until, ["bis"])
+
+  table(:calendar_openings, [
+    "im",
+    "in den",
+    "in dem",
+    "in einen",
+    "zum",
+    "nach dem",
+    "gemäß dem",
+    "laut"
+  ])
+
+  table(:currency_nouns, %{
+    EUR: ["euro", "euros"],
+    CHF: ["franken"],
+    USD: ["dollar", "dollars", "us dollar", "us dollars", "us-dollars"],
+    GBP: ["pfund", "pfund sterling"],
+    JPY: ["yen"],
+    INR: ["rupie", "rupien"],
+    RUB: ["rubel"],
+    KRW: ["won"],
+    ILS: ["schekel"],
+    TRY: ["lira"],
+    VND: ["dong"],
+    UAH: ["hrywnja", "hrywen"],
+    NGN: ["naira"],
+    THB: ["baht"],
+    CNY: ["yuan", "renminbi"],
+    HUF: ["forint"],
+    MYR: ["ringgit"],
+    PLN: ["złoty"]
+  })
+
+  table(:shared_currency_nouns, %{
+    CHF: ["franc", "francs"],
+    MXN: ["peso", "pesos"],
+    NOK: ["krone", "kronen"],
+    KWD: ["dinar", "dinare"],
+    AED: ["dirham", "dirhams"],
+    SAR: ["riyal", "riyals", "rial", "rials"],
+    KES: ["schilling"]
+  })
+
+  table(
+    :money_forms,
+    ~w(bar bargeld summe münzen scheinen raten schecks gutscheinen aktien steuern gebühren
+           trinkgeld kleingeld frühstück mittagessen abendessen essen lebensmitteln kleidung
+           büchern geschenken spenden miete benzin material reparaturen)
+  )
+
+  none(:ambiguous_currency_nouns)
+
+  table(:usages, %{
+    "währung" => :currency,
+    "körpergröße" => :person_height,
+    "größe" => :person_height,
+    "gewicht" => :person,
+    "flüssigkeit" => :fluid,
+    "straße" => :road,
+    "land" => :land,
+    "wohnfläche" => :floor_space
+  })
+
+  # Reckon.Listed
+
+  table(:listed_openings, ~w(der die das was ist wie hoch))
+
+  table(:listed_numbers, ~w(der den aller allen ganzen zahlen von))
+
+  table(:listed_products, "produkt")
+
+  # Reckon.RunningTotal
+
+  table(:running_total_before, "von|vom|von der|der|auf|auf die|plus|minus|mal|teile")
+
+  table(
+    :running_total_following,
+    "geteilt|aufgeteilt|durch|auf|zwischen|plus|minus|mal|in|pro|mit"
+  )
+
+  # Reckon.Sky.Beside
+
+  table(:beside_articles, ~w(dem der den zum zur))
+
+  # Reckon.Sky.Phases
+
+  table(:phases_names, %{
+    new_moon: ["neumond"],
+    first_quarter: ["zunehmender halbmond", "zunehmende halbmond"],
+    full_moon: ["vollmond"],
+    last_quarter: ["abnehmender halbmond", "abnehmende halbmond"]
+  })
+
+  table(:phases_last, ~w(letzter letzte letzten))
+
+  table(:phases_around, ~w(nächster nächste nächsten der den wann ist war im in am nach ab ?))
+
+  # Reckon.Sky.Side
+
+  table(:side_sides, %{
+    next: ~w(nächster nächste nächsten),
+    last: ~w(letzter letzte letzten vorheriger vorherigen)
+  })
+
+  # Reckon.Sky.Span
+
+  table(:span_words, %{open: ~w(von vom zwischen), join: ~w(bis und zum), close: ~w(liegen)})
+
+  table(:span_asked, ~w(zeit die))
+
+  # Reckon.Temporal.CalendarFact
+
+  table(:calendar_fact_week, [
+    {"welche kalenderwoche ist", ""},
+    {"welche kalenderwoche war", ""},
+    {"welche kw ist", ""},
+    {"welche kw war", ""},
+    {"welche woche ist", ""},
+    {"in welcher kalenderwoche ist", ""},
+    {"in welcher kalenderwoche liegt", ""},
+    {"in welcher kw ist", ""},
+    {"in welcher kw liegt", ""},
+    {"kalenderwoche am", ""},
+    {"kalenderwoche vom", ""},
+    {"kw am", ""},
+    {"kw vom", ""}
+  ])
+
+  none(:calendar_fact_before_week)
+
+  table(:calendar_fact_week_now, [
+    "welche kalenderwoche ist es",
+    "welche kalenderwoche haben wir",
+    "welche kw ist es",
+    "welche kw haben wir",
+    "welche woche haben wir",
+    "aktuelle kalenderwoche",
+    "aktuelle kw"
+  ])
+
+  table(:calendar_fact_day, [
+    {"welcher tag des jahres ist", ""},
+    {"welcher tag des jahres war", ""},
+    {"der wievielte tag des jahres ist", ""},
+    {"wievielter tag des jahres ist", ""}
+  ])
+
+  table(:calendar_fact_day_now, ["welcher tag des jahres ist es"])
+
+  table(:calendar_fact_leap, [
+    {"ist", "ein schaltjahr"},
+    {"war", "ein schaltjahr"},
+    {"wird", "ein schaltjahr"},
+    {"ist das jahr", "ein schaltjahr"}
+  ])
+
+  table(:calendar_fact_articles, ~w(der dem den))
+
+  # Reckon.Temporal.ClockWords
+
+  table(:clock_words_middles, [
+    {~r/(?<![\p{L}\p{N}])Mitternacht(?![\p{L}\p{N}-])/iu, "0:00"},
+    {~r/(?<=heute |morgen |gestern )Mittag(?![\p{L}\p{N}-])/iu, "um 12:00"}
+  ])
+
+  table(
+    :clock_words_parts_of_day,
+    ~r/(?<![\p{L}\p{N}.,:])(?<hour>\d{1,2})(?::(?<minute>\d\d))?\s+Uhr\s+(?<part>morgens|früh|vormittags|mittags|nachmittags|abends|nachts)(?!\p{L})/iu
+  )
+
+  table(
+    :clock_words_near_parts,
+    ~r/(?<!\p{L})(?<day>heute|morgen|gestern) (?<part>früh|Morgen|Vormittag|Nachmittag|Abend) um (?<hour>\d{1,2})(?::(?<minute>\d\d))?(?: Uhr)?(?![\d:%\p{L}])/iu
+  )
+
+  table(:clock_words_near_days, {"heute", " um "})
+
+  table(:clock_words_spoken, [
+    {~r/(?<![\p{L}\p{N}])halb (?<hour>\d{1,2}|\p{L}+)(?![\p{L}\p{N}:.,]|\s*[%\p{Sc}])/iu, -30},
+    {~r/(?<![\p{L}\p{N}])Viertel nach (?<hour>\d{1,2}|\p{L}+)(?![\p{L}\p{N}:])/iu, 15},
+    {~r/(?<![\p{L}\p{N}])Viertel vor (?<hour>\d{1,2}|\p{L}+)(?![\p{L}\p{N}:])/iu, -15}
+  ])
+
+  table(:clock_words_beside_middles, [
+    {~r/(?<![\p{L}\p{N}])Viertel (?<way>nach|vor) Mitternacht(?![\p{L}\p{N}-])/iu, 15},
+    {~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|fünf|zehn|zwanzig|fünfundzwanzig)(?: Min(?:uten|\.)?)? (?<way>nach|vor) Mitternacht(?![\p{L}\p{N}-])/iu,
+     0}
+  ])
+
+  table(:clock_words_minutes_past, [
+    ~r/(?<![\p{L}\p{N}:.,-])(?<count>5|10|20|25|fünf|zehn|zwanzig|fünfundzwanzig)(?: Min(?:uten|\.)?)? (?<way>nach|vor) (?<half>halb )?(?<hour>\d{1,2}|\p{L}+)(?: Uhr)?(?=\s*(?:$|[,;.!?)]))/iu
+  ])
+
+  table(
+    :clock_words_before_dash,
+    ~r/(?<![\p{L}\p{N}.,:])(\d{1,2}) Uhr ([0-5]\d)(?=\s*[-–—−~]\s*\d)/iu
+  )
+
+  none(:clock_words_bare_hours)
+  table(:clock_words_mornings, ["früh", "morgen", "vormittag"])
+  table(:clock_words_afternoons, ["nachmittags", "abends"])
+  table(:clock_words_late, ["abend"])
+  table(:clock_words_midday, ["mittags"])
+  table(:clock_words_at_night, ["nachts"])
+
+  # Reckon.Temporal.DayQuestion
+
+  table(:day_question_questions, [
+    "welcher tag ist es",
+    "welcher tag ist",
+    "welcher tag war es",
+    "welcher tag war",
+    "welches datum ist",
+    "welches datum war",
+    "welches datum haben wir",
+    "welches datum hatten wir"
+  ])
+
+  table(:day_question_weekdays, [
+    "welcher wochentag ist es",
+    "welcher wochentag ist",
+    "welcher wochentag war es",
+    "welcher wochentag war"
+  ])
+
+  # Reckon.Temporal.Holidays
+
+  table(:holidays_everywhere, %{
+    "New Year’s Day" => ["neujahr", "neujahrstag"],
+    "Epiphany" => ["heilige drei könige", "dreikönigstag"],
+    "Valentine’s Day" => ["valentinstag"],
+    "Ash Wednesday" => ["aschermittwoch"],
+    "Good Friday" => ["karfreitag"],
+    "Easter Sunday" => ["ostern", "ostersonntag"],
+    "Easter Monday" => ["ostermontag"],
+    "Ascension Day" => ["christi himmelfahrt", "himmelfahrt"],
+    "Pentecost" => ["pfingsten", "pfingstsonntag"],
+    "Whit Monday" => ["pfingstmontag"],
+    "Halloween" => ["halloween"],
+    "All Saints’ Day" => ["allerheiligen"],
+    "Christmas Eve" => ["heiligabend", "heiliger abend"],
+    "Christmas Day" => ["weihnachten", "erster weihnachtstag", "1. weihnachtstag"],
+    "Boxing Day" => ["zweiter weihnachtstag", "2. weihnachtstag"],
+    "New Year’s Eve" => ["silvester"]
+  })
+
+  table(:holidays_called, %{
+    "tag der arbeit" => "Labour Day",
+    "martinstag" => "Saint Martin",
+    "vatertag" => "Ascension Day",
+    "fasching" => "Shrove Tuesday"
+  })
+
+  # Reckon.Temporal.Recurrence.Counted
+
+  none(:counted_after_day)
+
+  none(:counted_every)
+
+  none(:counted_articles)
+
+  # Reckon.Temporal.Recurrence.CountedDay
+
+  table(:counted_day_in_words, ~w(in))
+
+  table(:counted_day_one, ~w(ein eine einen einem einer))
+
+  # Reckon.Temporal.Recurrence.DayNumbers
+
+  none(:day_numbers_follows)
+
+  # Reckon.Temporal.Recurrence.DayParts
+
+  table(:day_parts_parts, [
+    {:morning, :morning1, ~w(Morgen morgens früh)},
+    {:forenoon, :morning2, ~w(Vormittag vormittags)},
+    {:midday, :afternoon1, ~w(Mittag mittags)},
+    {:afternoon, :afternoon2, ~w(Nachmittag nachmittags)},
+    {:evening, :evening1, ~w(Abend abends)},
+    {:night, :night1, ~w(Nacht nachts)}
+  ])
+
+  table(:day_parts_before, [~w(in der), ~w(am)])
+
+  table(:day_parts_day, "Tag")
+
+  none(:day_parts_every_before_article)
+  table(:day_parts_plural, ~w(morgens vormittags mittags nachmittags abends nachts))
+
+  table(:day_parts_every, "jeden")
+
+  # Reckon.Temporal.Recurrence.Distance
+
+  none(:days_away_contracted)
+  table(:distance_one, ~w(ein eine einen einer))
+
+  # Reckon.Temporal.Recurrence.Habits
+
+  table(:habits_every, "jeden")
+
+  none(:habits_day_before_number)
+  table(:habits_on_day, "am")
+
+  table(:habits_adverbs, %{
+    "täglich" => {1, "day"},
+    "wöchentlich" => {1, "week"},
+    "zweiwöchentlich" => {2, "week"},
+    "vierzehntägig" => {2, "week"},
+    "monatlich" => {1, "month"},
+    "vierteljährlich" => {3, "month"},
+    "jährlich" => {1, "year"}
+  })
+
+  none(:habits_counted_workdays)
+  table(:habits_workdays, [["werktags"], ["wochentags"], ["an", "werktagen"]])
+
+  none(:habits_days)
+  table(:habits_every_workday, ["Werktag"])
+
+  table(:habits_opening, ["an"])
+
+  table(:habits_coming, ["nächsten", "kommenden"])
+
+  table(:habits_over, ["letzten", "vergangenen", "vorigen"])
+
+  table(:habits_times, "mal")
+
+  none(:habits_invariable)
+  table(:habits_plural, ~r/(?<=tag|woch|abend)(s|e|en)$/u)
+
+  table(:habits_weekends, ["wochenenden", "wochenends"])
+
+  table(:habits_weekend_days, ["Samstag", "und", "Sonntag"])
+
+  # Reckon.Temporal.Recurrence.Hourly
+
+  table(:hourly_in_a_word, %{"stündlich" => {1, "hour"}, "halbstündlich" => {30, "minute"}})
+
+  # Reckon.Temporal.Recurrence.Lasting
+
+  table(:lasting_ahead, [~w(in den nächsten), ~w(die nächsten), ~w(für), ~w(über)])
+
+  table(:lasting_behind, ["lang"])
+
+  table(:lasting_one, ~w(ein eine einen eines))
+
+  table(:lasting_times, ~w(mal x))
+
+  table(:lasting_in_a_word, %{"einmal" => 1})
+
+  # Reckon.Temporal.Recurrence.PeriodEnds
+
+  none(:positions_in_month)
+  table(:period_ends_first_and_last, %{1 => "erster", -1 => "letzter"})
+
+  table(:period_ends_day, "Tag")
+
+  table(:period_ends_edges, %{"anfang" => 1, "beginn" => 1, "ende" => -1})
+
+  table(:period_ends_stretches, ~w(mitte))
+
+  table(:period_ends_contracted, ~w(des))
+  table(:period_ends_of, "von")
+
+  table(:period_ends_bridges, ~w(von))
+
+  table(:period_ends_weekend_days, ["Samstag", "und", "Sonntag"])
+
+  # Reckon.Temporal.Recurrence.YearDays
+
+  table(:year_days_until, "bis")
+
+  # Reckon.Temporal.Remaining
+
+  table(:remaining_left, ~w(noch übrig bleiben verbleiben verbleibende verbleibenden))
+
+  table(:remaining_around, ~w(gibt es sind hat haben wir in im der des))
+
+  # Reckon.Temporal.Scanner
+
+  table(:scanner_is, "ist")
+
+  # Reckon.Temporal.TimeRange
+
+  none(:time_range_day_article)
+
+  # Reckon.Temporal.Within
+
+  table(:within_around, ~w(gibt es sind hat haben wir in im der des))
+
+  table(:within_number_of, [~w(anzahl der), ~w(anzahl), ~w(zahl der)])
+
+  table(:within_between, ["zwischen"])
+
+  # Reckon.Temporal.ZoneQuestion
+
+  table(:zone_question_differences, [
+    "zeitunterschied zwischen",
+    "zeitverschiebung zwischen",
+    "zeitdifferenz zwischen",
+    "unterschied zwischen",
+    "stunden zwischen"
+  ])
+
+  table(:zone_question_questions, ["wie viel uhr", "wieviel uhr", "wie spät"])
+
+  table(:zone_question_around, ~w(wie viel wieviel uhr spät ist es in um wenn dann , was))
+
+  # Reckon.Tokenizer.AroundAmounts
+
+  table(:around_amounts_between, [
+    {["auf", "unter"], :divide, :number,
+     [
+       "personen",
+       "leute",
+       "leuten",
+       "freunde",
+       "aufteilen",
+       "verteilen",
+       "aufgeteilt",
+       "verteilt"
+     ]},
+    {["für"], :divide, :number, ["personen pro person", "leute pro person", "personen pro kopf"]},
+    {["mit", "abzüglich", "bei", ""], :minus, :percentage,
+     ["rabatt", "nachlass", "ermäßigung", "skonto"]},
+    {["mit", "zuzüglich", "und", ""], :plus, :percentage, ["trinkgeld", "aufschlag", "zuschlag"]},
+    {["zzgl.", "zzgl", "zuzüglich"], :plus, :percentage, ["mwst", "mwst.", "umsatzsteuer"]},
+    {["erhöht um", "gestiegen um", "steigt um"], :plus, :percentage, []},
+    {["reduziert um", "verringert um", "gesenkt um", "gefallen um", "sinkt um"], :minus,
+     :percentage, []},
+    {["um"], :plus, :percentage, ["erhöht", "erhöhen", "mehr", "teurer"]},
+    {["um"], :minus, :percentage,
+     ["reduziert", "reduzieren", "gesenkt", "verringert", "gekürzt", "billiger", "günstiger"]},
+    {["pro person für", "je person für", "pro kopf für", "jeweils für", "je für"], :times,
+     :number, []}
+  ])
+
+  table(:around_amounts_shared, [
+    "aufgeteilt auf",
+    "verteilt auf",
+    "geteilt auf",
+    "aufgeteilt unter",
+    "geteilt unter"
+  ])
+
+  table(:around_amounts_before, %{
+    "halber preis" => {1, 2},
+    "halber preis für" => {1, 2},
+    "zum halben preis" => {1, 2}
+  })
+
+  table(:around_amounts_after_amount, %{
+    "zum halben preis" => {1, 2},
+    "halber preis" => {1, 2},
+    "halbieren" => {1, 2},
+    "halbiert" => {1, 2},
+    "verdoppeln" => {2, 1},
+    "verdoppelt" => {2, 1},
+    "verdreifacht" => {3, 1},
+    "vervierfacht" => {4, 1}
+  })
+
+  table(:around_amounts_portions, ~w(
+      trinkgeld provision gebühr steuer zinsen anzahlung rabatt nachlass skonto aufschlag
+      zuschlag
+    ))
+
+  table(:around_amounts_unclear, ["spare"])
+
+  # Reckon.Tokenizer.BareDays
+
+  table(:bare_days_articles, %{
+    after: ~w(am zum vom),
+    opens: ~w(der den dem),
+    leads: ~w(von zwischen bis ab seit vor nach auf ist war und oder)
+  })
+
+  none(:bare_days_sides)
+
+  table(:bare_days_joins, ~w(bis und))
+
+  table(:bare_days_hours, ~w(um von zwischen bis))
+
+  table(:bare_days_asked, ["ein"])
+
+  table(:bare_days_workdays, ~w(arbeitstag werktag))
+
+  # Reckon.Tokenizer.BesideDays
+
+  table(:beside_days_beside, %{
+    "vortag" => {1, :before},
+    "folgetag" => {1, :after},
+    "vortag des" => {1, :before},
+    "vortag vom" => {1, :before},
+    "folgetag des" => {1, :after},
+    "folgetag vom" => {1, :after}
+  })
+
+  table(:beside_days_sides, %{before: ["vor"], after: ["nach"]})
+
+  table(:beside_days_counted_from, ["ab", "ab dem", "ab der", "beginnend am"])
+
+  none(:beside_days_articles)
+
+  # Reckon.Tokenizer.Bookings
+
+  table(:bookings_for, "für")
+
+  table(:bookings_on, ["am"])
+
+  # Reckon.Tokenizer.DayRanges
+
+  none(:day_ranges_month_first)
+
+  none(:day_ranges_between_month_first)
+
+  table(:day_ranges_month_last, [
+    ~r/(?<![\p{L}\p{N}.,:\/-])(?<first>\d{1,2})\.(?: ?[-–—] ?| bis (?:zum |einschließlich )?)(?<last>\d{1,2})\. (?<month>\p{L}{3,9})(?!\p{L})/iu,
+    ~r/(?<![\p{L}\p{N}])zwischen (?:dem )?(?<first>\d{1,2})\. und (?:dem )?(?<last>\d{1,2})\. (?<month>\p{L}{3,9})(?!\p{L})/iu
+  ])
+
+  none(:decade_years)
+  table(:day_ranges_to, " bis ")
+
+  # Reckon.Tokenizer.EverydayUnits
+
+  none(:every_other)
+  table(:everyday_units_for, ~w(für über während lang))
+
+  table(:everyday_units_asking, [
+    ["sind", "wie", "viele"],
+    ["sind", "wieviele"],
+    ["=", "?"],
+    ["ist", "wie", "viel"]
+  ])
+
+  table(:everyday_units_unknown, [])
+
+  # Reckon.Tokenizer.Elisions
+
+  none(:elisions)
+
+  # Reckon.Tokenizer.HourOrNow
+
+  none(:hour_or_now)
+
+  # Reckon.Tokenizer.Factorials
+
+  table(:factorials_names, "fakultät")
+
+  # Reckon.Tokenizer.FromDay
+
+  none(:from_day_in)
+  none(:from_day_in_year)
+  table(:from_day_from_now, [["ab"], ["von"]])
+
+  # Reckon.Tokenizer.HalvedMonths
+
+  table(:halved_months_parts, ~w(hälfte drittel))
+
+  table(:halved_months_positions, ~w(erste ersten zweite zweiten letzte letzten 1. 2.))
+
+  # Reckon.Tokenizer.HolidayNames
+
+  table(:holiday_names_in_year, ["im", "in", "Jahr"])
+
+  table(
+    :holiday_names_follows,
+    ~w(oder letztes letzten letzter nächstes nächsten nächster dieses diesen dieser im ist war und
+      um von zwischen fällt auf herum vom für jedes jeden ein
+      früh morgens abends morgen vormittag mittag nachmittag abend nacht)
+  )
+
+  # Reckon.Tokenizer.Moments
+
+  table(:moments_at, ~w(um))
+
+  none(:moments_hour_articles)
+  table(:moments_on, ~w(an am))
+
+  # Reckon.Tokenizer.MoneyPeriods
+
+  table(:money_periods_each, [["im"], ["am"], ["in", "der"], ["in", "dem"]])
+
+  table(:money_periods_times, ~w(mal))
+
+  table(:money_periods_articles, ~w(ein eine einen))
+
+  # Reckon.Tokenizer.MonthDaySpans
+
+  table(
+    :month_day_spans_spans,
+    ~r/^\s*(?:jeden Monat|jeweils)(?<span> (?:vom|von dem) (?<first>\d{1,2})\. bis (?:zum )?(?<last>\d{1,2})\.)(?=[\s.?!]*$)/iu
+  )
+
+  # Reckon.Tokenizer.OperatorWords
+
+  table(:operator_words_signs, ["negativ"])
+
+  table(
+    :operator_words_articles,
+    ~w(ein eine einen einem einer der die das den dem etwa rund ungefähr)
+  )
+
+  # Reckon.Tokenizer.OutOf
+
+  table(:out_of_words, [["von"]])
+
+  # Reckon.Tokenizer.PartsOfDay
+
+  table(:parts_of_day_named, %{})
+
+  table(:parts_of_day_this, ~w(diesen diese))
+
+  table(:parts_of_day_last_night, [~w(letzte nacht)])
+
+  table(:parts_of_day_of, ~w(des vom am von))
+
+  table(:parts_of_day_articles, ~w(dem der))
+
+  table(:parts_of_day_beside, [{~w(nach), :after}, {~w(vor), :before}])
+
+  # Reckon.Tokenizer.PerThing
+
+  table(:per_thing_joining, ~w(für mal x × * ·))
+
+  # Reckon.Tokenizer.PeriodEdges
+
+  table(:period_edges_edges, %{"anfang" => 1, "beginn" => 1, "ende" => -1})
+
+  table(:period_edges_stretches, %{"mitte" => :middle})
+
+  table(:period_edges_one_word, %{
+    "monatsanfang" => {:month, 1},
+    "monatsbeginn" => {:month, 1},
+    "monatsende" => {:month, -1},
+    "quartalsanfang" => {:quarter, 1},
+    "quartalsbeginn" => {:quarter, 1},
+    "quartalsende" => {:quarter, -1},
+    "jahresanfang" => {:year, 1},
+    "jahresbeginn" => {:year, 1},
+    "jahresende" => {:year, -1}
+  })
+
+  table(:period_edges_after_words, "nach")
+
+  # Reckon.Tokenizer.PeriodParts
+
+  table(:period_parts_bridges, ~w(im in des der vom von))
+
+  table(:period_parts_quarters, ["Q"])
+
+  # Reckon.Tokenizer.Places
+
+  table(
+    :places_questions,
+    {~w(wie viel spät uhr aktuelle uhrzeit zeit ist es jetzt die), ~w(spät uhr uhrzeit zeit)}
+  )
+
+  # Reckon.Tokenizer.Remainders
+
+  table(:remainders_before, "rest")
+
+  # Reckon.Tokenizer.SaidLengths
+
+  none(:said_lengths_plus)
+  table(:said_lengths_times, ["mal"])
+  table(:said_lengths_divided, ["geteilt durch", "durch"])
+  table(:said_lengths_into, ["in"])
+  table(:said_lengths_units, ["minuten", "sekunden", "stunden"])
+  table(:said_lengths_per, ["pro", "je"])
+  table(:said_lengths_distances, ["km", "kilometer"])
+
+  table(:said_lengths_lengths, [
+    {~r/(?<!\p{L})(?:(?:eine[rn]?|1) )?(?:Dreiviertelstunde|drei ?viertel Stunden?|drei Viertelstunden)(?!\p{L})/iu,
+     "45 Minuten"},
+    {~r/(?<!\p{L})(?<!drei )(?:(?:eine[rn]?|1) )?Viertelstunde(?!\p{L})/iu, "15 Minuten"},
+    {~r/(?<=\d)-(?=(?:Stunden|Minuten|Tage|Wochen|Monate|Nächte)-\p{Lu})/u, " "},
+    {~r/(?<=\d-Stunden|\d-Minuten|\d-Tage|\d-Wochen|\d-Monate|\d-Nächte)-(?=\p{Lu})/u, " "}
+  ])
+
+  # Reckon.Tokenizer.SaidWith
+
+  table(:said_with_each_of, ["à", "a", "von", "zu", "mit"])
+
+  table(:said_with_for, "für")
+
+  table(:said_with_off, ~w(rabatt nachlass skonto))
+
+  table(:said_with_breaks, ~w(pause mittagspause))
+
+  # Reckon.Tokenizer.Sentence
+
+  none(:sentence_numbered)
+
+  # Reckon.Tokenizer.SeveralPlaces
+
+  table(
+    :several_places_asks_time,
+    ~r/^(?:wie spät ist es|wie viel uhr ist es|uhrzeit|jetzt) in$/iu
+  )
+
+  # Reckon.Tokenizer.SeveralPrices
+
+  table(:several_prices_together, "für")
+
+  table(:several_prices_each, ~w(jeweils je stück))
+
+  table(:several_prices_apart, ~w(
+      zwischen unterschied differenz oder je jeweils pro war waren jetzt nun statt vorher nachher
+      nicht rückgeld erstattung gutschrift budget limit saldo anzahlung gehalt lohn einkommen
+      verdient gespart ausgegeben bezahlt gezahlt schulde übrig reduziert von ab ohne außer
+      weniger
+    ))
+
+  table(:several_prices_more, ~w(trinkgeld aufschlag zuschlag))
+
+  table(:several_prices_less, ~w(rabatt nachlass skonto ermäßigung))
+
+  table(:several_prices_with, ~w(mit plus zuzüglich))
+
+  # Reckon.Tokenizer.ShortDates
+
+  table(:short_dates_months, %{
+    "jan" => "Januar",
+    "feb" => "Februar",
+    "mrz" => "März",
+    "mär" => "März",
+    "apr" => "April",
+    "jun" => "Juni",
+    "jul" => "Juli",
+    "aug" => "August",
+    "sep" => "September",
+    "sept" => "September",
+    "okt" => "Oktober",
+    "nov" => "November",
+    "dez" => "Dezember"
+  })
+
+  table(:short_dates_after_day, ~r/(?<=\d\. )(\p{L}{3,4})(?![\p{L}\p{N}])\.?/iu)
+
+  # Reckon.Tokenizer.SmallChange
+
+  table(:small_change_hundredths, %{
+    "cent" => [:EUR | ~w(USD EUR AUD CAD NZD SGD HKD)a],
+    "cents" => [:EUR | ~w(USD EUR AUD CAD NZD SGD HKD)a],
+    "rappen" => [:CHF]
+  })
+
+  # Reckon.Tokenizer.Spelled
+
+  table(
+    :spelled_shared_by,
+    ~r/(?:(?<!\p{L})(?:auf|ver)?(?:ge)?teilt\s+(?:durch|auf|unter|in)|[\d€]\s*durch)\s+$/iu
+  )
+
+  table(:spelled_ways_next, ~r/^\s+(?:aufteilen|verteilen|aufgeteilt|verteilt)(?!\p{L})/iu)
+
+  table(:spelled_between, ~w(von auf bei zu für in bis nach ab vor ohne seit gegen und oder))
+
+  # Reckon.Tokenizer.SpokenSums
+
+  table(:spoken_sums_before, %{
+    "doppelt" => 2,
+    "zweimal" => 2,
+    "dreimal" => 3,
+    "viermal" => 4,
+    "fünfmal" => 5,
+    "zehnmal" => 10,
+    "das doppelte von" => 2,
+    "doppelt so viel wie" => 2,
+    "dreimal so viel wie" => 3,
+    "verdopple" => 2,
+    "das dreifache von" => 3,
+    "verdreifache" => 3,
+    "quadratwurzel aus" => :root,
+    "quadratwurzel von" => :root,
+    "wurzel aus" => :root,
+    "quadrat von" => {:power, 2},
+    "sqrt" => :root,
+    "√" => :root
+  })
+
+  table(:spoken_sums_after_number, %{
+    "zum quadrat" => {:power, 2},
+    "im quadrat" => {:power, 2},
+    "quadriert" => {:power, 2}
+  })
+
+  table(:spoken_sums_verbs, [
+    {~w(teile teilen aufteilen verteile), ~w(durch auf unter zwischen), :divide},
+    {~w(erhöhe erhöhen), ~w(um), :plus},
+    {~w(verringere reduziere senke), ~w(um), :minus}
+  ])
+
+  table(:spoken_sums_unanswered, [
+    "welcher tag des jahres",
+    "kalenderwoche am",
+    "kw am",
+    "schaltjahr",
+    "plus oder minus",
+    "sin",
+    "cos",
+    "tan",
+    "sinus",
+    "kosinus",
+    "tangens",
+    "betrag von",
+    "ln",
+    "kubikwurzel",
+    "logarithmus",
+    "log",
+    "als dezimalzahl",
+    "als bruch"
+  ])
+
+  table(:spoken_sums_unasked, ["welche kalenderwoche", "welche woche"])
+
+  table(:spoken_sums_holidays, ~w(weihnachten ostern pfingsten silvester ramadan))
+
+  table(:spoken_sums_left_over, ~w(übrig))
+
+  # Reckon.Tokenizer.TimesThere
+
+  table(:times_there_there, ~w(in))
+
+  # Reckon.Tokenizer.ToldSums
+
+  table(:told_sums_told, [
+    {~w(addiere addieren), ~w(und zu mit), :plus},
+    {~w(subtrahiere subtrahieren ziehe zieh), ~w(von), {:turned, :minus}},
+    {~w(multipliziere multiplizieren), ~w(mit und), :times},
+    {~w(teile dividiere teilen dividieren), ~w(durch), :divide}
+  ])
+
+  table(:spoken_sums_plus_minus, {~w(plus), ~w(minus)})
+  table(:told_sums_compared, %{"mehr als" => :plus, "weniger als" => :minus})
+
+  # Reckon.Trip
+
+  none(:trip_counted_from)
+
+  # Reckon.Tokenizer.UnreadSums
+
+  table(:unread_sums_rounding, ~w(runde runden gerundet aufgerundet abgerundet))
+
+  table(:unread_sums_halves, ~w(hälfte))
+
+  table(:unread_sums_over, ~w(über))
+
+  table(:unread_periods_yearly, ~w(jährlich vierteljährlich monatlich wöchentlich))
+  table(:unread_sums_added, ~w(plus minus zzgl zuzüglich abzüglich))
+
+  table(:unread_sums_in_price, [])
+
+  table(:unread_sums_growing, ~w(verdoppeln verdoppelt verdreifachen))
+
+  # Reckon.Tokenizer.WayThere
+
+  table(:way_there_to, ["nach"])
+
+  # Reckon.Tokenizer.WrittenOrdinals
+
+  none(:written_ordinals_first)
+
+  none(:written_ordinals_suffixes)
+end

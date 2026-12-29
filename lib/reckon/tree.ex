@@ -204,6 +204,15 @@ defmodule Reckon.Tree do
   ]
   @pairs [:span, :both, :together, :at_price, :lasting]
 
+  # Those with one part that is a node, those whose second part alone is one, and those with
+  # two.
+  @one_part [:neg, :factorial, :week_of, :workday?, :weekday_of, :leap_year?, :approximate]
+  @named_parts [:until, :since, :workdays, :place_in_year, :stretch, :day_part] ++
+                 [:weekday_in, :named_day, :in_calendar]
+  @two_parts @arithmetic ++
+               @proportions ++
+               @pairs ++ [:at, :convert, :workdays_between, :whole, :difference]
+
   @kinds [
            :now,
            :day,
@@ -275,6 +284,77 @@ defmodule Reckon.Tree do
           | {:decade, integer()}
           | {:approximate, {:year, integer()}}
 
+  @typedoc """
+  How often something comes round: so many days, weeks, months or years apart, or hours and
+  shorter.
+  """
+  @type every :: {pos_integer(), String.t()}
+
+  @typedoc "How far one day is from another, in days or in another unit."
+  @type away :: integer() | {integer(), String.t()}
+
+  @typedoc """
+  Which days come round.
+
+  * `:weekdays` has pairs of a place in the month and a weekday, and a place of `nil` is
+    every one.
+
+  * `:days` are days of the month, of which the last is -1, `:months` those they are in,
+    and `:position` which of all of them.
+
+  * `:holiday` is a day of the year by its name.
+
+  * `:away` is how far the days are from those.
+
+  * `:through` is the last day of a stretch that begins with each, and `:lasts` how long
+    each lasts.
+
+  * `:any` has a list of these for each of several kinds of day.
+
+  """
+  @type which :: [
+          {:weekdays, [{integer() | nil, 1..7}]}
+          | {:days, [integer()]}
+          | {:months, [1..12]}
+          | {:position, [integer()]}
+          | {:holiday, String.t()}
+          | {:away, away()}
+          | {:through, left_out()}
+          | {:lasts, every()}
+          | {:any, [which() | {every(), which()}]}
+        ]
+
+  @typedoc "A time of day, whose hour is over 23 in a night that runs on."
+  @type clock :: {:time, 0..29, 0..59, 0..59}
+
+  @typedoc "A day or days that a repeat leaves out."
+  @type left_out ::
+          {:date, integer() | :every, 1..12 | :every, integer()}
+          | {:month, integer() | :every, 1..12}
+          | {:year, integer()}
+          | {:holiday, integer() | :every, String.t()}
+          | {:weekday, 1..7}
+          | {:weekday, integer(), 1..7}
+          | {:through, left_out(), left_out()}
+          | {:away, away(), left_out()}
+          | {:place, integer(), :all | [1..7]}
+
+  @typedoc """
+  When a repeat begins and ends, and what is said of each of its days.
+
+  Each is said once, and there is one at the most of `:at`, `:during` and `:part`.
+  """
+  @type bounds :: [
+          {:from | :until, Date.t() | clock()}
+          | {:for, every()}
+          | {:times, pos_integer()}
+          | {:at, clock() | [clock()]}
+          | {:during, {clock(), clock()} | [{clock(), clock()}]}
+          | {:part, atom() | [atom()]}
+          | {:zone, String.t()}
+          | {:except, [left_out()]}
+        ]
+
   @typedoc "What a value can be converted to."
   @type target ::
           {:unit, String.t()}
@@ -315,7 +395,7 @@ defmodule Reckon.Tree do
           | {:weekday_of, t()}
           | {:place_in_year, :week | :iso_week | :day, t()}
           | {:leap_year?, t()}
-          | {:repeat, {pos_integer(), String.t()} | :several, keyword(), keyword()}
+          | {:repeat, every() | :several, which(), bounds()}
           | {:what_percent, atom(), t(), t()}
           | {:whole, t(), t()}
           | {:proportion, t(), t(), t()}
@@ -396,6 +476,121 @@ defmodule Reckon.Tree do
 
   defp count(_other, _value) do
     0
+  end
+
+  @doc """
+  A tree with a function applied to each of its nodes, from the top down.
+
+  The function is given a node and returns one, whose own parts are walked next. So a
+  function that changes a node of one kind and returns every other as it stands changes
+  that kind wherever it is.
+
+  The parts of a `{:repeat, every, which, bounds}` are lists of its own and no nodes, and
+  are not walked, and neither is a `t:year/0`.
+
+  ### Arguments
+
+  * `tree` is a `t:t/0`.
+
+  * `function` takes a node and returns a node.
+
+  ### Returns
+
+  * A tree.
+
+  ### Examples
+
+      iex> tree = {:add, {:variable, "rent"}, {:money, :EUR, 80}}
+      iex> Reckon.Tree.prewalk(tree, fn
+      ...>   {:variable, "rent"} -> {:money, :EUR, 1200}
+      ...>   node -> node
+      ...> end)
+      {:add, {:money, :EUR, 1200}, {:money, :EUR, 80}}
+
+  """
+  @spec prewalk(t(), (t() -> t())) :: t()
+  def prewalk(tree, function) when is_function(function, 1) do
+    node = function.(tree)
+    {parts, whole} = apart(node)
+
+    parts
+    |> Enum.map(&prewalk(&1, function))
+    |> whole.()
+  end
+
+  @doc """
+  Every node of a tree, each before its own parts.
+
+  The parts of a repeat are no nodes, as for `prewalk/2`.
+
+  ### Arguments
+
+  * `tree` is a `t:t/0`.
+
+  ### Returns
+
+  * A list of nodes, the first of which is the tree.
+
+  ### Examples
+
+      iex> Reckon.Tree.nodes({:add, {:number, 2}, {:neg, {:number, 3}}})
+      [{:add, {:number, 2}, {:neg, {:number, 3}}}, {:number, 2}, {:neg, {:number, 3}}, {:number, 3}]
+
+  """
+  @spec nodes(t()) :: [t(), ...]
+  def nodes(tree) do
+    {parts, _whole} = apart(tree)
+
+    [tree | Enum.flat_map(parts, &nodes/1)]
+  end
+
+  # The parts of a node that are nodes, and what puts them together again.
+  defp apart({:nth, position, part, period}) do
+    {[period], fn [period] -> {:nth, position, part, period} end}
+  end
+
+  defp apart({kind, value, name}) when kind in [:in_zone, :per] do
+    {[value], fn [value] -> {kind, value, name} end}
+  end
+
+  defp apart({kind, name, value}) when kind in @named_parts do
+    {[value], fn [value] -> {kind, name, value} end}
+  end
+
+  defp apart({kind, value}) when kind in @one_part do
+    {[value], fn [value] -> {kind, value} end}
+  end
+
+  defp apart({kind, left, right}) when kind in @two_parts do
+    {[left, right], fn [left, right] -> {kind, left, right} end}
+  end
+
+  defp apart({kind, name, from, to}) when kind in [:weekdays_between, :what_percent] do
+    {[from, to], fn [from, to] -> {kind, name, from, to} end}
+  end
+
+  defp apart({:proportion, a, b, c}) do
+    {[a, b, c], fn [a, b, c] -> {:proportion, a, b, c} end}
+  end
+
+  defp apart({:aggregate, wanted, values}) when is_list(values) do
+    {values, &{:aggregate, wanted, &1}}
+  end
+
+  # How often interest is added is a name and no node.
+  defp apart({:finance, kind, %{} = amounts}) do
+    {values, names} = Enum.split_with(amounts, fn {_name, value} -> is_tuple(value) end)
+    {keys, values} = Enum.unzip(values)
+
+    {values, &{:finance, kind, Map.new(Enum.zip(keys, &1) ++ names)}}
+  end
+
+  defp apart({:sky, event, day, zone}) when is_tuple(day) do
+    {[day], fn [day] -> {:sky, event, day, zone} end}
+  end
+
+  defp apart(leaf) do
+    {[], fn [] -> leaf end}
   end
 
   @doc """
@@ -598,7 +793,10 @@ defmodule Reckon.Tree do
   end
 
   def valid?({:repeat, :several, [any: [_, _ | _] = kinds], bounds}) do
-    Enum.all?(kinds, fn {every, which} -> valid?({:repeat, every, which, bounds}) end)
+    Enum.all?(kinds, fn
+      {every, which} -> valid?({:repeat, every, which, bounds})
+      _other -> false
+    end)
   end
 
   def valid?({:repeat, {interval, unit}, which, bounds}) do
@@ -839,8 +1037,8 @@ defmodule Reckon.Tree do
   end
 
   # `start in Berlin`, where the value of the name says whether it has a place already.
-  defp node({:binary, :there, value, place}, today) do
-    node({:convert, value, place}, today)
+  defp node({:binary, :there, value, {:zone, %Zones{name: zone}}}, today) do
+    {:in_zone, node(value, today), zone}
   end
 
   # A place beside a time says where the time is.
@@ -1375,6 +1573,11 @@ defmodule Reckon.Tree do
       end
 
     {:time, hour, fields[:minute] || 0, fields[:second] || 0}
+  end
+
+  # `3rd Friday` is a place in a month, and no day where the month is not said.
+  defp day(%{repeats: true} = fields) do
+    {:repeats, day(Map.delete(fields, :repeats))}
   end
 
   defp day(%{holiday: {name, _territory}} = fields) do

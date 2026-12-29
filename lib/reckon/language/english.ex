@@ -1,0 +1,1542 @@
+defmodule Reckon.Language.English do
+  @moduledoc false
+
+  use Reckon.Language, code: :en
+
+  traits(
+    so: [
+      :ordinal_days,
+      :half_day_clock,
+      :metric_horsepower,
+      :english_units,
+      :plural_in_s,
+      :month_before_day,
+      :a_begins_a_sentence,
+      :side_before_day
+    ],
+    not_so: [
+      :for_is_times,
+      :hour_of_a_place,
+      :particles,
+      :unspaced,
+      :kanji,
+      :capital_nouns,
+      :bare_day_numbers,
+      :morning_is_tomorrow,
+      :weeks_of_eight_days,
+      :article_for_every,
+      :opened_plurals,
+      :hours_in_words,
+      :hours_set_apart,
+      :marked_ordinals,
+      :millions_of,
+      :from_and_to_with_articles,
+      :one_word_for_to_and_at,
+      :decade_after_years,
+      :quarter_in_t
+    ]
+  )
+
+  # The words that phrases are held together with.
+
+  table(:link_between, ~w(between))
+  table(:link_and, ~w(and))
+  table(:link_and_or, ~w(and or))
+  none(:plural_articles_after_every)
+  none(:plural_articles)
+  none(:day_numbers_articles)
+  table(:distance_joining, ~w(and))
+  table(:hourly_at, ~w(at))
+  table(:link_any, ~w(and or))
+  table(:left_out_articles, ~w(the))
+  table(:span_to, ~w(to through thru))
+  table(:compared_around, ~w(from to the of in as is))
+  table(:listed_of, ~w(of from between))
+  table(:span_both, ~w(and))
+  table(:span_articles, ~w(the))
+  table(:clock_words_before_hour, ~w(to))
+  table(:countdown_there_are, ~w(are there))
+  table(:nested_weekday_articles, ~w(the))
+  none(:nested_weekday_contracted)
+  table(:bounds_links, ~w(and))
+  none(:day_numbers_links)
+  none(:day_numbers_articles_of_day)
+  none(:day_numbers_plurals_and_articles)
+  none(:day_numbers_of_the)
+  none(:day_numbers_to)
+  table(:day_parts_links, ~w(and or))
+  table(:day_parts_between_days, ~w(and or))
+  table(:day_parts_whole_days, ~w(weekend weekends weekdays))
+  none(:day_parts_working_week)
+  table(:day_parts_bounding, ~w(at from until till between except starting in on))
+  none(:days_away_articles)
+  table(:days_away_lengths, ~w(for))
+  table(:days_away_the, ~w(the))
+  table(:habits_at, ~w(at))
+  table(:habits_articles, ~w(the))
+  table(:habits_on, ~w(on the))
+  table(:habits_around, ~w(at in of during the from in))
+  table(:hourly_half_hours, ~w(half-hour))
+  table(:hourly_articles, ~w(a an))
+  table(:kinds_before_a_day, ~w(on the an))
+  table(:kinds_of, ~w(of the))
+  table(:left_out_opening, ~w(on in the during from between for))
+  table(:left_out_links, ~w(and or))
+  table(:left_out_until, ~w(until till))
+  table(:left_out_from, ~w(from))
+  table(:left_out_of, ~w(of the each every in))
+  table(:left_out_several, ~w(two three four few couple))
+  table(:left_out_times, ~w(times))
+  table(:shared_month_links, ~w(and or to through thru a))
+  table(:times_of_day_at, ~w(at at.))
+  table(:times_of_day_from, ~w(from between))
+  table(:times_of_day_to, ~w(to until till))
+  none(:times_of_day_at_or_to)
+  table(:times_of_day_one_end, ~w(to until till before after))
+  table(:times_of_day_of_place, ~w(time))
+  table(:unread_articles, ~w(the on))
+  table(:year_days_links, ~w(and or))
+  table(:year_days_opening, ~w(on the from between))
+  table(:relative_at, ~w(at))
+  table(:relative_not_on_a_day, ~w(to until till as before from a))
+  table(:tokenizer_not_inches, ~w(the a an my our your his her their this that total all stock))
+  none(:around_amounts_of_things)
+  table(:around_amounts_linking, ~w(of))
+  table(:bare_days_another_article, ~w(the every each))
+  table(:everyday_units_converting, ~w(to as into until till))
+  table(:factorials_articles, ~w(the))
+  table(:moments_until, ~w(to until till))
+  table(:moments_only_until, ~w(until till))
+  table(:moments_from, ~w(from))
+  table(:moments_articles, ~w(the))
+  table(:operator_words_no_sign, ~w(or and))
+  none(:parts_of_day_until)
+  table(:per_thing_signs, ~w(times))
+  table(:places_articles, ~w(the))
+  table(:said_with_heads, ~w(head))
+  table(:said_with_no_thing, ~w(out more less each all))
+  table(:said_with_less, ~w(minus less))
+  table(:said_with_with, ~w(with including))
+  none(:said_with_linking)
+  table(:several_days_articles, ~w(the an))
+  table(:several_places_beside, ~w(the on an at a))
+  table(:several_times_for, ~w(for))
+  table(:several_times_beside, ~w(on an at the))
+  none(:small_change_bare)
+  table(:small_change_joining, ~w(and))
+  table(:span_years_articles, ~w(the))
+  table(:span_years_links, ~w(and or))
+  table(:spoken_sums_until, ~w(until till))
+  table(:spoken_sums_no_span, ~w(in as before by))
+  table(:stated_tax_plus, ~w(plus))
+  table(:taken_numbers_people, ~w(people persons guests adults kids children))
+  table(:unknown_targets_working, ~w(work working business))
+  table(:unknown_targets_working_days, ~w(workdays weekdays))
+  table(:times_each_each, ~w(each apiece))
+  table(:city_names_differences, ~w(difference))
+  none(:scanner_era)
+  table(:stated_tax_linking, ~w(of at))
+  table(:times_there_on, ~w(on))
+  table(:told_sums_onto, ~w(to))
+  table(:way_there_counted_from_now, ~w(in))
+
+  # Reckon.Compared
+
+  table(:compared_targets, [
+    "as a percentage",
+    "as a percent",
+    "as percentage",
+    "as percent",
+    "as a %",
+    "as %",
+    "in percent",
+    "in %",
+    "to percent",
+    "to a percentage",
+    "to %"
+  ])
+
+  table(:compared_questions, ["what percent is", "what percentage is", "what % is"])
+
+  table(:compared_parts, ["/", "out of", "of", "over", "divided by"])
+
+  table(:compared_rises, ~w(change changed increase increased rise growth gain difference))
+
+  table(:compared_falls, ~w(decrease decreased drop fall reduction loss decline))
+
+  table(:compared_differences, ["difference between", "the difference between"])
+
+  # Reckon.HowMany
+
+  table(:how_many_holding, ["in", "are in", "are there in", "does", "of"])
+
+  table(:how_many_equal, ~w(is are))
+
+  table(:how_many_one, ~w(a an one))
+
+  table(:how_many_trailing, ["have"])
+
+  # Reckon.Inversion
+
+  table(:inversion_proportions, ["as"])
+
+  # Reckon.Lexicon
+
+  table(:lexicons, %{
+    # Conversion. "in" is also the unit `inch`; the tokenizer reports both
+    # readings and the parser picks by position.
+    to: ["to", "in", "as", "->"],
+
+    # Division in prose. "$99 per week", "3 hours a day".
+    per: ["per", "a", "an", "each"],
+
+    # Relative dates. "3 weeks after March 14" puts the duration first and
+    # the date second, which is the reverse of "March 14 + 3 weeks" — the
+    # evaluator swaps the operands rather than the parser, so the two
+    # phrasings share one code path.
+    after: ["after", "from"],
+    before: ["before", "ago", "until", "till"],
+
+    # Percentage phrasing. "who can remember if it's times or divide" is
+    # exactly the problem these solve, so they are core vocabulary rather
+    # than a convenience.
+    of: ["of"],
+    off: ["off"],
+    on: ["on"],
+
+    # Set intersection over spans of time. "when are London and New York
+    # both at work" is the question; `and` is how people write it.
+    intersect: ["and", "∩", "overlap", "overlapping"]
+  })
+
+  none(:never_ordinals)
+
+  table(:recurrence, %{
+    every: ["every", "each"],
+    # How many periods apart, where the word is not a number at all.
+    # `every other week` is every second one, and `other` says so without
+    # counting; the spelled numbers that do the same job — `second`, `two`
+    # — are generated from CLDR and need no entry. See `build_recurrence/1`.
+    intervals: %{"other" => 2, "alternate" => 2},
+    # The words that may stand between two weekdays: those that add another,
+    # articles among them, and those that run from one to the other.
+    links: %{join: ["and", "or", "on", "the"], span: ["to", "through", "thru", "until", "till"]},
+    # The words before the day a recurrence begins or ends on. `until` stops
+    # short of a month and `through` has it whole, as `by` has its day; `to` ends only what has
+    # begun, and `pair` begins only what ends. `skip` may stand in between.
+    bounds: %{
+      from: ["from", "starting", "beginning", "on or after"],
+      pair: ["between"],
+      by: ["on or before"],
+      after: ["after"],
+      before: ["before"],
+      until: ["until", "till"],
+      through: [
+        "through",
+        "thru",
+        "until the end of",
+        "till the end of",
+        "through the end of"
+      ],
+      to: ["to", "to the end of"],
+      skip: ["the", "on", "in", "from"]
+    },
+    # The words that leave days out. Those under `maybe` do it only in front of
+    # a weekday, and Japanese writes its own `after` the days.
+    exceptions: %{
+      before: [
+        "except",
+        "except for",
+        "excluding",
+        "other than",
+        "apart from",
+        "aside from",
+        "but not",
+        "with the exception of"
+      ],
+      maybe: ["but", "not", "without"]
+    },
+    # `business` and `working` qualify the day rather than naming it, which
+    # is why they stand alone here: `business day` and `working day` are
+    # read from the one word, as `jour ouvrable` and `día laborable` are
+    # below. The working week is every locale's, so each carries its own
+    # synonyms — German both Werktag and Arbeitstag, Spanish both laborable
+    # and hábil.
+    weekday: ["workday", "workdays", "weekday", "weekdays", "business", "working"],
+    # Word sets, each of which must appear in full. `day` and `week` together
+    # catch "what day of the week is…" without claiming either word alone.
+    day_of_week: [["day", "of", "week"], ["what", "day", "is"], ["what", "day", "was"]],
+    what: ["what"],
+    how_many: ["how", "many"],
+    # Only what the rule sets cannot spell. `last` is a position rather than
+    # an ordinal number, so no locale spells it and every locale needs it.
+    ordinals: %{
+      "last" => -1,
+      "penultimate" => -2
+    }
+  })
+
+  table(:aggregates, %{
+    sum: ["sum", "subtotal", "total"],
+    average: ["average", "avg", "mean"],
+    median: ["median"],
+    count: ["count"],
+    minimum: ["min", "minimum", "lowest", "smallest"],
+    maximum: ["max", "maximum", "highest", "largest"]
+  })
+
+  table(:subtotals, ["subtotal"])
+
+  table(:sky, %{
+    sunrise: ["sunrise", "sunup", "dawn"],
+    sunset: ["sunset", "sundown", "dusk"],
+    moonrise: ["moonrise"],
+    moonset: ["moonset"],
+    moon_phase: ["moon phase", "phase of the moon", "lunar phase", "moonphase"],
+    daylight: [
+      "day length",
+      "length of the day",
+      "length of day",
+      "hours of daylight",
+      "daylight hours",
+      "daylight in"
+    ]
+  })
+
+  table(:trip, %{
+    opens: ["trip", "itinerary"],
+    ends: ["end", "ends", "ending", "finish", "finishes", "finishing"],
+    stays: ["night", "nights", "day", "days"],
+    at: ["in", "at"]
+  })
+
+  table(:taxes, ["vat", "gst", "sales tax"])
+
+  table(:uncertainty, %{
+    within: ["in", "during"],
+    approximate: ["circa", "c.", "ca.", "about", "approximately", "around"],
+    before_era: ["bce", "bc"]
+  })
+
+  table(:finance, %{
+    repayment: [
+      "repayment",
+      "repayments",
+      "instalment",
+      "instalments",
+      "installment",
+      "installments",
+      "emi",
+      "repay"
+    ],
+    loans: [
+      "loan",
+      "mortgage",
+      "payment",
+      "payments",
+      "loans",
+      "borrow",
+      "borrowed",
+      "borrowing"
+    ],
+    interest: ["interest"],
+    rates: ["interest rate"],
+    present_value: ["present value"],
+    joins: ["after", "at", "@", "over", "for"],
+    total: ["total"],
+    compounding: ["compounding", "compounded"],
+    frequencies: %{
+      "daily" => :daily,
+      "weekly" => :weekly,
+      "monthly" => :monthly,
+      "quarterly" => :quarterly,
+      "annual" => :annually,
+      "annually" => :annually,
+      "yearly" => :annually
+    }
+  })
+
+  table(:preferences, ["preferred", "local", "locally"])
+
+  table(:at, ["at"])
+
+  table(:operator_words, %{
+    "plus" => :plus,
+    "minus" => :minus,
+    "times" => :times,
+    "multiplied by" => :times,
+    "divided by" => :divide,
+    "discount on" => :off,
+    "of the" => :of,
+    "of my" => :of,
+    "of our" => :of,
+    "tip on" => :of,
+    "commission on" => :of,
+    "cashback on" => :of,
+    "deposit on" => :of,
+    "interest on" => :of,
+    "fee on" => :of,
+    "royalty on" => :of,
+    "gratuity on" => :of,
+    "reduction on" => :off,
+    "service charge on" => :of,
+    "less" => :minus,
+    "by" => :times_length,
+    "more than" => :on,
+    "higher than" => :on,
+    "less than" => :off,
+    "lower than" => :off,
+    "to the power of" => :power,
+    "to the power" => :power
+  })
+
+  table(:questions, %{
+    holes: ["what", "which", "how many", "how much"],
+    comparisons: %{
+      "of" => :percent_of,
+      "off" => :percent_off,
+      "more" => :percent_more,
+      "above" => :percent_more,
+      "less" => :percent_less,
+      "below" => :percent_less
+    },
+    expressed: [
+      "as a % of",
+      "as % of",
+      "in % of",
+      "as a percent of",
+      "as a percentage of",
+      "as percentage of"
+    ],
+    compared: :after
+  })
+
+  table(:counting, %{
+    until: ~w(until till to),
+    since: ~w(since),
+    before: ["before"],
+    between: ~w(between from),
+    joining: ~w(and to until),
+    article: ~w(the)
+  })
+
+  table(:ages, ["how old", "age born", "age if born", "age of someone born", "age when born"])
+
+  table(:how_long, %{
+    until: [
+      "how long until",
+      "how long till",
+      "how long to",
+      "how long is it until",
+      "time until",
+      "time till",
+      "time left until"
+    ],
+    since: [
+      "how long since",
+      "how long ago was",
+      "how long has it been since",
+      "time since"
+    ]
+  })
+
+  none(:appointments)
+
+  table(:on_day, ["on"])
+
+  table(:range_openings, ["from"])
+
+  table(:relative_months, %{before: %{"last" => :last, "this" => :this, "next" => :next}})
+
+  table(:more_deictics, %{
+    :day_before_yesterday => ["the day before yesterday"],
+    :day_after_tomorrow => ["the day after tomorrow"],
+    {:week, -2} => ["week before last", "the week before last"],
+    {:week, 2} => ["week after next", "the week after next"],
+    {:month, -2} => ["month before last", "the month before last"],
+    {:month, 2} => ["month after next", "the month after next"],
+    {:year, -2} => ["year before last", "the year before last"],
+    {:year, 2} => ["year after next", "the year after next"],
+    {:weekend, -1} => ["last weekend"],
+    {:weekend, 0} => ["this weekend", "the weekend"],
+    {:weekend, 1} => ["next weekend"]
+  })
+
+  table(:articles, ["a", "an"])
+
+  table(:halves, ["half"])
+
+  table(:parts, %{
+    "and a half" => 0.5,
+    "and one half" => 0.5,
+    "and a quarter" => 0.25,
+    "and three quarters" => 0.75
+  })
+
+  none(:number_compounds)
+  none(:more_numbers)
+
+  none(:alone)
+
+  table(:percents, ["per cent", "pct", "percentage"])
+
+  table(:unit_words, %{
+    "mo" => "month",
+    "mos" => "month",
+    "min." => "minute",
+    "mins." => "minute",
+    "hr." => "hour",
+    "hrs." => "hour"
+  })
+
+  none(:kilos_of)
+
+  none(:speeds)
+
+  none(:never_zones)
+
+  table(:weekends, ["weekend", "weekends"])
+
+  none(:half_years)
+
+  none(:before_year)
+
+  table(:plural_units, ~w(days weeks months years hours minutes seconds))
+
+  table(:date_articles, ~w(the))
+
+  none(:rate_articles)
+
+  table(:at_rate, ["at", "@"])
+
+  none(:wages)
+
+  table(:rate_first, ["for"])
+
+  table(:scales, %{
+    12 => ~w(dozen),
+    100 => ~w(hundred),
+    1_000 => ~w(thousand thousands),
+    100_000 => ~w(lakh lakhs),
+    1_000_000 => ~w(million millions mn),
+    10_000_000 => ~w(crore crores),
+    1_000_000_000 => ~w(billion billions bn),
+    1_000_000_000_000 => ~w(trillion trillions)
+  })
+
+  table(:shares, %{
+    2 => ~w(half halves),
+    3 => ~w(third thirds),
+    4 => ~w(quarter quarters fourth fourths),
+    5 => ~w(fifth fifths),
+    6 => ~w(sixth sixths),
+    7 => ~w(seventh sevenths),
+    8 => ~w(eighth eighths),
+    9 => ~w(ninth ninths),
+    10 => ~w(tenth tenths),
+    100 => ~w(hundredth hundredths),
+    1_000 => ~w(thousandth thousandths)
+  })
+
+  table(:counts, %{
+    "one" => 1,
+    "two" => 2,
+    "three" => 3,
+    "four" => 4,
+    "five" => 5,
+    "six" => 6,
+    "seven" => 7,
+    "eight" => 8,
+    "nine" => 9
+  })
+
+  none(:genitives)
+
+  table(:never_units, ~w(has))
+
+  none(:unit_prepositions)
+
+  none(:amounts)
+
+  table(:until, ["to"])
+
+  table(:calendar_openings, [
+    "in the",
+    "to the",
+    "into the",
+    "as the",
+    "on the",
+    "by the",
+    "according to the"
+  ])
+
+  table(:currency_nouns, %{
+    USD: ["dollar", "dollars"],
+    GBP: ["pound", "pounds", "pound sterling", "pounds sterling", "sterling"],
+    JPY: ["yen"],
+    INR: ["rupee", "rupees"],
+    RUB: ["ruble", "rubles", "rouble", "roubles"],
+    KRW: ["won"],
+    ILS: ["shekel", "shekels"],
+    TRY: ["lira", "liras"],
+    VND: ["dong"],
+    UAH: ["hryvnia", "hryvnias"],
+    NGN: ["naira", "nairas"],
+    THB: ["baht"],
+    CNY: ["yuan", "renminbi"],
+    HUF: ["forint", "forints"],
+    MYR: ["ringgit", "ringgits"],
+    PLN: ["zloty", "zlotys"],
+    SEK: ["kronor"]
+  })
+
+  table(:shared_currency_nouns, %{
+    CHF: ["franc", "francs"],
+    MXN: ["peso", "pesos"],
+    NOK: ["krone", "kroner"],
+    SEK: ["krona"],
+    KWD: ["dinar", "dinars"],
+    AED: ["dirham", "dirhams"],
+    SAR: ["riyal", "riyals", "rial", "rials"],
+    KES: ["shilling", "shillings"]
+  })
+
+  table(
+    :money_forms,
+    ~w(cash total tips fees change coins notes bills cheques checks stamps vouchers savings
+           stock stocks shares bonds advance full person credit debt taxes tax interest rent
+           breakfast brunch lunch dinner supper food meals drinks coffee groceries petrol gas fuel
+           clothes books gifts donations travel transport parking tolls postage shipping materials
+           supplies repairs tuition insurance utilities bookings sales revenue income expenses costs
+           damages losses profit profits wages salary salaries bonuses commission deposits)
+  )
+
+  table(:ambiguous_currency_nouns, ["won", "sterling"])
+
+  table(:usages, %{
+    # Not a CLDR unit usage but the same shape of question: what the reader
+    # wants the answer expressed in. `in preferred currency` converts money
+    # the way `in preferred units` converts a quantity.
+    "currency" => :currency,
+    "height" => :person_height,
+    "weight" => :person,
+    "body" => :person,
+    "fluid" => :fluid,
+    "drink" => :fluid,
+    "road" => :road,
+    "land" => :land,
+    "floor" => :floor_space
+  })
+
+  # Reckon.Listed
+
+  table(:listed_openings, ~w(the what what's is calculate find))
+
+  table(:listed_numbers, ~w(the all whole numbers integers from))
+
+  table(:listed_products, "product")
+
+  # Reckon.RunningTotal
+
+  table(
+    :running_total_before,
+    "of|of the|of our|on|on the|off|off the|from|plus|minus|times|split|divide|share"
+  )
+
+  table(
+    :running_total_following,
+    "split|shared|divided|between|among|plus|minus|less|times|in|per|with|as"
+  )
+
+  # Reckon.Sky.Beside
+
+  table(:beside_articles, ~w(the))
+
+  # Reckon.Sky.Phases
+
+  table(:phases_names, %{
+    new_moon: ["new moon"],
+    first_quarter: ["first quarter moon", "first quarter of the moon"],
+    full_moon: ["full moon"],
+    last_quarter: ["last quarter moon", "third quarter moon", "last quarter of the moon"]
+  })
+
+  table(:phases_last, ~w(last previous))
+
+  table(:phases_around, ~w(next the when is was in on after since of ? a coming))
+
+  # Reckon.Sky.Side
+
+  table(:side_sides, %{next: ~w(next), last: ~w(last previous)})
+
+  # Reckon.Sky.Span
+
+  table(:span_words, %{open: ~w(from between), join: ~w(to until till and), close: ~w(are there)})
+
+  table(:span_asked, ~w(time the))
+
+  # Reckon.Temporal.CalendarFact
+
+  table(:calendar_fact_week, [
+    {"week number of", ""},
+    {"week number for", ""},
+    {"week number on", ""},
+    {"the week number of", ""},
+    {"what is the week number of", ""},
+    {"what is the week number for", ""},
+    {"what week number is", ""},
+    {"what week number was", ""},
+    {"what week is", ""},
+    {"what week was", ""},
+    {"what week is", "in"},
+    {"which week is", ""},
+    {"which week is", "in"},
+    {"what week of the year is", ""},
+    {"which week of the year is", ""},
+    {"calendar week of", ""}
+  ])
+
+  none(:calendar_fact_before_week)
+
+  table(:calendar_fact_week_now, [
+    "what week is it",
+    "what week number is it",
+    "which week is it",
+    "what is the week number",
+    "what week of the year is it",
+    "which week of the year is it",
+    "current week number"
+  ])
+
+  table(:calendar_fact_day, [
+    {"what day of the year is", ""},
+    {"what day of the year was", ""},
+    {"which day of the year is", ""},
+    {"day of the year of", ""},
+    {"day of the year for", ""},
+    {"day of year of", ""},
+    {"day of year for", ""}
+  ])
+
+  table(:calendar_fact_day_now, ["what day of the year is it", "which day of the year is it"])
+
+  table(:calendar_fact_leap, [
+    {"is", "a leap year"},
+    {"was", "a leap year"},
+    {"will", "be a leap year"},
+    {"is", "leap year"},
+    {"", "is a leap year"}
+  ])
+
+  table(:calendar_fact_articles, ~w(the))
+
+  # Reckon.Temporal.ClockWords
+
+  table(:clock_words_middles, [
+    {~r/(?<![\p{L}\p{N}.])(?:12\s+)?(?:noon|midday)(?![\p{L}\p{N}-])/iu, "12:00 pm"},
+    {~r/(?<![\p{L}\p{N}.])(?:12\s+)?midnight(?![\p{L}\p{N}-])/iu, "12:00 am"}
+  ])
+
+  table(
+    :clock_words_parts_of_day,
+    ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/])(?<!(?<!\d)-)(?<!\d\d-\d\d-)(?<hour>\d{1,2})(?::(?<minute>\d\d))?(?:\s*o['’]clock)?\s+(?:in the (?<part>morning|afternoon|evening)|(?<night>at night))(?!\p{L})/iu
+  )
+
+  table(
+    :clock_words_near_parts,
+    ~r/(?<!\p{L})(?:(?<tonight>tonight)|(?<day>tomorrow|yesterday|this) (?<part>morning|afternoon|evening|night)) at (?<hour>\d{1,2})(?::(?<minute>\d\d))?(?: ?(?<said>[ap])\.?m\.?)?(?![\d:%\p{L}])/iu
+  )
+
+  table(:clock_words_near_days, {"today", " at "})
+
+  table(:clock_words_spoken, [
+    {~r/(?<![\p{L}\p{N}])half past (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu, 30},
+    # As the British say it, where something says that it is a time.
+    {~r/(?<=\bat |\bby |\buntil |\btill |\bbefore |\bafter )half (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:.%])/iu,
+     30},
+    {~r/(?<![\p{L}\p{N}])(?:a )?quarter past (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
+     15},
+    {~r/(?<![\p{L}\p{N}])(?:a )?quarter to (?!(?:12|twelve) ?[ap]\.?m)(?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
+     -15},
+    {~r/(?<![\p{L}\p{N}\p{Sc}.,:])(?<hour>\d{1,2}|\p{L}+) o['’]clock(?!\p{L})/iu, 0}
+  ])
+
+  table(:clock_words_beside_middles, [
+    {~r/(?<![\p{L}\p{N}])half past (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu, 30},
+    {~r/(?<![\p{L}\p{N}])(?:a )?quarter (?<way>past|to) (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu,
+     15},
+    {~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five)(?: min(?:ute)?s?)? (?<way>past|to) (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu,
+     0}
+  ])
+
+  table(:clock_words_minutes_past, [
+    ~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five)(?: min(?:ute)?s?)? (?<way>past) (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
+    ~r/(?<![\p{L}\p{N}:.,-])(?<count>five|ten|twenty|twenty[- ]five) (?<way>to) (?!(?:12|twelve) ?[ap]\.?m)(?<hour>\d{1,2}|\p{L}+)(?= ?[ap]\.?m)/iu,
+    ~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five) min(?:ute)?s? (?<way>to) (?<hour>\d{1,2}|\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu,
+    ~r/(?:^|(?<=\bat |\bby |\buntil |\btill |\bbefore |\bafter |\bis |['’]s ))(?<count>five|ten|twenty|twenty[- ]five) (?<way>to) (?<hour>\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu
+  ])
+
+  none(:clock_words_before_dash)
+
+  none(:clock_words_bare_hours)
+  table(:clock_words_mornings, ["morning"])
+  table(:clock_words_afternoons, ["afternoon", "evening"])
+  table(:clock_words_late, ["evening", "night"])
+  none(:clock_words_midday)
+  table(:clock_words_at_night, ["at night"])
+
+  # Reckon.Temporal.DayQuestion
+
+  table(:day_question_questions, [
+    "what day is it",
+    "what day is",
+    "what day was it",
+    "what day was",
+    "what day will it be",
+    "what date is it",
+    "what date is",
+    "what date was it",
+    "what date was",
+    "what date will it be",
+    "what is the date",
+    "what's the date",
+    "what will the date be",
+    "what was the date"
+  ])
+
+  table(:day_question_weekdays, [
+    "what day of the week is it",
+    "what day of the week is",
+    "what day of the week will it be",
+    "what day of the week was it",
+    "what day of the week was",
+    "what weekday is it",
+    "what weekday is",
+    "what weekday will it be",
+    "what weekday was it",
+    "which day of the week is it",
+    "which weekday is it",
+    "day of the week"
+  ])
+
+  # Reckon.Temporal.Holidays
+
+  table(:holidays_everywhere, %{
+    "New Year’s Day" => ["new year", "new years", "new year's", "new year's day"],
+    "Epiphany" => ["epiphany"],
+    "Valentine’s Day" => ["valentine's day", "valentine's"],
+    "St. Patrick’s Day" => ["st. patrick's day", "saint patrick's day"],
+    "Ash Wednesday" => ["ash wednesday"],
+    "Good Friday" => ["good friday"],
+    "Easter Sunday" => ["easter", "easter sunday"],
+    "Easter Monday" => ["easter monday"],
+    "Ascension Day" => ["ascension day"],
+    "Pentecost" => ["pentecost", "whit sunday"],
+    "Whit Monday" => ["whit monday"],
+    "Halloween" => ["halloween"],
+    "All Saints’ Day" => ["all saints' day"],
+    "Christmas Eve" => ["christmas eve"],
+    "Christmas Day" => ["christmas", "christmas day", "xmas"],
+    "Boxing Day" => ["boxing day"],
+    "New Year’s Eve" => ["new year's eve"]
+  })
+
+  table(:holidays_called, %{
+    "thanksgiving" => "Thanksgiving Day",
+    "labor day" => "Labour Day",
+    "mlk day" => "Martin Luther King Jr. Day",
+    "martin luther king day" => "Martin Luther King Jr. Day",
+    "presidents' day" => "Washington’s Birthday",
+    "president's day" => "Washington’s Birthday",
+    "black friday" => "Day after Thanksgiving Day"
+  })
+
+  # Reckon.Temporal.Recurrence.Counted
+
+  none(:counted_after_day)
+
+  none(:counted_every)
+
+  none(:counted_articles)
+
+  # Reckon.Temporal.Recurrence.CountedDay
+
+  table(:counted_day_in_words, ~w(in))
+
+  table(:counted_day_one, ~w(a an one))
+
+  # Reckon.Temporal.Recurrence.DayNumbers
+
+  none(:day_numbers_follows)
+
+  # Reckon.Temporal.Recurrence.DayParts
+
+  table(:day_parts_parts, [
+    {:morning, :morning1, ~w(morning mornings)},
+    {:afternoon, :afternoon1, ~w(afternoon afternoons)},
+    {:evening, :evening1, ~w(evening evenings)},
+    {:night, :night1, ~w(night nights)}
+  ])
+
+  table(:day_parts_before, [~w(in the), ~w(at)])
+
+  table(:day_parts_day, "day")
+
+  none(:day_parts_every_before_article)
+  table(:day_parts_plural, ~w(mornings afternoons evenings nights))
+
+  table(:day_parts_every, "every")
+
+  # Reckon.Temporal.Recurrence.Distance
+
+  none(:days_away_contracted)
+  table(:distance_one, ~w(a an one))
+
+  # Reckon.Temporal.Recurrence.Habits
+
+  table(:habits_every, "every")
+
+  none(:habits_day_before_number)
+  none(:habits_on_day)
+
+  table(:habits_adverbs, %{
+    "daily" => {1, "day"},
+    "weekly" => {1, "week"},
+    "biweekly" => {2, "week"},
+    "bi-weekly" => {2, "week"},
+    "fortnightly" => {2, "week"},
+    "monthly" => {1, "month"},
+    "bimonthly" => {2, "month"},
+    "quarterly" => {3, "month"},
+    "annually" => {1, "year"},
+    "yearly" => {1, "year"}
+  })
+
+  table(:habits_counted_workdays, [["weekdays"]])
+  table(:habits_workdays, [["on", "weekdays"], ["weekdays"]])
+
+  none(:habits_days)
+  table(:habits_every_workday, ["weekday"])
+
+  table(:habits_opening, ["on"])
+
+  table(:habits_coming, ["next", "coming", "following"])
+
+  table(:habits_over, ["last", "past", "previous"])
+
+  table(:habits_times, "times")
+
+  none(:habits_invariable)
+  table(:habits_plural, ~r/s$/u)
+
+  table(:habits_weekends, ["weekends"])
+
+  table(:habits_weekend_days, ["Saturday", "and", "Sunday"])
+
+  # Reckon.Temporal.Recurrence.Hourly
+
+  table(:hourly_in_a_word, %{"hourly" => {1, "hour"}, "half-hourly" => {30, "minute"}})
+
+  # Reckon.Temporal.Recurrence.Lasting
+
+  table(:lasting_ahead, [
+    ~w(for the next),
+    ~w(over the next),
+    ~w(during the next),
+    ~w(for),
+    ~w(over)
+  ])
+
+  table(:lasting_behind, [])
+
+  table(:lasting_one, ~w(a an one))
+
+  table(:lasting_times, ~w(time times x))
+
+  table(:lasting_in_a_word, %{"once" => 1, "twice" => 2, "thrice" => 3})
+
+  # Reckon.Temporal.Recurrence.PeriodEnds
+
+  none(:positions_in_month)
+  table(:period_ends_first_and_last, %{1 => "first", -1 => "last"})
+
+  table(:period_ends_day, "day")
+
+  table(:period_ends_edges, %{"start" => 1, "beginning" => 1, "end" => -1, "ends" => -1})
+
+  table(:period_ends_stretches, ~w(middle mid))
+
+  none(:period_ends_contracted)
+  table(:period_ends_of, "of")
+
+  table(:period_ends_bridges, ~w(of the in))
+
+  table(:period_ends_weekend_days, ["Saturday", "and", "Sunday"])
+
+  # Reckon.Temporal.Recurrence.YearDays
+
+  table(:year_days_until, "until")
+
+  # Reckon.Temporal.Remaining
+
+  table(:remaining_left, ~w(left remaining remain))
+
+  table(:remaining_around, ~w(are there is do we i have in of for the))
+
+  # Reckon.Temporal.Scanner
+
+  none(:scanner_is)
+
+  # Reckon.Temporal.TimeRange
+
+  none(:time_range_day_article)
+
+  # Reckon.Temporal.Within
+
+  table(:within_around, ~w(are there do we i have in of during the))
+
+  table(:within_number_of, [~w(number of), ~w(the number of)])
+
+  table(:within_between, ["between"])
+
+  # Reckon.Temporal.ZoneQuestion
+
+  table(:zone_question_differences, [
+    "time difference between",
+    "time difference from",
+    "time zone difference between",
+    "difference in time between",
+    "difference between",
+    "hours between"
+  ])
+
+  table(:zone_question_questions, ["what time", "what's the time"])
+
+  table(
+    :zone_question_around,
+    ~w(what what's time is it it's its in at when if the then , will be local)
+  )
+
+  # Reckon.Tokenizer.AroundAmounts
+
+  table(:around_amounts_between, [
+    {["among", "between"], :divide, :number, ["people", "friends", "of us", "persons"]},
+    {["among", "between"], :divide, :number, :last},
+    {[""], :divide, :number, ["ways", "equal parts"]},
+    {["for"], :divide, :number, ["people per person", "people per head", "people a head"]},
+    {["with", "with a", "at", "at a", "less a", ""], :minus, :percentage,
+     ["off", "discount", "reduction"]},
+    {["with", "with a", "plus a", "and a", "and", ""], :plus, :percentage,
+     ["tip", "surcharge", "markup", "service charge", "service"]},
+    {["increased by", "raised by", "marked up by", "plus a tip of", "plus tip of", "up"], :plus,
+     :percentage, []},
+    {[
+       "decreased by",
+       "reduced by",
+       "lowered by",
+       "marked down by",
+       "discounted by",
+       "with a discount of",
+       "down"
+     ], :minus, :percentage, []},
+    {[
+       "each for",
+       "apiece for",
+       "per person for",
+       "a person for",
+       "per head for",
+       "a head for",
+       "pp for",
+       "each times",
+       "each x"
+     ], :times, :number, []}
+  ])
+
+  table(:around_amounts_shared, [
+    "split",
+    "split in",
+    "split into",
+    "cut in",
+    "cut into",
+    "divided in",
+    "divided into",
+    "split between",
+    "split among",
+    "split by",
+    "split equally between",
+    "split equally among",
+    "split evenly between",
+    "split evenly among",
+    "shared",
+    "shared by",
+    "shared between",
+    "shared among",
+    "shared equally between",
+    "shared equally among",
+    "divided",
+    "divided between",
+    "divided among",
+    "divided equally between",
+    "divided equally among"
+  ])
+
+  table(:around_amounts_before, %{
+    "half off" => {1, 2},
+    "half price" => {1, 2},
+    "half price on" => {1, 2},
+    "half the price of" => {1, 2},
+    "a third off" => {2, 3},
+    "one third off" => {2, 3},
+    "a quarter off" => {3, 4},
+    "one quarter off" => {3, 4},
+    "time and a half on" => {3, 2},
+    "time and a half at" => {3, 2},
+    "time and a half of" => {3, 2},
+    "double time on" => {2, 1},
+    "double time at" => {2, 1}
+  })
+
+  table(:around_amounts_after_amount, %{
+    "half off" => {1, 2},
+    "in half" => {1, 2},
+    "split in half" => {1, 2},
+    "cut in half" => {1, 2},
+    "half price" => {1, 2},
+    "at half price" => {1, 2},
+    "for half price" => {1, 2},
+    "a third off" => {2, 3},
+    "a quarter off" => {3, 4},
+    "halved" => {1, 2},
+    "doubled" => {2, 1},
+    "tripled" => {3, 1},
+    "trebled" => {3, 1},
+    "quadrupled" => {4, 1}
+  })
+
+  table(:around_amounts_portions, ~w(
+      tip gratuity tax commission royalty fee interest deposit discount reduction rebate
+      surcharge markup
+    ))
+
+  table(:around_amounts_unclear, ["save"])
+
+  # Reckon.Tokenizer.BareDays
+
+  table(:bare_days_articles, %{
+    after: [],
+    opens: ["the"],
+    leads: ~w(on by until till from to since before after between due is and -)
+  })
+
+  none(:bare_days_sides)
+
+  table(:bare_days_joins, ~w(and))
+
+  table(:bare_days_hours, ~w(at from between until till))
+
+  table(:bare_days_asked, ["a"])
+
+  table(:bare_days_workdays, ~w(workday weekday working business))
+
+  # Reckon.Tokenizer.BesideDays
+
+  table(:beside_days_beside, %{
+    "eve of" => {1, :before},
+    "day following" => {1, :after},
+    "day preceding" => {1, :before}
+  })
+
+  table(:beside_days_sides, %{before: ["before"], after: ["after"]})
+
+  table(:beside_days_counted_from, [
+    "starting",
+    "starting on",
+    "starting from",
+    "beginning",
+    "beginning on",
+    "counting from"
+  ])
+
+  none(:beside_days_articles)
+
+  # Reckon.Tokenizer.Bookings
+
+  table(:bookings_for, "for")
+
+  table(:bookings_on, ["on"])
+
+  # Reckon.Tokenizer.DayRanges
+
+  table(
+    :day_ranges_month_first,
+    ~r/(?<![\p{L}\p{N}])(?<month>\p{L}{3,9})\.? (?<first>\d{1,2})(?:st|nd|rd|th)?(?: ?[-–—] ?| (?:to|through|thru|until|till) (?:the )?)(?<last>\d{1,2})(?:st|nd|rd|th)?(?=\s*(?:$|[?!;)]|,(?!\d)|\.(?!\d)|\d{4}(?!\d)|(?:in(?! the (?:morning|afternoon|evening))|minus|plus|without|excluding)(?!\p{L})))/iu
+  )
+
+  table(
+    :day_ranges_between_month_first,
+    ~r/(?<![\p{L}\p{N}])between (?<month>\p{L}{3,9})\.? (?<first>\d{1,2})(?:st|nd|rd|th)? and (?:the )?(?<last>\d{1,2})(?:st|nd|rd|th)?(?=\s*(?:$|[?!;)]|,(?!\d)|\.(?!\d)|\d{4}(?!\d)))/iu
+  )
+
+  table(:day_ranges_month_last, [
+    ~r/(?<![\p{L}\p{N}.,:\/-])(?<first>\d{1,2})(?:st|nd|rd|th)?(?: ?[-–—] ?| (?:to|through|until|till) (?:the )?)(?<last>\d{1,2})(?:st|nd|rd|th)? (?:of )?(?<month>\p{L}{3,9})(?!\p{L})/iu,
+    ~r/(?<![\p{L}\p{N}])between (?:the )?(?<first>\d{1,2})(?:st|nd|rd|th)? and (?:the )?(?<last>\d{1,2})(?:st|nd|rd|th)? (?:of )?(?<month>\p{L}{3,9})(?!\p{L})/iu
+  ])
+
+  none(:decade_years)
+  table(:day_ranges_to, " to ")
+
+  # Reckon.Tokenizer.EverydayUnits
+
+  none(:every_other)
+  table(:everyday_units_for, ~w(for over during))
+
+  table(:everyday_units_asking, [
+    ["is", "how", "many"],
+    ["equals", "how", "many"],
+    ["are", "how", "many"],
+    ["=", "how", "many"],
+    ["=", "?"],
+    ["is", "what", "in"],
+    ["into"]
+  ])
+
+  table(:everyday_units_unknown, [])
+
+  # Reckon.Tokenizer.Elisions
+
+  none(:elisions)
+
+  # Reckon.Tokenizer.HourOrNow
+
+  none(:hour_or_now)
+
+  # Reckon.Tokenizer.Factorials
+
+  table(:factorials_names, "factorial")
+
+  # Reckon.Tokenizer.FromDay
+
+  none(:from_day_in)
+  none(:from_day_in_year)
+  none(:from_day_from_now)
+
+  # Reckon.Tokenizer.HalvedMonths
+
+  table(:halved_months_parts, ~w(half third fortnight))
+
+  table(:halved_months_positions, ~w(first second last latter middle other))
+
+  # Reckon.Tokenizer.HolidayNames
+
+  table(:holiday_names_in_year, ["in"])
+
+  table(
+    :holiday_names_follows,
+    ~w(and or last next this of in is was falls on at will it for each every a holiday between from
+      morning afternoon evening night)
+  )
+
+  # Reckon.Tokenizer.Moments
+
+  table(:moments_at, ~w(at))
+
+  none(:moments_hour_articles)
+  table(:moments_on, ~w(on))
+
+  # Reckon.Tokenizer.MoneyPeriods
+
+  none(:money_periods_each)
+
+  none(:money_periods_times)
+
+  table(:money_periods_articles, ~w(a an one))
+
+  # Reckon.Tokenizer.MonthDaySpans
+
+  table(
+    :month_day_spans_spans,
+    ~r/^\s*(?:every|each) month(?<span> (?:from|between) the (?<first>\d{1,2})(?:st|nd|rd|th)? (?:to|through|until|till|and) the (?<last>\d{1,2})(?:st|nd|rd|th)?)(?=[\s.?!]*$)/iu
+  )
+
+  # Reckon.Tokenizer.OperatorWords
+
+  table(:operator_words_signs, ["negative"])
+
+  table(:operator_words_articles, ~w(a an the my our about roughly around))
+
+  # Reckon.Tokenizer.OutOf
+
+  table(:out_of_words, [["out", "of"], ["of"]])
+
+  # Reckon.Tokenizer.PartsOfDay
+
+  table(:parts_of_day_named, %{"tonight" => {0, :night}})
+
+  table(:parts_of_day_this, ~w(this))
+
+  table(:parts_of_day_last_night, [~w(last night)])
+
+  table(:parts_of_day_of, ~w(of on))
+
+  table(:parts_of_day_articles, ~w(the))
+
+  table(:parts_of_day_beside, [{~w(after), :after}, {~w(before), :before}])
+
+  # Reckon.Tokenizer.PerThing
+
+  table(:per_thing_joining, ~w(for times x × * ·))
+
+  # Reckon.Tokenizer.PeriodEdges
+
+  table(:period_edges_edges, %{"start" => 1, "beginning" => 1, "end" => -1})
+
+  table(:period_edges_stretches, %{
+    "early" => :early,
+    "mid" => :middle,
+    "middle" => :middle,
+    "late" => :late
+  })
+
+  table(:period_edges_one_word, %{
+    "month-end" => {:month, -1},
+    "quarter-end" => {:quarter, -1},
+    "year-end" => {:year, -1}
+  })
+
+  table(:period_edges_after_words, "after")
+
+  # Reckon.Tokenizer.PeriodParts
+
+  table(:period_parts_bridges, ~w(of in the))
+
+  table(:period_parts_quarters, ["Q"])
+
+  # Reckon.Tokenizer.Places
+
+  table(
+    :places_questions,
+    {~w(what what's what’s whats is the current local time it now right), ~w(time)}
+  )
+
+  # Reckon.Tokenizer.Remainders
+
+  table(:remainders_before, "remainder")
+
+  # Reckon.Tokenizer.SaidLengths
+
+  table(:said_lengths_plus, ["plus"])
+  table(:said_lengths_times, ["times"])
+  table(:said_lengths_divided, ["divided by"])
+  table(:said_lengths_into, ["in", "to", "as"])
+
+  table(:said_lengths_units, [
+    "minutes",
+    "minute",
+    "mins",
+    "min",
+    "seconds",
+    "second",
+    "hours",
+    "hour"
+  ])
+
+  table(:said_lengths_per, ["per", "a", "an"])
+
+  table(:said_lengths_distances, [
+    "km",
+    "mi",
+    "mile",
+    "miles",
+    "kilometer",
+    "kilometers",
+    "kilometre",
+    "kilometres"
+  ])
+
+  table(:said_lengths_lengths, [
+    {~r/(?<![\p{L}\p{N}])(?:three|3)[ -]quarters of an hour(?!\p{L})/iu, "45 minutes"},
+    {~r/(?<![\p{L}\p{N}])(?:(?:a|one|1) )?quarter of an hour(?!\p{L})/iu, "15 minutes"},
+    {~r/(?<=\d)-(?=(?:hour|minute|day|week|month|night|mile|km)\s+\p{L})/iu, " "}
+  ])
+
+  # Reckon.Tokenizer.SaidWith
+
+  table(:said_with_each_of, ["of"])
+
+  table(:said_with_for, "for")
+
+  table(:said_with_off, ~w(off discount))
+
+  table(:said_with_breaks, ~w(break lunch))
+
+  # Reckon.Tokenizer.Sentence
+
+  table(:sentence_numbered, true)
+
+  # Reckon.Tokenizer.SeveralPlaces
+
+  table(
+    :several_places_asks_time,
+    ~r/^(?:what time is it|what(?:'s| is) the time|(?:current |local )?time|now) in$/iu
+  )
+
+  # Reckon.Tokenizer.SeveralPrices
+
+  table(:several_prices_together, "for")
+
+  table(:several_prices_each, ~w(each apiece))
+
+  table(:several_prices_apart, ~w(
+      between difference or versus vs each apiece per was were now instead before after not
+      change refund refunded credit budget limit balance deposit salary income wage wages pay
+      earn earned earnings savings saved save spent paid owe owed owes left reduced down up
+      from cheaper dearer minus less except without of off worth
+    ))
+
+  table(:several_prices_more, ~w(tip gratuity service surcharge markup))
+
+  table(:several_prices_less, ~w(discount reduction rebate))
+
+  table(:several_prices_with, ~w(with plus))
+
+  # Reckon.Tokenizer.ShortDates
+
+  table(:short_dates_months, %{"sep" => "September", "sept" => "September"})
+
+  table(:short_dates_after_day, ~r/(?<=\d )(\p{L}{3,4})(?![\p{L}\p{N}])\.?/iu)
+
+  # Reckon.Tokenizer.SmallChange
+
+  table(:small_change_hundredths, %{
+    "cent" => ~w(USD EUR AUD CAD NZD SGD HKD)a,
+    "cents" => ~w(USD EUR AUD CAD NZD SGD HKD)a,
+    "penny" => [:GBP],
+    "pennies" => [:GBP],
+    "pence" => [:GBP],
+    "p" => [:GBP]
+  })
+
+  # Reckon.Tokenizer.Spelled
+
+  table(
+    :spelled_shared_by,
+    ~r/(?:(?<!\p{L})(?:split|divided|shared|cut)\s+(?:\p{L}+\s+|\p{Sc}\d[\d.,]*\s+)?(?:into|in|by|between|among)|[\d€]\s*(?:between|among))\s+$/iu
+  )
+
+  table(:spelled_ways_next, ~r/^\s+(?:ways|equal ways)(?!\p{L})/iu)
+
+  table(
+    :spelled_between,
+    ~w(of on off at for in to until after from before by with without over or and as)
+  )
+
+  # Reckon.Tokenizer.SpokenSums
+
+  table(:spoken_sums_before, %{
+    "double" => 2,
+    "twice" => 2,
+    "twice as much as" => 2,
+    "triple" => 3,
+    "treble" => 3,
+    "thrice" => 3,
+    "quadruple" => 4,
+    "square root of" => :root,
+    "root of" => :root,
+    "square of" => {:power, 2},
+    "cube of" => {:power, 3},
+    "sqrt" => :root,
+    "√" => :root
+  })
+
+  table(:spoken_sums_after_number, %{"squared" => {:power, 2}, "cubed" => {:power, 3}})
+
+  table(:spoken_sums_verbs, [
+    {~w(split divide share splitting divided cut), ~w(between among by into in), :divide},
+    {~w(increase raise), ~w(by), :plus},
+    {~w(decrease reduce lower), ~w(by), :minus}
+  ])
+
+  table(:spoken_sums_unanswered, [
+    "what day of the year",
+    "which day of the year",
+    "day of year",
+    "week number",
+    "what week number",
+    "leap year",
+    "plus or minus",
+    "sin",
+    "cos",
+    "tan",
+    "sine",
+    "cosine",
+    "tangent",
+    "absolute value",
+    "ln",
+    "choose",
+    "cube root",
+    "logarithm",
+    "log",
+    "as a decimal",
+    "as decimal",
+    "as a fraction"
+  ])
+
+  table(:spoken_sums_unasked, ["what week", "which week"])
+
+  table(
+    :spoken_sums_holidays,
+    ~w(christmas easter thanksgiving halloween hanukkah ramadan diwali passover)
+  )
+
+  table(:spoken_sums_left_over, ~w(left remaining))
+
+  # Reckon.Tokenizer.TimesThere
+
+  table(:times_there_there, ~w(in at))
+
+  # Reckon.Tokenizer.ToldSums
+
+  table(:told_sums_told, [
+    {~w(add), ~w(to and), :plus},
+    {~w(subtract take deduct), ~w(from), {:turned, :minus}},
+    {~w(multiply), ~w(by with and), :times},
+    {~w(divide split), ~w(by), :divide}
+  ])
+
+  table(:spoken_sums_plus_minus, {~w(plus), ~w(minus)})
+
+  table(:told_sums_compared, %{
+    "more than" => :plus,
+    "less than" => :minus,
+    "fewer than" => :minus
+  })
+
+  # Reckon.Trip
+
+  none(:trip_counted_from)
+
+  # Reckon.Tokenizer.UnreadSums
+
+  table(:unread_sums_rounding, ~w(round rounded))
+
+  table(:unread_sums_halves, ~w(half))
+
+  table(:unread_sums_over, ~w(over by))
+
+  table(:unread_periods_yearly, ~w(yearly annually quarterly monthly fortnightly biweekly weekly))
+  table(:unread_sums_added, ~w(plus minus))
+
+  table(:unread_sums_in_price, [])
+
+  table(:unread_sums_growing, ~w(double triple))
+
+  # Reckon.Tokenizer.WayThere
+
+  table(:way_there_to, ["to"])
+
+  # Reckon.Tokenizer.WrittenOrdinals
+
+  none(:written_ordinals_first)
+
+  none(:written_ordinals_suffixes)
+end

@@ -8,64 +8,9 @@ defmodule Reckon.Tokenizer.UnreadSums do
   # with the number that was there before. So the word is made `:malformed`, and
   # the line refused by its name.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @amounts [:number, :money, :percentage]
-
-  # After a number, and before one that is not whole.
-  @rounding %{
-    en: ~w(round rounded),
-    de: ~w(runde runden gerundet aufgerundet abgerundet),
-    fr: ~w(arrondi arrondir arrondis arrondie),
-    es: ~w(redondea redondear redondeado redondeada),
-    ja: ~w(四捨五入 切り上げ 切り捨て)
-  }
-
-  # `half of 9` and `half a kilo` are read.
-  @halves %{
-    en: ~w(half),
-    de: ~w(hälfte),
-    fr: ~w(moitié demi demie),
-    es: ~w(mitad medio media),
-    ja: ~w(半分)
-  }
-
-  # A mark out of twenty, a pressure, the sides of a board, or a quotient. And how
-  # far something goes, `9 hasta 5`.
-  @over %{
-    en: ~w(over by),
-    de: ~w(über),
-    fr: ~w(sur par jusqu'à jusqu’à),
-    es: ~w(sobre hasta),
-    ja: []
-  }
-
-  # `$100 plus tax`, where nobody has said how much the tax is.
-  @added %{
-    en: ~w(plus minus),
-    de: ~w(plus minus zzgl zuzüglich abzüglich),
-    fr: ~w(plus moins),
-    es: ~w(más menos),
-    ja: []
-  }
-
-  # `1100円の10%税抜き`, the price without a tax that is in it.
-  @in_price %{
-    en: [],
-    de: [],
-    fr: [],
-    es: [],
-    ja: ~w(税込 税込み 税抜 税抜き 抜き 込み)
-  }
-
-  # `how long to double at 7%`
-  @growing %{
-    en: ~w(double triple),
-    de: ~w(verdoppeln verdoppelt verdreifachen),
-    fr: ~w(doubler tripler),
-    es: ~w(duplicar duplicarse triplicar),
-    ja: ~w(2倍 倍増)
-  }
 
   @bases ~w(
     hex hexadecimal binary octal decimal base roman words
@@ -83,14 +28,14 @@ defmodule Reckon.Tokenizer.UnreadSums do
       if in_percent?(tokens, locale) do
         []
       else
-        Map.fetch!(@over, language)
+        Language.fetch!(:unread_sums_over, language)
       end
 
     marked(tokens, nil, %{
-      rounding: Map.fetch!(@rounding, language),
-      halves: Map.fetch!(@halves, language),
+      rounding: Language.fetch!(:unread_sums_rounding, language),
+      halves: Language.fetch!(:unread_sums_halves, language),
       over: over,
-      added: Map.fetch!(@added, language),
+      added: Language.fetch!(:unread_sums_added, language),
       never: growing(tokens, language) ++ in_price(tokens, language)
     })
   end
@@ -99,7 +44,7 @@ defmodule Reckon.Tokenizer.UnreadSums do
     amounts = Enum.filter(tokens, &(&1.kind in @amounts))
 
     if match?([%Token{kind: :percentage}], amounts) do
-      Map.fetch!(@growing, language)
+      Language.fetch!(:unread_sums_growing, language)
     else
       []
     end
@@ -109,7 +54,7 @@ defmodule Reckon.Tokenizer.UnreadSums do
     kinds = Enum.map(tokens, & &1.kind)
 
     if :percentage in kinds and :operator not in kinds do
-      Map.fetch!(@in_price, language)
+      Language.fetch!(:unread_sums_in_price, language)
     else
       []
     end

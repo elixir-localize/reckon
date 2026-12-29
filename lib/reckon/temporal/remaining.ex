@@ -7,23 +7,9 @@ defmodule Reckon.Temporal.Remaining do
   # Days are counted to the last day of the period, so none are left on it, and
   # hours to the moment that the period is over.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @marks ["?", "？"]
-
-  @left %{
-    en: ~w(left remaining remain),
-    de: ~w(noch übrig bleiben verbleiben verbleibende verbleibenden),
-    fr: ~w(reste-t-il restent restants restant restantes reste),
-    es: ~w(quedan faltan restan restantes que queda)
-  }
-
-  @around %{
-    en: ~w(are there is do we i have in of for the),
-    de: ~w(gibt es sind hat haben wir in im der des),
-    fr: ~w(il y a en dans de du le la l' l’ avant),
-    es: ~w(hay en de del el la le al)
-  }
 
   # What follows the period in Japanese.
   @asked %{
@@ -65,7 +51,7 @@ defmodule Reckon.Temporal.Remaining do
   # Whether a word says that what is left is asked for.
   @spec left?(String.t(), Locales.tag()) :: boolean()
   def left?(word, locale) do
-    word in Map.get(@left, Locales.language(locale), ["残り"])
+    word in Language.get(:remaining_left, Locales.language(locale), ["残り"])
   end
 
   defp left([%Token{kind: :temporal} = period | rest], :ja, _locale) do
@@ -85,7 +71,9 @@ defmodule Reckon.Temporal.Remaining do
 
   defp left(tokens, language, locale) do
     words = Enum.map(tokens, &String.downcase(&1.source))
-    said = Map.fetch!(@left, language) ++ Map.fetch!(@around, language)
+
+    said =
+      Language.fetch!(:remaining_left, language) ++ Language.fetch!(:remaining_around, language)
 
     if Enum.any?(words, &left?(&1, locale)) do
       tokens

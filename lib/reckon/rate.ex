@@ -197,6 +197,15 @@ defmodule Reckon.Rate do
 
   """
   @spec multiply(t(), Unit.t()) :: {:ok, Money.t()} | {:error, term()}
+  # `2 hours and 30 minutes` has a value for each of its units.
+  def multiply(%__MODULE__{} = rate, %Unit{value: [_ | _]} = quantity) do
+    [largest | _smaller] = String.split(quantity.name, "-and-")
+
+    with {:ok, whole} <- Unit.convert(quantity, largest) do
+      multiply(rate, whole)
+    end
+  end
+
   def multiply(%__MODULE__{} = rate, %Unit{value: value} = quantity) do
     with {:ok, factor} <- ratio(quantity.name, rate.per.name) do
       Money.mult(rate.amount, factor * value)

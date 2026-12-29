@@ -10,7 +10,7 @@ defmodule Reckon.Temporal.Recurrence.Positions do
   # line is refused rather than answered with half of it.
 
   alias Almanac.Months
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.WeekdayList
 
   # An ordinal written in digits — `4th`, `13th`. No locale spells these, and
@@ -206,10 +206,12 @@ defmodule Reckon.Temporal.Recurrence.Positions do
     Enum.to_list(first..12) ++ Enum.to_list(1..last)
   end
 
+  # The `a` of `ogni lunedì a giugno` is no `to`.
   defp run_up_to?([{_value, first, _width} | _rest], words, locale) when first > 0 do
-    words
-    |> Enum.at(first - 1)
-    |> Lexicon.link(locale) == {:ok, :span}
+    before = Enum.at(words, first - 1)
+    in_month = Language.get(:positions_in_month, Locales.language(locale), [])
+
+    Lexicon.link(before, locale) == {:ok, :span} and before not in in_month
   end
 
   defp run_up_to?(_run, _words, _locale) do

@@ -5,13 +5,10 @@ defmodule Reckon.Temporal.Recurrence.Counted do
   # the order the rest of the matcher reads: `un lundi sur deux`, `un día de cada
   # tres`, `2日ごとに`, `1日おきに`.
 
-  alias Reckon.{Lexicon, Locales, Token}
-  alias Reckon.Temporal.Recurrence.WeekdayList
+  import Reckon.Language, only: [trait?: 2]
 
-  @after_day %{fr: ["sur"], es: ["de", "cada"]}
-  @every %{fr: "chaque", es: "cada", ja: "毎"}
-  # `un week-end` is one weekend by the time it is read here.
-  @articles %{fr: ~w(un une 1), es: ~w(un una 1)}
+  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.Temporal.Recurrence.WeekdayList
 
   # `2日毎`, whose unit the dictionary joins to the word after it.
   @joined %{
@@ -56,11 +53,11 @@ defmodule Reckon.Temporal.Recurrence.Counted do
     tokens
   end
 
-  defp weeks(8, language) when language in [:fr, :es] do
+  defp weeks(8, language) when trait?(language, :weeks_of_eight_days) do
     {:ok, 1}
   end
 
-  defp weeks(15, language) when language in [:fr, :es] do
+  defp weeks(15, language) when trait?(language, :weeks_of_eight_days) do
     {:ok, 2}
   end
 
@@ -77,11 +74,12 @@ defmodule Reckon.Temporal.Recurrence.Counted do
   end
 
   defp arranged([%Token{} = article, %Token{} = day | rest] = tokens, language, locale)
-       when language in [:fr, :es] do
-    words = Map.fetch!(@after_day, language)
+       when trait?(language, :article_for_every) do
+    words = Language.fetch!(:counted_after_day, language)
     {between, rest} = Enum.split(rest, length(words))
 
-    if String.downcase(article.source) in Map.fetch!(@articles, language) and repeats?(day) and
+    if String.downcase(article.source) in Language.fetch!(:counted_articles, language) and
+         repeats?(day) and
          Enum.map(between, &String.downcase(&1.source)) == words do
       counted(day, rest, tokens, language, locale)
     else
@@ -215,6 +213,6 @@ defmodule Reckon.Temporal.Recurrence.Counted do
   end
 
   defp every(language) do
-    Token.new(:word, "", Map.fetch!(@every, language))
+    Token.new(:word, "", Language.fetch!(:counted_every, language))
   end
 end

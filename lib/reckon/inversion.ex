@@ -36,11 +36,10 @@ defmodule Reckon.Inversion do
 
   """
 
-  alias Localize.Unit
-  alias Reckon.{Lexicon, Locales, Percentage, Rate, Token}
+  import Reckon.Language, only: [trait?: 2]
 
-  # The word between the two halves of a proportion.
-  @proportions %{en: ["as"], de: ["wie"], fr: ["que"], es: ["como"]}
+  alias Localize.Unit
+  alias Reckon.{Language, Lexicon, Locales, Percentage, Rate, Token}
 
   @type node_type :: {:inversion, atom(), map()}
 
@@ -134,7 +133,7 @@ defmodule Reckon.Inversion do
     with {:ok, first} <- only_value(first),
          {:ok, second} <- only_value(second) do
       {part, whole} =
-        if Locales.language(question.locale) == :ja do
+        if trait?(Locales.language(question.locale), :particles) do
           {second, first}
         else
           {first, second}
@@ -175,7 +174,7 @@ defmodule Reckon.Inversion do
   end
 
   defp proportion?(words, language) do
-    Enum.any?(Map.get(@proportions, language, []), &(&1 in words))
+    Enum.any?(Language.get(:inversion_proportions, language, []), &(&1 in words))
   end
 
   # The same proportion with what is asked for at its end: `5 is to 10 as what is

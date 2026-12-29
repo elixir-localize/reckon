@@ -8,27 +8,14 @@ defmodule Reckon.Tokenizer.MonthDaySpans do
   # Nothing but the repeat and its days may be on the line, since `every month from
   # the 1st to the 5th of June` is something else.
 
-  alias Reckon.{Locales, Plain}
+  alias Reckon.{Language, Locales, Plain}
   alias Reckon.Tokenizer.Spelled
-
-  @spans %{
-    en:
-      ~r/^\s*(?:every|each) month(?<span> (?:from|between) the (?<first>\d{1,2})(?:st|nd|rd|th)? (?:to|through|until|till|and) the (?<last>\d{1,2})(?:st|nd|rd|th)?)(?=[\s.?!]*$)/iu,
-    de:
-      ~r/^\s*(?:jeden Monat|jeweils)(?<span> (?:vom|von dem) (?<first>\d{1,2})\. bis (?:zum )?(?<last>\d{1,2})\.)(?=[\s.?!]*$)/iu,
-    fr:
-      ~r/^\s*(?:tous les mois|chaque mois)(?<span> du (?<first>\d{1,2})(?:er)? au (?<last>\d{1,2}))(?=[\s.?!]*$)/iu,
-    es:
-      ~r/^\s*(?:cada mes|todos los meses)(?<span> del (?<first>\d{1,2}) al (?<last>\d{1,2}))(?=[\s.?!]*$)/iu,
-    ja:
-      ~r/^\s*毎月(?<span>(?<first>\d{1,2})日(?:から|[-–—~〜～])(?<last>\d{1,2})日(?:まで)?)(?=[\s。.?!？！]*$)/u
-  }
 
   @doc false
   @spec digits(String.t(), Locales.tag()) :: {String.t(), [Plain.replacement()]}
   def digits(text, locale) do
     language = Locales.language(locale)
-    pattern = Map.fetch!(@spans, language)
+    pattern = Language.fetch!(:month_day_spans_spans, language)
 
     replacements =
       for [{start, length}, first, last] <-
@@ -62,6 +49,10 @@ defmodule Reckon.Tokenizer.MonthDaySpans do
 
   defp written(days, :es) do
     " el " <> listed(days, &Integer.to_string/1, " y el ")
+  end
+
+  defp written(days, :it) do
+    " il " <> listed(days, &Integer.to_string/1, " e il ")
   end
 
   defp written(days, :ja) do

@@ -23,7 +23,7 @@ defmodule Reckon.Temporal.TimeRange do
   # range needs more of it: see `joined?/3`.
 
   alias Almanac.{Months, Weekdays}
-  alias Reckon.{Lexicon, Locales, Units}
+  alias Reckon.{Language, Lexicon, Locales, Units}
 
   # An hour, its minutes, and the word after it. `時間` is a length of time and
   # `時半` is half past, so neither is the word for an hour. A comma belongs to a
@@ -51,12 +51,6 @@ defmodule Reckon.Temporal.TimeRange do
 
   # And what it may not: the sum it belongs to, or the month it is a day of.
   @part_of_a_sum ~r/(?:[-+*\/×÷^−]\s*|[年月]\s*)$/u
-
-  # `le 15 à 15h` is a day and its time, and `table pour 5 à 18h` a table for five.
-  @day_article %{
-    fr: ~r/(?<!\p{L})(?:le|au|du|pour|sur)\s+$/iu,
-    es: ~r/(?<!\p{L})(?:el|al|del|día)\s+$/iu
-  }
 
   @last_word ~r/(\p{L}+)\.?\s+$/u
 
@@ -328,7 +322,7 @@ defmodule Reckon.Temporal.TimeRange do
 
   # `le 13 à 22h`, `viernes 13 a medianoche`
   defp day?(before, locale) do
-    article = Map.get(@day_article, Locales.language(locale))
+    article = Language.get(:time_range_day_article, Locales.language(locale))
 
     not is_nil(article) and
       (Regex.match?(article, before) or weekday?(Regex.run(@last_word, before), locale))

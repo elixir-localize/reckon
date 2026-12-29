@@ -15,8 +15,10 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   # A weekday is an end only where it is not one of a span of them: `every day
   # until Friday`, and not `every Monday to Friday`.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.{Months, Weekdays}
-  alias Reckon.{Lexicon, Locales, Temporal, Token, Tokenizer}
+  alias Reckon.{Language, Lexicon, Locales, Temporal, Token, Tokenizer}
   alias Reckon.Temporal.Recurrence.WeekdayList
   alias Reckon.Temporal.Week
 
@@ -25,8 +27,8 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
 
   # What puts one weekday beside a date.
   @beside [:from, :after, :before, :by]
-  @links ~w(and und et y e)
-  @between ~w(between zwischen entre)
+  @links Language.words(:bounds_links)
+  @between Language.words(:link_between)
   @dashes ["-", "–", "—", "~", "〜", "～"]
 
   # A leap day is eight years from the next one at the most.
@@ -621,7 +623,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   end
 
   defp named([%Token{kind: :word, source: source} | _rest], locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :unspaced) do
       case Weekdays.resolve(source, locale) do
         {:ok, weekday} -> {{:weekday, weekday}, 1}
         :error -> nil
@@ -653,7 +655,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
 
   # `hasta el 15` and `jusqu'au 15`, where `until 15` is no date in English.
   defp day_number([%Token{value: day} | rest], language)
-       when day in 1..31 and language in [:es, :fr] do
+       when day in 1..31 and trait?(language, :bare_day_numbers) do
     if day_ends?(rest) do
       {%{calendar: Calendar.ISO, day: day}, 1}
     end

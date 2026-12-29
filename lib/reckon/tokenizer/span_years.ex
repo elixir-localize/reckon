@@ -11,14 +11,14 @@ defmodule Reckon.Tokenizer.SpanYears do
   # The day of `every June 5 until December 30, 2028` is in no one year, and neither
   # is the second of `every Monday and June 5 until December 30, 2028`.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @joining [:to, :minus, :intersect]
 
   # `zwischen dem 1. Juni und dem 5. Juni 2027`
-  @articles ~w(the dem den der zum am le el)
+  @articles Language.words(:span_years_articles)
 
-  @links ~w(and or und oder et ou y o e , と や か 、)
+  @links Language.words(:span_years_links) ++ ~w(, 、)
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]

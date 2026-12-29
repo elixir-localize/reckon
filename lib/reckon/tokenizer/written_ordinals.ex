@@ -8,17 +8,11 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
   # English is read on every sheet. The others are read on their own, since
   # `2e` on an English sheet is anything but the second.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @english ~w(st nd rd th)
-
-  # The first has forms of its own in French and Spanish.
-  @first %{fr: ~w(er re ère), es: ~w(er .er)}
-
-  @suffixes %{
-    fr: ~w(e ème eme nd nde),
-    es: ~w(º ª .º .ª ° .° o. a.)
-  }
 
   # What German counts with a point. Anything else after `2.` is the start of
   # another sentence.
@@ -163,15 +157,17 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
   end
 
   defp local?(:es, value, suffix, _rest, _context) when value in [1, 3] do
-    suffix in @suffixes.es or suffix in @first.es
+    suffix in Language.fetch!(:written_ordinals_suffixes, :es) or
+      suffix in Language.fetch!(:written_ordinals_first, :es)
   end
 
   defp local?(:fr, 1, suffix, _rest, _context) do
-    suffix in @first.fr
+    suffix in Language.fetch!(:written_ordinals_first, :fr)
   end
 
-  defp local?(language, _value, suffix, _rest, _context) when language in [:fr, :es] do
-    suffix in Map.fetch!(@suffixes, language)
+  defp local?(language, _value, suffix, _rest, _context)
+       when trait?(language, :marked_ordinals) do
+    suffix in Language.fetch!(:written_ordinals_suffixes, language)
   end
 
   defp local?(_language, _value, _suffix, _rest, _context) do

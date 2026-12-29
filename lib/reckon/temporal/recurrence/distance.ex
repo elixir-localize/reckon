@@ -4,7 +4,9 @@ defmodule Reckon.Temporal.Recurrence.Distance do
   # What a line says that a day is from another: `3 days`, `the day`, `the third
   # day`, `a month`, `2 workdays`, `half an hour`.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.{CountedDay, Moved}
 
   @days %{day: 1, week: 7}
@@ -21,15 +23,7 @@ defmodule Reckon.Temporal.Recurrence.Distance do
   # `une demi-heure` is one word.
   @in_a_word %{"demi-heure" => "hour", "demi-journée" => "day"}
 
-  @joining ~w(and und et y e と)
-
-  @one %{
-    en: ~w(a an one),
-    de: ~w(ein eine einen einer),
-    fr: ~w(un une),
-    es: ~w(un una),
-    ja: []
-  }
+  @joining Language.words(:distance_joining)
 
   @working_day "day"
 
@@ -122,7 +116,8 @@ defmodule Reckon.Temporal.Recurrence.Distance do
   # `half an hour`, `media hora`, `eine halbe Stunde`
   defp half?([one, other | rest], each, locale) do
     (half?(one, locale) and (each?(other, each) or next_is?(rest, each))) or
-      (word(one) in Map.fetch!(@one, Locales.language(locale)) and half?(other, locale) and
+      (word(one) in Language.fetch!(:distance_one, Locales.language(locale)) and
+         half?(other, locale) and
          next_is?(rest, each))
   end
 
@@ -290,7 +285,7 @@ defmodule Reckon.Temporal.Recurrence.Distance do
 
   # `day before`, where `days before` asks how many there are, and `third day after`.
   defp one(%Token{kind: :unit} = token, rest, locale) do
-    if Locales.language(locale) == :ja or Lexicon.plural_unit?(word(token), locale) do
+    if trait?(Locales.language(locale), :particles) or Lexicon.plural_unit?(word(token), locale) do
       :error
     else
       with {:ok, amount, []} <- CountedDay.amount([Token.new(:number, 1, "1"), token], locale) do

@@ -12,7 +12,7 @@ defmodule Reckon.Tokenizer.HolidayNames do
   # A holiday before another word is what that word is of, as in `Christmas dinner`,
   # and stays a word.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Holidays
   alias Reckon.Temporal.Recurrence.{DayParts, Lasting}
 
@@ -29,28 +29,6 @@ defmodule Reckon.Tokenizer.HolidayNames do
 
   @with_year ~r/^(.*\D) ([1-9]\d{3})$/u
 
-  # `Easter in 2027`
-  @in_year %{en: ["in"], de: ["im", "in", "Jahr"], fr: ["en"], es: ["en", "de"], ja: []}
-
-  # The words that may come after a day that is meant as one.
-  @follows %{
-    en:
-      ~w(and or last next this of in is was falls on at will it for each every a holiday between from
-      morning afternoon evening night),
-    de:
-      ~w(oder letztes letzten letzter nächstes nächsten nächster dieses diesen dieser im ist war und
-      um von zwischen fällt auf herum vom für jedes jeden ein
-      früh morgens abends morgen vormittag mittag nachmittag abend nacht),
-    fr:
-      ~w(ou dernier dernière prochain prochaine cet cette est en de et à tombe était pendant chaque tous un sur
-        matin après-midi soir nuit au dans
-        jusqu'en jusqu’en jusqu'au jusqu’au jusqu'à jusqu’à durant pour dès depuis entre),
-    es:
-      ~w(o pasado pasada próximo próxima este esta es en de del y a las cae fue que durante cada todos un hasta
-        por entre desde al),
-    ja: []
-  }
-
   # What a day is moved by in Japanese: `母の日の翌朝`, `クリスマスの前の晩`.
   @beside_a_day ~w(前 後 次 翌 翌日 前日 翌朝 翌晩 前夜)
 
@@ -62,8 +40,9 @@ defmodule Reckon.Tokenizer.HolidayNames do
         locale: locale,
         every?: Enum.any?(tokens, &Lexicon.every?(String.downcase(&1.source), locale)),
         variables: Enum.map(Keyword.get(options, :variables, []), &spaced/1),
-        follows: Map.fetch!(@follows, Locales.language(locale)) ++ excepting(locale),
-        in_year: Map.fetch!(@in_year, Locales.language(locale)),
+        follows:
+          Language.fetch!(:holiday_names_follows, Locales.language(locale)) ++ excepting(locale),
+        in_year: Language.fetch!(:holiday_names_in_year, Locales.language(locale)),
         today: Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
       }
 
@@ -232,13 +211,17 @@ defmodule Reckon.Tokenizer.HolidayNames do
     |> Token.covering(covered)
   end
 
-  defp fields(holiday, nil, today) do
+  @doc false
+  # The fields of a holiday, which has the day that it is on as well: the nearest, or the
+  # one of a year.
+  @spec fields({String.t(), atom()}, integer() | nil, Date.t()) :: map()
+  def fields(holiday, nil, today) do
     holiday
     |> on(:nearest, today)
     |> Map.put(:holiday, holiday)
   end
 
-  defp fields(holiday, year, today) do
+  def fields(holiday, year, today) do
     holiday
     |> on(year, today)
     |> Map.merge(%{holiday: holiday, year: year})

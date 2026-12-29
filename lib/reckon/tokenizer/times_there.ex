@@ -10,23 +10,15 @@ defmodule Reckon.Tokenizer.TimesThere do
   #
   # A repeat has a place for all of its times, which `Reckon.Temporal.Recurrence` reads.
 
-  alias Reckon.{Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Zones
 
-  # What says where a time is, and not what it is converted to.
-  @there %{
-    en: ~w(in at),
-    de: ~w(in),
-    fr: ~w(à au aux en),
-    es: ~w(en),
-    ja: []
-  }
-
   # What may be between a time and its day.
-  @on ~w(on am le el)
+  @on Language.words(:times_there_on)
 
   # Before a time, `at 6pm` and `a las 18:00`.
-  @at ~w(at um à a la las)
 
   # Between a place and its time in Japanese, and what follows the first of two times.
   @joiners ~w(の で 時間 は)
@@ -36,9 +28,9 @@ defmodule Reckon.Tokenizer.TimesThere do
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     language = Locales.language(locale)
-    there = {Map.fetch!(@there, language), locale}
+    there = {Language.fetch!(:times_there_there, language), locale}
 
-    if language == :ja do
+    if trait?(language, :particles) do
       place_first(tokens, locale)
     else
       tokens
@@ -53,7 +45,7 @@ defmodule Reckon.Tokenizer.TimesThere do
   def there?(%Token{value: :to, source: source}) do
     word = String.downcase(source)
 
-    Enum.any?(@there, fn {_language, words} -> word in words end)
+    Enum.any?(Language.table(:times_there_there), fn {_language, words} -> word in words end)
   end
 
   def there?(_token) do
@@ -88,7 +80,7 @@ defmodule Reckon.Tokenizer.TimesThere do
     {words, rest} = Enum.split_while(tokens, &(&1.kind == :word))
     {place, rest} = Enum.split(rest, 2)
 
-    case {place, Enum.split_while(rest, &at?/1)} do
+    case {place, Enum.split_while(rest, &at?(&1, elem(there, 1)))} do
       {[_joiner, _place], {at, [time | rest]}} ->
         words ++ place_then_time(place ++ at, time, rest, there)
 
@@ -97,8 +89,8 @@ defmodule Reckon.Tokenizer.TimesThere do
     end
   end
 
-  defp at?(%Token{source: source}) do
-    String.downcase(source) in @at
+  defp at?(%Token{source: source}, locale) do
+    Language.word?(:hourly_at, String.downcase(source), locale)
   end
 
   defp place_then_time([joiner, place | _words] = before, time, rest, {words, locale}) do

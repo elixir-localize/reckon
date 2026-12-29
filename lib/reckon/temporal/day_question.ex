@@ -8,96 +8,8 @@ defmodule Reckon.Temporal.DayQuestion do
   # weekday it is, and is read elsewhere. `what day of the week is it in 100 days`
   # asks for the weekday of such a day.
 
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Relative
-
-  @questions %{
-    en: [
-      "what day is it",
-      "what day is",
-      "what day was it",
-      "what day was",
-      "what day will it be",
-      "what date is it",
-      "what date is",
-      "what date was it",
-      "what date was",
-      "what date will it be",
-      "what is the date",
-      "what's the date",
-      "what will the date be",
-      "what was the date"
-    ],
-    de: [
-      "welcher tag ist es",
-      "welcher tag ist",
-      "welcher tag war es",
-      "welcher tag war",
-      "welches datum ist",
-      "welches datum war",
-      "welches datum haben wir",
-      "welches datum hatten wir"
-    ],
-    fr: [
-      "quel jour serons-nous",
-      "quel jour sera-t-on",
-      "quel jour étions-nous",
-      "quel jour était-on",
-      "quelle est la date",
-      "quelle date sera-t-on",
-      "quelle date serons-nous",
-      "quelle date était-ce",
-      "quelle sera la date",
-      "quelle était la date"
-    ],
-    es: [
-      "qué día es",
-      "qué día será",
-      "qué día fue",
-      "qué día era",
-      "qué fecha es",
-      "qué fecha será",
-      "qué fecha fue",
-      "qué fecha era"
-    ]
-  }
-
-  @weekdays %{
-    en: [
-      "what day of the week is it",
-      "what day of the week is",
-      "what day of the week will it be",
-      "what day of the week was it",
-      "what day of the week was",
-      "what weekday is it",
-      "what weekday is",
-      "what weekday will it be",
-      "what weekday was it",
-      "which day of the week is it",
-      "which weekday is it",
-      "day of the week"
-    ],
-    de: [
-      "welcher wochentag ist es",
-      "welcher wochentag ist",
-      "welcher wochentag war es",
-      "welcher wochentag war"
-    ],
-    fr: [
-      "quel jour de la semaine",
-      "quel jour de la semaine sera-t-on",
-      "quel jour de la semaine serons-nous",
-      "quel jour de la semaine était-on",
-      "quel jour de la semaine étions-nous"
-    ],
-    es: [
-      "qué día de la semana es",
-      "qué día de la semana será",
-      "qué día de la semana fue",
-      "qué día de la semana era"
-    ],
-    ja: ["は何曜日", "は何曜日ですか"]
-  }
 
   @japanese ["は何日", "は何日ですか", "は何月何日", "は何月何日ですか", "の日付"]
   @longest 7
@@ -123,7 +35,7 @@ defmodule Reckon.Temporal.DayQuestion do
     locale = Keyword.fetch!(options, :locale)
     language = Locales.language(locale)
     tokens = Enum.reject(tokens, &(&1.source in ["?", "？"]))
-    rest = without_question(tokens, language, Map.fetch!(@weekdays, language))
+    rest = without_question(tokens, language, Language.fetch!(:day_question_weekdays, language))
 
     if is_nil(rest) or not Enum.any?(rest, &(&1.kind == :unit)) do
       :error
@@ -149,7 +61,7 @@ defmodule Reckon.Temporal.DayQuestion do
   end
 
   defp questions(language) do
-    Map.get(@questions, language, @questions.en)
+    Language.fetch!(:day_question_questions, language)
   end
 
   defp without_question(tokens, :ja, questions) do

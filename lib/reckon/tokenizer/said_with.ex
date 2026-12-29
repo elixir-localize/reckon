@@ -10,38 +10,11 @@ defmodule Reckon.Tokenizer.SaidWith do
   # `€45 per person for 3 people for 2 nights`, which does not say whether the
   # price is for each night.
 
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
 
-  # What stands between how many there are and how much each is.
-  @each_of %{
-    en: ["of"],
-    de: ["à", "a", "von", "zu", "mit"],
-    fr: ["de", "à"],
-    es: ["de"],
-    ja: []
-  }
+  @heads Language.words(:said_with_heads)
 
-  @for %{en: "for", de: "für", fr: "pour", es: "para", ja: nil}
-
-  @heads ~w(head kopf nase tête cabeza)
-
-  @off %{
-    en: ~w(off discount),
-    de: ~w(rabatt nachlass skonto),
-    fr: ~w(remise réduction rabais),
-    es: ~w(descuento rebaja),
-    ja: ~w(引き オフ 割引 off)
-  }
-
-  @breaks %{
-    en: ~w(break lunch),
-    de: ~w(pause mittagspause),
-    fr: ~w(pause),
-    es: ~w(pausa descanso),
-    ja: ~w(休憩)
-  }
-
-  @with ~w(with including mit inklusive avec con)
+  @with Language.words(:said_with_with)
 
   # A period worked in, and what is worked in each.
   @inside %{
@@ -52,12 +25,12 @@ defmodule Reckon.Tokenizer.SaidWith do
   }
 
   @commas [",", "、", "，"]
-  @linking ~w(de)
-  @less ["-", "minus", "less", "weniger", "abzüglich", "moins", "menos"]
+  @linking Language.words(:said_with_linking)
+  @less ["-" | Language.words(:said_with_less)]
   @several 1..999
 
   # `20 out of 30 km` counts nothing.
-  @no_thing ~w(out more less each all)
+  @no_thing Language.words(:said_with_no_thing)
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -65,10 +38,10 @@ defmodule Reckon.Tokenizer.SaidWith do
     language = Locales.language(locale)
 
     context = %{
-      each_of: Map.fetch!(@each_of, language),
-      for: Map.fetch!(@for, language),
-      off: Map.fetch!(@off, language),
-      breaks: Map.fetch!(@breaks, language)
+      each_of: Language.fetch!(:said_with_each_of, language),
+      for: Language.fetch!(:said_with_for, language),
+      off: Language.fetch!(:said_with_off, language),
+      breaks: Language.fetch!(:said_with_breaks, language)
     }
 
     tokens

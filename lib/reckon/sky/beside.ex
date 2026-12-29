@@ -8,7 +8,9 @@ defmodule Reckon.Sky.Beside do
   # Each is what `Sky` reads with something before it or after it, so the rest of the
   # line is given back to `Sky` and what it answers is a value like any other.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Sky.{Phases, Side}
   alias Reckon.Temporal.Countdown
 
@@ -16,15 +18,6 @@ defmodule Reckon.Sky.Beside do
   @days ~w(day week fortnight month quarter year)
   @most_seconds 86_400
   @most_days 100_000
-
-  # Between a length of time and the event it is beside.
-  @articles %{
-    en: ~w(the),
-    de: ~w(dem der den zum zur),
-    fr: ~w(le la l' l’ du),
-    es: ~w(el la del),
-    ja: []
-  }
 
   @phases Phases.events()
 
@@ -68,7 +61,7 @@ defmodule Reckon.Sky.Beside do
   end
 
   defp before_or_after(tokens, locale, read) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       after_event(Enum.reverse(tokens), read)
     else
       before_event(tokens, locale, read)
@@ -149,7 +142,7 @@ defmodule Reckon.Sky.Beside do
   defp how_far_at(before, rest, locale, read) do
     day = Token.new(:temporal, {:event}, "")
 
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       asked([day | rest], before, locale, read)
     else
       event = without_articles(rest, locale)
@@ -216,7 +209,7 @@ defmodule Reckon.Sky.Beside do
   end
 
   defp without_articles(tokens, locale) do
-    articles = Map.fetch!(@articles, Locales.language(locale))
+    articles = Language.fetch!(:beside_articles, Locales.language(locale))
 
     Enum.drop_while(tokens, &(&1.value == :of or String.downcase(&1.source) in articles))
   end

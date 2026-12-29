@@ -165,7 +165,7 @@ defmodule Reckon.PlainTest do
     # Each locale's own set is what its number scanner takes for a sign, so one
     # that is missing here would be read as part of a number and lost.
     test "are read as one here, in every locale of the lexicon" do
-      for locale <- [:en, :de, :fr, :es, :ja, :und] do
+      for locale <- [:en, :de, :fr, :es, :it, :ja, :und] do
         {:ok, sets} = Localize.Locale.get(locale, [:lenient_parse])
 
         for {set, sign} <- [

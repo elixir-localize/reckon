@@ -8,28 +8,9 @@ defmodule Reckon.Temporal.Within do
   # The tokens are those of the line without the thing that is counted, and have
   # to be read whole.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.Bounds
   alias Reckon.Temporal.Remaining
-
-  # What is in such a question and says nothing about the days.
-  @around %{
-    en: ~w(are there do we i have in of during the),
-    de: ~w(gibt es sind hat haben wir in im der des),
-    fr: ~w(y a-t-il il a en au dans de du le la y-a-t-il),
-    es: ~w(hay en de del tiene el la),
-    ja: ~w(に の は が 何 回 数 あります か です 何回)
-  }
-
-  # `number of Mondays`, where `how many` is in the lexicon.
-  @number_of %{
-    en: [~w(number of), ~w(the number of)],
-    de: [~w(anzahl der), ~w(anzahl), ~w(zahl der)],
-    fr: [~w(nombre de), ~w(le nombre de)],
-    es: [~w(número de), ~w(numero de), ~w(el número de)]
-  }
-
-  @between %{en: ["between"], de: ["zwischen"], fr: ["entre"], es: ["entre"]}
 
   @periods %{"week" => :week, "month" => :month, "quarter" => :quarter, "year" => :year}
 
@@ -47,7 +28,7 @@ defmodule Reckon.Temporal.Within do
       language: language,
       locale: locale,
       today: today,
-      around: Map.fetch!(@around, language)
+      around: Language.fetch!(:within_around, language)
     }
 
     {left, tokens} = Enum.split_with(tokens, &Remaining.left?(word(&1), locale))
@@ -87,7 +68,7 @@ defmodule Reckon.Temporal.Within do
   defp between(tokens, context) do
     named = Enum.filter(tokens, &(&1.kind == :temporal))
 
-    if Enum.any?(tokens, &(word(&1) in Map.get(@between, context.language, []))) do
+    if Enum.any?(tokens, &(word(&1) in Language.get(:within_between, context.language, []))) do
       pair(named, context)
     else
       :error
@@ -219,7 +200,7 @@ defmodule Reckon.Temporal.Within do
   # What is left of the line after the words that ask how many.
   @spec asked([Token.t()], Locales.tag()) :: [Token.t()]
   def asked(tokens, locale) do
-    phrases = Map.get(@number_of, Locales.language(locale), [])
+    phrases = Language.get(:within_number_of, Locales.language(locale), [])
 
     case Enum.find(phrases, &opens?(tokens, &1)) do
       nil -> Enum.drop_while(tokens, &Lexicon.how_many?(word(&1), locale))

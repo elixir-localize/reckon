@@ -8,17 +8,9 @@ defmodule Reckon.Tokenizer.Remainders do
   # sheet's. A word for a remainder that is left over makes a `:malformed` token:
   # `10 km mod 3` is not ten kilometres.
 
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
 
   @between ~w(mod modulo módulo)
-
-  @before %{
-    en: "remainder",
-    de: "rest",
-    fr: "reste",
-    es: "resto",
-    ja: nil
-  }
 
   @japanese "余り"
 
@@ -29,7 +21,7 @@ defmodule Reckon.Tokenizer.Remainders do
   @spec arrange([Token.t()], MapSet.t(String.t()), Locales.tag()) :: [Token.t()]
   def arrange(tokens, variables, locale) do
     tokens
-    |> said(Map.fetch!(@before, Locales.language(locale)), variables)
+    |> said(Language.fetch!(:remainders_before, Locales.language(locale)), variables)
     |> between(nil, variables)
   end
 

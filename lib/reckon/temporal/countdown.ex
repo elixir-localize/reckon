@@ -14,12 +14,12 @@ defmodule Reckon.Temporal.Countdown do
   # `June 1 to June 5 in hours` asks the same of two days that are given first.
 
   alias Localize.{Duration, Unit}
-  alias Reckon.{Lexicon, Locales, Sky, Temporal, Token}
+  alias Reckon.{Language, Lexicon, Locales, Sky, Temporal, Token}
   alias Reckon.Temporal.{Moment, Remaining, Week, Within}
 
   @seconds %{"week" => 604_800, "day" => 86_400, "hour" => 3600, "minute" => 60, "second" => 1}
   @calendar_units ["month", "year"]
-  @there_are ~w(are there sind es que hay y a-t-il)
+  @there_are Language.words(:countdown_there_are)
   @marks ["?", "？", "ですか", "です", "か"]
 
   # `日数` is the number of days.
@@ -200,7 +200,7 @@ defmodule Reckon.Temporal.Countdown do
          String.downcase(before.source) in Lexicon.counting(:before, locale) do
       rest = Enum.reject(rest, &(&1.value == :of))
 
-      ends(:until, without_articles(rest, locale), unit, locale) || :error
+      ends(:until, without_articles(:until, rest, locale), unit, locale) || :error
     else
       asked_between(tokens, locale)
     end
@@ -256,7 +256,7 @@ defmodule Reckon.Temporal.Countdown do
 
     Enum.find_value([:between, :until, :since], :error, fn kind ->
       if word in Lexicon.counting(kind, locale) do
-        ends(kind, without_articles(rest, locale), unit, locale)
+        ends(kind, without_articles(kind, rest, locale), unit, locale)
       end
     end)
   end
@@ -304,17 +304,32 @@ defmodule Reckon.Temporal.Countdown do
     {:ok, {:countdown, :between, %{unit: unit, from: from, to: to, either?: false}}}
   end
 
-  # `días hasta el viernes`
-  defp without_articles(tokens, locale) do
-    Enum.reject(tokens, &(String.downcase(&1.source) in Lexicon.counting(:article, locale)))
+  # `días hasta el viernes`. The `al` of `dal 1 al 5` joins the two, and that of
+  # `mancano al 5` is an article.
+  defp without_articles(kind, tokens, locale) do
+    articles = Lexicon.counting(:article, locale)
+
+    articles =
+      if kind == :between do
+        articles -- Lexicon.counting(:joining, locale)
+      else
+        articles
+      end
+
+    Enum.reject(tokens, &(String.downcase(&1.source) in articles))
   end
 
   @doc false
   @spec evaluate(:between | :within, map(), keyword()) ::
           {:ok, Unit.t() | Duration.t()} | {:error, term()}
   # `days in June`, which has its last day as well.
-  def evaluate(:within, %{unit: unit, first: first, last: last}, _options) do
+  def evaluate(:within, %{unit: unit, first: %Date{} = first, last: %Date{} = last}, _options) do
     count(midnight(first), midnight(Date.add(last, 1)), unit)
+  end
+
+  # A weekday that comes round has no first day.
+  def evaluate(:within, _no_period, _options) do
+    {:error, :not_a_day}
   end
 
   def evaluate(:between, %{unit: unit, from: nil, to: {:sky, event, asked}}, options) do
@@ -332,8 +347,8 @@ defmodule Reckon.Temporal.Countdown do
   def evaluate(:between, %{from: {:sky, first, asked}, to: {:sky, event, said}} = slots, options) do
     %{unit: unit, either?: either?} = slots
 
-    with {:ok, from} <- Sky.evaluate(first, asked, options),
-         {:ok, to} <- Sky.evaluate(event, said, options) do
+    with {:ok, from} <- in_the_sky(first, asked, options),
+         {:ok, to} <- in_the_sky(event, said, options) do
       if either? and DateTime.after?(from, to) do
         to_sky(to, from, event, unit)
       else
@@ -350,6 +365,16 @@ defmodule Reckon.Temporal.Countdown do
          {:ok, to} <- naive(to, options),
          {:ok, from, to} <- in_order(from, to, slots.either?) do
       count(from, to, unit)
+    end
+  end
+
+  # A phase of the moon is a `Reckon.Temporal.Moment`, and a sunrise a `DateTime`.
+  defp in_the_sky(event, asked, options) do
+    case Sky.evaluate(event, asked, options) do
+      {:ok, %Moment{at: %DateTime{} = at}} -> {:ok, at}
+      {:ok, %DateTime{} = at} -> {:ok, at}
+      {:ok, _no_moment} -> {:error, :not_a_clock_time}
+      {:error, _reason} = refusal -> refusal
     end
   end
 
@@ -436,6 +461,17 @@ defmodule Reckon.Temporal.Countdown do
            Duration.new(NaiveDateTime.to_date(from), NaiveDateTime.to_date(to)) do
       in_calendar_units(duration, unit)
     end
+  end
+
+  # From one day to the next is a night.
+  defp count(from, to, "night") do
+    with {:ok, %Unit{value: days}} <- count(from, to, "day") do
+      Unit.new(days, "night")
+    end
+  end
+
+  defp count(_from, _to, unit) when not is_map_key(@seconds, unit) do
+    {:error, {:cannot_convert, "day", unit}}
   end
 
   defp count(from, to, unit) do

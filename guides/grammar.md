@@ -24,24 +24,24 @@ A line may have a label, `Lunch: $20`, words around the phrase, `$20 with Ana`, 
 
 Each kind of slot is written as the language writes it. This is one value of each.
 
-| Kind | English | German | French | Spanish | Japanese |
-|---|---|---|---|---|---|
-| `conversion` | `5 kilometers`, `5 km` | `5 Kilometer`, `5 km` | `5 kilomètres`, `5 km` | `5 kilómetros`, `5 km` | `5キロメートル`, `5 km` |
-| `date` | `June 5, 2027`, `5 June 2027`, `June 5th, 2027`, `5th June 2027`, `5th of June 2027`, `the 5th of June 2027`, `2027-06-05` | `5. Juni 2027`, `05.06.2027`, `2027-06-05` | `5 juin 2027`, `05/06/2027`, `2027-06-05` | `5 de junio de 2027`, `05/06/2027`, `2027-06-05` | `2027年6月5日`, `2027/06/05`, `2027-06-05` |
-| `length` | `1 minute`, `a minute` | `1 Minute`, `eine Minute` | `1 minute`, `une minute` | `1 minuto`, `un minuto` | `1分`, `一分` |
-| `measure` | `1 meter`, `1 m` | `1 Meter`, `1 m` | `1 mètre`, `1 m` | `1 metro`, `1 m` | `1メートル`, `1 m` |
-| `money` | `€300`, `300 EUR`, `300 euros` | `300 €`, `300 EUR`, `300 Euro` | `300 €`, `300 EUR`, `300 euros` | `300 €`, `300 EUR`, `300 euros` | `€300`, `300 EUR`, `300ユーロ` |
-| `month` | `January` | `Januar` | `janvier` | `enero` | `1月` |
-| `name` | `price` | `Preis` | `prix` | `precio` | `価格` |
-| `number` | `2`, `two` | `2`, `zwei` | `2`, `deux` | `2`, `dos` | `2`, `二` |
-| `percent` | `5%` | `5 %`, `5%` | `5 %`, `5%` | `5 %`, `5%` | `5%` |
-| `period` | `week` | `Woche` | `semaine` | `semana` | `週間` |
-| `place` | `Tokyo` | `Tokio` | `Tokyo` | `Tokio` | `東京` |
-| `position` | `1st` | `1.` | `1er` | `1.er` | `第1` |
-| `time` | `1 am`, `1am`, `1:00 am`, `1:00` | `1 Uhr`, `1:00`, `1:00 Uhr`, `1.00 Uhr` | `1:00`, `1h00`, `1 h 00`, `1 heures`, `1h`, `1 h` | `1:00`, `1:00 h`, `1:00 a. m.` | `1時`, `1:00`, `午前1時` |
-| `unit` | `hour` | `Stunde` | `heure` | `hora` | `時間` |
-| `weekday` | `Monday` | `Montag` | `lundi` | `lunes` | `月曜日` |
-| `year` | `1984` | `1984` | `1984` | `1984` | `1984` |
+| Kind | English | German | French | Spanish | Italian | Japanese |
+|---|---|---|---|---|---|---|
+| `conversion` | `5 kilometers`, `5 km` | `5 Kilometer`, `5 km` | `5 kilomètres`, `5 km` | `5 kilómetros`, `5 km` | `5 chilometri`, `5 km` | `5キロメートル`, `5 km` |
+| `date` | `June 5, 2027`, `5 June 2027`, `June 5th, 2027`, `5th June 2027`, `5th of June 2027`, `the 5th of June 2027`, `2027-06-05` | `5. Juni 2027`, `05.06.2027`, `2027-06-05` | `5 juin 2027`, `05/06/2027`, `2027-06-05` | `5 de junio de 2027`, `05/06/2027`, `2027-06-05` | `5 giugno 2027`, `05/06/2027`, `2027-06-05` | `2027年6月5日`, `2027/06/05`, `2027-06-05` |
+| `length` | `1 minute`, `a minute` | `1 Minute`, `eine Minute` | `1 minute`, `une minute` | `1 minuto`, `un minuto` | `1 minuto`, `un minuto` | `1分`, `一分` |
+| `measure` | `1 meter`, `1 m` | `1 Meter`, `1 m` | `1 mètre`, `1 m` | `1 metro`, `1 m` | `1 metro`, `1 m` | `1メートル`, `1 m` |
+| `money` | `€300`, `300 EUR`, `300 euros` | `300 €`, `300 EUR`, `300 Euro` | `300 €`, `300 EUR`, `300 euros` | `300 €`, `300 EUR`, `300 euros` | `300 €`, `300 EUR`, `300 euro` | `€300`, `300 EUR`, `300ユーロ` |
+| `month` | `January` | `Januar` | `janvier` | `enero` | `gennaio` | `1月` |
+| `name` | `price` | `Preis` | `prix` | `precio` | `prezzo` | `価格` |
+| `number` | `2`, `two` | `2`, `zwei` | `2`, `deux` | `2`, `dos` | `2`, `due` | `2`, `二` |
+| `percent` | `5%` | `5 %`, `5%` | `5 %`, `5%` | `5 %`, `5%` | `5%` | `5%` |
+| `period` | `week` | `Woche` | `semaine` | `semana` | `settimana` | `週間` |
+| `place` | `Tokyo` | `Tokio` | `Tokyo` | `Tokio` | `Tokyo` | `東京` |
+| `position` | `1st` | `1.` | `1er` | `1.er` | `1º` | `第1` |
+| `time` | `1 am`, `1am`, `1:00 am`, `1:00` | `1 Uhr`, `1:00`, `1:00 Uhr`, `1.00 Uhr` | `1:00`, `1h00`, `1 h 00`, `1 heures`, `1h`, `1 h` | `1:00`, `1:00 h`, `1:00 a. m.` | `1:00` | `1時`, `1:00`, `午前1時` |
+| `unit` | `hour` | `Stunde` | `heure` | `hora` | `ora` | `時間` |
+| `weekday` | `Monday` | `Montag` | `lundi` | `lunes` | `lunedì` | `月曜日` |
+| `year` | `1984` | `1984` | `1984` | `1984` | `1984` | `1984` |
 
 ## Amounts
 
@@ -60,6 +60,8 @@ A number, in digits or in words.
 * **French** — `{number}`.
 
 * **Spanish** — `{number}`.
+
+* **Italian** — `{number}`.
 
 * **Japanese** — `{number}`.
 
@@ -81,6 +83,8 @@ A number less than nothing.
 
 * **Spanish** — `(-|−)5`; `menos 5`.
 
+* **Italian** — `(-|−)5`; `meno 5`.
+
 * **Japanese** — `(-|−)5`; `マイナス5`.
 
 ```elixir
@@ -100,6 +104,8 @@ A measurement or an amount of money less than nothing.
 * **French** — where `what` is `:length`, `moins 5 km`, `-5 km`; where `what` is `:money`, `moins €5`, `-€5`.
 
 * **Spanish** — where `what` is `:length`, `menos 5 km`, `-5 km`; where `what` is `:money`, `menos €5`, `-€5`.
+
+* **Italian** — where `what` is `:length`, `meno 5 km`, `-5 km`; where `what` is `:money`, `meno 5 €`, `-€5`.
 
 * **Japanese** — where `what` is `:length`, `マイナス5 km`, `-5 km`; where `what` is `:money`, `マイナス€5`, `-€5`.
 
@@ -125,6 +131,8 @@ A sum whose second number is less than nothing.
 
 * **Spanish** — where `operator` is `:add`, `8 + -5`, `8 + menos 5`; where `operator` is `:mul`, `8 * -5`, `8 * menos 5`.
 
+* **Italian** — where `operator` is `:add`, `8 + -5`, `8 + meno 5`; where `operator` is `:mul`, `8 * -5`, `8 * meno 5`.
+
 * **Japanese** — where `operator` is `:add`, `8 + -5`, `8 + マイナス5`; where `operator` is `:mul`, `8 * -5`, `8 * マイナス5`.
 
 ```elixir
@@ -144,6 +152,8 @@ A number of thousands, millions or more.
 * **French** — where `power` is `3`, `(2|deux) mille`; where `power` is `6`, `(2|deux) millions`; where `power` is `9`, `(2|deux) milliards`.
 
 * **Spanish** — where `power` is `3`, `(2|dos) mil`; where `power` is `6`, `(2|dos) millones`; where `power` is `9`, `(2|dos) mil millones`.
+
+* **Italian** — where `power` is `3`, `(2|due) mila`; where `power` is `6`, `(2|due) milioni`; where `power` is `9`, `(2|due) miliardi`.
 
 * **Japanese** — where `power` is `3`, `2千`, `二千`; where `power` is `6`, `200万`, `二百万`; where `power` is `9`, `20億`, `二十億`.
 
@@ -176,6 +186,8 @@ Two numbers joined by a sign.
 
 * **Spanish** — where `operator` is `:add`, `{left} + {right}`, `{left.digits}+{right.digits}`; where `operator` is `:sub`, `{left} (-|−|–) {right}`; where `operator` is `:mul`, `{left} (*|×|x) {right}`; where `operator` is `:div`, `{left} (/|÷) {right}`; where `operator` is `:pow`, `{left.digits}[ ]^[ ]{right.digits}`.
 
+* **Italian** — where `operator` is `:add`, `{left} + {right}`, `{left.digits}+{right.digits}`; where `operator` is `:sub`, `{left} (-|−|–) {right}`; where `operator` is `:mul`, `{left} (*|×|x) {right}`; where `operator` is `:div`, `{left} (/|÷) {right}`; where `operator` is `:pow`, `{left.digits}[ ]^[ ]{right.digits}`.
+
 * **Japanese** — where `operator` is `:add`, `{left} + {right}`, `{left.digits}+{right.digits}`; where `operator` is `:sub`, `{left} (-|−|–) {right}`; where `operator` is `:mul`, `{left} (*|×|x) {right}`; where `operator` is `:div`, `{left} (/|÷) {right}`; where `operator` is `:pow`, `{left.digits}[ ]^[ ]{right.digits}`.
 
 ```elixir
@@ -200,6 +212,8 @@ Two numbers joined by a word.
 
 * **Spanish** — where `operator` is `:add`, `{left} más {right}`; where `operator` is `:sub`, `{left} menos {right}`; where `operator` is `:mul`, `{left} por {right}`; where `operator` is `:div`, `{left} (entre|dividido por|dividido entre) {right}`.
 
+* **Italian** — where `operator` is `:add`, `{left} più {right}`; where `operator` is `:sub`, `{left} meno {right}`; where `operator` is `:mul`, `{left} (per|moltiplicato per) {right}`; where `operator` is `:div`, `{left} (diviso|diviso per) {right}`.
+
 * **Japanese** — where `operator` is `:add`, `{left}足す{right}`; where `operator` is `:sub`, `{left}引く{right}`; where `operator` is `:mul`, `{left}(掛ける|かける){right}`; where `operator` is `:div`, `{left}割る{right}`.
 
 ```elixir
@@ -219,6 +233,8 @@ Multiplication before addition, and brackets before both.
 * **French** — where `brackets` is `false`, `2 + 3 * 4`; where `brackets` is `true`, `\(2 + 3\) * 4`, `\[2 + 3\] * 4`, `\{2 + 3\} * 4`.
 
 * **Spanish** — where `brackets` is `false`, `2 + 3 * 4`; where `brackets` is `true`, `\(2 + 3\) * 4`, `\[2 + 3\] * 4`, `\{2 + 3\} * 4`.
+
+* **Italian** — where `brackets` is `false`, `2 + 3 * 4`; where `brackets` is `true`, `\(2 + 3\) * 4`, `\[2 + 3\] * 4`, `\{2 + 3\} * 4`.
 
 * **Japanese** — where `brackets` is `false`, `2 + 3 * 4`; where `brackets` is `true`, `\(2 + 3\) * 4`, `\[2 + 3\] * 4`, `\{2 + 3\} * 4`.
 
@@ -244,6 +260,8 @@ A minus sign before a power, which is taken after it unless in brackets.
 
 * **Spanish** — where `brackets` is `false`, `-3^2`, `-3²`; where `brackets` is `true`, `\(-3\)^2`, `\(-3\)²`.
 
+* **Italian** — where `brackets` is `false`, `-3^2`, `-3²`; where `brackets` is `true`, `\(-3\)^2`, `\(-3\)²`.
+
 * **Japanese** — where `brackets` is `false`, `-3^2`, `-3²`; where `brackets` is `true`, `\(-3\)^2`, `\(-3\)²`.
 
 ```elixir
@@ -267,6 +285,8 @@ Subtraction and division from the left, and powers from the right.
 * **French** — where `operator` is `:sub`, `20 - 5 - 3`; where `operator` is `:div`, `100 / 5 / 2`; where `operator` is `:pow`, `2 ^ 3 ^ 2`.
 
 * **Spanish** — where `operator` is `:sub`, `20 - 5 - 3`; where `operator` is `:div`, `100 / 5 / 2`; where `operator` is `:pow`, `2 ^ 3 ^ 2`.
+
+* **Italian** — where `operator` is `:sub`, `20 - 5 - 3`; where `operator` is `:div`, `100 / 5 / 2`; where `operator` is `:pow`, `2 ^ 3 ^ 2`.
 
 * **Japanese** — where `operator` is `:sub`, `20 - 5 - 3`; where `operator` is `:div`, `100 / 5 / 2`; where `operator` is `:pow`, `2 ^ 3 ^ 2`.
 
@@ -296,6 +316,8 @@ A share of a number, in words.
 * **French** — where `share` is `{1, 2}`, `[la] moitié de {number}`; where `share` is `{1, 3}`, `un tiers de {number}`; where `share` is `{2, 3}`, `deux tiers de {number}`; where `share` is `{1, 4}`, `un quart de {number}`; where `share` is `{3, 4}`, `trois quarts de {number}`.
 
 * **Spanish** — where `share` is `{1, 2}`, `[la] mitad de {number}`; where `share` is `{1, 3}`, `un tercio de {number}`; where `share` is `{2, 3}`, `dos tercios de {number}`; where `share` is `{1, 4}`, `un cuarto de {number}`; where `share` is `{3, 4}`, `tres cuartos de {number}`.
+
+* **Italian** — where `share` is `{1, 2}`, `[la] metà di {number}`; where `share` is `{1, 3}`, `un terzo di {number}`; where `share` is `{2, 3}`, `due terzi di {number}`; where `share` is `{1, 4}`, `un quarto di {number}`; where `share` is `{3, 4}`, `tre quarti di {number}`.
 
 * **Japanese** — where `share` is `{1, 2}`, `{number}の半分`; where `share` is `{1, 3}`, `{number}の3分の1`; where `share` is `{2, 3}`, `{number}の3分の2`; where `share` is `{1, 4}`, `{number}の4分の1`; where `share` is `{3, 4}`, `{number}の4分の3`.
 
@@ -330,6 +352,8 @@ A percentage.
 
 * **Spanish** — `{percent}`.
 
+* **Italian** — `{percent}`.
+
 * **Japanese** — `{percent}`.
 
 ```elixir
@@ -352,6 +376,8 @@ A percentage of a number.
 
 * **Spanish** — `[el] {percent} de {number}`.
 
+* **Italian** — `[il] {percent} di {number}`.
+
 * **Japanese** — `{number}の{percent}`.
 
 ```elixir
@@ -371,6 +397,8 @@ A percentage written with a word.
 * **French** — `(20|vingt) pour cent de {number}`.
 
 * **Spanish** — `(20|veinte) por ciento de {number}`.
+
+* **Italian** — `(20|venti) per cento di {number}`.
 
 * **Japanese** — `{number}の20パーセント`.
 
@@ -396,6 +424,8 @@ A number with a percentage added or taken away.
 
 * **Spanish** — where `sign` is `:add`, `{number} + {percent}`; where `sign` is `:sub`, `{number} - {percent}`.
 
+* **Italian** — where `sign` is `:add`, `{number} + {percent}`; where `sign` is `:sub`, `{number} - {percent}`.
+
 * **Japanese** — where `sign` is `:add`, `{number} + {percent}`; where `sign` is `:sub`, `{number} - {percent}`.
 
 ```elixir
@@ -420,6 +450,8 @@ A percentage left out of an amount, or put on it.
 
 * **Spanish** — where `side` is `:off`, `{percent} de descuento (en|sobre) {money}`; where `side` is `:on`, `{percent} sobre {money}`.
 
+* **Italian** — where `side` is `:off`, `{percent} di sconto su {money}`; where `side` is `:on`, `{percent} su {money}`.
+
 * **Japanese** — where `side` is `:off`, `{money}の{percent}(引き|オフ)`; where `side` is `:on`, `{money}の{percent}増し`.
 
 ```elixir
@@ -441,6 +473,8 @@ What percentage one number is of another.
 * **French** — `{part.digits} est quel (%|pourcentage) de {whole.digits}[?]`.
 
 * **Spanish** — `{part.digits} es qué (%|porcentaje) de {whole.digits}[?]`; `qué porcentaje de {whole.digits} es {part.digits}[?]`.
+
+* **Italian** — `{part.digits} è (che %|quale percentuale) di {whole.digits}[?]`; `(che|quale) percentuale di {whole.digits} è {part.digits}[?]`.
 
 * **Japanese** — `{part.digits}は{whole.digits}の何(%|パーセント)[?]`.
 
@@ -464,6 +498,8 @@ The number a percentage of which is given.
 
 * **Spanish** — `{part.digits} es [el] {percent} de qué[?]`; `{part.digits} es el {percent} de cuánto[?]`.
 
+* **Italian** — `{part.digits} è [il] {percent} di (che cosa|quanto)[?]`.
+
 * **Japanese** — `{part.digits}は何の{percent}[?]`; `{part.digits}はいくつの{percent}[?]`.
 
 ```elixir
@@ -483,6 +519,8 @@ A quantity.
 * **French** — `{measure}`.
 
 * **Spanish** — `{measure}`.
+
+* **Italian** — `{measure}`.
 
 * **Japanese** — `{measure}`.
 
@@ -504,6 +542,8 @@ A length of time.
 
 * **Spanish** — `{length.alone}`.
 
+* **Italian** — `{length.alone}`.
+
 * **Japanese** — `{length.alone}`.
 
 ```elixir
@@ -523,6 +563,8 @@ A quantity in another unit.
 * **French** — `{pair.from} en {pair.to}`.
 
 * **Spanish** — `{pair.from} (en|a) {pair.to}`.
+
+* **Italian** — `{pair.from} in {pair.to}`.
 
 * **Japanese** — `{pair.from}を{pair.to}[(で|に)]`.
 
@@ -546,6 +588,8 @@ Two quantities of one kind added, answered in the unit of the first.
 
 * **Spanish** — `{left} + {right}`.
 
+* **Italian** — `{left} + {right}`.
+
 * **Japanese** — `{left} + {right}`.
 
 ```elixir
@@ -568,6 +612,8 @@ Two lengths of time added.
 
 * **Spanish** — `{left} + {right}`.
 
+* **Italian** — `{left} + {right}`.
+
 * **Japanese** — `{left} + {right}`.
 
 ```elixir
@@ -585,6 +631,8 @@ A length of time in two units.
 * **French** — `2 heures [et] 30 minutes`; `deux heures et demie`; `2 h 30 min`.
 
 * **Spanish** — `2 horas [y] 30 minutos`; `dos horas y media`; `2 h 30 min`.
+
+* **Italian** — `2 ore [e] 30 minuti`; `due ore e mezza`; `2 h 30 min`.
 
 * **Japanese** — `2時間30分`; `2時間半`.
 
@@ -610,6 +658,8 @@ A quantity multiplied or divided by a number.
 
 * **Spanish** — where `operator` is `:mul`, `{measure} * {number}`; where `operator` is `:div`, `{measure} / {number}`.
 
+* **Italian** — where `operator` is `:mul`, `{measure} * {number}`; where `operator` is `:div`, `{measure} / {number}`.
+
 * **Japanese** — where `operator` is `:mul`, `{measure} * {number}`; where `operator` is `:div`, `{measure} / {number}`.
 
 ```elixir
@@ -630,6 +680,8 @@ A quantity in the units of the reader's country.
 
 * **Spanish** — `{measure} en unidades (locales|preferidas)`.
 
+* **Italian** — `{measure} in unità (locali|preferite)`.
+
 * **Japanese** — `{measure}を(現地|優先)単位で`.
 
 ```elixir
@@ -647,6 +699,8 @@ A height or a length in feet and inches.
 * **French** — `5'3" en cm`.
 
 * **Spanish** — `5'3" en cm`.
+
+* **Italian** — `5'3" in cm`.
 
 * **Japanese** — `5'3" をcmで`; `5フィート3インチをセンチで`.
 
@@ -667,6 +721,8 @@ An amount of money in another currency, which needs a rate of exchange.
 * **French** — `{money} en (USD|dollars)`.
 
 * **Spanish** — `{money} (en|a) (USD|dólares)`.
+
+* **Italian** — `{money} in (USD|dollari)`.
 
 * **Japanese** — `{money}を(USD|ドル)で`.
 
@@ -690,6 +746,8 @@ An amount for each hour, day or other unit.
 
 * **Spanish** — `{money}/{unit}`; `{money} por {unit}`.
 
+* **Italian** — `{money}/{unit}`; `{money} per {unit}`.
+
 * **Japanese** — `{money}/{unit}`.
 
 ```elixir
@@ -712,6 +770,8 @@ A length of time at a price for each unit of it.
 
 * **Spanish** — `{length} a {money}/hora`; `{length} a {money} (por hora|la hora)`.
 
+* **Italian** — `{length} a {money}/ora`; `{length} a {money} (per ora|all'ora)`.
+
 * **Japanese** — `{length}で1時間{money}`; `{length} @ {money}/時間`.
 
 ```elixir
@@ -731,6 +791,8 @@ A number of things at a price for each.
 * **French** — `3 billets à {money}`; `3 billets à {money} chacun`.
 
 * **Spanish** — `3 entradas a {money}`; `3 entradas a {money} cada una`.
+
+* **Italian** — `3 biglietti a {money}`; `3 biglietti a {money} ciascuno`.
 
 * **Japanese** — `チケット3枚 @ {money}`.
 
@@ -754,6 +816,8 @@ A rate multiplied by a length of time.
 
 * **Spanish** — `{money}/hora * {length}`.
 
+* **Italian** — `{money}/ora * {length}`.
+
 * **Japanese** — `{money}/時間 * {length}`.
 
 ```elixir
@@ -773,6 +837,8 @@ An amount of money.
 * **French** — `{money}`.
 
 * **Spanish** — `{money}`.
+
+* **Italian** — `{money}`.
 
 * **Japanese** — `{money}`.
 
@@ -798,6 +864,8 @@ Two amounts of money added or subtracted.
 
 * **Spanish** — where `operator` is `:add`, `{left} + {right}`; where `operator` is `:sub`, `{left} - {right}`.
 
+* **Italian** — where `operator` is `:add`, `{left} + {right}`; where `operator` is `:sub`, `{left} - {right}`.
+
 * **Japanese** — where `operator` is `:add`, `{left} + {right}`; where `operator` is `:sub`, `{left} - {right}`.
 
 ```elixir
@@ -821,6 +889,8 @@ An amount of money multiplied or divided.
 * **French** — where `operator` is `:mul`, `{money} * {number}`; where `operator` is `:div`, `{money} / {number}`.
 
 * **Spanish** — where `operator` is `:mul`, `{money} * {number}`; where `operator` is `:div`, `{money} / {number}`.
+
+* **Italian** — where `operator` is `:mul`, `{money} * {number}`; where `operator` is `:div`, `{money} / {number}`.
 
 * **Japanese** — where `operator` is `:mul`, `{money} * {number}`; where `operator` is `:div`, `{money} / {number}`.
 
@@ -846,6 +916,8 @@ An amount of money with a percentage of it, added or taken away.
 
 * **Spanish** — where `operator` is `:add`, `{money} + {percent}`; where `operator` is `:sub`, `{money} - {percent}`.
 
+* **Italian** — where `operator` is `:add`, `{money} + {percent}`; where `operator` is `:sub`, `{money} - {percent}`.
+
 * **Japanese** — where `operator` is `:add`, `{money} + {percent}`; where `operator` is `:sub`, `{money} - {percent}`.
 
 ```elixir
@@ -867,6 +939,8 @@ A percentage of an amount of money.
 * **French** — `{percent} de {money}`.
 
 * **Spanish** — `[el] {percent} de {money}`.
+
+* **Italian** — `[il] {percent} di {money}`.
 
 * **Japanese** — `{money}の{percent}`.
 
@@ -891,6 +965,8 @@ The interest on an amount over some years, compounded yearly.
 * **French** — `intérêts sur {money.main} pendant {length} à {percent}`.
 
 * **Spanish** — `interés sobre {money.main} durante {length} al {percent}`.
+
+* **Italian** — `interessi su {money.main} per {length} al {percent}`.
 
 * **Japanese** — `{money.main}の{length}後の利息 {percent}`.
 
@@ -922,6 +998,8 @@ An amount after some years at a rate, compounded yearly.
 
 * **Spanish** — `{money.main} después de {length} al {percent}`.
 
+* **Italian** — `{money.main} dopo {length} al {percent}`.
+
 * **Japanese** — `{money.main} {length}後 {percent}`.
 
 ```elixir
@@ -952,6 +1030,8 @@ What is paid back each month on a loan.
 
 * **Spanish** — `cuota mensual de {money.main} durante {length} al {percent}`.
 
+* **Italian** — `rata mensile di {money.main} per {length} al {percent}`.
+
 * **Japanese** — `{money.main} {length} {percent} 毎月の返済`.
 
 ```elixir
@@ -977,6 +1057,8 @@ A sum that goes on after the name of a percentage.
 
 * **Spanish** — `90 € más 20 % de propina más 5 €`.
 
+* **Italian** — `90 € più 20% di mancia più 5 €`.
+
 * **Japanese** — not said: puts the verb last.
 
 ```elixir
@@ -994,6 +1076,8 @@ So many things at a price, with the price first.
 * **French** — not said: has the count first.
 
 * **Spanish** — not said: has the count first.
+
+* **Italian** — not said: has the count first.
 
 * **Japanese** — `450円が3個`; `450円で3個`; `りんご450円が3個`.
 
@@ -1013,6 +1097,8 @@ A price for each of something, and how many of it there are.
 
 * **Spanish** — `10 €(/| por )entrada para 3 entradas`; `10 € por entrada × 3`.
 
+* **Italian** — `10 €(/| per )biglietto per 3 biglietti`; `10 € per biglietto × 3`.
+
 * **Japanese** — not said: has the count first.
 
 ```elixir
@@ -1030,6 +1116,8 @@ An amount with an article, taken from another or added to it.
 * **French** — `80 € moins (un|le) 15 €`.
 
 * **Spanish** — `80 € menos (un|el) 15 €`.
+
+* **Italian** — `80 € meno (un|il) 15 €`.
 
 * **Japanese** — not said: has no articles.
 
@@ -1049,6 +1137,8 @@ A price for each of an abbreviated length of time.
 
 * **Spanish** — not said: writes the whole word.
 
+* **Italian** — not said: writes the whole word.
+
 * **Japanese** — not said: writes the whole word.
 
 ```elixir
@@ -1066,6 +1156,8 @@ Hours worked each week for some weeks.
 * **French** — `40 heures par semaine pendant 6 semaines`.
 
 * **Spanish** — `40 horas a la semana durante 6 semanas`.
+
+* **Italian** — `40 ore alla settimana per 6 settimane`.
 
 * **Japanese** — `週40時間(で|×)6週間`.
 
@@ -1085,6 +1177,8 @@ Twice an amount.
 
 * **Spanish** — `45 € (duplicado|doblado)`.
 
+* **Italian** — `45 € raddoppiati`.
+
 * **Japanese** — `45ユーロの倍`.
 
 ```elixir
@@ -1102,6 +1196,8 @@ Half of an amount.
 * **French** — `45 € en deux`.
 
 * **Spanish** — `45 € a la mitad`.
+
+* **Italian** — `45 € (dimezzati|a metà)`.
 
 * **Japanese** — `45ユーロを半分に`.
 
@@ -1121,6 +1217,8 @@ An amount shared, with how many said in words.
 
 * **Spanish** — `90 € repartidos en tres`.
 
+* **Italian** — `90 € divisi in tre`.
+
 * **Japanese** — `90ユーロを三等分`.
 
 ```elixir
@@ -1138,6 +1236,8 @@ An amount at one and a half times.
 * **French** — not said: 1,5 × 20 €, as in the rule for products.
 
 * **Spanish** — not said: 1,5 × 20 €, as in the rule for products.
+
+* **Italian** — not said: 1,5 × 20 €, as in the rule for products.
 
 * **Japanese** — not said: 20ユーロの1.5倍, as in the rule for multiples.
 
@@ -1157,6 +1257,8 @@ A price for each of some people.
 
 * **Spanish** — `240 € cada uno para 4 personas`.
 
+* **Italian** — `240 € ciascuno per 4 persone`.
+
 * **Japanese** — `1人240ユーロで4人`.
 
 ```elixir
@@ -1174,6 +1276,8 @@ How long money lasts at so much an hour.
 * **French** — `1000 € / 20 €/h`.
 
 * **Spanish** — `1000 € / 20 €/h`.
+
+* **Italian** — `1000 € / 20 €/h`.
 
 * **Japanese** — `1000ユーロ÷時給20ユーロ`; `€1000 ÷ €20/時間`.
 
@@ -1193,6 +1297,8 @@ How long a distance takes at a speed.
 
 * **Spanish** — `300 km / 100 km/h`.
 
+* **Italian** — `300 km / 100 km/h`.
+
 * **Japanese** — `300km÷(100km/h|時速100km)`.
 
 ```elixir
@@ -1210,6 +1316,8 @@ So many of a thing at its price.
 * **French** — not said: 3 pommes à 2 €, as in the rule for an amount at a price.
 
 * **Spanish** — not said: 3 manzanas a 2 €, as in the rule for an amount at a price.
+
+* **Italian** — not said: 3 mele a 2 €, as in the rule for an amount at a price.
 
 * **Japanese** — `2ユーロの(りんご|パン)[を]3個`.
 
@@ -1229,6 +1337,8 @@ What each of some people pays.
 
 * **Spanish** — `300 € para 12 personas por persona`.
 
+* **Italian** — `300 € per 12 persone a persona`.
+
 * **Japanese** — not said: 300ユーロを12人で割る, as in the rule for sharing.
 
 ```elixir
@@ -1246,6 +1356,8 @@ How many times in each week.
 * **French** — `(3|trois) fois par semaine`.
 
 * **Spanish** — `(3|tres) veces (por|a la) semana`.
+
+* **Italian** — `(3|tre) volte (a|alla) settimana`.
 
 * **Japanese** — not said: refused, as `週に3回`.
 
@@ -1265,6 +1377,8 @@ An amount shared by some people.
 
 * **Spanish** — `dividir 90 € entre (3|tres)`.
 
+* **Italian** — `dividere 90 € (tra|fra) (3|tre)`.
+
 * **Japanese** — `90ユーロを3人で割る`.
 
 ```elixir
@@ -1282,6 +1396,8 @@ How many of what has its price before it.
 * **French** — not said: as `3 billets à 20 €`.
 
 * **Spanish** — not said: as `3 billetes a 20 €`.
+
+* **Italian** — not said: as `3 biglietti a 20 €`.
 
 * **Japanese** — not said: as `20ユーロのチケット3枚`.
 
@@ -1301,6 +1417,8 @@ A rate with a percentage of it added or taken away.
 
 * **Spanish** — `20 €/hora + 20 %`.
 
+* **Italian** — `20 €/ora + 20%`.
+
 * **Japanese** — `時給20ユーロ+20%`.
 
 ```elixir
@@ -1318,6 +1436,8 @@ A percentage of a rate.
 * **French** — `20 % de 20 €/heure`.
 
 * **Spanish** — `20 % de 20 €/hora`.
+
+* **Italian** — `20% di 20 €/ora`.
 
 * **Japanese** — `時給20ユーロの20%`.
 
@@ -1337,6 +1457,8 @@ A rate divided by a number.
 
 * **Spanish** — `20 €/hora / 2`.
 
+* **Italian** — `20 €/ora / 2`.
+
 * **Japanese** — `時給20ユーロ÷2`.
 
 ```elixir
@@ -1354,6 +1476,8 @@ How far one rate is from another.
 * **French** — `30 €/heure - 20 €/heure`.
 
 * **Spanish** — `30 €/hora - 20 €/hora`.
+
+* **Italian** — `30 €/ora - 20 €/ora`.
 
 * **Japanese** — `時給30ユーロ-時給20ユーロ`.
 
@@ -1373,6 +1497,8 @@ How many times one rate is another.
 
 * **Spanish** — `30 €/hora / 20 €/hora`.
 
+* **Italian** — `30 €/ora / 20 €/ora`.
+
 * **Japanese** — `時給30ユーロ÷時給20ユーロ`.
 
 ```elixir
@@ -1390,6 +1516,8 @@ An amount with when, where or what it was for.
 * **French** — `dîner 45 € à 20h`; `[train] 45 € le 5 juin`; `taxi 45 € (de la gare|depuis la gare)`.
 
 * **Spanish** — `cena 45 € a las 20:00`; `[tren] 45 € el 5 de junio`; `taxi 45 € (desde la estación|al aeropuerto)`; `cena 45 € sin vino`.
+
+* **Italian** — `cena 45 € alle 20:00`; `[treno] 45 € il 5 giugno`; `taxi 45 € (dalla stazione|all'aeroporto)`; `cena 45 € senza vino`.
 
 * **Japanese** — `20時に夕食45ユーロ`; `6月5日の電車45ユーロ`; `駅からタクシー45ユーロ`.
 
@@ -1409,6 +1537,8 @@ How far or how heavy, with when or where.
 
 * **Spanish** — `5 km (el 5 de junio|en el parque)`.
 
+* **Italian** — `5 km (il 5 giugno|nel parco)`.
+
 * **Japanese** — `6月5日に5km`.
 
 ```elixir
@@ -1426,6 +1556,8 @@ How long in each day or week.
 * **French** — `8 heures par semaine`.
 
 * **Spanish** — `8 horas (a la|por) semana`.
+
+* **Italian** — `8 ore (a|alla) settimana`.
 
 * **Japanese** — `週8時間`.
 
@@ -1445,6 +1577,8 @@ A length of time in each day over a month, by the mean month.
 
 * **Spanish** — `20 minutos al día durante (1|un) mes`.
 
+* **Italian** — `20 minuti al giorno per (1|un) mese`.
+
 * **Japanese** — `1日20分で1か月`.
 
 ```elixir
@@ -1462,6 +1596,8 @@ An amount in each day over a longer time.
 * **French** — `2 litres par jour pendant 10 jours`.
 
 * **Spanish** — `2 litros al día durante 10 días`.
+
+* **Italian** — `2 litri al giorno per 10 giorni`.
 
 * **Japanese** — `1日2リットルで10日`.
 
@@ -1481,6 +1617,8 @@ A length of time, with the word for lasting that Japanese has.
 
 * **Spanish** — `90 minutos`.
 
+* **Italian** — `90 minuti`.
+
 * **Japanese** — `90分間[の会議]`; `会議は90分間`.
 
 ```elixir
@@ -1498,6 +1636,8 @@ Months, with the word for lasting that Japanese has.
 * **French** — `3 mois`.
 
 * **Spanish** — `3 meses`.
+
+* **Italian** — `3 mesi`.
 
 * **Japanese** — `3(か月間|ヶ月間|カ月間|ヵ月間)`.
 
@@ -1517,6 +1657,8 @@ An amount every month.
 
 * **Spanish** — `[alquiler] 30 € (cada mes|todos los meses)`; `cada mes 30 €`.
 
+* **Italian** — `[affitto] 30 € (ogni mese|tutti i mesi)`; `ogni mese 30 €`.
+
 * **Japanese** — `毎月30ユーロ`; `30ユーロ毎月`.
 
 ```elixir
@@ -1534,6 +1676,8 @@ An amount every month, over a year.
 * **French** — `45 € chaque mois pendant un an`.
 
 * **Spanish** — `45 € cada mes durante un año`.
+
+* **Italian** — `45 € ogni mese per un anno`.
 
 * **Japanese** — `毎月45ユーロで1年`.
 
@@ -1553,6 +1697,8 @@ A distance every day.
 
 * **Spanish** — `5 km (cada día|todos los días)`.
 
+* **Italian** — `5 km (ogni giorno|tutti i giorni)`.
+
 * **Japanese** — `毎日5km`.
 
 ```elixir
@@ -1570,6 +1716,8 @@ What an amount a day comes to in a month, in a question.
 * **French** — `combien font 20 €/jour par mois`.
 
 * **Spanish** — `cuánto son 20 €/día (al|por) mes`.
+
+* **Italian** — `quanto sono 20 €/giorno al mese`.
 
 * **Japanese** — not said: asks it after the rate, as a rate of its own.
 
@@ -1590,6 +1738,8 @@ An amount a day, and what it comes to in a month.
 
 * **Spanish** — not said: asks it before the rate.
 
+* **Italian** — not said: asks it before the rate.
+
 * **Japanese** — `20ユーロ/日は月にいくら`; `1日20ユーロは月(に|で|)いくら`.
 
 ```elixir
@@ -1608,6 +1758,8 @@ The price of a thing that has a number.
 
 * **Spanish** — `artículo n.º 3 20 €`.
 
+* **Italian** — `articolo n. 3 20 €`.
+
 * **Japanese** — not said: writes the number after `第`.
 
 ```elixir
@@ -1625,6 +1777,8 @@ An amount shared by two, with nobody named.
 * **French** — `90 € entre (2|deux)`; `partager 90 € en (2|deux)`.
 
 * **Spanish** — `90 € entre (2|dos)`; `90 € dividido en (2|dos)`.
+
+* **Italian** — `90 € diviso (2|due)`; `90 € diviso in (2|due)`.
 
 * **Japanese** — `90ユーロを(2|二)人で割る`.
 
@@ -1648,6 +1802,8 @@ What is left when one number is divided by another.
 
 * **Spanish** — `10 (mod|módulo) 3`; `[el] resto de 10 (dividido por|entre|÷) 3`.
 
+* **Italian** — `10 (mod|modulo) 3`; `[il] resto di 10 (diviso|diviso per|÷) 3`.
+
 * **Japanese** — `10 mod 3`; `10÷3の余り`.
 
 ```elixir
@@ -1665,6 +1821,8 @@ The remainder of a negative number, which has the sign of what it is divided by.
 * **French** — `-7 mod 3`.
 
 * **Spanish** — `-7 mod 3`.
+
+* **Italian** — `-7 mod 3`.
 
 * **Japanese** — `-7 mod 3`.
 
@@ -1684,6 +1842,8 @@ A remainder is taken before a sum is made.
 
 * **Spanish** — `20 + 10 mod 3`.
 
+* **Italian** — `20 + 10 mod 3`.
+
 * **Japanese** — `20 + 10 mod 3`.
 
 ```elixir
@@ -1701,6 +1861,8 @@ The product of the numbers up to one.
 * **French** — `5!`; `[la] factorielle de 5`; `factorielle 5`.
 
 * **Spanish** — `5!`; `5 factorial`; `[el] factorial de 5`.
+
+* **Italian** — `5!`; `5 fattoriale`; `[il] fattoriale di 5`.
 
 * **Japanese** — `5!`; `5の階乗`.
 
@@ -1720,6 +1882,8 @@ A sum of factorials.
 
 * **Spanish** — `5! / 3!`; `5!/3!`.
 
+* **Italian** — `5! / 3!`; `5!/3!`.
+
 * **Japanese** — `5! / 3!`; `5!/3!`.
 
 ```elixir
@@ -1737,6 +1901,8 @@ The factorial of what is in brackets.
 * **French** — `\(2 + 1\)!`.
 
 * **Spanish** — `\(2 + 1\)!`.
+
+* **Italian** — `\(2 + 1\)!`.
 
 * **Japanese** — `\(2 + 1\)!`.
 
@@ -1756,6 +1922,8 @@ A factorial is worked out before a power, and before a sign.
 
 * **Spanish** — `2^3!`.
 
+* **Italian** — `2^3!`.
+
 * **Japanese** — `2^3!`.
 
 ```elixir
@@ -1773,6 +1941,8 @@ The sign is of the factorial.
 * **French** — `-3!`.
 
 * **Spanish** — `-3!`.
+
+* **Italian** — `-3!`.
 
 * **Japanese** — `-3!`.
 
@@ -1792,6 +1962,8 @@ A product whose sign is left out.
 
 * **Spanish** — `2\(3 + 4\)`; `2 \(3 + 4\)`.
 
+* **Italian** — `2\(3 + 4\)`; `2 \(3 + 4\)`.
+
 * **Japanese** — `2\(3 + 4\)`; `2（3＋4）`.
 
 ```elixir
@@ -1809,6 +1981,8 @@ Two sums in brackets with no sign between.
 * **French** — `\(2 + 3\)\(4 + 5\)`; `\(2 + 3\) \(4 + 5\)`.
 
 * **Spanish** — `\(2 + 3\)\(4 + 5\)`; `\(2 + 3\) \(4 + 5\)`.
+
+* **Italian** — `\(2 + 3\)\(4 + 5\)`; `\(2 + 3\) \(4 + 5\)`.
 
 * **Japanese** — `\(2 + 3\)\(4 + 5\)`; `\(2 + 3\) \(4 + 5\)`.
 
@@ -1828,6 +2002,8 @@ How large a part one number is of another.
 
 * **Spanish** — `30 de 120 [personas]`.
 
+* **Italian** — `30 su 120 [persone]`.
+
 * **Japanese** — `120(のうち|中)30`; `120人(のうち|中)30人`.
 
 ```elixir
@@ -1845,6 +2021,8 @@ How large a part one amount is of another.
 * **French** — `30 € sur 120 €`.
 
 * **Spanish** — `30 € de 120 €`.
+
+* **Italian** — `30 € su 120 €`.
 
 * **Japanese** — `120ユーロ(のうち|中)30ユーロ`.
 
@@ -1864,6 +2042,8 @@ The sum of the whole numbers from one to another.
 
 * **Spanish** — `[la] suma de 1 a 10`; `suma de los números [enteros] del 1 al 10`.
 
+* **Italian** — `[la] somma da 1 a 10`; `somma dei numeri [interi] da 1 a 10`.
+
 * **Japanese** — `1から10[まで]の合計`.
 
 ```elixir
@@ -1881,6 +2061,8 @@ The average of the whole numbers from one to another.
 * **French** — `moyenne de 1 à 10`.
 
 * **Spanish** — `promedio de 1 a 10`.
+
+* **Italian** — `media da 1 a 10`.
 
 * **Japanese** — `1から10[まで]の平均`.
 
@@ -1906,6 +2088,8 @@ A length of time counted forward from now.
 
 * **Spanish** — `(en|dentro de) {length}`.
 
+* **Italian** — `(tra|fra) {length}`.
+
 * **Japanese** — `{length}後[に]`; `今日から{length}後`.
 
 ```elixir
@@ -1926,6 +2110,8 @@ A length of time counted back from now.
 
 * **Spanish** — `hace {length}`.
 
+* **Italian** — `{length} fa`.
+
 * **Japanese** — `{length}前[に]`.
 
 ```elixir
@@ -1945,6 +2131,8 @@ A day named by how far it is from today.
 * **French** — where `offset` is `-2`, `avant-hier`; where `offset` is `-1`, `hier`; where `offset` is `0`, `aujourd'hui`; where `offset` is `1`, `demain`; where `offset` is `2`, `après-demain`.
 
 * **Spanish** — where `offset` is `-2`, `anteayer`, `antes de ayer`; where `offset` is `-1`, `ayer`; where `offset` is `0`, `hoy`; where `offset` is `1`, `mañana`; where `offset` is `2`, `pasado mañana`.
+
+* **Italian** — where `offset` is `-2`, `l'altro ieri`, `avantieri`; where `offset` is `-1`, `ieri`; where `offset` is `0`, `oggi`; where `offset` is `1`, `domani`; where `offset` is `2`, `dopodomani`.
 
 * **Japanese** — where `offset` is `-2`, `一昨日`, `おととい`; where `offset` is `-1`, `昨日`; where `offset` is `0`, `今日`, `本日`; where `offset` is `1`, `明日`; where `offset` is `2`, `明後日`, `あさって`.
 
@@ -1968,6 +2156,8 @@ A week, a month or a year named by how far it is from this one.
 
 * **Spanish** — where `offset` is `2`, not said: counted from now, as in the rule after_now; where `unit` is `:week` and `offset` is `-2`, `la semana antepasada`; where `unit` is `:week` and `offset` is `-1`, `la semana pasada`; where `unit` is `:week` and `offset` is `0`, `esta semana`; where `unit` is `:week` and `offset` is `1`, `la próxima semana`, `la semana (que viene|próxima)`; where `unit` is `:month` and `offset` is `-2`, `el mes antepasado`; where `unit` is `:month` and `offset` is `-1`, `el mes pasado`; where `unit` is `:month` and `offset` is `0`, `este mes`; where `unit` is `:month` and `offset` is `1`, `el próximo mes`, `el mes (que viene|próximo)`; where `unit` is `:year` and `offset` is `-2`, `el año antepasado`; where `unit` is `:year` and `offset` is `-1`, `el año pasado`; where `unit` is `:year` and `offset` is `0`, `este año`; where `unit` is `:year` and `offset` is `1`, `el próximo año`, `el año (que viene|próximo)`.
 
+* **Italian** — where `offset` is `-2` or `2`, not said: counted from now, as in the rule after_now; where `unit` is `:week` and `offset` is `-1`, `la settimana scorsa`, `la scorsa settimana`; where `unit` is `:week` and `offset` is `0`, `questa settimana`; where `unit` is `:week` and `offset` is `1`, `la prossima settimana`, `la settimana prossima`; where `unit` is `:month` and `offset` is `-1`, `il mese scorso`, `lo scorso mese`; where `unit` is `:month` and `offset` is `0`, `questo mese`; where `unit` is `:month` and `offset` is `1`, `il prossimo mese`, `il mese prossimo`; where `unit` is `:year` and `offset` is `-1`, `l'anno scorso`, `lo scorso anno`; where `unit` is `:year` and `offset` is `0`, `quest'anno`; where `unit` is `:year` and `offset` is `1`, `il prossimo anno`, `l'anno prossimo`.
+
 * **Japanese** — where `unit` is `:week` and `offset` is `-2`, `先々週`; where `unit` is `:week` and `offset` is `-1`, `先週`; where `unit` is `:week` and `offset` is `0`, `今週`; where `unit` is `:week` and `offset` is `1`, `来週`; where `unit` is `:week` and `offset` is `2`, `再来週`; where `unit` is `:month` and `offset` is `-2`, `先々月`; where `unit` is `:month` and `offset` is `-1`, `先月`; where `unit` is `:month` and `offset` is `0`, `今月`; where `unit` is `:month` and `offset` is `1`, `来月`; where `unit` is `:month` and `offset` is `2`, `再来月`; where `unit` is `:year` and `offset` is `-2`, `一昨年`, `おととし`; where `unit` is `:year` and `offset` is `-1`, `昨年`, `去年`; where `unit` is `:year` and `offset` is `0`, `今年`; where `unit` is `:year` and `offset` is `1`, `来年`; where `unit` is `:year` and `offset` is `2`, `再来年`.
 
 ```elixir
@@ -1987,6 +2177,8 @@ A quarter named by how far it is from this one.
 * **French** — where `offset` is `-1`, `le trimestre dernier`; where `offset` is `0`, `ce trimestre`; where `offset` is `1`, `le trimestre prochain`.
 
 * **Spanish** — where `offset` is `-1`, `el trimestre pasado`; where `offset` is `0`, `este trimestre`; where `offset` is `1`, `el próximo trimestre`.
+
+* **Italian** — where `offset` is `-1`, `lo scorso trimestre`; where `offset` is `0`, `questo trimestre`; where `offset` is `1`, `il prossimo trimestre`.
 
 * **Japanese** — where `offset` is `-1`, `前四半期`; where `offset` is `0`, `今四半期`; where `offset` is `1`, `来四半期`.
 
@@ -2010,6 +2202,8 @@ A weekday: the coming one, the next or the last.
 
 * **Spanish** — where `side` is `:coming`, `[(el|este)] {day}`; where `side` is `:next`, `el próximo {day}`, `el {day} (próximo|que viene)`; where `side` is `:last`, `el {day} pasado`, `el pasado {day}`.
 
+* **Italian** — where `side` is `:coming`, `[questo] {day}`; where `side` is `:next`, `{day} prossimo`, `[il] prossimo {day}`; where `side` is `:last`, `{day} scorso`, `[lo] scorso {day}`.
+
 * **Japanese** — where `side` is `:coming`, `{day}`; where `side` is `:next`, `次の{day}`; where `side` is `:last`, `前の{day}`.
 
 ```elixir
@@ -2032,6 +2226,8 @@ A weekday of the next week or the last.
 
 * **Spanish** — where `offset` is `-1`, `{day} de la semana pasada`; where `offset` is `1`, `{day} de la (próxima semana|semana que viene)`.
 
+* **Italian** — where `offset` is `-1`, `{day} della settimana scorsa`; where `offset` is `1`, `{day} della (prossima settimana|settimana prossima)`.
+
 * **Japanese** — where `offset` is `-1`, `先週[の]{day}`; where `offset` is `1`, `来週[の]{day}`.
 
 ```elixir
@@ -2053,6 +2249,8 @@ A date with its weekday, which has to be the right one.
 * **French** — `[le] {weekday} {date}`.
 
 * **Spanish** — `[el] {weekday}[,] {date}`.
+
+* **Italian** — `{weekday}[,] {date}`.
 
 * **Japanese** — `{date}{weekday}`; `{date}\({weekday.short}\)`.
 
@@ -2081,6 +2279,8 @@ A day of a month, in the year that puts it nearest.
 
 * **Spanish** — `[el] {date}`.
 
+* **Italian** — `{date}`; `{date.il}`.
+
 * **Japanese** — `{date}[に]`.
 
 ```elixir
@@ -2101,6 +2301,8 @@ A day of a month of a year.
 
 * **Spanish** — `[el] {date}`.
 
+* **Italian** — `{date}`; `{date.il}`.
+
 * **Japanese** — `{date}[に]`.
 
 ```elixir
@@ -2120,6 +2322,8 @@ A day of a year in the common era, or before it.
 * **French** — where `year` is `325`, `5 juin 325 ap. J.-C.`; where `year` is `-43`, `5 juin 44 av. J.-C.`.
 
 * **Spanish** — where `year` is `325`, `5 de junio de 325 (d. C.|d.C.)`; where `year` is `-43`, `5 de junio de 44 (a. C.|a.C.)`.
+
+* **Italian** — where `year` is `325`, `5 giugno 325 (d.C.|d. C.)`; where `year` is `-43`, `5 giugno 44 (a.C.|a. C.)`.
 
 * **Japanese** — where `year` is `325`, `西暦325年6月5日`; where `year` is `-43`, `紀元前44年6月5日`.
 
@@ -2143,6 +2347,8 @@ A month of a year before the common era.
 
 * **Spanish** — `marzo de 44 (a. C.|a.C.)`.
 
+* **Italian** — `marzo 44 (a.C.|a. C.)`.
+
 * **Japanese** — `紀元前44年3月`.
 
 ```elixir
@@ -2163,6 +2369,8 @@ A day that the month does not have, which is refused.
 
 * **Spanish** — `{date}`.
 
+* **Italian** — `{date}`.
+
 * **Japanese** — `{date}`.
 
 ```elixir
@@ -2182,6 +2390,8 @@ A month, in the year that puts it nearest.
 * **French** — `[en] {month}`; `au mois {month.of}`.
 
 * **Spanish** — `[en] {month}`.
+
+* **Italian** — `[a] {month}`.
 
 * **Japanese** — `{month}[に]`.
 
@@ -2205,6 +2415,8 @@ A month of a year.
 
 * **Spanish** — `[en] {month} de[l] {year}`.
 
+* **Italian** — `[a] {month} [del ]{year}`.
+
 * **Japanese** — `{year}年{month}[に]`.
 
 ```elixir
@@ -2227,6 +2439,8 @@ The next month of a name, or the last.
 
 * **Spanish** — where `side` is `:next`, `próximo {month}`, `{month} próximo`; where `side` is `:last`, `{month} pasado`, `pasado {month}`.
 
+* **Italian** — where `side` is `:next`, `{month} prossimo`, `prossimo {month}`; where `side` is `:last`, `{month} scorso`, `scorso {month}`.
+
 * **Japanese** — where `side` is `:next`, `次の{month}`; where `side` is `:last`, `前の{month}`.
 
 ```elixir
@@ -2248,6 +2462,8 @@ A month, or a day of one, of last year or the next.
 * **French** — where `offset` is `-1`, `{date} [de] l'année dernière`; where `offset` is `1`, `{date} [de] l'année prochaine`.
 
 * **Spanish** — where `offset` is `-1`, `{date} del año pasado`; where `offset` is `1`, `{date} del (año que viene|próximo año)`.
+
+* **Italian** — where `offset` is `-1`, `{date} dell'anno scorso`; where `offset` is `1`, `{date} (dell'anno prossimo|del prossimo anno)`.
 
 * **Japanese** — where `offset` is `-1`, `(去年|昨年)[の]{date}`; where `offset` is `1`, `来年[の]{date}`.
 
@@ -2273,6 +2489,8 @@ A year, after the word for in.
 
 * **Spanish** — `en {year}`.
 
+* **Italian** — `nel {year}`.
+
 * **Japanese** — `{year}年[に]`.
 
 ```elixir
@@ -2292,6 +2510,8 @@ A quarter, in the year that puts it nearest.
 * **French** — `[(le|au)] {quarter.m} trimestre`; `T{quarter.number}`.
 
 * **Spanish** — `[(el|en el)] {quarter.m} trimestre`; `T{quarter.number}`.
+
+* **Italian** — `[(il|nel)] {quarter.m} trimestre`; `T{quarter.number}`.
 
 * **Japanese** — `{quarter}四半期`.
 
@@ -2315,6 +2535,8 @@ A quarter of a year.
 
 * **Spanish** — `T{quarter.number} {year}`; `{quarter.m} trimestre de {year}`.
 
+* **Italian** — `T{quarter.number} {year}`; `{quarter.m} trimestre (del|) {year}`.
+
 * **Japanese** — `{year}年第{quarter.number}四半期`.
 
 ```elixir
@@ -2336,6 +2558,8 @@ A weekday by its place in a year, half or quarter.
 * **French** — where `period` is `:year`, `[le] {position.m} vendredi de 2027`; where `period` is `:this_year`, `[le] {position.m} vendredi de (l'|cette )année`; where `period` is `:half`, `{position.m} vendredi du premier semestre 2027`; where `period` is `:quarter`, `{position.m} vendredi du T2 2027`.
 
 * **Spanish** — where `period` is `:year`, `[el] {position.m} viernes de 2027`; where `period` is `:this_year`, `[el] {position.m} viernes (del|de este) año`; where `period` is `:half`, `{position.m} viernes del primer semestre de 2027`; where `period` is `:quarter`, `{position.m} viernes del T2 2027`.
+
+* **Italian** — where `period` is `:year`, `[(il|l')] {position.m} venerdì del 2027`; where `period` is `:this_year`, `{position.m} venerdì (dell'anno|di quest'anno)`; where `period` is `:half`, `{position.m} venerdì del primo semestre del 2027`; where `period` is `:quarter`, `{position.m} venerdì del T2 2027`.
 
 * **Japanese** — where `period` is `:year` and `position` is `1`, `2027年[の]最初の金曜日`; where `period` is `:year` and `position` is `2`, `2027年の第2金曜日`; where `period` is `:year` and `position` is `-1`, `2027年[の]最後の金曜日`; where `period` is `:this_year` and `position` is `1`, `今年[の]最初の金曜日`; where `period` is `:this_year` and `position` is `2`, `今年の第2金曜日`; where `period` is `:this_year` and `position` is `-1`, `今年[の]最後の金曜日`; where `period` is `:half` and `position` is `1`, `2027年上半期の最初の金曜日`; where `period` is `:half` and `position` is `2`, `2027年上半期の第2金曜日`; where `period` is `:half` and `position` is `-1`, `2027年上半期の最後の金曜日`; where `period` is `:quarter` and `position` is `1`, `Q2 2027の最初の金曜日`; where `period` is `:quarter` and `position` is `2`, `Q2 2027の第2金曜日`; where `period` is `:quarter` and `position` is `-1`, `Q2 2027の最後の金曜日`.
 
@@ -2369,6 +2593,8 @@ A week by its place in a month.
 
 * **Spanish** — `[(la|en la)] {position.f} semana de {month}`.
 
+* **Italian** — `[(la|nella)] {position.f} settimana di {month}`.
+
 * **Japanese** — `{month}[の]{position}週[に]`.
 
 ```elixir
@@ -2393,6 +2619,8 @@ A week by its place in a month of a year.
 
 * **Spanish** — `{position.f} semana de {month} de {year}`.
 
+* **Italian** — `{position.f} settimana di {month} {year}`.
+
 * **Japanese** — `{year}年{month}[の]{position}週`.
 
 ```elixir
@@ -2415,6 +2643,8 @@ A week by its place in this month or the next.
 
 * **Spanish** — where `offset` is `0`, `la {position.f} semana (del|de este) mes`; where `offset` is `1`, `la {position.f} semana del (próximo mes|mes que viene)`.
 
+* **Italian** — where `offset` is `0`, `la {position.f} settimana (del|di questo) mese`; where `offset` is `1`, `la {position.f} settimana del (prossimo mese|mese prossimo)`.
+
 * **Japanese** — where `offset` is `0`, `今月[の]{position}週`; where `offset` is `1`, `来月[の]{position}週`.
 
 ```elixir
@@ -2434,6 +2664,8 @@ The week a date is in.
 * **French** — `[la] semaine du {date.main}`.
 
 * **Spanish** — `[la] semana del {date.main}`.
+
+* **Italian** — `[la] settimana {date.del}`.
 
 * **Japanese** — `{date.main}の週`.
 
@@ -2459,6 +2691,8 @@ The first or the last day of a period named from today.
 
 * **Spanish** — where `unit` is `:week` and `offset` is `0`, `[el] {position.m} día de (la|esta) semana`; where `unit` is `:week` and `offset` is `1`, `[el] {position.m} día de la (próxima semana|semana que viene)`; where `unit` is `:month` and `offset` is `0`, `[el] {position.m} día (del|de este) mes`; where `unit` is `:month` and `offset` is `1`, `[el] {position.m} día del (próximo mes|mes que viene)`; where `unit` is `:year` and `offset` is `0`, `[el] {position.m} día (del|de este) año`; where `unit` is `:year` and `offset` is `1`, `[el] {position.m} día del (próximo año|año que viene)`.
 
+* **Italian** — where `unit` is `:week` and `offset` is `0`, `{position.m} giorno (della|di questa) settimana`; where `unit` is `:week` and `offset` is `1`, `{position.m} giorno della (prossima settimana|settimana prossima)`; where `unit` is `:month` and `offset` is `0`, `{position.m} giorno (del|di questo) mese`; where `unit` is `:month` and `offset` is `1`, `{position.m} giorno del (prossimo mese|mese prossimo)`; where `unit` is `:year` and `offset` is `0`, `{position.m} giorno (dell'anno|di quest'anno)`; where `unit` is `:year` and `offset` is `1`, `{position.m} giorno (del prossimo anno|dell'anno prossimo)`.
+
 * **Japanese** — where `unit` is `:week` and `offset` is `0` and `position` is `1`, `今週の(最初の日|初日)`; where `unit` is `:week` and `offset` is `0` and `position` is `-1`, `今週の(最後の日|最終日)`; where `unit` is `:week` and `offset` is `1` and `position` is `1`, `来週の(最初の日|初日)`; where `unit` is `:week` and `offset` is `1` and `position` is `-1`, `来週の(最後の日|最終日)`; where `unit` is `:month` and `offset` is `0` and `position` is `1`, `今月の(最初の日|初日)`; where `unit` is `:month` and `offset` is `0` and `position` is `-1`, `今月の(最後の日|最終日)`, `[今]月末`; where `unit` is `:month` and `offset` is `1` and `position` is `1`, `来月の(最初の日|初日)`; where `unit` is `:month` and `offset` is `1` and `position` is `-1`, `来月の(最後の日|最終日)`, `来月末`; where `unit` is `:year` and `offset` is `0` and `position` is `1`, `今年の(最初の日|初日)`; where `unit` is `:year` and `offset` is `0` and `position` is `-1`, `今年の(最後の日|最終日)`, `年末`; where `unit` is `:year` and `offset` is `1` and `position` is `1`, `来年の(最初の日|初日)`; where `unit` is `:year` and `offset` is `1` and `position` is `-1`, `来年の(最後の日|最終日)`.
 
 ```elixir
@@ -2481,6 +2715,8 @@ The first day of a month.
 
 * **Spanish** — `[el] primer día de {month} de {year}`.
 
+* **Italian** — `[il] primo giorno di {month} {year}`.
+
 * **Japanese** — `{year}年{month}の(最初の日|初日)`.
 
 ```elixir
@@ -2502,6 +2738,8 @@ The last day of a month.
 * **French** — `[le] dernier jour {month.of} {year}`.
 
 * **Spanish** — `[el] último día de {month} de {year}`.
+
+* **Italian** — `[l']ultimo giorno di {month} {year}`.
 
 * **Japanese** — `{year}年{month}(の最後の日|の最終日|末)`.
 
@@ -2529,6 +2767,8 @@ A weekday by its place in a month.
 
 * **Spanish** — `({position.m}|{position.digits}) {day} de {month} de {year}`.
 
+* **Italian** — `({position.m}|{position.digits}) {day} di {month} [del ]{year}`.
+
 * **Japanese** — `{year}年{month}[の]{position}{day}`.
 
 ```elixir
@@ -2552,6 +2792,8 @@ A length of time after a date.
 
 * **Spanish** — `{length} después del {date.main}`.
 
+* **Italian** — `{length} dopo {date.il}`.
+
 * **Japanese** — `{date.main}(の|から){length}後`.
 
 ```elixir
@@ -2569,6 +2811,8 @@ A day by its place among those after a date.
 * **French** — `le (troisième|3e) jour après le 5 juin 2027`.
 
 * **Spanish** — `el (tercer|3.er) día después del 5 de junio de 2027`.
+
+* **Italian** — `il (terzo|3º) giorno dopo il 5 giugno 2027`.
 
 * **Japanese** — not said: said as so many days after, in the rule after_date.
 
@@ -2591,6 +2835,8 @@ A length of time before a date.
 * **French** — `{length} avant le {date.main}`.
 
 * **Spanish** — `{length} antes del {date.main}`.
+
+* **Italian** — `{length} prima {date.del}`.
 
 * **Japanese** — `{date.main}の{length}前`.
 
@@ -2616,6 +2862,8 @@ A date with a length of time added or taken away.
 
 * **Spanish** — where `sign` is `:add`, `{date} + {length}`; where `sign` is `:sub`, `{date} - {length}`.
 
+* **Italian** — where `sign` is `:add`, `{date} + {length}`; where `sign` is `:sub`, `{date} - {length}`.
+
 * **Japanese** — where `sign` is `:add`, `{date} + {length}`; where `sign` is `:sub`, `{date} - {length}`.
 
 ```elixir
@@ -2635,6 +2883,8 @@ A date moved by a unit that is a number of weeks, months or years.
 * **French** — where `unit` is `:fortnight`, not said: deux semaines, as in the rule date_plus_length; where `unit` is `:quarter`, `5 juin 2027 + 1 trimestre`; where `unit` is `:decade`, `5 juin 2027 + 1 décennie`.
 
 * **Spanish** — where `unit` is `:fortnight`, not said: dos semanas, as in the rule date_plus_length; where `unit` is `:quarter`, `5 de junio de 2027 + 1 trimestre`; where `unit` is `:decade`, `5 de junio de 2027 + 1 década`.
+
+* **Italian** — where `unit` is `:fortnight`, not said: due settimane, as in the rule date_plus_length; where `unit` is `:quarter`, `5 giugno 2027 + 1 trimestre`; where `unit` is `:decade`, `5 giugno 2027 + 1 decennio`.
 
 * **Japanese** — where `unit` is `:fortnight`, not said: 2週間, as in the rule date_plus_length; where `unit` is `:quarter`, `2027年6月5日 + 1四半期`; where `unit` is `:decade`, not said: 10年, as in the rule date_plus_length.
 
@@ -2663,6 +2913,8 @@ A fortnight after a coming weekday or tomorrow.
 
 * **Spanish** — not said: dos semanas, as in the rule after_near_day.
 
+* **Italian** — not said: due settimane, as in the rule after_near_day.
+
 * **Japanese** — not said: 2週間, as in the rule after_near_day.
 
 ```elixir
@@ -2689,6 +2941,8 @@ A length of time after a coming weekday or tomorrow.
 
 * **Spanish** — where `from` is `5`, `{length} después del viernes`, `viernes + {length}`; where `from` is `:tomorrow`, `{length} después de mañana`, `mañana + {length}`.
 
+* **Italian** — where `from` is `5`, `{length} dopo venerdì`, `venerdì + {length}`; where `from` is `:tomorrow`, `{length} dopo domani`, `domani + {length}`.
+
 * **Japanese** — where `from` is `5`, `金曜日(の|から){length}後`, `金曜日 + {length}`; where `from` is `:tomorrow`, `明日(の|から){length}後`, `明日 + {length}`.
 
 ```elixir
@@ -2711,6 +2965,8 @@ A weekday so many weeks after the one that is coming.
 
 * **Spanish** — `el viernes dentro de 2 semanas`.
 
+* **Italian** — `venerdì tra 2 settimane`.
+
 * **Japanese** — `金曜日の2週間後`.
 
 ```elixir
@@ -2728,6 +2984,8 @@ A year and a half, or half a year, from today.
 * **French** — `dans 1,5 an`; `dans un an et demi`.
 
 * **Spanish** — `dentro de 1,5 años`; `dentro de un año y medio`.
+
+* **Italian** — `tra 1,5 anni`; `tra un anno e mezzo`.
 
 * **Japanese** — `1年半後`.
 
@@ -2747,6 +3005,8 @@ A fortnight before today.
 
 * **Spanish** — not said: dos semanas, as in the rule date_plus_length.
 
+* **Italian** — not said: due settimane, as in the rule date_plus_length.
+
 * **Japanese** — not said: 2週間, as in the rule date_plus_length.
 
 ```elixir
@@ -2764,6 +3024,8 @@ A length of time from today after the words that say what it is of.
 * **French** — `échéance dans 30 jours`.
 
 * **Spanish** — `vence (en|dentro de) 30 días`.
+
+* **Italian** — `scade (tra|fra) 30 giorni`.
 
 * **Japanese** — `期限は30日後`.
 
@@ -2783,6 +3045,8 @@ A length of time before today after the words that say what it was.
 
 * **Spanish** — `pagado hace 3 días`.
 
+* **Italian** — `pagato 3 giorni fa`.
+
 * **Japanese** — `3日前に支払い`.
 
 ```elixir
@@ -2800,6 +3064,8 @@ A date in figures with the year first and slashes.
 * **French** — `2027/(06/05|6/5)`.
 
 * **Spanish** — `2027/(06/05|6/5)`.
+
+* **Italian** — `2027/(06/05|6/5)`.
 
 * **Japanese** — `2027/(06/05|6/5)`.
 
@@ -2819,6 +3085,8 @@ The weekday a week after the coming one.
 
 * **Spanish** — not said: said with a length, `el lunes en una semana`.
 
+* **Italian** — not said: said with a length, `lunedì tra due settimane`.
+
 * **Japanese** — not said: said with a week, `再来週の月曜日`.
 
 ```elixir
@@ -2836,6 +3104,8 @@ The weekday a week before the last one.
 * **French** — not said: said with a week.
 
 * **Spanish** — not said: said with a week.
+
+* **Italian** — not said: said with a week.
 
 * **Japanese** — not said: said with a week, `先々週の月曜日`.
 
@@ -2855,6 +3125,8 @@ A time on a day so many days from today.
 
 * **Spanish** — `(en|dentro de) 3 días a las 15:00`.
 
+* **Italian** — `(tra|fra) 3 giorni alle 15:00`.
+
 * **Japanese** — `3日後の15時`.
 
 ```elixir
@@ -2872,6 +3144,8 @@ A time, and the day it is on counted from today.
 * **French** — `appel à 15h dans 2 jours`.
 
 * **Spanish** — `a las 15:00 en 2 días`.
+
+* **Italian** — `alle 15:00 tra 2 giorni`.
 
 * **Japanese** — not said: has the day first.
 
@@ -2891,6 +3165,8 @@ The next day of a month with that number.
 
 * **Spanish** — `(el|el día) 15`.
 
+* **Italian** — `(il|il giorno) 15`.
+
 * **Japanese** — `15日[(に|まで)]`.
 
 ```elixir
@@ -2908,6 +3184,8 @@ That day at a time.
 * **French** — `le 15 à 15h`.
 
 * **Spanish** — `el 15 a las 15:00`.
+
+* **Italian** — `il 15 alle 15:00`.
 
 * **Japanese** — not said: a day and its time have a month too, `1月15日の15時`.
 
@@ -2927,6 +3205,8 @@ So long after that day.
 
 * **Spanish** — `el 15 + 3 días`.
 
+* **Italian** — `il 15 + 3 giorni`.
+
 * **Japanese** — `15日 + 3日間`.
 
 ```elixir
@@ -2944,6 +3224,8 @@ The day after another, in the words there are for it.
 * **French** — `le lendemain du 1er juin 2027`.
 
 * **Spanish** — `el día siguiente al 1 de junio de 2027`.
+
+* **Italian** — `il giorno (dopo il|successivo al) 1 giugno 2027`.
 
 * **Japanese** — `2027年6月1日の翌日`.
 
@@ -2963,6 +3245,8 @@ The day before another, in the words there are for it.
 
 * **Spanish** — `(la víspera del|el día anterior al) 1 de junio de 2027`.
 
+* **Italian** — `(la vigilia del|il giorno prima del) 1 giugno 2027`.
+
 * **Japanese** — `2027年6月1日の前日`.
 
 ```elixir
@@ -2980,6 +3264,8 @@ So long from a day that it starts on.
 * **French** — `90 jours à (partir|compter) du 1er juin 2027`.
 
 * **Spanish** — `90 días (desde el|a partir del) 1 de junio de 2027`.
+
+* **Italian** — `90 giorni (dal|a partire dal) 1 giugno 2027`.
 
 * **Japanese** — `2027年6月1日から90日`.
 
@@ -2999,6 +3285,8 @@ The next day that is both a weekday and a day of the month.
 
 * **Spanish** — `[el] viernes 13`.
 
+* **Italian** — `venerdì 13`.
+
 * **Japanese** — `13日の金曜日`; `13日金曜日`; `13日\(金\)`.
 
 ```elixir
@@ -3016,6 +3304,8 @@ The last day before today that is both.
 * **French** — `vendredi 13 dernier`; `vendredi dernier 13`.
 
 * **Spanish** — `[el] viernes 13 pasado`.
+
+* **Italian** — `venerdì 13 scorso`.
 
 * **Japanese** — not said: says `前の` of a weekday and not of its day.
 
@@ -3035,6 +3325,8 @@ The days to a day that is both.
 
 * **Spanish** — `días hasta el viernes 13`.
 
+* **Italian** — `giorni fino a venerdì 13`.
+
 * **Japanese** — `13日の金曜日まで何日`.
 
 ```elixir
@@ -3052,6 +3344,8 @@ A day that is both, at a time.
 * **French** — `vendredi le 13 à 17h`.
 
 * **Spanish** — `[el] viernes 13 a las 17:00`.
+
+* **Italian** — `venerdì 13 alle 17:00`.
 
 * **Japanese** — `13日\(金\)17時`.
 
@@ -3071,6 +3365,8 @@ So long after a day that is both.
 
 * **Spanish** — `3 días después del viernes 13`.
 
+* **Italian** — `3 giorni dopo venerdì 13`.
+
 * **Japanese** — `13日の金曜日の3日後`.
 
 ```elixir
@@ -3088,6 +3384,8 @@ Two days with a name, each the next there is.
 * **French** — `Noël (et|ou) Pâques`.
 
 * **Spanish** — `Navidad (y|o) Pascua`.
+
+* **Italian** — `Natale (e|o) Pasqua`.
 
 * **Japanese** — `クリスマス(と|か)イースター`.
 
@@ -3107,6 +3405,8 @@ Two days of the year, each the next there is.
 
 * **Spanish** — `5 de junio y 10 de julio`.
 
+* **Italian** — `5 giugno e 10 luglio`.
+
 * **Japanese** — `6月5日と7月10日`.
 
 ```elixir
@@ -3124,6 +3424,8 @@ Three days that say their month once.
 * **French** — `5, 10 et 15 juin`.
 
 * **Spanish** — `5, 10 y 15 de junio`.
+
+* **Italian** — `5, 10 e 15 giugno`.
 
 * **Japanese** — `6月5日、10日と15日`.
 
@@ -3144,6 +3446,8 @@ Two weekdays to come.
 
 * **Spanish** — `lunes y viernes`.
 
+* **Italian** — `lunedì e venerdì`.
+
 * **Japanese** — `月曜日と金曜日`.
 
 ```elixir
@@ -3161,6 +3465,8 @@ Two weekdays of next week.
 * **French** — `lundi et vendredi de la semaine prochaine`.
 
 * **Spanish** — `lunes y viernes de la próxima semana`.
+
+* **Italian** — `lunedì e venerdì della prossima settimana`.
 
 * **Japanese** — `来週の月曜日と金曜日`.
 
@@ -3180,6 +3486,8 @@ Two days of one year, which is said once.
 
 * **Spanish** — `5 de junio y 10 de julio de 2028`.
 
+* **Italian** — `5 giugno e 10 luglio 2028`.
+
 * **Japanese** — not said: said with the year first, `2028年6月5日と7月10日`.
 
 ```elixir
@@ -3197,6 +3505,8 @@ Two weekdays to come at a time that is said once.
 * **French** — `lundi et vendredi à 9h`.
 
 * **Spanish** — `lunes y viernes a las 9`.
+
+* **Italian** — `lunedì e venerdì alle 9`.
 
 * **Japanese** — `月曜日と金曜日の9時`.
 
@@ -3217,6 +3527,8 @@ How many days until each of two days.
 
 * **Spanish** — `días hasta Navidad y Pascua`.
 
+* **Italian** — `giorni fino a Natale e Pasqua`.
+
 * **Japanese** — `クリスマスと復活祭まで何日`.
 
 ```elixir
@@ -3236,6 +3548,8 @@ The last day of a month with a number, before today.
 
 * **Spanish** — `el pasado 13`; `el 13 pasado`.
 
+* **Italian** — `lo scorso 13`; `il 13 scorso`.
+
 * **Japanese** — not said: a length, as the next 13 days are.
 
 ```elixir
@@ -3253,6 +3567,8 @@ The next day of a month with a number.
 * **French** — `le 13 prochain`; `le prochain 13`.
 
 * **Spanish** — `el próximo 13`; `el 13 próximo`.
+
+* **Italian** — `il prossimo 13`; `il 13 prossimo`.
 
 * **Japanese** — not said: a length, as the next 13 days are.
 
@@ -3272,6 +3588,8 @@ A weekday on a day of the month, and a day with a name.
 
 * **Spanish** — `viernes 13 y Navidad`.
 
+* **Italian** — `venerdì 13 e Natale`.
+
 * **Japanese** — `13日の金曜日とクリスマス`.
 
 ```elixir
@@ -3289,6 +3607,8 @@ A weekday on either of two days of the month.
 * **French** — `vendredi 13 et 20`.
 
 * **Spanish** — `viernes 13 y 20`.
+
+* **Italian** — `venerdì 13 e 20`.
 
 * **Japanese** — `13日の金曜日と20日の金曜日`.
 
@@ -3308,6 +3628,8 @@ A day of the month, and a day with a name.
 
 * **Spanish** — `el 13 y Navidad`.
 
+* **Italian** — `il 13 e Natale`.
+
 * **Japanese** — `13日とクリスマス`.
 
 ```elixir
@@ -3325,6 +3647,8 @@ A weekday on a day of the month and a day with a name, each at one time.
 * **French** — `vendredi 13 et Noël à 9h`.
 
 * **Spanish** — `viernes 13 y Navidad a las 9:00`.
+
+* **Italian** — `venerdì 13 e Natale alle 9:00`.
 
 * **Japanese** — `13日の金曜日とクリスマスの午前9時`.
 
@@ -3345,6 +3669,8 @@ Two weekdays of a week, which Japanese says before them.
 
 * **Spanish** — `lunes y miércoles de la próxima semana`.
 
+* **Italian** — `lunedì e mercoledì della prossima settimana`.
+
 * **Japanese** — `来週の月曜日と水曜日`.
 
 ```elixir
@@ -3362,6 +3688,8 @@ So many days before each of two days with a name.
 * **French** — `3 jours avant Noël et Pâques`.
 
 * **Spanish** — `3 días antes de Navidad y Pascua`.
+
+* **Italian** — `3 giorni prima di Natale e Pasqua`.
 
 * **Japanese** — `クリスマスとイースターの3日前`.
 
@@ -3382,6 +3710,8 @@ So many working days before each of two days with a name.
 
 * **Spanish** — `2 días laborables antes de Navidad y Pascua`.
 
+* **Italian** — `2 giorni lavorativi prima di Natale e Pasqua`.
+
 * **Japanese** — `クリスマスとイースターの2営業日前`.
 
 ```elixir
@@ -3401,6 +3731,8 @@ Half a day before a day with a name, which is noon of the one before it.
 
 * **Spanish** — `medio día antes de Navidad`.
 
+* **Italian** — `mezza giornata prima di Natale`.
+
 * **Japanese** — `クリスマスの半日前`.
 
 ```elixir
@@ -3418,6 +3750,8 @@ So many days and a half from now.
 * **French** — `dans 2,5 jours`.
 
 * **Spanish** — `en 2,5 días`.
+
+* **Italian** — `tra 2,5 giorni`.
 
 * **Japanese** — `2.5日後`.
 
@@ -3438,6 +3772,8 @@ A day with a name, the nearest one there is.
 * **French** — where `holiday` is `"Christmas Day"`, `[quand est] Noël[ ?]`; where `holiday` is `"Easter Sunday"`, `[quand est] Pâques[ ?]`; where `holiday` is `"New Year’s Eve"`, `[quand est] la Saint-Sylvestre[ ?]`; where `holiday` is `"Halloween"`, `[quand est] Halloween[ ?]`.
 
 * **Spanish** — where `holiday` is `"Christmas Day"`, `Navidad`; where `holiday` is `"Easter Sunday"`, `Pascua`; where `holiday` is `"New Year’s Eve"`, `Nochevieja`; where `holiday` is `"Halloween"`, `Halloween`.
+
+* **Italian** — where `holiday` is `"Christmas Day"`, `[quando è] Natale[?]`; where `holiday` is `"Easter Sunday"`, `[quando è] Pasqua[?]`; where `holiday` is `"New Year’s Eve"`, `[quando è] San Silvestro[?]`; where `holiday` is `"Halloween"`, `[quando è] Halloween[?]`.
 
 * **Japanese** — where `holiday` is `"Christmas Day"`, `クリスマス`; where `holiday` is `"Easter Sunday"`, `イースター`; where `holiday` is `"New Year’s Eve"`, `大晦日`; where `holiday` is `"Halloween"`, `ハロウィン`.
 
@@ -3461,6 +3797,8 @@ A day with a name, in a year.
 
 * **Spanish** — where `holiday` is `"Christmas Day"`, `Navidad [de] {year}`; where `holiday` is `"Easter Sunday"`, `Pascua [de] {year}`; where `holiday` is `"Halloween"`, `Halloween [de] {year}`.
 
+* **Italian** — where `holiday` is `"Christmas Day"`, `Natale [del] {year}`; where `holiday` is `"Easter Sunday"`, `Pasqua [del] {year}`; where `holiday` is `"Halloween"`, `Halloween [del] {year}`.
+
 * **Japanese** — where `holiday` is `"Christmas Day"`, `{year}年のクリスマス`; where `holiday` is `"Easter Sunday"`, `{year}年のイースター`; where `holiday` is `"Halloween"`, `{year}年のハロウィン`.
 
 ```elixir
@@ -3480,6 +3818,8 @@ A day with a name, in the year after this one.
 * **French** — where `holiday` is `"Christmas Day"`, `Noël l'année prochaine`; where `holiday` is `"Easter Sunday"`, `Pâques l'année prochaine`; where `holiday` is `"Halloween"`, `Halloween l'année prochaine`.
 
 * **Spanish** — where `holiday` is `"Christmas Day"`, `Navidad del próximo año`; where `holiday` is `"Easter Sunday"`, `Pascua del próximo año`; where `holiday` is `"Halloween"`, `Halloween del próximo año`.
+
+* **Italian** — where `holiday` is `"Christmas Day"`, `Natale (dell'anno prossimo|del prossimo anno)`; where `holiday` is `"Easter Sunday"`, `Pasqua (dell'anno prossimo|del prossimo anno)`; where `holiday` is `"Halloween"`, `Halloween (dell'anno prossimo|del prossimo anno)`.
 
 * **Japanese** — where `holiday` is `"Christmas Day"`, `来年のクリスマス`; where `holiday` is `"Easter Sunday"`, `来年のイースター`; where `holiday` is `"Halloween"`, `来年のハロウィン`.
 
@@ -3501,6 +3841,8 @@ The last day of a name there was.
 
 * **Spanish** — where `holiday` is `"Christmas Day"`, `Navidad (pasado|pasada)`; where `holiday` is `"Easter Sunday"`, `Pascua (pasado|pasada)`; where `holiday` is `"Halloween"`, `Halloween (pasado|pasada)`.
 
+* **Italian** — where `holiday` is `"Christmas Day"`, `Natale scorso`, `lo scorso Natale`; where `holiday` is `"Easter Sunday"`, `Pasqua scorsa`, `la scorsa Pasqua`; where `holiday` is `"Halloween"`, `Halloween scorso`, `lo scorso Halloween`.
+
 * **Japanese** — where `holiday` is `"Christmas Day"`, `前のクリスマス`; where `holiday` is `"Easter Sunday"`, `前のイースター`; where `holiday` is `"Halloween"`, `前のハロウィン`.
 
 ```elixir
@@ -3521,6 +3863,8 @@ The next day of a name there is.
 
 * **Spanish** — where `holiday` is `"Christmas Day"`, `(próximo|próxima) Navidad`, `Navidad que viene`; where `holiday` is `"Easter Sunday"`, `(próximo|próxima) Pascua`, `Pascua que viene`; where `holiday` is `"Halloween"`, `(próximo|próxima) Halloween`, `Halloween que viene`.
 
+* **Italian** — where `holiday` is `"Christmas Day"`, `[il ]prossimo Natale`, `Natale prossimo`; where `holiday` is `"Easter Sunday"`, `[la ]prossima Pasqua`, `Pasqua prossima`; where `holiday` is `"Halloween"`, `[il ]prossimo Halloween`, `Halloween prossimo`.
+
 * **Japanese** — where `holiday` is `"Christmas Day"`, `次のクリスマス`; where `holiday` is `"Easter Sunday"`, `次のイースター`; where `holiday` is `"Halloween"`, `次のハロウィン`.
 
 ```elixir
@@ -3540,6 +3884,8 @@ How many days it is until a day with a name.
 * **French** — where `holiday` is `"Christmas Day"`, `[combien de] jours (avant|jusqu'à) Noël`; where `holiday` is `"Easter Sunday"`, `[combien de] jours (avant|jusqu'à) Pâques`; where `holiday` is `"New Year’s Eve"`, `[combien de] jours (avant|jusqu'à) la Saint-Sylvestre`; where `holiday` is `"Halloween"`, `[combien de] jours (avant|jusqu'à) Halloween`.
 
 * **Spanish** — where `holiday` is `"Christmas Day"`, `[cuántos] días hasta Navidad`; where `holiday` is `"Easter Sunday"`, `[cuántos] días hasta Pascua`; where `holiday` is `"New Year’s Eve"`, `[cuántos] días hasta Nochevieja`; where `holiday` is `"Halloween"`, `[cuántos] días hasta Halloween`.
+
+* **Italian** — where `holiday` is `"Christmas Day"`, `[quanti] giorni fino a Natale[?]`, `quanti giorni mancano a Natale[?]`; where `holiday` is `"Easter Sunday"`, `[quanti] giorni fino a Pasqua[?]`; where `holiday` is `"New Year’s Eve"`, `[quanti] giorni fino a San Silvestro[?]`; where `holiday` is `"Halloween"`, `[quanti] giorni fino a Halloween[?]`.
 
 * **Japanese** — where `holiday` is `"Christmas Day"`, `クリスマスまで[あと]何日`; where `holiday` is `"Easter Sunday"`, `イースターまで[あと]何日`; where `holiday` is `"New Year’s Eve"`, `大晦日まで[あと]何日`; where `holiday` is `"Halloween"`, `ハロウィンまで[あと]何日`.
 
@@ -3563,6 +3909,8 @@ A length of time after a day with a name.
 
 * **Spanish** — where `holiday` is `"Christmas Day"`, `{length} después de Navidad`; where `holiday` is `"Easter Sunday"`, `{length} después de Pascua`; where `holiday` is `"Halloween"`, `{length} después de Halloween`.
 
+* **Italian** — where `holiday` is `"Christmas Day"`, `{length} dopo Natale`; where `holiday` is `"Easter Sunday"`, `{length} dopo Pasqua`; where `holiday` is `"Halloween"`, `{length} dopo Halloween`.
+
 * **Japanese** — where `holiday` is `"Christmas Day"`, `クリスマスの{length}後`; where `holiday` is `"Easter Sunday"`, `イースターの{length}後`; where `holiday` is `"Halloween"`, `ハロウィンの{length}後`.
 
 ```elixir
@@ -3585,6 +3933,8 @@ A length of time before a day with a name.
 
 * **Spanish** — where `holiday` is `"Christmas Day"`, `{length} antes de Navidad`; where `holiday` is `"Easter Sunday"`, `{length} antes de Pascua`; where `holiday` is `"Halloween"`, `{length} antes de Halloween`.
 
+* **Italian** — where `holiday` is `"Christmas Day"`, `{length} prima di Natale`; where `holiday` is `"Easter Sunday"`, `{length} prima di Pasqua`; where `holiday` is `"Halloween"`, `{length} prima di Halloween`.
+
 * **Japanese** — where `holiday` is `"Christmas Day"`, `クリスマスの{length}前`; where `holiday` is `"Easter Sunday"`, `イースターの{length}前`; where `holiday` is `"Halloween"`, `ハロウィンの{length}前`.
 
 ```elixir
@@ -3605,6 +3955,8 @@ A day with a name, in every year.
 
 * **Spanish** — where `holiday` is `"Christmas Day"`, `cada Navidad`; where `holiday` is `"Easter Sunday"`, `cada Pascua`; where `holiday` is `"Halloween"`, `cada Halloween`.
 
+* **Italian** — where `holiday` is `"Christmas Day"`, `ogni Natale`; where `holiday` is `"Easter Sunday"`, `ogni Pasqua`; where `holiday` is `"Halloween"`, `ogni Halloween`.
+
 * **Japanese** — where `holiday` is `"Christmas Day"`, `毎年クリスマス`; where `holiday` is `"Easter Sunday"`, `毎年イースター`; where `holiday` is `"Halloween"`, `毎年ハロウィン`.
 
 ```elixir
@@ -3624,6 +3976,8 @@ A day whose date is that of the reader's territory.
 * **French** — `fête des mères {year}`.
 
 * **Spanish** — `Día de la Madre {year}`.
+
+* **Italian** — `Festa della mamma {year}`.
 
 * **Japanese** — `{year}年の母の日`.
 
@@ -3649,6 +4003,8 @@ The first day of a month, said as its start.
 
 * **Spanish** — `[el] (inicio|comienzo|principio) de {month}`.
 
+* **Italian** — `[l']inizio di {month}`; `inizio {month}`.
+
 * **Japanese** — `{month}の(初日|最初の日)`.
 
 ```elixir
@@ -3668,6 +4024,8 @@ The last day of a month, said as its end.
 * **French** — `[la] fin {month}`.
 
 * **Spanish** — `[el] (fin|final) de {month}`.
+
+* **Italian** — `[la] fine di {month}`; `[a] fine {month}`.
 
 * **Japanese** — `{month}末`; `{month}の末日`.
 
@@ -3691,6 +4049,8 @@ The last day of a month in a year.
 
 * **Spanish** — `[el] (fin|final) de {month} de {year}`.
 
+* **Italian** — `[la] fine di {month} {year}`; `fine {month} {year}`.
+
 * **Japanese** — `{year}年{month}末`.
 
 ```elixir
@@ -3713,6 +4073,8 @@ The first or the last day of a year.
 
 * **Spanish** — where `position` is `1`, `[el] (inicio|comienzo) de {year}`; where `position` is `-1`, `[el] (fin|final) de {year}`.
 
+* **Italian** — where `position` is `1`, `[l']inizio del {year}`; where `position` is `-1`, `[la] fine del {year}`.
+
 * **Japanese** — where `position` is `1`, `{year}年初`; where `position` is `-1`, `{year}年末`.
 
 ```elixir
@@ -3732,6 +4094,8 @@ The first or the last day of a quarter.
 * **French** — where `position` is `1`, `début (T2|Q2) 2027`; where `position` is `-1`, `fin (T2|Q2) 2027`, `fin du deuxième trimestre 2027`.
 
 * **Spanish** — where `position` is `1`, `inicio del (T2|Q2) 2027`; where `position` is `-1`, `fin del (T2|Q2) 2027`, `fin del segundo trimestre de 2027`.
+
+* **Italian** — where `position` is `1`, `inizio del (T2|Q2) 2027`; where `position` is `-1`, `fine del (T2|Q2) 2027`, `fine del secondo trimestre del 2027`.
 
 * **Japanese** — not said: a quarter by its first and last month.
 
@@ -3755,6 +4119,8 @@ The early, the middle or the late part of a month, answered with the month.
 
 * **Spanish** — where `part` is `:early`, `[a] (principios|comienzos) de {month}`; where `part` is `:middle`, `[a] mediados de {month}`; where `part` is `:late`, `[a] (finales|fines) de {month}`.
 
+* **Italian** — where `part` is `:early`, `[(i|ai)] primi di {month}`; where `part` is `:middle`, `[a] metà {month}`, `[a] metà di {month}`; where `part` is `:late`, `verso [la] fine [di] {month}`.
+
 * **Japanese** — where `part` is `:early`, `{month}[の](上旬|初め)`; where `part` is `:middle`, `{month}[の](中旬|半ば)`; where `part` is `:late`, `{month}[の]下旬`.
 
 ```elixir
@@ -3776,6 +4142,8 @@ The early, the middle or the late part of a year, answered with the year.
 * **French** — where `part` is `:middle`, `mi-{year}`; where `part` is `:early` or `:late`, not said: début and fin, which are the edges.
 
 * **Spanish** — where `part` is `:early`, `[a] principios de {year}`; where `part` is `:middle`, `[a] mediados de {year}`; where `part` is `:late`, `[a] finales de {year}`.
+
+* **Italian** — where `part` is `:early`, `[(i|ai)] primi del {year}`; where `part` is `:middle`, `[a] metà [del] {year}`; where `part` is `:late`, `verso la fine del {year}`.
 
 * **Japanese** — where `part` is `:early`, `{year}年初め`; where `part` is `:middle` or `:late`, not said: a month.
 
@@ -3799,6 +4167,8 @@ The first or the last day of the period it is now.
 
 * **Spanish** — where `position` is `1` and `unit` is `:week`, `[el] inicio de (la|esta) semana`; where `position` is `-1` and `unit` is `:week`, `[el] (fin|final) de (la|esta) semana`; where `position` is `1` and `unit` is `:month`, `[el] inicio (del|de este) mes`; where `position` is `-1` and `unit` is `:month`, `[el] fin (del|de este|de) mes`; where `position` is `1` and `unit` is `:quarter`, `[el] inicio (del|de este) trimestre`; where `position` is `-1` and `unit` is `:quarter`, `[el] fin (del|de este) trimestre`; where `position` is `1` and `unit` is `:year`, `[el] inicio (del|de este) año`; where `position` is `-1` and `unit` is `:year`, `[el] fin (del|de este|de) año`.
 
+* **Italian** — where `position` is `1` and `unit` is `:week`, `[l']inizio (della|di questa) settimana`; where `position` is `-1` and `unit` is `:week`, `[la] fine (della|di questa) settimana`; where `position` is `1` and `unit` is `:month`, `[l']inizio (del|di questo) mese`; where `position` is `-1` and `unit` is `:month`, `[la] fine (del|di questo) mese`, `[a] fine mese`; where `position` is `1` and `unit` is `:quarter`, `[l']inizio (del|di questo) trimestre`; where `position` is `-1` and `unit` is `:quarter`, `[la] fine (del|di questo) trimestre`; where `position` is `1` and `unit` is `:year`, `[l']inizio (dell'anno|di quest'anno)`; where `position` is `-1` and `unit` is `:year`, `[la] fine (dell'anno|di quest'anno)`, `[a] fine anno`.
+
 * **Japanese** — where `position` is `1` and `unit` is `:week`, `今週の初日`; where `position` is `-1` and `unit` is `:week`, `今週の最終日`; where `position` is `1` and `unit` is `:month`, `月初`, `今月の初日`; where `position` is `-1` and `unit` is `:month`, `[今]月末`; where `position` is `1` and `unit` is `:quarter`, `今四半期の初日`; where `position` is `-1` and `unit` is `:quarter`, `今四半期の最終日`; where `position` is `1` and `unit` is `:year`, `年初`, `今年の初日`; where `position` is `-1` and `unit` is `:year`, `年末`, `今年の最終日`.
 
 ```elixir
@@ -3821,6 +4191,8 @@ The first or the last day of the period after this one.
 
 * **Spanish** — where `position` is `1` and `unit` is `:week`, `[el] inicio de la (próxima semana|semana que viene)`; where `position` is `-1` and `unit` is `:week`, `[el] fin de la (próxima semana|semana que viene)`; where `position` is `1` and `unit` is `:month`, `[el] inicio del (próximo mes|mes que viene)`; where `position` is `-1` and `unit` is `:month`, `[el] fin del (próximo mes|mes que viene)`; where `position` is `1` and `unit` is `:year`, `[el] inicio del (próximo año|año que viene)`; where `position` is `-1` and `unit` is `:year`, `[el] fin del (próximo año|año que viene)`.
 
+* **Italian** — where `position` is `1` and `unit` is `:week`, `[l']inizio della (prossima settimana|settimana prossima)`; where `position` is `-1` and `unit` is `:week`, `[la] fine della (prossima settimana|settimana prossima)`; where `position` is `1` and `unit` is `:month`, `[l']inizio del (prossimo mese|mese prossimo)`; where `position` is `-1` and `unit` is `:month`, `[la] fine del (prossimo mese|mese prossimo)`; where `position` is `1` and `unit` is `:year`, `[l']inizio (del prossimo anno|dell'anno prossimo)`; where `position` is `-1` and `unit` is `:year`, `[la] fine (del prossimo anno|dell'anno prossimo)`.
+
 * **Japanese** — where `position` is `1` and `unit` is `:week`, `来週の初日`; where `position` is `-1` and `unit` is `:week`, `来週の最終日`; where `position` is `1` and `unit` is `:month`, `来月の初日`; where `position` is `-1` and `unit` is `:month`, `来月末`; where `position` is `1` and `unit` is `:year`, `来年の初日`; where `position` is `-1` and `unit` is `:year`, `来年末`.
 
 ```elixir
@@ -3840,6 +4212,8 @@ A part of the month after this one, answered with the month.
 * **French** — where `part` is `:middle`, `[le] milieu du mois prochain`; where `part` is `:early` or `:late`, not said: début and fin, which are the edges.
 
 * **Spanish** — where `part` is `:early`, `[a] principios del (próximo mes|mes que viene)`; where `part` is `:middle`, `[a] mediados del (próximo mes|mes que viene)`; where `part` is `:late`, `[a] finales del (próximo mes|mes que viene)`.
+
+* **Italian** — where `part` is `:early`, `[ai] primi del (prossimo mese|mese prossimo)`; where `part` is `:middle`, `[a] metà del (prossimo mese|mese prossimo)`; where `part` is `:late`, `verso la fine del (prossimo mese|mese prossimo)`.
 
 * **Japanese** — where `part` is `:early`, `来月[の](上旬|初め)`; where `part` is `:middle`, `来月[の](中旬|半ば)`; where `part` is `:late`, `来月[の]下旬`.
 
@@ -3861,6 +4235,8 @@ How many days there are to the end of a period.
 
 * **Spanish** — where `unit` is `:month`, `días hasta (el fin del|fin de) mes`; where `unit` is `:year`, `días hasta (el fin del|fin de) año`.
 
+* **Italian** — where `unit` is `:month`, `giorni fino (alla fine del|a fine) mese`; where `unit` is `:year`, `giorni fino (alla fine dell'anno|a fine anno)`.
+
 * **Japanese** — where `unit` is `:month`, `月末まで何日`, `月末まであと何日`; where `unit` is `:year`, `年末まで何日`, `年末まであと何日`.
 
 ```elixir
@@ -3880,6 +4256,8 @@ How many days there are to the end of a month that is named.
 * **French** — `jours jusqu'à [la] fin {month}`.
 
 * **Spanish** — `días hasta (el fin|fin|final) de {month}`.
+
+* **Italian** — `giorni fino (alla fine di|a fine) {month}`.
 
 * **Japanese** — `{month}末まで何日`.
 
@@ -3903,6 +4281,8 @@ A length of time counted from the end of a month.
 
 * **Spanish** — `{length} después del (fin|final) de {month}`.
 
+* **Italian** — `{length} dopo la fine di {month}`.
+
 * **Japanese** — `{month}末の{length}後`.
 
 ```elixir
@@ -3923,6 +4303,8 @@ A length of time counted back from the end of the month.
 
 * **Spanish** — `{length} antes (del fin del|de fin de) mes`.
 
+* **Italian** — `{length} prima della fine del mese`.
+
 * **Japanese** — `月末の{length}前`.
 
 ```elixir
@@ -3942,6 +4324,8 @@ A weekend by its place in a month, which is where it begins.
 * **French** — `[le] {position.m} week-end de juin 2027`.
 
 * **Spanish** — `[el] {position.m} fin de semana de junio de 2027`.
+
+* **Italian** — `{position.m} (fine settimana|weekend) di giugno 2027`.
 
 * **Japanese** — where `position` is `1`, `2027年6月[の]最初の週末`; where `position` is `2`, `2027年6月[の]第2週末`; where `position` is `3`, `2027年6月[の]第3週末`; where `position` is `-1`, `2027年6月[の]最後の週末`.
 
@@ -3964,6 +4348,8 @@ Days after a period, which are counted from its last.
 * **French** — where `period` is `:month`, `{length} après juin`; where `period` is `:next_month`, `{length} après le mois prochain`; where `period` is `:next_year`, `{length} après l'année prochaine`.
 
 * **Spanish** — where `period` is `:month`, `{length} después de junio`; where `period` is `:next_month`, `{length} después del próximo mes`; where `period` is `:next_year`, `{length} después del próximo año`.
+
+* **Italian** — where `period` is `:month`, `{length} dopo giugno`; where `period` is `:next_month`, `{length} dopo il prossimo mese`; where `period` is `:next_year`, `{length} dopo il prossimo anno`.
 
 * **Japanese** — not said: after the end of the period.
 
@@ -3992,6 +4378,8 @@ Days after a weekend, which are counted from its last.
 
 * **Spanish** — `{length} después del fin de semana`.
 
+* **Italian** — `{length} dopo il (fine settimana|weekend)`.
+
 * **Japanese** — not said: after the end of the period.
 
 ```elixir
@@ -4011,6 +4399,8 @@ Days before a weekend, which are counted from its first.
 * **French** — `{length} avant le week-end`.
 
 * **Spanish** — `{length} antes del fin de semana`.
+
+* **Italian** — `{length} prima del (fine settimana|weekend)`.
 
 * **Japanese** — `週末の{length}前`.
 
@@ -4033,6 +4423,8 @@ Days before a period, which are counted from its first.
 * **French** — where `period` is `:month`, `{length} avant juin`; where `period` is `:next_month`, `{length} avant le mois prochain`.
 
 * **Spanish** — where `period` is `:month`, `{length} antes de junio`; where `period` is `:next_month`, `{length} antes del próximo mes`.
+
+* **Italian** — where `period` is `:month`, `{length} prima di giugno`; where `period` is `:next_month`, `{length} prima del prossimo mese`.
 
 * **Japanese** — where `period` is `:month`, `6月の{length}前`; where `period` is `:next_month`, `来月の{length}前`.
 
@@ -4057,6 +4449,8 @@ How many days there are to the first day of a period.
 * **French** — where `period` is `:month`, `jours jusqu'(en|à) juin`; where `period` is `:quarter`, `jours jusqu'au T2 2027`; where `period` is `:year`, `jours jusqu'en 2028`; where `period` is `:next_month`, `jours jusqu'au mois prochain`; where `period` is `:next_year`, `jours jusqu'à l'année prochaine`.
 
 * **Spanish** — where `period` is `:month`, `días hasta junio`; where `period` is `:quarter`, `días hasta (el T2|Q2) 2027`; where `period` is `:year`, `días hasta 2028`; where `period` is `:next_month`, `días hasta (el próximo mes|el mes que viene)`; where `period` is `:next_year`, `días hasta (el próximo año|el año que viene)`.
+
+* **Italian** — where `period` is `:month`, `giorni fino a giugno`; where `period` is `:quarter`, `giorni fino (al T2|a Q2) 2027`; where `period` is `:year`, `giorni fino al 2028`; where `period` is `:next_month`, `giorni fino al (prossimo mese|mese prossimo)`; where `period` is `:next_year`, `giorni fino (al prossimo anno|all'anno prossimo)`.
 
 * **Japanese** — where `period` is `:month`, `6月まで何日`; where `period` is `:quarter`, not said: a quarter by its first month; where `period` is `:year`, `2028年まで何日`; where `period` is `:next_month`, `来月まで何日`; where `period` is `:next_year`, `来年まで何日`.
 
@@ -4091,6 +4485,8 @@ How many days it has been since the first day of a period.
 
 * **Spanish** — where `period` is `:month`, `días desde junio`; where `period` is `:year`, `días desde 2020`.
 
+* **Italian** — where `period` is `:month`, `giorni da giugno`; where `period` is `:year`, `giorni dal 2020`.
+
 * **Japanese** — where `period` is `:month`, `6月から何日`; where `period` is `:year`, `2020年から何日`.
 
 ```elixir
@@ -4115,6 +4511,8 @@ A quarter moved by months, which is a month where they are no whole quarters.
 
 * **Spanish** — where `count` is `1`, `T2 2027 + 1 mes`; where `count` is `3`, `T2 2027 + 3 meses`.
 
+* **Italian** — where `count` is `1`, `T2 2027 + 1 mese`; where `count` is `3`, `T2 2027 + 3 mesi`.
+
 * **Japanese** — where `count` is `1`, `Q2 2027 + 1か月`; where `count` is `3`, `Q2 2027 + 3か月`.
 
 ```elixir
@@ -4134,6 +4532,8 @@ A month or a year moved by months.
 * **French** — where `period` is `:month`, `juin 2027 + 1 mois`; where `period` is `:year`, `l'année prochaine + 1 mois`.
 
 * **Spanish** — where `period` is `:month`, `junio de 2027 + 1 mes`; where `period` is `:year`, `próximo año + 1 mes`.
+
+* **Italian** — where `period` is `:month`, `giugno 2027 + 1 mese`; where `period` is `:year`, `prossimo anno + 1 mese`.
 
 * **Japanese** — where `period` is `:month`, `2027年6月 + 1か月`; where `period` is `:year`, `来年 + 1か月`.
 
@@ -4159,6 +4559,8 @@ The first or the last day of every month, said as its start or its end.
 
 * **Spanish** — where `position` is `1`, `[al] inicio de cada mes`; where `position` is `-1`, `[al] final de cada mes`, `cada fin de mes`.
 
+* **Italian** — where `position` is `1`, `[l']inizio di ogni mese`, `all'inizio di ogni mese`; where `position` is `-1`, `[(la|alla)] fine di ogni mese`, `ogni fine mese`.
+
 * **Japanese** — where `position` is `1`, `毎月[の](初日|最初の日)`; where `position` is `-1`, `毎月末[日]`, `毎月[の](最終日|最後の日)`.
 
 ```elixir
@@ -4177,6 +4579,8 @@ Saturday and Sunday of every week.
 
 * **Spanish** — `cada fin de semana`; `todos los fines de semana`.
 
+* **Italian** — `ogni (fine settimana|weekend)`; `tutti i (fine settimana|weekend)`.
+
 * **Japanese** — `毎週末`.
 
 ```elixir
@@ -4194,6 +4598,8 @@ Saturday and Sunday of every second week.
 * **French** — `un week-end sur deux`.
 
 * **Spanish** — `cada dos fines de semana`.
+
+* **Italian** — `ogni due (fine settimana|weekend)`.
 
 * **Japanese** — `隔週末`.
 
@@ -4215,6 +4621,8 @@ A weekend by its place in every month, given by its first day.
 
 * **Spanish** — where `position` is `1`, `[el] primer fin de semana de cada mes`; where `position` is `-1`, `[el] último fin de semana de cada mes`.
 
+* **Italian** — where `position` is `1`, `[il] primo fine settimana di ogni mese`; where `position` is `-1`, `[l']ultimo fine settimana di ogni mese`.
+
 * **Japanese** — where `position` is `1`, `毎月最初の週末`; where `position` is `-1`, `毎月最後の週末`.
 
 ```elixir
@@ -4233,6 +4641,8 @@ A day that comes round until the last day of a month.
 
 * **Spanish** — `cada lunes hasta (fin|finales) de marzo de 2029`.
 
+* **Italian** — `ogni lunedì fino a fine marzo 2029`; `ogni lunedì fino alla fine di marzo 2029`.
+
 * **Japanese** — `2029年3月末まで毎週月曜日`.
 
 ```elixir
@@ -4250,6 +4660,8 @@ A day that comes round in a quarter.
 * **French** — `chaque lundi (du|au) T2 2029`.
 
 * **Spanish** — `cada lunes (del|en el) T2 2029`.
+
+* **Italian** — `ogni lunedì (del|nel) T2 2029`.
 
 * **Japanese** — `Q2 2029の毎週月曜日`.
 
@@ -4273,6 +4685,8 @@ The moment the line is read.
 
 * **Spanish** — `ahora`.
 
+* **Italian** — `(adesso|ora)`.
+
 * **Japanese** — `今`.
 
 ```elixir
@@ -4293,6 +4707,8 @@ A time of day.
 
 * **Spanish** — `{time}`; `a las {time.main}`.
 
+* **Italian** — `{time}`; `{time.alle}`.
+
 * **Japanese** — `{time}[に]`.
 
 ```elixir
@@ -4312,6 +4728,8 @@ The middle of the day or of the night.
 * **French** — where `hour` is `12`, `[à] midi`; where `hour` is `0`, `[à] minuit`.
 
 * **Spanish** — where `hour` is `12`, `[al] mediodía`; where `hour` is `0`, `[a] medianoche`.
+
+* **Italian** — where `hour` is `12`, `[a] mezzogiorno`; where `hour` is `0`, `[a] mezzanotte`.
 
 * **Japanese** — where `hour` is `12`, `正午`; where `hour` is `0`, `午前0時`.
 
@@ -4337,6 +4755,8 @@ A time of day with a length of time added or taken away.
 
 * **Spanish** — where `sign` is `:add`, `{time.clock} + {length}`; where `sign` is `:sub`, `{time.clock} - {length}`.
 
+* **Italian** — where `sign` is `:add`, `{time.clock} + {length}`; where `sign` is `:sub`, `{time.clock} - {length}`.
+
 * **Japanese** — where `sign` is `:add`, `{time.clock} + {length}`; where `sign` is `:sub`, `{time.clock} - {length}`.
 
 ```elixir
@@ -4359,6 +4779,8 @@ A time on a day named from today.
 
 * **Spanish** — where `day` is `0`, `hoy a las {time}`; where `day` is `1`, `mañana a las {time}`.
 
+* **Italian** — where `day` is `0`, `oggi {time.alle}`; where `day` is `1`, `domani {time.alle}`.
+
 * **Japanese** — where `day` is `0`, `今日[の]{time}`; where `day` is `1`, `明日[の]{time}[に]`.
 
 ```elixir
@@ -4379,6 +4801,8 @@ An hour alone, after a day and the word for at.
 
 * **Spanish** — `[el] {day} a las 9`.
 
+* **Italian** — `{day} alle 9`.
+
 * **Japanese** — not said: written with 時, as in the rule time_on_weekday.
 
 ```elixir
@@ -4398,6 +4822,8 @@ An hour after the evening or the morning it is in.
 * **French** — where `when` is `:tonight`, `ce soir à 8 h`, `ce soir à 20 h`; where `when` is `:tomorrow_morning`, `demain matin à 9 h`; where `when` is `:tomorrow_evening`, `demain soir à 7 h 30`.
 
 * **Spanish** — where `when` is `:tonight`, `esta noche a las 8[:00]`; where `when` is `:tomorrow_morning`, `mañana por la mañana a las 9`; where `when` is `:tomorrow_evening`, `mañana por la tarde a las 7:30`.
+
+* **Italian** — where `when` is `:tonight`, `stasera alle 8[:00]`, `questa sera alle 8`; where `when` is `:tomorrow_morning`, `domani mattina alle 9`, `domattina alle 9`; where `when` is `:tomorrow_evening`, `domani sera alle 7:30`.
 
 * **Japanese** — where `when` is `:tonight`, `今夜[の]8時`; where `when` is `:tomorrow_morning`, `明日の朝9時`; where `when` is `:tomorrow_evening`, `明日の夜7時半`.
 
@@ -4426,6 +4852,8 @@ Hours that are not whole, counted from now.
 
 * **Spanish** — where `hours` is `0.5`, `en media hora`, `dentro de media hora`; where `hours` is `1.5`, `en 1,5 horas`, `en una hora y media`.
 
+* **Italian** — where `hours` is `0.5`, `(tra|fra) mezz'ora`; where `hours` is `1.5`, `tra 1,5 ore`, `tra un'ora e mezza`.
+
 * **Japanese** — where `hours` is `0.5`, `0.5時間後`; where `hours` is `1.5`, `1.5時間後`, `1時間半後`.
 
 ```elixir
@@ -4443,6 +4871,8 @@ A time by its distance from Universal Time.
 * **French** — `9:00 (UTC|GMT)+2 à Tokyo`.
 
 * **Spanish** — `9:00 (UTC|GMT)+2 en Tokio`.
+
+* **Italian** — `9:00 (UTC|GMT)+2 a Tokyo`.
 
 * **Japanese** — `9:00 (UTC|GMT)+2 を東京で`.
 
@@ -4466,6 +4896,8 @@ A time on a weekday.
 
 * **Spanish** — `[el] {day} a las {time}`.
 
+* **Italian** — `{day} {time.alle}`.
+
 * **Japanese** — `{day}[の]{time}[に]`.
 
 ```elixir
@@ -4487,6 +4919,8 @@ A time on a date.
 * **French** — `[le] {date.main} à {time}`.
 
 * **Spanish** — `[el] {date.main} a las {time}`.
+
+* **Italian** — `[il ]{date.main} {time.alle}`.
 
 * **Japanese** — `{date.main}[の]{time}`.
 
@@ -4510,6 +4944,8 @@ The time between two times of day.
 
 * **Spanish** — `de {from} a {to}`; `entre las {from.main} y las {to.main}`; `{from}(-| – |–){to}`.
 
+* **Italian** — `{from.dalle} {to.alle}`; `tra {from.le} e {to.le}`; `{from}(-| – |–){to}`.
+
 * **Japanese** — `{from}から{to}まで`; `{from}(〜|～|-|–){to}`.
 
 ```elixir
@@ -4532,6 +4968,8 @@ How far apart two times of day are, whichever is first.
 
 * **Spanish** — `{from.clock} - {to.clock}`.
 
+* **Italian** — `{from.clock} - {to.clock}`.
+
 * **Japanese** — `{from.clock} - {to.clock}`.
 
 ```elixir
@@ -4553,6 +4991,8 @@ The time from an evening to the morning after.
 * **French** — `de {from} à {to}`.
 
 * **Spanish** — `de {from} a {to}`.
+
+* **Italian** — `{from.dalle} {to.alle}`.
 
 * **Japanese** — `{from}から{to}まで`.
 
@@ -4578,6 +5018,8 @@ The time between two times of one day.
 
 * **Spanish** — where `day` is `:tomorrow`, `mañana de {from} a {to}`; where `day` is `:date`, `15 de junio de 2027 de {from} a {to}`.
 
+* **Italian** — where `day` is `:tomorrow`, `domani {from.dalle} {to.alle}`; where `day` is `:date`, `15 giugno 2027 {from.dalle} {to.alle}`.
+
 * **Japanese** — where `day` is `:tomorrow`, `明日[の]{from}から{to}まで`; where `day` is `:date`, `2027年6月15日[の]{from}から{to}まで`.
 
 ```elixir
@@ -4600,6 +5042,8 @@ The hours of a day in one place, on the clock of another.
 
 * **Spanish** — `9:00 a 17:00 Londres en Nueva York`.
 
+* **Italian** — not said: `a New York` is where the hours are.
+
 * **Japanese** — `ロンドン時間9時から17時をニューヨークで`; `ロンドンの9時から17時をニューヨークで`.
 
 ```elixir
@@ -4619,6 +5063,8 @@ The hours of a day in a place, which are on its clock.
 
 * **Spanish** — `9:00 a 17:00 (|en )Nueva York`.
 
+* **Italian** — `dalle 9:00 alle 17:00 (|a )New York`.
+
 * **Japanese** — `ニューヨークの9時から17時`.
 
 ```elixir
@@ -4636,6 +5082,8 @@ The hours of a day in a place that `in` names, on the clock of another.
 * **French** — `9h à 17h à Londres à New York`.
 
 * **Spanish** — `9:00 a 17:00 en Londres en Nueva York`.
+
+* **Italian** — not said: `a New York` is where the hours are.
 
 * **Japanese** — `ロンドンの9時から17時をニューヨークで`.
 
@@ -4660,6 +5108,8 @@ A time in a place, which is on the clock there.
 
 * **Spanish** — `{time} (|en ){place}`; `en {place} a las {time}`.
 
+* **Italian** — `{time} (|a ){place}`; `a {place} {time.alle}`.
+
 * **Japanese** — `{place}(の|で|時間){time}`.
 
 ```elixir
@@ -4682,6 +5132,8 @@ A time in a place on a day.
 
 * **Spanish** — `mañana a las {time} en {place}`; `{time} en {place} mañana`.
 
+* **Italian** — `domani {time.alle} a {place}`; `{time} a {place} domani`.
+
 * **Japanese** — `{place}の明日{time}`; `明日{place}で{time}`.
 
 ```elixir
@@ -4699,6 +5151,8 @@ A length before or after a time in a place.
 * **French** — `18h à Tokyo - 2 heures`; `2 heures avant 18h à Tokyo`.
 
 * **Spanish** — `18:00 en Tokio - 2 horas`; `2 horas antes de las 18:00 en Tokio`.
+
+* **Italian** — `18:00 a Tokyo - 2 ore`; `2 ore prima delle 18:00 a Tokyo`.
 
 * **Japanese** — `東京の18時の2時間前`.
 
@@ -4718,6 +5172,8 @@ A sum with a time, which is on the clock of the place after it.
 
 * **Spanish** — `(17:00 + 1 hora) en Tokio`.
 
+* **Italian** — `(17:00 + 1 ora) a Tokyo`.
+
 * **Japanese** — not said: the place is written before the time and is only its own.
 
 ```elixir
@@ -4735,6 +5191,8 @@ The time it will be in a place.
 * **French** — `maintenant + 2 heures à Tokyo`.
 
 * **Spanish** — `ahora + 2 horas en Tokio`.
+
+* **Italian** — `adesso + 2 ore a Tokyo`.
 
 * **Japanese** — `(今+2時間)を東京で`.
 
@@ -4754,6 +5212,8 @@ The time in a place after a length of time.
 
 * **Spanish** — `(en|dentro de) 2 horas en Tokio`.
 
+* **Italian** — `(tra|fra) 2 ore a Tokyo`.
+
 * **Japanese** — `2時間後を東京で`.
 
 ```elixir
@@ -4771,6 +5231,8 @@ The time it was in a place a length of time ago.
 * **French** — `il y a 2 heures à Tokyo`.
 
 * **Spanish** — `hace 2 horas en Tokio`.
+
+* **Italian** — `2 ore fa a Tokyo`.
 
 * **Japanese** — `2時間前を東京で`.
 
@@ -4792,6 +5254,8 @@ The time between now and a time of today.
 
 * **Spanish** — `{time} - ahora`.
 
+* **Italian** — `{time} - adesso`.
+
 * **Japanese** — `{time} - 今`.
 
 ```elixir
@@ -4812,6 +5276,8 @@ How long it is since the last time a clock had an hour.
 
 * **Spanish** — `{time} a ahora`.
 
+* **Italian** — not said: said with `fino a`.
+
 * **Japanese** — `{time}から今まで`.
 
 ```elixir
@@ -4829,6 +5295,8 @@ How long it is until a time in a place.
 * **French** — `maintenant à 18h (à |)Tokyo`.
 
 * **Spanish** — `ahora a 18:00 (en |)Tokio`.
+
+* **Italian** — not said: said with `fino a`.
 
 * **Japanese** — `今から東京の18時まで`.
 
@@ -4848,6 +5316,8 @@ A time that is converted to a place, and is in none itself.
 
 * **Spanish** — not said: `a Tokio` is said of a journey.
 
+* **Italian** — not said: `a Tokyo` is where the time is.
+
 * **Japanese** — `18時を東京で`.
 
 ```elixir
@@ -4865,6 +5335,8 @@ The hours of a morning, on a day.
 * **French** — `demain 9h-11h`.
 
 * **Spanish** — `mañana 9h-11h`.
+
+* **Italian** — `domani 9:00-11:00`.
 
 * **Japanese** — `明日9時-11時`.
 
@@ -4890,6 +5362,8 @@ The time between two times of day, less a break.
 
 * **Spanish** — `de {from} a {to} - {length}`.
 
+* **Italian** — `{from.dalle} {to.alle} - {length}`.
+
 * **Japanese** — `{from}から{to}まで - {length}`.
 
 ```elixir
@@ -4906,9 +5380,11 @@ The time it is in another place.
 
 * **German** — `jetzt in {place}`; `Uhrzeit in {place}`; `wie spät ist es in {place}[?]`.
 
-* **French** — `maintenant à {place}`; `heure à {place}`; `quelle heure est-il à {place}[?]`.
+* **French** — `maintenant à {place}`; `heure à {place}`; `heure de {place}`; `quelle heure est-il à {place}[?]`.
 
-* **Spanish** — `ahora en {place}`; `hora en {place}`; `qué hora es en {place}[?]`.
+* **Spanish** — `ahora en {place}`; `hora en {place}`; `hora de {place}`; `qué hora es en {place}[?]`.
+
+* **Italian** — `adesso a {place}`; `ora a {place}`; `ora di {place}`; `che ore sono a {place}[?]`; `che ora è a {place}[?]`.
 
 * **Japanese** — `{place}の(今|時刻)`; `{place}は今何時[?]`.
 
@@ -4934,6 +5410,8 @@ A time of one place in another.
 
 * **Spanish** — `{time} {from} en {to}`.
 
+* **Italian** — `{time} {from} a {to}`.
+
 * **Japanese** — `{from}の{time}を{to}で`.
 
 ```elixir
@@ -4951,6 +5429,8 @@ A length before or after an hour.
 * **French** — `8 heures avant 6h`.
 
 * **Spanish** — `8 horas antes de las 6`.
+
+* **Italian** — `8 ore prima delle 6`.
 
 * **Japanese** — `6時の8時間前`.
 
@@ -4970,6 +5450,8 @@ The time that a table or a room is booked.
 
 * **Spanish** — `mesa para 5 a las 18:00`.
 
+* **Italian** — `tavolo per 5 alle 18:00`.
+
 * **Japanese** — `18時に5人`.
 
 ```elixir
@@ -4987,6 +5469,8 @@ The day and the time that a table is booked.
 * **French** — `table pour 4 demain à 18h`.
 
 * **Spanish** — `mesa para 4 mañana a las 18:00`.
+
+* **Italian** — `tavolo per 4 domani alle 18:00`.
 
 * **Japanese** — `明日18時に4人`.
 
@@ -5009,6 +5493,8 @@ Hours or minutes counted from now.
 * **French** — where `sign` is `:add`, `dans {length}`; where `sign` is `:sub`, `il y a {length}`.
 
 * **Spanish** — where `sign` is `:add`, `(en|dentro de) {length}`; where `sign` is `:sub`, `hace {length}`.
+
+* **Italian** — where `sign` is `:add`, `(tra|fra) {length}`; where `sign` is `:sub`, `{length} fa`.
 
 * **Japanese** — where `sign` is `:add`, `{length}後[に]`; where `sign` is `:sub`, `{length}前[に]`.
 
@@ -5036,6 +5522,8 @@ The time between two dates.
 
 * **Spanish** — `del {from} al {to.main}`; `{from}[ ]–[ ]{to.main}`.
 
+* **Italian** — `{from.dal} {to.al}`; `{from}[ ]–[ ]{to.main}`.
+
 * **Japanese** — `{from}から{to.main}[まで]`; `{from}(〜|–){to.main}`.
 
 ```elixir
@@ -5057,6 +5545,8 @@ How far apart two dates are, whichever is first.
 * **French** — `{from} - {to.main}`.
 
 * **Spanish** — `{from} - {to.main}`.
+
+* **Italian** — `{from} - {to.main}`.
 
 * **Japanese** — `{from} - {to.main}`.
 
@@ -5082,6 +5572,8 @@ How many days, weeks, months or years are between two dates.
 
 * **Spanish** — `[cuántos] {unit.many} (del {from.main} al|entre el {from.main} y el) {to.main}`.
 
+* **Italian** — `[quanti] {unit.many} ({from.dal} {to.al}|tra {from.il} e {to.il})`.
+
 * **Japanese** — where `unit` is `:day`, `{from.main}から{to.main}まで何日`, `{from.main}から{to.main}までの日数`; where `unit` is `:week`, `{from.main}から{to.main}まで何週間`; where `unit` is `:month`, `{from.main}から{to.main}まで何か月`; where `unit` is `:year`, `{from.main}から{to.main}まで何年`.
 
 ```elixir
@@ -5104,6 +5596,8 @@ How many days, weeks or months there are until a date.
 
 * **Spanish** — `[cuántos] {unit.many} hasta el {date.main}`; `{unit.many} para el {date.main}`.
 
+* **Italian** — `[quanti] {unit.many} fino {date.al}`; `quanti {unit.many} mancano {date.al}`.
+
 * **Japanese** — where `unit` is `:day`, `{date.main}まで(何日|あと何日)`, `{date.main}までの日数`; where `unit` is `:week`, `{date.main}まで何週間`; where `unit` is `:month`, `{date.main}まで何か月`.
 
 ```elixir
@@ -5123,6 +5617,8 @@ How many days there are until a weekday.
 * **French** — `[combien de] jours jusqu'à {day}`.
 
 * **Spanish** — `[cuántos] días hasta el {day}`.
+
+* **Italian** — `[quanti] giorni fino a {day}`.
 
 * **Japanese** — `{day}まで何日`.
 
@@ -5145,6 +5641,8 @@ How many days, weeks or years there are since a date.
 * **French** — `[combien de] {unit.many} depuis le {date.main}`.
 
 * **Spanish** — `[cuántos] {unit.many} desde el {date.main}`.
+
+* **Italian** — `[quanti] {unit.many} {date.dal}`.
 
 * **Japanese** — where `unit` is `:day`, `{date.main}から何日`; where `unit` is `:week`, `{date.main}から何週間`; where `unit` is `:year`, `{date.main}から何年`.
 
@@ -5169,6 +5667,8 @@ The day so many working days after a date, or before it.
 * **French** — where `sign` is `1` and `count` is `1`, `{count.digits} jour (ouvrable|ouvré) après le {date.main}`; where `sign` is `-1` and `count` is `1`, `{count.digits} jour (ouvrable|ouvré) avant le {date.main}`; where `sign` is `1` and `count` is `3` or `10`, `{count} jours (ouvrables|ouvrés) après le {date.main}`; where `sign` is `-1` and `count` is `3` or `10`, `{count} jours (ouvrables|ouvrés) avant le {date.main}`.
 
 * **Spanish** — where `sign` is `1` and `count` is `1`, `{count.digits} día (laborable|hábil) después del {date.main}`; where `sign` is `-1` and `count` is `1`, `{count.digits} día (laborable|hábil) antes del {date.main}`; where `sign` is `1` and `count` is `3` or `10`, `{count} días (laborables|hábiles) después del {date.main}`; where `sign` is `-1` and `count` is `3` or `10`, `{count} días (laborables|hábiles) antes del {date.main}`.
+
+* **Italian** — where `sign` is `1` and `count` is `1`, `{count.digits} giorno (lavorativo|feriale) dopo {date.il}`; where `sign` is `-1` and `count` is `1`, `{count.digits} giorno (lavorativo|feriale) prima {date.del}`; where `sign` is `1` and `count` is `3` or `10`, `{count} giorni (lavorativi|feriali) dopo {date.il}`; where `sign` is `-1` and `count` is `3` or `10`, `{count} giorni (lavorativi|feriali) prima {date.del}`.
 
 * **Japanese** — where `sign` is `1`, `{date.main}の{count}営業日後`; where `sign` is `-1`, `{date.main}の{count}営業日前`.
 
@@ -5206,6 +5706,8 @@ The day so many working days from today.
 
 * **Spanish** — where `count` is `5`, `(en|dentro de) (5|cinco) días (laborables|hábiles)`; where `count` is `-5`, `hace (5|cinco) días (laborables|hábiles)`.
 
+* **Italian** — where `count` is `5`, `(tra|fra) (5|cinque) giorni (lavorativi|feriali)`; where `count` is `-5`, `(5|cinque) giorni (lavorativi|feriali) fa`.
+
 * **Japanese** — where `count` is `5`, `(5|五)営業日後`; where `count` is `-5`, `(5|五)営業日前`.
 
 ```elixir
@@ -5227,6 +5729,8 @@ How many working days there are between two dates.
 * **French** — `[combien de] jours (ouvrables|ouvrés) (du {from.main} au|entre le {from.main} et le) {to.main}`.
 
 * **Spanish** — `[cuántos] días (laborables|hábiles) (del {from.main} al|entre el {from.main} y el) {to.main}`.
+
+* **Italian** — `[quanti] giorni (lavorativi|feriali) ({from.dal} {to.al}|tra {from.il} e {to.il})`.
 
 * **Japanese** — `{from.main}から{to.main}までの営業日[数]`.
 
@@ -5250,6 +5754,8 @@ How many working days a month has.
 
 * **Spanish** — `[cuántos] días (laborables|hábiles) en {month} de {year}`.
 
+* **Italian** — `[quanti] giorni (lavorativi|feriali) (a|in) {month} {year}`.
+
 * **Japanese** — `{year}年{month}の営業日[数]`.
 
 ```elixir
@@ -5271,6 +5777,8 @@ Whether a day is a working day.
 
 * **Spanish** — `es el {date.main} un día (laborable|hábil)[?]`.
 
+* **Italian** — `{date.il} è un giorno (lavorativo|feriale)[?]`.
+
 * **Japanese** — `{date.main}は(平日|営業日)[?]`.
 
 ```elixir
@@ -5291,6 +5799,8 @@ Which weekday a date is.
 
 * **Spanish** — `(qué día de la semana es|día de la semana) el {date.main}[?]`.
 
+* **Italian** — `(che giorno della settimana è|giorno della settimana) {date.il}[?]`.
+
 * **Japanese** — `{date.main}は何曜日[?]`.
 
 ```elixir
@@ -5308,6 +5818,8 @@ The time between two days whose month is said once.
 * **French** — `du 1er au 5 juin 2027`; `1(-|–)5 juin 2027`; `entre le 1er et le 5 juin 2027`.
 
 * **Spanish** — `del 1 al 5 de junio de 2027`; `1(-|–)5 de junio de 2027`; `entre el 1 y el 5 de junio de 2027`.
+
+* **Italian** — `dal 1 al 5 giugno 2027`; `1(-|–)5 giugno 2027`; `tra il 1 e il 5 giugno 2027`.
 
 * **Japanese** — `2027年6月1日から5日まで`; `2027年6月1日(〜|–)5日`.
 
@@ -5327,6 +5839,8 @@ How many nights there are between two days.
 
 * **Spanish** — `cuántas noches del 1 al 5 de junio de 2027`; `noches entre el 1 de junio y el 5 de junio de 2027`.
 
+* **Italian** — `quante notti dal 1 al 5 giugno 2027`; `notti tra il 1 giugno e il 5 giugno 2027`.
+
 * **Japanese** — `2027年6月1日から6月5日まで何泊`.
 
 ```elixir
@@ -5344,6 +5858,8 @@ A day so many weeks before this one, with this one first.
 * **French** — `il y a 3 semaines`.
 
 * **Spanish** — `hace 3 semanas`.
+
+* **Italian** — `3 settimane fa`.
 
 * **Japanese** — `3週間前の今日`.
 
@@ -5368,6 +5884,8 @@ How many of a weekday a period has.
 * **French** — where `period` is `:month`, `(combien|nombre) de lundis [y a-t-il] en juin 2027`; where `period` is `:quarter`, `combien de lundis au T2 2027`; where `period` is `:year`, `(combien|nombre) de lundis [y a-t-il] en 2027`; where `period` is `:this_year`, `combien de lundis cette année`.
 
 * **Spanish** — where `period` is `:month`, `(cuántos|número de) lunes [hay] en junio de 2027`; where `period` is `:quarter`, `cuántos lunes hay en el T2 2027`; where `period` is `:year`, `(cuántos|número de) lunes [hay] en 2027`; where `period` is `:this_year`, `cuántos lunes hay este año`.
+
+* **Italian** — where `period` is `:month`, `(quanti|numero di) lunedì [ci sono] a giugno 2027`; where `period` is `:quarter`, `quanti lunedì ci sono nel T2 2027`; where `period` is `:year`, `(quanti|numero di) lunedì [ci sono] nel 2027`; where `period` is `:this_year`, `quanti lunedì ci sono quest'anno`.
 
 * **Japanese** — where `period` is `:month`, `2027年6月に月曜日は何回`, `2027年6月の月曜日の数`; where `period` is `:quarter`, `Q2 2027の月曜日の数`; where `period` is `:year`, `2027年に月曜日は何回`, `2027年の月曜日の数`; where `period` is `:this_year`, `今年の月曜日の数`.
 
@@ -5397,6 +5915,8 @@ How many of a weekday there are before a month begins.
 
 * **Spanish** — `cuántos lunes [hay] hasta junio`.
 
+* **Italian** — `quanti lunedì [ci sono] fino a giugno`.
+
 * **Japanese** — not said: まで has the month in it.
 
 ```elixir
@@ -5415,6 +5935,8 @@ How many of a weekday there are between two dates.
 
 * **Spanish** — `cuántos lunes (del 1 de junio de 2027 al|entre el 1 de junio de 2027 y el) 31 de agosto de 2027`.
 
+* **Italian** — `quanti lunedì (dal 1 giugno 2027 al|tra il 1 giugno 2027 e il) 31 agosto 2027`.
+
 * **Japanese** — `2027年6月1日から2027年8月31日まで月曜日は何回`.
 
 ```elixir
@@ -5432,6 +5954,8 @@ How many of a weekday are left in a year, with today.
 * **French** — `combien de lundis reste-t-il cette année`.
 
 * **Spanish** — `cuántos lunes quedan este año`.
+
+* **Italian** — `quanti lunedì restano quest'anno`.
 
 * **Japanese** — `今年の残りの月曜日の数`.
 
@@ -5452,6 +5976,8 @@ How many weekends a period has, each counted by its first day.
 * **French** — where `period` is `:month`, `(combien|nombre) de week-ends [y a-t-il] en juin 2027`; where `period` is `:this_year`, `combien de week-ends cette année`.
 
 * **Spanish** — where `period` is `:month`, `(cuántos|número de) fines de semana [hay] en junio de 2027`; where `period` is `:this_year`, `cuántos fines de semana hay este año`.
+
+* **Italian** — where `period` is `:month`, `(quanti|numero di) (fine settimana|weekend) [ci sono] a giugno 2027`; where `period` is `:this_year`, `quanti (fine settimana|weekend) ci sono quest'anno`.
 
 * **Japanese** — where `period` is `:month`, `2027年6月(に週末は何回|の週末の数)`; where `period` is `:this_year`, `今年の週末の数`.
 
@@ -5476,6 +6002,8 @@ How many working days a period has.
 * **French** — where `period` is `:quarter`, `[combien de] jours ouvrés au T2 2027`; where `period` is `:half`, `jours ouvrés au premier semestre 2027`; where `period` is `:this_month`, `[combien de] jours ouvrés ce mois[-ci]`; where `period` is `:next_week`, `jours ouvrés la semaine prochaine`.
 
 * **Spanish** — where `period` is `:quarter`, `[cuántos] días laborables en el T2 2027`; where `period` is `:half`, `días laborables en el primer semestre de 2027`; where `period` is `:this_month`, `[cuántos] días laborables este mes`; where `period` is `:next_week`, `días laborables la próxima semana`.
+
+* **Italian** — where `period` is `:quarter`, `[quanti] giorni lavorativi nel T2 2027`; where `period` is `:half`, `giorni lavorativi nel primo semestre del 2027`; where `period` is `:this_month`, `[quanti] giorni lavorativi questo mese`; where `period` is `:next_week`, `giorni lavorativi la prossima settimana`.
 
 * **Japanese** — where `period` is `:quarter`, `Q2 2027の営業日[数]`; where `period` is `:half`, `2027年上半期の営業日[数]`; where `period` is `:this_month`, `今月の営業日[数]`; where `period` is `:next_week`, `来週の営業日[数]`.
 
@@ -5507,6 +6035,8 @@ How many working days there are, with today, before a period begins or ends.
 
 * **Spanish** — where `end` is `:month`, `[cuántos] días laborables hasta junio`; where `end` is `:end_of_month`, `[cuántos] días laborables hasta (fin de mes|el final del mes)`.
 
+* **Italian** — where `end` is `:month`, `[quanti] giorni lavorativi fino a giugno`; where `end` is `:end_of_month`, `[quanti] giorni lavorativi fino (a fine mese|alla fine del mese)`.
+
 * **Japanese** — where `end` is `:month`, not said: まで has the month in it; where `end` is `:end_of_month`, `月末まで何営業日`, `月末までの営業日[数]`.
 
 ```elixir
@@ -5529,6 +6059,8 @@ How many working days are left in a month, with today.
 
 * **Spanish** — `cuántos días laborables quedan este mes`.
 
+* **Italian** — `quanti giorni lavorativi restano questo mese`.
+
 * **Japanese** — `今月の残りの営業日[数]`.
 
 ```elixir
@@ -5548,6 +6080,8 @@ How many days there are to the last of a period.
 * **French** — where `period` is `:month`, `combien de jours reste-t-il ce mois`, `jours restants ce mois`; where `period` is `:year`, `combien de jours reste-t-il cette année`, `jours restants cette année`.
 
 * **Spanish** — where `period` is `:month`, `cuántos días quedan este mes`, `días que quedan este mes`; where `period` is `:year`, `cuántos días quedan este año`, `días restantes este año`.
+
+* **Italian** — where `period` is `:month`, `quanti giorni (restano|mancano) questo mese`, `giorni rimanenti questo mese`; where `period` is `:year`, `quanti giorni restano quest'anno`, `giorni rimanenti quest'anno`.
 
 * **Japanese** — where `period` is `:month`, `今月(はあと何日|の残り日数)`; where `period` is `:year`, `今年(はあと何日|の残り日数)`.
 
@@ -5571,6 +6105,8 @@ How many hours there are before a day is over.
 
 * **Spanish** — `cuántas horas quedan hoy`.
 
+* **Italian** — `quante ore restano oggi`.
+
 * **Japanese** — `今日(はあと何時間|の残り時間)`.
 
 ```elixir
@@ -5588,6 +6124,8 @@ How many days are left before a day.
 * **French** — `(combien de jours reste-t-il|jours restants) jusqu'au 5 juin`.
 
 * **Spanish** — `(cuántos días quedan|días que quedan) hasta el 5 de junio`.
+
+* **Italian** — `(quanti giorni restano|giorni che restano) fino al 5 giugno`.
 
 * **Japanese** — `6月5日まであと何日`.
 
@@ -5608,6 +6146,8 @@ How many days or weeks a period has.
 * **French** — where `period` is `:month`, `nombre de jours en juin`; where `period` is `:year`, `nombre de jours en 2028`.
 
 * **Spanish** — where `period` is `:month`, `número de días en junio`; where `period` is `:year`, `número de días en 2028`.
+
+* **Italian** — where `period` is `:month`, `numero di giorni (a|in) giugno`; where `period` is `:year`, `numero di giorni nel 2028`.
 
 * **Japanese** — where `period` is `:month`, `6月の日数`; where `period` is `:year`, `2028年の日数`.
 
@@ -5637,6 +6177,8 @@ A weekday of every week.
 
 * **Spanish** — `cada {day}`; `todos los {day.many}`.
 
+* **Italian** — `ogni {day}`; `{day.many}`.
+
 * **Japanese** — `毎週{day}`.
 
 ```elixir
@@ -5658,6 +6200,8 @@ Two weekdays of every week.
 * **French** — `chaque {first} et {second}`; `tous les {first.many} et {second.many}`.
 
 * **Spanish** — `cada {first} y {second}`; `todos los {first.many} y {second.many}`.
+
+* **Italian** — `ogni {first} e {second}`.
 
 * **Japanese** — `毎週{first}と{second}`.
 
@@ -5681,6 +6225,8 @@ Every day from one weekday to another.
 
 * **Spanish** — `cada {first} a {second}`.
 
+* **Italian** — `ogni {first} a {second}`.
+
 * **Japanese** — `毎週{first}から{second}[まで]`.
 
 ```elixir
@@ -5698,6 +6244,8 @@ Every working day.
 * **French** — `chaque jour (ouvrable|ouvré)`; `tous les jours (ouvrables|ouvrés)`.
 
 * **Spanish** — `cada día (laborable|hábil)`; `todos los días (laborables|hábiles)`.
+
+* **Italian** — `ogni giorno (lavorativo|feriale)`; `tutti i giorni (lavorativi|feriali)`; `nei giorni feriali`.
 
 * **Japanese** — `毎営業日`; `平日毎日`.
 
@@ -5718,6 +6266,8 @@ A weekday of every second week.
 * **French** — `toutes les (deux|2) semaines le {day}`; `un {day} sur deux`.
 
 * **Spanish** — `cada (dos|2) semanas el {day}`.
+
+* **Italian** — `ogni (due|2) settimane [il] {day}`.
 
 * **Japanese** — `隔週{day}`.
 
@@ -5741,6 +6291,8 @@ A weekday by its place in every month.
 
 * **Spanish** — `[el] {position.m} {day} (del|de cada) mes`.
 
+* **Italian** — `{position.m} {day} (del|di ogni) mese`.
+
 * **Japanese** — `毎月{position}{day}`.
 
 ```elixir
@@ -5760,6 +6312,8 @@ Two weekdays by their places in every month.
 * **French** — `(premier|1er) et (troisième|3e) {day} du mois`.
 
 * **Spanish** — `(primer|1.er) y (tercer|3.er) {day} del mes`.
+
+* **Italian** — `(primo|1º) e (terzo|3º) {day} del mese`.
 
 * **Japanese** — `毎月第1[(・|と)]第3{day}`.
 
@@ -5781,6 +6335,8 @@ A day of every month.
 
 * **Spanish** — where `day` is `1`, `el 1 de cada mes`, `cada mes el 1`; where `day` is `15`, `el 15 de cada mes`, `cada mes el 15`.
 
+* **Italian** — where `day` is `1`, `il (1|1º|primo) di ogni mese`, `ogni mese il 1`; where `day` is `15`, `il 15 di ogni mese`, `ogni mese il 15`.
+
 * **Japanese** — where `day` is `1`, `毎月1日`; where `day` is `15`, `毎月15日`.
 
 ```elixir
@@ -5799,6 +6355,8 @@ The last day of every month.
 
 * **Spanish** — `[el] último día de cada mes`; `a final de mes cada mes`; `cada mes al final`.
 
+* **Italian** — `[l']ultimo giorno di ogni mese`; `a fine mese ogni mese`; `ogni mese alla fine`.
+
 * **Japanese** — `毎月(末|最終日)`.
 
 ```elixir
@@ -5815,9 +6373,11 @@ Every one of a weekday, or of weekends, by its plural.
 
 * **German** — where `days` is `:one`, `montags`; where `days` is `:two`, `montags und donnerstags`; where `days` is `:weekends`, `[an] Wochenenden`, `wochenends`.
 
-* **French** — where `days` is `:one`, `les lundis`; where `days` is `:two`, `les lundis et jeudis`; where `days` is `:weekends`, `les week-ends`.
+* **French** — where `days` is `:one`, `les lundis`; where `days` is `:two`, `les lundis et jeudis`, `les lundis et les jeudis`; where `days` is `:weekends`, `les week-ends`.
 
-* **Spanish** — where `days` is `:one`, `los lunes`; where `days` is `:two`, `los lunes y jueves`; where `days` is `:weekends`, `los fines de semana`.
+* **Spanish** — where `days` is `:one`, `los lunes`; where `days` is `:two`, `los lunes y jueves`, `los lunes y los jueves`; where `days` is `:weekends`, `los fines de semana`.
+
+* **Italian** — where `days` is `:one`, `i lunedì`; where `days` is `:two`, `i lunedì e giovedì`, `i lunedì e i giovedì`; where `days` is `:weekends`, `nei (fine settimana|weekend)`.
 
 * **Japanese** — not said: with 毎週, as in the rule every_weekday.
 
@@ -5844,6 +6404,8 @@ Every one of a weekday in a month, by its plural.
 
 * **Spanish** — `los lunes de junio de 2028`; `los lunes en junio de 2028`.
 
+* **Italian** — `tutti i lunedì di giugno 2028`; `ogni lunedì di giugno 2028`.
+
 * **Japanese** — not said: with 毎週, as in the rule every_weekday_in_month.
 
 ```elixir
@@ -5862,6 +6424,8 @@ Every day.
 * **French** — `chaque jour`; `tous les jours`.
 
 * **Spanish** — `cada día`; `todos los días`.
+
+* **Italian** — `ogni giorno`; `tutti i giorni`.
 
 * **Japanese** — `毎日`.
 
@@ -5882,6 +6446,8 @@ Every so many days or weeks, counted from today.
 * **French** — where `length` is `{2, :week}`, `toutes les {length}`; where `length` is `{2, :day}` or `{3, :day}` or `{3, :month}`, `tous les {length}`.
 
 * **Spanish** — `cada {length}`.
+
+* **Italian** — `ogni {length}`.
 
 * **Japanese** — `{length}ごと[に]`.
 
@@ -5913,6 +6479,8 @@ A day with so many between it and the next, counted from today.
 
 * **Spanish** — not said: said as every so many days, in the rule every_few.
 
+* **Italian** — not said: said as every so many days, in the rule every_few.
+
 * **Japanese** — `{length}おき[に]`.
 
 ```elixir
@@ -5936,6 +6504,8 @@ A date of every year.
 * **French** — `chaque {date.main}`; `chaque année le {date.main}`; `tous les ans le {date.main}`.
 
 * **Spanish** — `cada {date.main}`; `cada año el {date.main}`.
+
+* **Italian** — `ogni {date.main}`; `ogni anno {date.il}`.
 
 * **Japanese** — `毎年{date.main}`.
 
@@ -5961,6 +6531,8 @@ Every day but one weekday.
 
 * **Spanish** — `todos los días (excepto|salvo|menos) el {day}`.
 
+* **Italian** — `(ogni giorno|tutti i giorni) (tranne|eccetto|salvo|escluso) [il ]{day}`.
+
 * **Japanese** — `{day}以外の毎日`; `毎日\({day}を除く\)`.
 
 ```elixir
@@ -5985,6 +6557,8 @@ A weekday of every week, until a date, which is one of the days.
 
 * **Spanish** — `cada lunes hasta el {date.main}`.
 
+* **Italian** — `ogni lunedì fino {date.al}`.
+
 * **Japanese** — `{date.main}まで毎週月曜日`; `毎週月曜日 {date.main}まで`.
 
 ```elixir
@@ -6007,6 +6581,8 @@ A weekday of every week of one month.
 
 * **Spanish** — `cada lunes en {month} de {year}`.
 
+* **Italian** — `ogni lunedì (a|di) {month} {year}`.
+
 * **Japanese** — `{year}年{month}の毎週月曜日`.
 
 ```elixir
@@ -6028,6 +6604,8 @@ A weekday of every week, from a date on.
 
 * **Spanish** — `cada lunes (desde el|a partir del) {date.main}`.
 
+* **Italian** — `ogni lunedì ({date.dal}|a partire {date.dal})`.
+
 * **Japanese** — `{date.main}から毎週月曜日`.
 
 ```elixir
@@ -6047,6 +6625,8 @@ A weekday of every week, from a number of days, weeks or months on.
 * **French** — `chaque lundi à partir de dans {length}`.
 
 * **Spanish** — `cada lunes a partir de dentro de {length}`.
+
+* **Italian** — `ogni lunedì a partire da tra {length}`.
 
 * **Japanese** — `{length}後から毎週月曜日`.
 
@@ -6073,6 +6653,8 @@ A weekday of every week, from so many days after a date on.
 
 * **Spanish** — `cada lunes desde 10 días después del 31 de marzo de 2027`.
 
+* **Italian** — `ogni lunedì da 10 giorni dopo il 31 marzo 2027`.
+
 * **Japanese** — `2027年3月31日の10日後から毎週月曜日`; `2027年3月末の10日後から毎週月曜日`.
 
 ```elixir
@@ -6090,6 +6672,8 @@ Every day until so many days before a date.
 * **French** — `chaque jour jusqu'à 3 jours avant le 5 juin 2029`.
 
 * **Spanish** — `cada día hasta 3 días antes del 5 de junio de 2029`.
+
+* **Italian** — `ogni giorno fino a 3 giorni prima del 5 giugno 2029`.
 
 * **Japanese** — `2029年6月5日の3日前まで毎日`.
 
@@ -6109,6 +6693,8 @@ The last day of a month, every year.
 
 * **Spanish** — `cada año a fin de marzo`; `cada año al final de marzo`.
 
+* **Italian** — `ogni anno a fine marzo`; `ogni anno alla fine di marzo`.
+
 * **Japanese** — `毎年3月末`; `3月末毎年`.
 
 ```elixir
@@ -6126,6 +6712,8 @@ So many days before the last day of every month.
 * **French** — `3 jours avant la fin de chaque mois`; `3 jours avant le dernier jour de chaque mois`.
 
 * **Spanish** — `3 días antes del (fin|final) de cada mes`; `3 días antes del último día de cada mes`.
+
+* **Italian** — `3 giorni prima della fine di ogni mese`; `3 giorni prima dell'ultimo giorno di ogni mese`.
 
 * **Japanese** — `毎月末の3日前`; `毎月末日の3日前`.
 
@@ -6145,6 +6733,8 @@ So many days after a day of every month.
 
 * **Spanish** — `2 días después del 15 de cada mes`.
 
+* **Italian** — `2 giorni dopo il 15 di ogni mese`.
+
 * **Japanese** — `毎月15日の2日後`.
 
 ```elixir
@@ -6162,6 +6752,8 @@ So many days before the first of every month, counted from the end of the one be
 * **French** — `3 jours avant le 1er de chaque mois`.
 
 * **Spanish** — `3 días antes del 1 de cada mes`.
+
+* **Italian** — `3 giorni prima del 1 di ogni mese`.
 
 * **Japanese** — `毎月1日の3日前`.
 
@@ -6181,6 +6773,8 @@ So many days before a date of every year.
 
 * **Spanish** — `cada año 3 días antes del 5 de junio`.
 
+* **Italian** — `ogni anno 3 giorni prima del 5 giugno`.
+
 * **Japanese** — `毎年6月5日の3日前`.
 
 ```elixir
@@ -6198,6 +6792,8 @@ So many days before a weekday of every week, which is another weekday.
 * **French** — `3 jours avant chaque lundi`.
 
 * **Spanish** — `3 días antes de cada lunes`.
+
+* **Italian** — `3 giorni prima di ogni lunedì`.
 
 * **Japanese** — `毎週月曜日の3日前`.
 
@@ -6217,6 +6813,8 @@ So many days before a weekday that is in no fixed place in its month.
 
 * **Spanish** — `3 días antes del último viernes de cada mes`.
 
+* **Italian** — `3 giorni prima dell'ultimo venerdì di ogni mese`.
+
 * **Japanese** — `毎月最後の金曜日の3日前`.
 
 ```elixir
@@ -6234,6 +6832,8 @@ So many days before a day with a name, in every year.
 * **French** — `3 jours avant chaque Noël`; `chaque année 3 jours avant Noël`.
 
 * **Spanish** — `3 días antes de cada Navidad`; `cada año 3 días antes de Navidad`.
+
+* **Italian** — `3 giorni prima di ogni Natale`; `ogni anno 3 giorni prima di Natale`.
 
 * **Japanese** — `毎年[の]クリスマスの3日前`.
 
@@ -6253,6 +6853,8 @@ So many days after a day with a name that moves from year to year.
 
 * **Spanish** — `cada año 3 días después de Pascua`.
 
+* **Italian** — `ogni anno 3 giorni dopo Pasqua`; `3 giorni dopo ogni Pasqua`.
+
 * **Japanese** — `毎年復活祭の3日後`.
 
 ```elixir
@@ -6270,6 +6872,8 @@ So many days before the last day of every month that it is in another in some.
 * **French** — `30 jours avant la fin de chaque mois`.
 
 * **Spanish** — `30 días antes del fin de cada mes`.
+
+* **Italian** — `30 giorni prima della fine di ogni mese`.
 
 * **Japanese** — `毎月末の30日前`.
 
@@ -6289,6 +6893,8 @@ The last day of every second month.
 
 * **Spanish** — `el (fin|final) de cada (dos|2) meses`.
 
+* **Italian** — `la fine di ogni (due|2) mesi`.
+
 * **Japanese** — `隔月末`; `隔月の末日`; `2ヶ月(ごと|毎)の(末日|月末)`.
 
 ```elixir
@@ -6307,6 +6913,8 @@ So many days before the last day of every second month.
 
 * **Spanish** — `3 días antes del fin de cada dos meses`.
 
+* **Italian** — `3 giorni prima della fine di ogni due mesi`.
+
 * **Japanese** — `隔月末の3日前`.
 
 ```elixir
@@ -6324,6 +6932,8 @@ A day beside a repeat that no word joins to it.
 * **French** — `5 juin chaque lundi`; `chaque lundi 5 juin`; `fin mars chaque lundi`.
 
 * **Spanish** — `5 de junio cada lunes`; `cada lunes 5 de junio`; `fin de marzo cada lunes`.
+
+* **Italian** — `5 giugno ogni lunedì`; `ogni lunedì 5 giugno`; `fine marzo ogni lunedì`.
 
 * **Japanese** — `3月末の10日後毎週月曜日9時から17時`; `10日後毎週月曜日`; `5日毎週月曜日`; `3月末毎週月曜日`; `来週の金曜日毎週月曜日`.
 
@@ -6347,6 +6957,8 @@ The first weekday after a date, or the last before it.
 
 * **Spanish** — where `side` is `:after`, `[el] primer lunes después del {date.main}`; where `side` is `:before`, `[el] último lunes antes del {date.main}`.
 
+* **Italian** — where `side` is `:after`, `[il] primo lunedì dopo {date.il}`; where `side` is `:before`, `[l']ultimo lunedì prima {date.del}`.
+
 * **Japanese** — where `side` is `:after`, `{date.main}[の]後の最初の月曜日`; where `side` is `:before`, `{date.main}[の]前の最後の月曜日`.
 
 ```elixir
@@ -6369,6 +6981,8 @@ Something that comes round each quarter, by its adverb.
 
 * **Spanish** — `trimestralmente desde el 1 de junio de 2027`.
 
+* **Italian** — `trimestralmente dal 1 giugno 2027`.
+
 * **Japanese** — not said: said with `ごと`, `6月1日から3か月ごと`.
 
 ```elixir
@@ -6386,6 +7000,8 @@ A day of every month, by an adverb.
 * **French** — `mensuellement le 15`.
 
 * **Spanish** — `mensualmente el 15`.
+
+* **Italian** — `mensilmente il 15`.
 
 * **Japanese** — not said: said with `毎月`, `毎月15日`.
 
@@ -6405,6 +7021,8 @@ A weekday of every week, by an adverb.
 
 * **Spanish** — `semanalmente el lunes`.
 
+* **Italian** — `settimanalmente il lunedì`.
+
 * **Japanese** — not said: said with `毎週`, `毎週月曜日`.
 
 ```elixir
@@ -6422,6 +7040,8 @@ A day of every year, by an adverb.
 * **French** — `annuellement le 1er juin`.
 
 * **Spanish** — `anualmente el 1 de junio`.
+
+* **Italian** — `annualmente il 1 giugno`.
 
 * **Japanese** — not said: said with `毎年`, `毎年6月1日`.
 
@@ -6441,6 +7061,8 @@ Every few days from a day.
 
 * **Spanish** — `cada 3 días desde el 1 de junio de 2027`.
 
+* **Italian** — `ogni 3 giorni dal 1 giugno 2027`.
+
 * **Japanese** — `2027年6月1日から3日ごと`.
 
 ```elixir
@@ -6458,6 +7080,8 @@ A weekday that comes round for a length of time.
 * **French** — `tous les lundis pendant (3|trois) semaines`; `chaque lundi pendant 3 semaines`.
 
 * **Spanish** — `(cada lunes|todos los lunes) durante (3|tres) semanas`.
+
+* **Italian** — `(ogni lunedì|tutti i lunedì) per (3|tre) settimane`.
 
 * **Japanese** — `(3|三)週間毎週月曜日`; `毎週月曜日を3週間`.
 
@@ -6477,6 +7101,8 @@ Every day of a length of time that begins on a day.
 
 * **Spanish** — `cada día durante 3 días desde el 1 de junio de 2027`.
 
+* **Italian** — `ogni giorno per 3 giorni dal 1 giugno 2027`.
+
 * **Japanese** — `2027年6月1日から3日間毎日`.
 
 ```elixir
@@ -6494,6 +7120,8 @@ A weekday that comes round for one month.
 * **French** — `tous les lundis pendant un mois`.
 
 * **Spanish** — `cada lunes durante un mes`.
+
+* **Italian** — `ogni lunedì per un mese`.
 
 * **Japanese** — `毎週月曜日を1か月間`.
 
@@ -6513,6 +7141,8 @@ A weekday that comes round so many times.
 
 * **Spanish** — `cada lunes[,] 4 veces`.
 
+* **Italian** — `ogni lunedì[,] 4 volte`.
+
 * **Japanese** — `毎週月曜日(4|四)回`.
 
 ```elixir
@@ -6530,6 +7160,8 @@ A weekday that comes once.
 * **French** — `chaque lundi (une|1) fois`.
 
 * **Spanish** — `cada lunes (una|1) vez`.
+
+* **Italian** — `ogni lunedì (una|1) volta`.
 
 * **Japanese** — `毎週月曜日(1|一)回`.
 
@@ -6549,6 +7181,8 @@ A weekday that comes twice.
 
 * **Spanish** — `cada lunes dos veces`.
 
+* **Italian** — `ogni lunedì due volte`.
+
 * **Japanese** — `毎週月曜日(2|二)回`.
 
 ```elixir
@@ -6566,6 +7200,8 @@ Once on each of a weekday, which is every one.
 * **French** — `une fois chaque lundi`.
 
 * **Spanish** — `una vez cada lunes`.
+
+* **Italian** — `una volta ogni lunedì`.
 
 * **Japanese** — not said: as every Monday, `毎週月曜日`.
 
@@ -6585,6 +7221,8 @@ So many of a weekday that are coming.
 
 * **Spanish** — `[los ]próximos (3|tres) lunes`.
 
+* **Italian** — `[i ]prossimi (3|tre) lunedì`.
+
 * **Japanese** — `次の3回の月曜日`.
 
 ```elixir
@@ -6603,6 +7241,8 @@ So many of a weekday from a day.
 
 * **Spanish** — `los próximos 3 lunes desde el 1 de junio de 2027`.
 
+* **Italian** — `i prossimi 3 lunedì dal 1 giugno 2027`.
+
 * **Japanese** — not said: said with 毎週, `2027年6月1日から毎週月曜日3回`.
 
 ```elixir
@@ -6620,6 +7260,8 @@ The days of work at a time.
 * **French** — `en semaine à 8h`; `les jours ouvrés à 8h`.
 
 * **Spanish** — `entre semana a las 8`.
+
+* **Italian** — `nei giorni feriali alle 8`; `giorni feriali alle 8`.
 
 * **Japanese** — `平日8時`.
 
@@ -6640,6 +7282,8 @@ A weekday every so many days that are whole weeks.
 
 * **Spanish** — `cada (14|15) días los lunes`.
 
+* **Italian** — `ogni (14|15) giorni il lunedì`.
+
 * **Japanese** — not said: said in weeks, `2週間ごとに月曜日`.
 
 ```elixir
@@ -6657,6 +7301,8 @@ The last weekday but one of a month.
 * **French** — `avant-dernier vendredi de juin 2027`.
 
 * **Spanish** — `penúltimo viernes de junio de 2027`.
+
+* **Italian** — `penultimo venerdì di giugno 2027`.
 
 * **Japanese** — not said: counted from the start, `第3金曜日`.
 
@@ -6677,6 +7323,8 @@ A day of every month with the word for a day.
 
 * **Spanish** — `el día 15 de cada mes`.
 
+* **Italian** — `il giorno 15 di ogni mese`.
+
 * **Japanese** — `毎月15日`.
 
 ```elixir
@@ -6694,6 +7342,8 @@ A weekday through half of a year.
 * **French** — `tous les lundis (du|au) premier semestre 2028`.
 
 * **Spanish** — `todos los lunes (del|en el) primer semestre de 2028`.
+
+* **Italian** — `tutti i lunedì (del|nel) primo semestre del 2028`.
 
 * **Japanese** — `2028年上半期の毎週月曜日`.
 
@@ -6713,6 +7363,8 @@ A weekday through a quarter of a year.
 
 * **Spanish** — `todos los lunes del segundo trimestre de 2028`.
 
+* **Italian** — `tutti i lunedì del secondo trimestre del 2028`.
+
 * **Japanese** — not said: with the quarter in digits, which is `Q2 2028の毎週月曜日`.
 
 ```elixir
@@ -6730,6 +7382,8 @@ A weekday that stops where half of a year begins.
 * **French** — `tous les lundis jusqu'au deuxième semestre 2028`.
 
 * **Spanish** — `todos los lunes hasta el segundo semestre de 2028`.
+
+* **Italian** — `tutti i lunedì fino al secondo semestre del 2028`.
 
 * **Japanese** — not said: まで has all of what it names.
 
@@ -6749,6 +7403,8 @@ Every second quarter of a year.
 
 * **Spanish** — `un trimestre de cada dos en 2028`.
 
+* **Italian** — `un trimestre su due nel 2028`.
+
 * **Japanese** — not said: written as months, `6か月ごと`.
 
 ```elixir
@@ -6766,6 +7422,8 @@ How long it is until the first weekday after a date.
 * **French** — `jours jusqu'au premier lundi après le 2 juin 2027`.
 
 * **Spanish** — `días hasta el primer lunes después del 2 de junio de 2027`.
+
+* **Italian** — `giorni fino al primo lunedì dopo il 2 giugno 2027`.
 
 * **Japanese** — `2027年6月2日の後の最初の月曜日まで何日`.
 
@@ -6785,6 +7443,8 @@ How many working days there are until the first weekday after a date.
 
 * **Spanish** — `días laborables hasta el primer lunes después del 2 de junio de 2027`.
 
+* **Italian** — `giorni lavorativi fino al primo lunedì dopo il 2 giugno 2027`.
+
 * **Japanese** — `2027年6月2日の後の最初の月曜日までの営業日数`.
 
 ```elixir
@@ -6802,6 +7462,8 @@ So many days after the first weekday after a date.
 * **French** — `3 jours après le premier lundi après le 2 juin 2027`.
 
 * **Spanish** — `3 días después del primer lunes después del 2 de junio de 2027`.
+
+* **Italian** — `3 giorni dopo il primo lunedì dopo il 2 giugno 2027`.
 
 * **Japanese** — `2027年6月2日の後の最初の月曜日の3日後`.
 
@@ -6821,6 +7483,8 @@ A time on the first weekday after a date.
 
 * **Spanish** — `9:00 el primer lunes después del 2 de junio de 2027`; `el primer lunes después del 2 de junio de 2027 a las 9:00`.
 
+* **Italian** — `9:00 il primo lunedì dopo il 2 giugno 2027`; `il primo lunedì dopo il 2 giugno 2027 alle 9:00`.
+
 * **Japanese** — `2027年6月2日の後の最初の月曜日の午前9時`.
 
 ```elixir
@@ -6838,6 +7502,8 @@ Several days of every month, said by the first and the last.
 * **French** — `(tous les mois|chaque mois) du 1er au 5`.
 
 * **Spanish** — `(cada mes|todos los meses) del 1 al 5`.
+
+* **Italian** — `(ogni mese|tutti i mesi) dal 1 al 5`.
 
 * **Japanese** — `毎月1日から5日まで`.
 
@@ -6857,6 +7523,8 @@ Every day that is both a weekday and a day of the month.
 
 * **Spanish** — `cada viernes 13`; `todos los viernes 13`.
 
+* **Italian** — `ogni venerdì 13`; `tutti i venerdì 13`.
+
 * **Japanese** — `毎月13日の金曜日`.
 
 ```elixir
@@ -6874,6 +7542,8 @@ The days of a year that are both.
 * **French** — `chaque vendredi 13 en 2027`.
 
 * **Spanish** — `cada viernes 13 en 2027`.
+
+* **Italian** — `ogni venerdì 13 nel 2027`.
 
 * **Japanese** — `2027年の13日の金曜日`.
 
@@ -6894,6 +7564,8 @@ A date, every second year.
 
 * **Spanish** — `cada dos años el 5 de junio`.
 
+* **Italian** — `ogni due anni il 5 giugno`.
+
 * **Japanese** — `隔年6月5日`.
 
 ```elixir
@@ -6911,6 +7583,8 @@ A date, every year before another year.
 * **French** — `chaque 5 juin jusqu'en 2030`.
 
 * **Spanish** — `cada 5 de junio hasta 2030`.
+
+* **Italian** — `ogni 5 giugno fino al 2030`.
 
 * **Japanese** — not said: `2030年まで` takes in the year itself.
 
@@ -6930,6 +7604,8 @@ A weekday, from one date to another.
 
 * **Spanish** — `cada lunes del 1 de junio al 25 de diciembre de 2027`; `cada lunes entre el 1 de junio y el 25 de diciembre de 2027`.
 
+* **Italian** — `ogni lunedì dal 1 giugno al 25 dicembre 2027`; `ogni lunedì tra il 1 giugno e il 25 dicembre 2027`.
+
 * **Japanese** — `2027年6月1日から12月25日まで毎週月曜日`.
 
 ```elixir
@@ -6947,6 +7623,8 @@ A day with a name, every second year.
 * **French** — `un Noël sur deux`.
 
 * **Spanish** — `cada dos años en Navidad`.
+
+* **Italian** — `ogni due anni a Natale`.
 
 * **Japanese** — `隔年クリスマス`.
 
@@ -6966,6 +7644,8 @@ A day with a name, every year before another year.
 
 * **Spanish** — `cada Pascua hasta 2030`.
 
+* **Italian** — `ogni Pasqua fino al 2030`.
+
 * **Japanese** — not said: `2030年まで` takes in the year itself.
 
 ```elixir
@@ -6984,13 +7664,15 @@ The last day of every week, which is the day before the week of the reader begin
 
 * **Spanish** — `el final de cada semana`; `el último día de cada semana`.
 
+* **Italian** — `la fine di ogni settimana`; `l'ultimo giorno di ogni settimana`.
+
 * **Japanese** — `毎週の(最終日|終わり)`.
 
 ```elixir
 # where language is [:en, :ja]
 {:repeat, {1, "week"}, [weekdays: [nil: 6]], []}
 
-# where language is [:de, :fr, :es]
+# where language is [:de, :fr, :es, :it]
 {:repeat, {1, "week"}, [weekdays: [nil: 7]], []}
 ```
 
@@ -7006,13 +7688,15 @@ The first day of every week, which is that of the week of the reader.
 
 * **Spanish** — `el inicio de cada semana`; `el primer día de cada semana`.
 
+* **Italian** — `l'inizio di ogni settimana`; `il primo giorno di ogni settimana`.
+
 * **Japanese** — `毎週の初日`.
 
 ```elixir
 # where language is [:en, :ja]
 {:repeat, {1, "week"}, [weekdays: [nil: 7]], []}
 
-# where language is [:de, :fr, :es]
+# where language is [:de, :fr, :es, :it]
 {:repeat, {1, "week"}, [weekdays: [nil: 1]], []}
 ```
 
@@ -7027,6 +7711,8 @@ So many hours before a day that comes round, which is a time of the day before i
 * **French** — `3 heures avant chaque Noël`.
 
 * **Spanish** — `3 horas antes de cada Navidad`.
+
+* **Italian** — `3 ore prima di ogni Natale`.
 
 * **Japanese** — `毎年クリスマスの3時間前`.
 
@@ -7046,6 +7732,8 @@ Half a day before a weekday of every week, which is noon of the one before it.
 
 * **Spanish** — `medio día antes de cada lunes`.
 
+* **Italian** — `mezza giornata prima di ogni lunedì`.
+
 * **Japanese** — `毎週月曜日の半日前`.
 
 ```elixir
@@ -7063,6 +7751,8 @@ So many days and a half before a weekday of every week.
 * **French** — `2,5 jours avant chaque lundi`.
 
 * **Spanish** — `2,5 días antes de cada lunes`.
+
+* **Italian** — `2,5 giorni prima di ogni lunedì`.
 
 * **Japanese** — `毎週月曜日の2.5日前`.
 
@@ -7082,6 +7772,8 @@ An hour and a half before a weekday of every week.
 
 * **Spanish** — `(1,5 horas|una hora y media) antes de cada lunes`.
 
+* **Italian** — `(1,5 ore|un'ora e mezza) prima di ogni lunedì`.
+
 * **Japanese** — `毎週月曜日の(1時間半|1.5時間)前`.
 
 ```elixir
@@ -7099,6 +7791,8 @@ A day of every year and a weekday of every week, each of which comes round.
 * **French** — `chaque 5 juin et lundi`.
 
 * **Spanish** — `cada 5 de junio y lunes`.
+
+* **Italian** — `ogni 5 giugno e lunedì`.
 
 * **Japanese** — `毎年6月5日と毎週月曜日`.
 
@@ -7119,6 +7813,8 @@ A weekday of every week and a day of every month, and not those that are both.
 
 * **Spanish** — `cada lunes y el 15`.
 
+* **Italian** — `ogni lunedì e il 15`.
+
 * **Japanese** — `毎週月曜日と毎月15日`.
 
 ```elixir
@@ -7138,6 +7834,8 @@ A weekday of every week and a day with a name in every year.
 
 * **Spanish** — `cada lunes y Navidad`.
 
+* **Italian** — `ogni lunedì e Natale`.
+
 * **Japanese** — `毎週月曜日とクリスマス`.
 
 ```elixir
@@ -7156,6 +7854,8 @@ A weekday wherever it is on a day of the month, and a day with a name in every y
 * **French** — `chaque vendredi 13 et Noël`.
 
 * **Spanish** — `cada viernes 13 y Navidad`.
+
+* **Italian** — `ogni venerdì 13 e Natale`.
 
 * **Japanese** — `毎月13日の金曜日とクリスマス`.
 
@@ -7181,6 +7881,8 @@ A weekday of every week, and another wherever it is on a day of the month.
 
 * **Spanish** — `cada lunes y cada viernes 13`.
 
+* **Italian** — `ogni lunedì e ogni venerdì 13`.
+
 * **Japanese** — `毎週月曜日と毎月13日の金曜日`.
 
 ```elixir
@@ -7201,6 +7903,8 @@ A weekday wherever it is on either of two days of the month.
 
 * **Spanish** — `cada viernes 13 y 20`.
 
+* **Italian** — `ogni venerdì 13 e 20`.
+
 * **Japanese** — not said: said as two days, each with its weekday.
 
 ```elixir
@@ -7218,6 +7922,8 @@ A weekday of every other week and a day with a name in every year.
 * **French** — `un lundi sur deux et Noël`; `chaque lundi sur deux et Noël`.
 
 * **Spanish** — `cada dos lunes y Navidad`; `un lunes de cada dos y Navidad`.
+
+* **Italian** — `ogni due lunedì e Natale`; `un lunedì su due e Natale`.
 
 * **Japanese** — `隔週月曜日とクリスマス`.
 
@@ -7238,6 +7944,8 @@ Every day there is, one of which has a name.
 
 * **Spanish** — `cada día y Navidad`.
 
+* **Italian** — `ogni giorno e Natale`.
+
 * **Japanese** — `毎日とクリスマス`.
 
 ```elixir
@@ -7255,6 +7963,8 @@ A weekday of every week and two days of every year.
 * **French** — `chaque lundi, 5 juin et 10 juillet`.
 
 * **Spanish** — `cada lunes, 5 de junio y 10 de julio`.
+
+* **Italian** — `ogni lunedì, 5 giugno e 10 luglio`.
 
 * **Japanese** — `毎週月曜日と6月5日と7月10日`.
 
@@ -7281,6 +7991,8 @@ Days of two kinds, for as long as is said once of both.
 
 * **Spanish** — `cada lunes y el 15 durante 2 semanas`.
 
+* **Italian** — `ogni lunedì e il 15 per 2 settimane`.
+
 * **Japanese** — `毎週月曜日と毎月15日を2週間`.
 
 ```elixir
@@ -7299,6 +8011,8 @@ Days of two kinds until a day whose year is that of neither.
 * **French** — `chaque lundi et le 5 juin jusqu'au 1er mars 2030`.
 
 * **Spanish** — `cada lunes y el 5 de junio hasta el 1 de marzo de 2030`.
+
+* **Italian** — `ogni lunedì e il 5 giugno fino al 1 marzo 2030`.
 
 * **Japanese** — `2030年3月1日まで毎週月曜日と6月5日`.
 
@@ -7320,6 +8034,8 @@ A day of every month, which French and Spanish write as a bare number.
 
 * **Spanish** — `cada 15`; `todos los 15`; `cada 15 del mes`.
 
+* **Italian** — `ogni 15`; `tutti i 15`; `ogni 15 del mese`.
+
 * **Japanese** — `毎月15日`.
 
 ```elixir
@@ -7337,6 +8053,8 @@ A day of every month at a time.
 * **French** — `chaque 15 à 9h`.
 
 * **Spanish** — `cada 15 a las 9`.
+
+* **Italian** — `ogni 15 alle 9`.
 
 * **Japanese** — `毎月15日の9時`.
 
@@ -7356,6 +8074,8 @@ A number that says nothing of what it counts, which is refused.
 
 * **Spanish** — `cada 40`.
 
+* **Italian** — `ogni 40`.
+
 * **Japanese** — `毎15`.
 
 ```elixir
@@ -7373,6 +8093,8 @@ One day of two months, in every year.
 * **French** — `chaque 5 juin et juillet`.
 
 * **Spanish** — `cada 5 de junio y julio`.
+
+* **Italian** — `ogni 5 giugno e luglio`.
 
 * **Japanese** — `毎年6月と7月の5日`.
 
@@ -7392,6 +8114,8 @@ So many days from a day of every year on.
 
 * **Spanish** — `cada 5 de junio durante 3 días`.
 
+* **Italian** — `ogni 5 giugno per 3 giorni`.
+
 * **Japanese** — `毎年6月5日(から|に)3日間`.
 
 ```elixir
@@ -7409,6 +8133,8 @@ So many days from a weekday of every week on, where there are fewer than to the 
 * **French** — `chaque lundi pendant 3 jours`.
 
 * **Spanish** — `cada lunes durante 3 días`.
+
+* **Italian** — `ogni lunedì per 3 giorni`.
 
 * **Japanese** — `毎週月曜日(から|に)3日間`.
 
@@ -7428,6 +8154,8 @@ A week from a day of every month on.
 
 * **Spanish** — `el 15 de cada mes durante una semana`.
 
+* **Italian** — `il 15 di ogni mese per una settimana`.
+
 * **Japanese** — `毎月15日から1週間`.
 
 ```elixir
@@ -7445,6 +8173,8 @@ So many minutes before a weekday of every week, which is a time of the one befor
 * **French** — `30 minutes avant chaque lundi`.
 
 * **Spanish** — `30 minutos antes de cada lunes`.
+
+* **Italian** — `30 minuti prima di ogni lunedì`.
 
 * **Japanese** — `毎週月曜日の30分前`.
 
@@ -7464,6 +8194,8 @@ So many hours before a time of every week.
 
 * **Spanish** — `2 horas antes de cada lunes a las 9:00`.
 
+* **Italian** — `2 ore prima di ogni lunedì alle 9:00`.
+
 * **Japanese** — `毎週月曜日午前9時の2時間前`.
 
 ```elixir
@@ -7481,6 +8213,8 @@ So many months before a day with a name, in every year.
 * **French** — `2 mois avant chaque Noël`.
 
 * **Spanish** — `2 meses antes de cada Navidad`.
+
+* **Italian** — `2 mesi prima di ogni Natale`.
 
 * **Japanese** — `毎年クリスマスの2ヶ月前`.
 
@@ -7500,6 +8234,8 @@ So many months before the last day of every month, which ends on the last of a s
 
 * **Spanish** — `2 meses antes del fin de cada mes`.
 
+* **Italian** — `2 mesi prima della fine di ogni mese`.
+
 * **Japanese** — `毎月末の2ヶ月前`.
 
 ```elixir
@@ -7517,6 +8253,8 @@ So many working days before a day with a name, in every year.
 * **French** — `2 jours (ouvrés|ouvrables) avant chaque Noël`.
 
 * **Spanish** — `2 días (laborables|hábiles) antes de cada Navidad`.
+
+* **Italian** — `2 giorni (lavorativi|feriali) prima di ogni Natale`.
 
 * **Japanese** — `毎年クリスマスの2営業日前`.
 
@@ -7536,6 +8274,8 @@ The day before a day with a name, in every year.
 
 * **Spanish** — `(la víspera de|el día antes de) cada Navidad`.
 
+* **Italian** — `(la vigilia di|il giorno prima di) ogni Natale`.
+
 * **Japanese** — `毎年クリスマスの前日`.
 
 ```elixir
@@ -7553,6 +8293,8 @@ The day after a day with a name, in every year.
 * **French** — `le (lendemain de|jour après) chaque Pâques`.
 
 * **Spanish** — `el día después de cada Pascua`.
+
+* **Italian** — `il giorno dopo ogni Pasqua`.
 
 * **Japanese** — `毎年復活祭の翌日`.
 
@@ -7572,6 +8314,8 @@ So many days before every weekend, counted from its first day.
 
 * **Spanish** — `3 días antes de cada fin de semana`.
 
+* **Italian** — `3 giorni prima di ogni fine settimana`.
+
 * **Japanese** — `毎週末の3日前`.
 
 ```elixir
@@ -7589,6 +8333,8 @@ So many days after every weekend, counted from its last day.
 * **French** — `2 jours après chaque week-end`.
 
 * **Spanish** — `2 días después de cada fin de semana`.
+
+* **Italian** — `2 giorni dopo ogni fine settimana`.
 
 * **Japanese** — `毎週末の2日後`.
 
@@ -7608,6 +8354,8 @@ The last day of a month of every year.
 
 * **Spanish** — `el último día de cada junio`.
 
+* **Italian** — `l'ultimo giorno di ogni giugno`.
+
 * **Japanese** — `毎年6月の末日`.
 
 ```elixir
@@ -7625,6 +8373,8 @@ So many days before a date of every year, taken from it.
 * **French** — `chaque 5 juin (-|moins) 3 jours`.
 
 * **Spanish** — `cada 5 de junio (-|menos) 3 días`.
+
+* **Italian** — `ogni 5 giugno (-|meno) 3 giorni`.
 
 * **Japanese** — `毎年6月5日 - 3日`.
 
@@ -7644,6 +8394,8 @@ The last day of every second quarter.
 
 * **Spanish** — not said: said as every six months.
 
+* **Italian** — not said: said as every six months.
+
 * **Japanese** — not said: said as every six months.
 
 ```elixir
@@ -7661,6 +8413,8 @@ Two dates of every year.
 * **French** — `chaque 5 juin et 10 juillet`; `chaque année le 5 juin et le 10 juillet`.
 
 * **Spanish** — `cada 5 de junio y 10 de julio`; `cada año el 5 de junio y el 10 de julio`.
+
+* **Italian** — `ogni 5 giugno e 10 luglio`; `ogni anno il 5 giugno e il 10 luglio`.
 
 * **Japanese** — `毎年6月5日と7月10日`.
 
@@ -7680,6 +8434,8 @@ Two days of one month of every year.
 
 * **Spanish** — `cada 5 y 10 de junio`.
 
+* **Italian** — `ogni 5 e 10 giugno`.
+
 * **Japanese** — `毎年6月5日と10日`.
 
 ```elixir
@@ -7698,6 +8454,8 @@ Two days with names, in every year.
 
 * **Spanish** — `cada Navidad y Pascua`.
 
+* **Italian** — `ogni Natale e Pasqua`.
+
 * **Japanese** — `毎年クリスマスと復活祭`.
 
 ```elixir
@@ -7715,6 +8473,8 @@ Two dates of every year at a time.
 * **French** — `chaque 5 juin et 10 juillet à 9h`.
 
 * **Spanish** — `cada 5 de junio y 10 de julio a las 9:00`.
+
+* **Italian** — `ogni 5 giugno e 10 luglio alle 9:00`.
 
 * **Japanese** — `毎年6月5日と7月10日9時`.
 
@@ -7735,6 +8495,8 @@ Two dates of every year but one.
 
 * **Spanish** — `cada 5 de junio y 10 de julio excepto 2028`.
 
+* **Italian** — `ogni 5 giugno e 10 luglio tranne il 2028`.
+
 * **Japanese** — `2028年を除く毎年6月5日と7月10日`.
 
 ```elixir
@@ -7754,6 +8516,8 @@ The days from one date to another, in every year.
 
 * **Spanish** — `cada 5 de junio al 10 de julio`; `cada año del 5 de junio al 10 de julio`.
 
+* **Italian** — `ogni 5 giugno al 10 luglio`; `ogni anno dal 5 giugno al 10 luglio`.
+
 * **Japanese** — `毎年6月5日から7月10日[まで]`.
 
 ```elixir
@@ -7771,6 +8535,8 @@ The days from one with a name to another, in every year.
 * **French** — `chaque Noël à la Saint-Sylvestre`.
 
 * **Spanish** — `cada Navidad a Nochevieja`.
+
+* **Italian** — `ogni Natale a San Silvestro`.
 
 * **Japanese** — `毎年クリスマスから大晦日まで`.
 
@@ -7791,6 +8557,8 @@ A date of every year before a day of one year.
 
 * **Spanish** — `cada 5 de junio antes del 30 de diciembre de 2028`.
 
+* **Italian** — `ogni 5 giugno prima del 30 dicembre 2028`.
+
 * **Japanese** — `2028年12月30日より前の毎年6月5日`.
 
 ```elixir
@@ -7808,6 +8576,8 @@ A repeat that leaves out a day counted from another.
 * **French** — `tous les lundis sauf 3 jours avant Noël`.
 
 * **Spanish** — `cada lunes excepto 3 días antes de Navidad`.
+
+* **Italian** — `ogni lunedì tranne 3 giorni prima di Natale`.
 
 * **Japanese** — `毎週月曜日クリスマスの3日前を除く`.
 
@@ -7828,6 +8598,8 @@ A repeat that leaves out a day with a name and the day before another.
 
 * **Spanish** — `cada día excepto Navidad y la víspera de Pascua`.
 
+* **Italian** — `ogni giorno tranne Natale e la vigilia di Pasqua`.
+
 * **Japanese** — `クリスマスと復活祭の1日前を除く毎日`.
 
 ```elixir
@@ -7847,6 +8619,8 @@ A repeat at the time of the sun, which is another each day.
 
 * **Spanish** — `cada lunes al atardecer`.
 
+* **Italian** — `ogni lunedì al tramonto`.
+
 * **Japanese** — `毎週月曜日の日没`.
 
 ```elixir
@@ -7865,6 +8639,8 @@ How often in every month, which names none of its days.
 
 * **Spanish** — `cada mes 2 veces`.
 
+* **Italian** — `ogni mese 2 volte`.
+
 * **Japanese** — `毎月2回`.
 
 ```elixir
@@ -7882,6 +8658,8 @@ The middle of every month, which is no one day.
 * **French** — `le milieu de chaque mois`.
 
 * **Spanish** — `mediados de cada mes`.
+
+* **Italian** — `metà di ogni mese`.
 
 * **Japanese** — `毎月中旬`.
 
@@ -7903,6 +8681,8 @@ A weekday of every week at a time.
 
 * **Spanish** — `cada {day} a las 18:00`; `todos los {day.many} a las 18:00`.
 
+* **Italian** — `ogni {day} alle 18:00`; `{day.many} alle 18:00`.
+
 * **Japanese** — `毎週{day}(18時|18:00)`.
 
 ```elixir
@@ -7920,6 +8700,8 @@ Every day at a time.
 * **French** — `(chaque jour|tous les jours) à 9h`.
 
 * **Spanish** — `(cada día|todos los días) a las 9:00`.
+
+* **Italian** — `(ogni giorno|tutti i giorni) alle 9:00`.
 
 * **Japanese** — `毎日(9時|9:00)`.
 
@@ -7940,6 +8722,8 @@ A weekday of every week from one time to another.
 * **French** — `chaque {day} de 9h à 17h`; `chaque {day} entre 9h et 17h`.
 
 * **Spanish** — `cada {day} de 9:00 a 17:00`; `cada {day} entre las 9:00 y las 17:00`.
+
+* **Italian** — `ogni {day} dalle 9:00 alle 17:00`; `ogni {day} tra le 9:00 e le 17:00`.
 
 * **Japanese** — `毎週{day}9時から17時[まで]`.
 
@@ -7962,6 +8746,8 @@ A weekday of every week from a time for a length of time.
 
 * **Spanish** — `cada {day} a las 9:00 durante 8 horas`.
 
+* **Italian** — `ogni {day} alle 9:00 per 8 ore`.
+
 * **Japanese** — `毎週{day}9時(から|に)8時間`.
 
 ```elixir
@@ -7982,6 +8768,8 @@ A weekday of every week from one time to one on the next day.
 * **French** — `chaque {day} de 22h à 2h`.
 
 * **Spanish** — `cada {day} de 22:00 a 2:00`.
+
+* **Italian** — `ogni {day} dalle 22:00 alle 2:00`.
 
 * **Japanese** — `毎週{day}22時から2時まで`.
 
@@ -8004,6 +8792,8 @@ A weekday of every week at a time, until a date.
 
 * **Spanish** — `cada {day} a las 18:00 hasta el 15 de diciembre de 2028`.
 
+* **Italian** — `ogni {day} alle 18:00 fino al 15 dicembre 2028`.
+
 * **Japanese** — `2028年12月15日まで毎週{day}18時`.
 
 ```elixir
@@ -8025,6 +8815,8 @@ So many of a weekday at a time.
 
 * **Spanish** — `cada {day} a las 9:00 3 veces`.
 
+* **Italian** — `ogni {day} alle 9:00 3 volte`.
+
 * **Japanese** — `毎週{day}9時3回`.
 
 ```elixir
@@ -8042,6 +8834,8 @@ A day with a name in every year, at a time.
 * **French** — `chaque Noël à 18h`.
 
 * **Spanish** — `cada Navidad a las 18:00`.
+
+* **Italian** — `ogni Natale alle 18:00`.
 
 * **Japanese** — `毎年クリスマス18時`.
 
@@ -8062,6 +8856,8 @@ A weekday of two months of every year.
 * **French** — where `second` is `7`, `(les lundis|chaque lundi) de juin et juillet`; where `second` is `8`, `(les lundis|chaque lundi) de juin et août`.
 
 * **Spanish** — where `second` is `7`, `(los lunes|cada lunes) de junio y julio`; where `second` is `8`, `(los lunes|cada lunes) de junio y agosto`.
+
+* **Italian** — where `second` is `7`, `(tutti i lunedì|ogni lunedì) di giugno e luglio`; where `second` is `8`, `(tutti i lunedì|ogni lunedì) di giugno e agosto`.
 
 * **Japanese** — where `second` is `7`, `6月と7月の毎週月曜日`; where `second` is `8`, `6月と8月の毎週月曜日`.
 
@@ -8087,6 +8883,8 @@ A weekday of every week without a day of the year.
 
 * **Spanish** — `cada {day} (excepto|salvo) el 4 de enero`.
 
+* **Italian** — `ogni {day} (tranne|eccetto) il 4 gennaio`.
+
 * **Japanese** — `1月4日(以外の|を除く)毎週{day}`.
 
 ```elixir
@@ -8104,6 +8902,8 @@ A weekday of every week without two days.
 * **French** — `chaque lundi sauf le 4 janvier et le 18 janvier`.
 
 * **Spanish** — `cada lunes excepto el 4 de enero y el 18 de enero`.
+
+* **Italian** — `ogni lunedì tranne il 4 gennaio e il 18 gennaio`.
 
 * **Japanese** — `1月4日と1月18日を除く毎週月曜日`.
 
@@ -8124,6 +8924,8 @@ A weekday of every week without days that say their month once.
 
 * **Spanish** — `cada lunes excepto el 4 y el 11 de enero`.
 
+* **Italian** — `ogni lunedì tranne il 4 e l'11 gennaio`.
+
 * **Japanese** — `1月4日と11日を除く毎週月曜日`.
 
 ```elixir
@@ -8143,6 +8945,8 @@ A day of every year but one.
 
 * **Spanish** — `cada 5 de junio excepto [en ]2028`.
 
+* **Italian** — `ogni 5 giugno tranne (il|nel) 2028`.
+
 * **Japanese** — `2028年を除く毎年6月5日`.
 
 ```elixir
@@ -8161,6 +8965,8 @@ A day with a name in every year but one.
 
 * **Spanish** — `cada Navidad excepto [en ]2028`.
 
+* **Italian** — `ogni Natale tranne (il|nel) 2028`.
+
 * **Japanese** — `2028年を除く毎年クリスマス`.
 
 ```elixir
@@ -8178,6 +8984,8 @@ A weekday of every week without a day of one year.
 * **French** — `chaque lundi sauf le 4 janvier 2027`.
 
 * **Spanish** — `cada lunes excepto el 4 de enero de 2027`.
+
+* **Italian** — `ogni lunedì tranne il 4 gennaio 2027`.
 
 * **Japanese** — `2027年1月4日を除く毎週月曜日`.
 
@@ -8199,6 +9007,8 @@ A weekday of every week without a month.
 
 * **Spanish** — `cada {day} excepto en enero`.
 
+* **Italian** — `ogni {day} tranne a gennaio`.
+
 * **Japanese** — `1月(以外の|を除く)毎週{day}`.
 
 ```elixir
@@ -8216,6 +9026,8 @@ Every working day without a day with a name.
 * **French** — `chaque jour ouvré sauf Noël`.
 
 * **Spanish** — `cada día laborable excepto Navidad`.
+
+* **Italian** — `ogni giorno lavorativo tranne Natale`.
 
 * **Japanese** — `クリスマス以外の毎営業日`.
 
@@ -8236,6 +9048,8 @@ Every day without a weekday and a day of the year.
 
 * **Spanish** — `todos los días excepto el domingo y el 1 de enero`.
 
+* **Italian** — `tutti i giorni tranne la domenica e il 1 gennaio`.
+
 * **Japanese** — `日曜日と1月1日を除く毎日`.
 
 ```elixir
@@ -8254,6 +9068,8 @@ So many of a weekday, none of them a day that is left out.
 
 * **Spanish** — `cada lunes 3 veces excepto el 4 de enero`.
 
+* **Italian** — `ogni lunedì 3 volte tranne il 4 gennaio`.
+
 * **Japanese** — not said: said with the count last.
 
 ```elixir
@@ -8271,6 +9087,8 @@ A weekday of every week at a time, without a day of the year.
 * **French** — `chaque lundi à 18h sauf le 4 janvier`.
 
 * **Spanish** — `cada lunes a las 18:00 excepto el 4 de enero`.
+
+* **Italian** — `ogni lunedì alle 18:00 tranne il 4 gennaio`.
 
 * **Japanese** — `1月4日を除く毎週月曜日18時`.
 
@@ -8297,6 +9115,8 @@ A weekday of every week at two times, each of which is one of it.
 
 * **Spanish** — `cada {day} a las 9:00 y [a ]las 17:00`.
 
+* **Italian** — `ogni {day} alle 9:00 e [al]le 17:00`.
+
 * **Japanese** — `毎週{day}[の](午前9時と午後5時|9時と17時)`.
 
 ```elixir
@@ -8316,6 +9136,8 @@ Every day at three times.
 
 * **Spanish** — `cada día a las 9:00, 13:00 y 17:00`.
 
+* **Italian** — `ogni giorno alle 9:00, 13:00 e 17:00`.
+
 * **Japanese** — `毎日9時、13時と17時`.
 
 ```elixir
@@ -8333,6 +9155,8 @@ A weekday of every week with hours before and after a break.
 * **French** — `chaque lundi de 9h à 12h et de 14h à 17h`.
 
 * **Spanish** — `cada lunes de 9:00 a 12:00 y de 14:00 a 17:00`.
+
+* **Italian** — `ogni lunedì dalle 9:00 alle 12:00 e dalle 14:00 alle 17:00`.
 
 * **Japanese** — `毎週月曜日9時から12時と14時から17時`.
 
@@ -8352,6 +9176,8 @@ So many of a repeat that comes at two times, which counts each.
 * **French** — `chaque lundi à 9h et 17h 3 fois`.
 
 * **Spanish** — `cada lunes a las 9:00 y las 17:00 3 veces`.
+
+* **Italian** — `ogni lunedì alle 9:00 e alle 17:00 3 volte`.
 
 * **Japanese** — `毎週月曜日9時と17時3回`.
 
@@ -8374,6 +9200,8 @@ A weekday of every week at a time on the clock of a place, whose days they are.
 
 * **Spanish** — `cada {day} a las 18:00 [en] Sydney`.
 
+* **Italian** — `ogni {day} alle 18:00 [a] Sydney`.
+
 * **Japanese** — `毎週{day}シドニー時間午後6時`; `シドニーの毎週{day}午後6時`.
 
 ```elixir
@@ -8392,6 +9220,8 @@ Every day from one time to another on the clock of a place.
 * **French** — `chaque jour de 9h à 17h [à] Honolulu`.
 
 * **Spanish** — `cada día de 9:00 a 17:00 [en] Honolulu`.
+
+* **Italian** — `ogni giorno dalle 9:00 alle 17:00 [a] Honolulu`.
 
 * **Japanese** — `毎日ホノルル時間9時から17時`.
 
@@ -8416,6 +9246,8 @@ A part of a weekday of every week, whose hours are those of the language.
 
 * **Spanish** — where `part` is `:morning`, `cada {day} por la mañana`, `todos los {day.many} por la mañana`; where `part` is `:evening`, not said: Spanish has no evening between `tarde` and `noche`.
 
+* **Italian** — where `part` is `:morning`, `ogni {day} mattina`, `{day.many} mattina`; where `part` is `:evening`, `ogni {day} sera`.
+
 * **Japanese** — where `part` is `:morning`, `毎週{day}[の]朝`; where `part` is `:evening`, `毎週{day}[の]夕方`.
 
 ```elixir
@@ -8433,6 +9265,8 @@ The night of a weekday of every week, which ends on the next day.
 * **French** — `chaque vendredi (nuit|dans la nuit)`.
 
 * **Spanish** — `cada viernes por la noche`.
+
+* **Italian** — `ogni venerdì notte`.
 
 * **Japanese** — `毎週金曜日[の]夜`.
 
@@ -8452,6 +9286,8 @@ The afternoon of every day.
 
 * **Spanish** — `(cada tarde|todas las tardes)`.
 
+* **Italian** — `(ogni pomeriggio|tutti i pomeriggi)`.
+
 * **Japanese** — not said: `毎昼` is not a word, and `昼` is the middle of the day.
 
 ```elixir
@@ -8469,6 +9305,8 @@ An hour of the evening of every day, which is after noon.
 * **French** — `(chaque soir|tous les soirs) à (7h|19h)`.
 
 * **Spanish** — `(cada noche|todas las noches) a las (7|19:00)`.
+
+* **Italian** — `(ogni sera|tutte le sere) alle (7|19:00)`.
 
 * **Japanese** — `毎晩7時`.
 
@@ -8488,6 +9326,8 @@ An hour of the morning of every day, as an hour with no part of the day is.
 
 * **Spanish** — `cada mañana a las 7[:00]`; `a diario a las 7`.
 
+* **Italian** — `(ogni mattina|tutte le mattine) alle 7[:00]`.
+
 * **Japanese** — `毎朝7時`.
 
 ```elixir
@@ -8505,6 +9345,8 @@ A moment every hour, the first of them now.
 * **French** — `chaque heure`; `toutes les heures`.
 
 * **Spanish** — `cada hora`.
+
+* **Italian** — `ogni ora`.
 
 * **Japanese** — `毎時[間]`; `1時間ごと`.
 
@@ -8524,6 +9366,8 @@ A moment every so many hours or minutes.
 
 * **Spanish** — `cada 2 horas`.
 
+* **Italian** — `ogni 2 ore`.
+
 * **Japanese** — `2時間(ごと|おき)`.
 
 ```elixir
@@ -8541,6 +9385,8 @@ A moment every half hour, which is every thirty minutes.
 * **French** — `toutes les (demi-heures|30 minutes)`.
 
 * **Spanish** — `cada (media hora|30 minutos)`.
+
+* **Italian** — `ogni (mezz'ora|30 minuti)`.
 
 * **Japanese** — `30分(ごと|おき)`.
 
@@ -8560,6 +9406,8 @@ The moments of every so many hours from one time of each day to another.
 
 * **Spanish** — `cada 2 horas de 9:00 a 17:00`.
 
+* **Italian** — `ogni 2 ore dalle 9:00 alle 17:00`.
+
 * **Japanese** — `2時間ごと9時から17時[まで]`.
 
 ```elixir
@@ -8577,6 +9425,8 @@ The moments of every so many hours of each day on the clock of a place.
 * **French** — `toutes les 2 heures de 9h à 17h [à] Sydney`.
 
 * **Spanish** — `cada 2 horas de 9:00 a 17:00 [en] Sydney`.
+
+* **Italian** — `ogni 2 ore dalle 9:00 alle 17:00 [a] Sydney`.
 
 * **Japanese** — `2時間ごとシドニー時間9時から17時[まで]`.
 
@@ -8597,6 +9447,8 @@ A moment every hour, counted from a time today and still to come.
 
 * **Spanish** — `cada hora (desde|a partir de) las 9:00`.
 
+* **Italian** — `ogni ora (dalle|a partire dalle) 9:00`.
+
 * **Japanese** — `1時間ごと9時から`.
 
 ```elixir
@@ -8614,6 +9466,8 @@ A moment every hour until a time today, which may be one of them.
 * **French** — `toutes les heures jusqu'à 23h30`.
 
 * **Spanish** — `cada hora hasta las 23:30`.
+
+* **Italian** — `ogni ora fino alle 23:30`.
 
 * **Japanese** — `1時間ごと23:30まで`.
 
@@ -8633,6 +9487,8 @@ A moment every so many hours for a length of time.
 
 * **Spanish** — `cada 2 horas durante 3 días`.
 
+* **Italian** — `ogni 2 ore per 3 giorni`.
+
 * **Japanese** — `2時間ごと3日間`.
 
 ```elixir
@@ -8650,6 +9506,8 @@ So many moments, every so many hours.
 * **French** — `toutes les 2 heures 4 fois`.
 
 * **Spanish** — `cada 2 horas 4 veces`.
+
+* **Italian** — `ogni 2 ore 4 volte`.
 
 * **Japanese** — `2時間ごと4回`.
 
@@ -8671,6 +9529,8 @@ A weekday of every week without the first or the last of each month.
 
 * **Spanish** — where `place` is `1`, `cada lunes excepto el (primero|primer lunes)[ del mes]`; where `place` is `-1`, `cada lunes excepto el último[ lunes][ del mes]`.
 
+* **Italian** — where `place` is `1`, `ogni lunedì tranne il primo[ lunedì][ del mese]`; where `place` is `-1`, `ogni lunedì tranne l'ultimo[ lunedì][ del mese]`.
+
 * **Japanese** — where `place` is `1`, `(最初の|第1)月曜日を除く毎週月曜日`; where `place` is `-1`, `最後の月曜日を除く毎週月曜日`.
 
 ```elixir
@@ -8688,6 +9548,8 @@ A weekday of every week without two places of each month.
 * **French** — `chaque lundi sauf le premier et le troisième`.
 
 * **Spanish** — `cada lunes excepto el primero y el tercero`.
+
+* **Italian** — `ogni lunedì tranne il primo e il terzo`.
 
 * **Japanese** — `第1月曜日と第3月曜日を除く毎週月曜日`.
 
@@ -8709,6 +9571,8 @@ A weekday until a date without the first or the last of them all.
 
 * **Spanish** — where `place` is `1`, `cada lunes hasta el 15 de diciembre de 2028 excepto el primero`; where `place` is `-1`, `cada lunes hasta el 15 de diciembre de 2028 excepto el último`.
 
+* **Italian** — where `place` is `1`, `ogni lunedì fino al 15 dicembre 2028 tranne il primo`; where `place` is `-1`, `ogni lunedì fino al 15 dicembre 2028 tranne l'ultimo`.
+
 * **Japanese** — not said: said with the weekday, as in the rule every_weekday_but_a_place.
 
 ```elixir
@@ -8728,6 +9592,8 @@ A weekday of every week without a day of every month.
 
 * **Spanish** — `cada viernes excepto el 13`.
 
+* **Italian** — `ogni venerdì tranne il 13`.
+
 * **Japanese** — `13日を除く毎週金曜日`.
 
 ```elixir
@@ -8746,6 +9612,8 @@ Every day but the last of each month.
 
 * **Spanish** — `cada día excepto el último día del mes`.
 
+* **Italian** — `ogni giorno tranne l'ultimo giorno del mese`.
+
 * **Japanese** — `最終日を除く毎日`.
 
 ```elixir
@@ -8763,6 +9631,8 @@ A weekday of every week without the days from one of the year to another.
 * **French** — `chaque lundi sauf du 7 au 21 juin`.
 
 * **Spanish** — `cada lunes excepto del 7 al 21 de junio`.
+
+* **Italian** — `ogni lunedì tranne dal 7 al 21 giugno`.
 
 * **Japanese** — `6月7日から[6月]21日[まで]を除く毎週月曜日`.
 
@@ -8783,6 +9653,8 @@ A weekday of every week without the days from one year into the next.
 
 * **Spanish** — `cada lunes excepto del 20 de diciembre al 5 de enero`.
 
+* **Italian** — `ogni lunedì tranne dal 20 dicembre al 5 gennaio`.
+
 * **Japanese** — `12月20日から1月5日を除く毎週月曜日`.
 
 ```elixir
@@ -8801,6 +9673,8 @@ A weekday of every week without the months from one to another.
 * **French** — `chaque lundi sauf de juin à août`.
 
 * **Spanish** — `cada lunes excepto de junio a agosto`.
+
+* **Italian** — `ogni lunedì tranne da giugno ad agosto`.
 
 * **Japanese** — `6月から8月を除く毎週月曜日`.
 
@@ -8821,6 +9695,8 @@ A weekday of every week without the days of one year from one to another.
 
 * **Spanish** — `cada lunes excepto del 7 de junio al 21 de junio de 2027`.
 
+* **Italian** — `ogni lunedì tranne dal 7 giugno al 21 giugno 2027`.
+
 * **Japanese** — `2027年6月7日から2027年6月21日を除く毎週月曜日`.
 
 ```elixir
@@ -8840,6 +9716,8 @@ So many of a weekday, the count after the day that is left out.
 
 * **Spanish** — `cada lunes excepto el 7 de junio [y ]3 veces`.
 
+* **Italian** — `ogni lunedì tranne il 7 giugno [e ]3 volte`.
+
 * **Japanese** — `6月7日を除く毎週月曜日3回`.
 
 ```elixir
@@ -8858,6 +9736,8 @@ This day of every year but one.
 
 * **Spanish** — `cada año excepto [en ]2028`.
 
+* **Italian** — `ogni anno tranne (il|nel) 2028`.
+
 * **Japanese** — `2028年を除く毎年`.
 
 ```elixir
@@ -8875,6 +9755,8 @@ A day of every year without the years from one to another.
 * **French** — `chaque 5 juin sauf de 2028 à 2030`.
 
 * **Spanish** — `cada 5 de junio excepto de 2028 a 2030`.
+
+* **Italian** — `ogni 5 giugno tranne dal 2028 al 2030`.
 
 * **Japanese** — `2028年から2030年を除く毎年6月5日`.
 
@@ -8899,6 +9781,8 @@ Two times on one day, each of which is answered.
 
 * **Spanish** — `mañana a las 9:00 y a las 17:00`.
 
+* **Italian** — `domani alle 9:00 e alle 17:00`.
+
 * **Japanese** — `明日[の]9時と17時`.
 
 ```elixir
@@ -8917,6 +9801,8 @@ Two times, each on a day of its own.
 * **French** — `lundi à 9h et vendredi à 17h`.
 
 * **Spanish** — `lunes a las 9:00 y viernes a las 17:00`.
+
+* **Italian** — `lunedì alle 9:00 e venerdì alle 17:00`.
 
 * **Japanese** — `月曜日の9時と金曜日の17時`.
 
@@ -8937,6 +9823,8 @@ How many hours until each of two times on one day.
 
 * **Spanish** — `horas hasta mañana a las 9:00 y a las 17:00`.
 
+* **Italian** — `ore fino a domani alle 9:00 e alle 17:00`.
+
 * **Japanese** — `明日の9時と17時まで何時間`.
 
 ```elixir
@@ -8956,6 +9844,8 @@ The hours from a time on a day, answered with both ends.
 
 * **Spanish** — `lunes a las 9:00 durante 2 horas`.
 
+* **Italian** — `lunedì alle 9:00 per 2 ore`.
+
 * **Japanese** — `月曜日の9時から2時間`.
 
 ```elixir
@@ -8973,6 +9863,8 @@ How long it is from a time on one day to a time on another.
 * **French** — `de lundi à 9h (à|jusqu'à) vendredi à 17h`.
 
 * **Spanish** — `de lunes a las 9:00 a viernes a las 17:00`; `desde lunes a las 9:00 hasta viernes a las 17:00`.
+
+* **Italian** — `da lunedì alle 9:00 a venerdì alle 17:00`; `da lunedì alle 9:00 fino a venerdì alle 17:00`.
 
 * **Japanese** — `月曜日の9時から金曜日の17時まで`.
 
@@ -8993,6 +9885,8 @@ The time on a day that something goes on until.
 
 * **Spanish** — `mañana hasta las 17:00`.
 
+* **Italian** — `domani fino alle 17:00`.
+
 * **Japanese** — `明日の17時まで`.
 
 ```elixir
@@ -9010,6 +9904,8 @@ What the hours from one time of a day to another come to.
 * **French** — `lundi de 9h à 17h à 20 €/heure`.
 
 * **Spanish** — `lunes de 9:00 a 17:00 a 20 €/hora`.
+
+* **Italian** — `lunedì dalle 9:00 alle 17:00 a 20 €/ora`.
 
 * **Japanese** — `月曜日の9時から17時まで時給20ユーロ`.
 
@@ -9030,6 +9926,8 @@ What a length from a time comes to.
 
 * **Spanish** — `lunes a las 9:00 durante 8 horas a 20 €/hora`.
 
+* **Italian** — `lunedì alle 9:00 per 8 ore a 20 €/ora`.
+
 * **Japanese** — not said: the wage comes first, as a product, `時給20ユーロで8時間`.
 
 ```elixir
@@ -9047,6 +9945,8 @@ A time on the clock of each of two places.
 * **French** — `9h à Berlin et 17h à Tokyo`.
 
 * **Spanish** — `las 9:00 en Berlín y las 17:00 en Tokio`.
+
+* **Italian** — `le 9:00 a Berlino e le 17:00 a Tokyo`.
 
 * **Japanese** — `ベルリンの9時と東京の17時`.
 
@@ -9067,6 +9967,8 @@ One time on the clock of each of two places.
 
 * **Spanish** — `las 9:00 en Berlín y [en ]Tokio`.
 
+* **Italian** — `le 9:00 a Berlino e [a ]Tokyo`.
+
 * **Japanese** — `ベルリンと東京の9時`.
 
 ```elixir
@@ -9086,6 +9988,8 @@ What time it is in each of two places.
 
 * **Spanish** — `hora en Berlín y Tokio`.
 
+* **Italian** — `ora a Berlino e Tokyo`; `che ore sono a Berlino e Tokyo`.
+
 * **Japanese** — `ベルリンと東京は今何時`.
 
 ```elixir
@@ -9103,6 +10007,8 @@ How long the way to a place takes, which is a length and no time there.
 * **French** — `trajet de 9 heures à Tokyo`.
 
 * **Spanish** — `vuelo de 9 horas a Tokio`.
+
+* **Italian** — `volo di 9 ore per Tokyo`.
 
 * **Japanese** — `東京まで9時間`.
 
@@ -9122,6 +10028,8 @@ A length before a time on a day that comes round.
 
 * **Spanish** — `3 horas antes de cada lunes al mediodía`.
 
+* **Italian** — `3 ore prima di ogni lunedì a mezzogiorno`.
+
 * **Japanese** — `毎週月曜日の正午の3時間前`.
 
 ```elixir
@@ -9140,6 +10048,8 @@ A weekday of every other week at a time.
 
 * **Spanish** — `un miércoles de cada dos a las 9:00`.
 
+* **Italian** — `un mercoledì su due alle 9:00`.
+
 * **Japanese** — `隔週水曜日の9時`.
 
 ```elixir
@@ -9157,6 +10067,8 @@ A day that comes round with a time in each of two places.
 * **French** — `chaque lundi à 9h à Berlin et [à ]17h à Tokyo`.
 
 * **Spanish** — `cada lunes a las 9:00 en Berlín y a las 17:00 en Tokio`.
+
+* **Italian** — `ogni lunedì alle 9:00 a Berlino e alle 17:00 a Tokyo`.
 
 * **Japanese** — `毎週月曜日のベルリンの9時と東京の17時`.
 
@@ -9186,6 +10098,8 @@ A part of the next weekday of a name, which names no hour.
 
 * **Spanish** — where `part` is `:morning`, `[el ]{day} por la mañana`; where `part` is `:afternoon`, `[el ]{day} por la tarde`; where `part` is `:evening`, not said: Spanish has no evening between `tarde` and `noche`.
 
+* **Italian** — where `part` is `:morning`, `{day} mattina`; where `part` is `:afternoon`, `{day} pomeriggio`; where `part` is `:evening`, `{day} sera`.
+
 * **Japanese** — where `part` is `:morning`, `{day}[の]朝`; where `part` is `:afternoon`, `{day}[の]午後`; where `part` is `:evening`, `{day}[の]夕方`.
 
 ```elixir
@@ -9203,6 +10117,8 @@ The night of a weekday, which ends on the next day.
 * **French** — `vendredi (nuit|dans la nuit)`.
 
 * **Spanish** — `[el ]viernes por la noche`.
+
+* **Italian** — `venerdì notte`.
 
 * **Japanese** — `金曜日[の]夜`.
 
@@ -9226,6 +10142,8 @@ A part of a day named from today.
 
 * **Spanish** — where `day` is `-1` and `part` is `:morning`, `ayer por la mañana`; where `day` is `-1` and `part` is `:night`, `anoche`, `ayer por la noche`; where `day` is `0` and `part` is `:morning`, `esta mañana`, `hoy por la mañana`; where `day` is `0` and `part` is `:night`, `esta noche`; where `day` is `1` and `part` is `:morning`, `mañana por la mañana`; where `day` is `1` and `part` is `:night`, `mañana por la noche`.
 
+* **Italian** — where `day` is `-1` and `part` is `:morning`, `ieri mattina`; where `day` is `-1` and `part` is `:night`, `ieri notte`, `la notte scorsa`, `la scorsa notte`; where `day` is `0` and `part` is `:morning`, `stamattina`, `questa mattina`, `oggi di mattina`; where `day` is `0` and `part` is `:night`, `stanotte`, `questa notte`; where `day` is `1` and `part` is `:morning`, `domani mattina`, `domattina`; where `day` is `1` and `part` is `:night`, `domani notte`.
+
 * **Japanese** — where `day` is `-1` and `part` is `:morning`, `昨日[の]朝`; where `day` is `-1` and `part` is `:night`, `(昨夜|昨晩)`, `昨日[の]夜`; where `day` is `0` and `part` is `:morning`, `今朝`, `今日[の]朝`; where `day` is `0` and `part` is `:night`, `(今夜|今晩)`, `今日[の]夜`; where `day` is `1` and `part` is `:morning`, `(明日の朝|明朝)`; where `day` is `1` and `part` is `:night`, `(明日の夜|明晩)`.
 
 ```elixir
@@ -9246,6 +10164,8 @@ A part of a date.
 
 * **Spanish** — where `part` is `:morning`, `[el ]7 de junio por la mañana`, `la mañana del 7 de junio`; where `part` is `:evening`, not said: Spanish has no evening between `tarde` and `noche`.
 
+* **Italian** — where `part` is `:morning`, `[il ]7 giugno (di|la) mattina`, `la mattina del 7 giugno`; where `part` is `:evening`, `[il ]7 giugno (di|la) sera`, `la sera del 7 giugno`.
+
 * **Japanese** — where `part` is `:morning`, `6月7日[の]朝`; where `part` is `:evening`, `6月7日[の]夕方`.
 
 ```elixir
@@ -9263,6 +10183,8 @@ A part of a holiday.
 * **French** — `Noël au matin`; `le matin de Noël`.
 
 * **Spanish** — `Navidad por la mañana`.
+
+* **Italian** — `la mattina di Natale`; `Natale mattina`.
 
 * **Japanese** — `クリスマスの朝`.
 
@@ -9282,6 +10204,8 @@ From one weekday to the next of another.
 
 * **Spanish** — `de lunes a viernes`; `desde el lunes hasta el viernes`.
 
+* **Italian** — `da lunedì a venerdì`; `da lunedì fino a venerdì`; `dal lunedì al venerdì`.
+
 * **Japanese** — `月曜[日]から金曜[日][まで]`.
 
 ```elixir
@@ -9299,6 +10223,8 @@ A part of a weekday of every June.
 * **French** — `premier lundi de juin au matin`.
 
 * **Spanish** — `primer lunes de junio por la mañana`.
+
+* **Italian** — `primo lunedì di giugno di mattina`.
 
 * **Japanese** — `6月の第1月曜日の朝`.
 
@@ -9318,6 +10244,8 @@ The morning of the day after another.
 
 * **Spanish** — `la mañana después de Navidad`.
 
+* **Italian** — `la mattina dopo Natale`.
+
 * **Japanese** — `クリスマスの(翌朝|次の朝|翌日の朝)`.
 
 ```elixir
@@ -9335,6 +10263,8 @@ The night of the day before another.
 * **French** — `la nuit avant Noël`.
 
 * **Spanish** — `la noche antes de Navidad`.
+
+* **Italian** — `la notte prima di Natale`.
 
 * **Japanese** — `クリスマス[の](前夜|前の晩|前日の夜|前の日の夜)`.
 
@@ -9354,6 +10284,8 @@ A part of several weekdays of every week.
 
 * **Spanish** — `cada sábado y domingo por la mañana`.
 
+* **Italian** — `ogni sabato e domenica mattina`.
+
 * **Japanese** — `毎週末の朝`.
 
 ```elixir
@@ -9371,6 +10303,8 @@ A part of every day of work.
 * **French** — `en semaine le matin`.
 
 * **Spanish** — `entre semana por la mañana`.
+
+* **Italian** — `nei giorni feriali di mattina`; `ogni giorno feriale di mattina`.
 
 * **Japanese** — `平日の朝`.
 
@@ -9390,6 +10324,8 @@ A part of the day that is some days from another.
 
 * **Spanish** — `3 días antes del 7 de junio por la noche`.
 
+* **Italian** — `3 giorni prima del 7 giugno di notte`.
+
 * **Japanese** — `6月7日の3日前の(晩|夜)`.
 
 ```elixir
@@ -9407,6 +10343,8 @@ An hour of the evening of a weekday, which is after noon.
 * **French** — `vendredi soir à (7h|19h)`.
 
 * **Spanish** — `viernes por la tarde a las (7|19:00)`.
+
+* **Italian** — `venerdì sera alle (7|19:00)`.
 
 * **Japanese** — `金曜日[の]夜[の]7時`.
 
@@ -9426,6 +10364,8 @@ An hour of the evening of a date.
 
 * **Spanish** — `7 de junio por la noche a las 8`.
 
+* **Italian** — `7 giugno di sera alle 8`; `la sera del 7 giugno alle 8`.
+
 * **Japanese** — `6月7日の夜8時`.
 
 ```elixir
@@ -9443,6 +10383,8 @@ An hour of a night after midnight, which is on the next day.
 * **French** — `vendredi dans la nuit à 1h`.
 
 * **Spanish** — `viernes por la noche a la 1`.
+
+* **Italian** — `venerdì notte all'1`; `venerdì notte all'una`.
 
 * **Japanese** — `金曜日の夜[の]1時`.
 
@@ -9462,6 +10404,8 @@ An hour of a night of every week after midnight, which is on the next day.
 
 * **Spanish** — `cada viernes por la noche a la 1`.
 
+* **Italian** — `ogni venerdì notte all'1`.
+
 * **Japanese** — `毎週金曜日の夜1時`.
 
 ```elixir
@@ -9479,6 +10423,8 @@ Midnight at the end of a day, written as hour 24.
 * **French** — `vendredi à 24h`.
 
 * **Spanish** — `viernes a las 24:00`.
+
+* **Italian** — `venerdì alle 24:00`.
 
 * **Japanese** — `金曜日[の]24時`.
 
@@ -9498,6 +10444,8 @@ From one hour to another of an evening.
 
 * **Spanish** — `viernes por la tarde de 19:00 a 21:00`.
 
+* **Italian** — `venerdì sera dalle 19:00 alle 21:00`.
+
 * **Japanese** — `金曜日の夜7時から9時`.
 
 ```elixir
@@ -9515,6 +10463,8 @@ Midnight at the end of a weekday of every week.
 * **French** — `chaque vendredi à 24:00`.
 
 * **Spanish** — `cada viernes a las 24:00`.
+
+* **Italian** — `ogni venerdì alle 24:00`.
 
 * **Japanese** — `毎週金曜日24時`.
 
@@ -9534,6 +10484,8 @@ From an hour of the evening to another, which is in the evening too.
 
 * **Spanish** — `de 7 a 9 de la noche`.
 
+* **Italian** — `dalle 7 alle 9 di sera`.
+
 * **Japanese** — `(夜|午後)7時から9時[まで]`.
 
 ```elixir
@@ -9551,6 +10503,8 @@ Midnight at the end of today, said beside its evening.
 * **French** — `minuit ce soir`; `ce soir à minuit`.
 
 * **Spanish** — `medianoche esta noche`; `esta noche a medianoche`.
+
+* **Italian** — `mezzanotte stanotte`; `stanotte a mezzanotte`.
 
 * **Japanese** — `(今夜|今晩)[の](0時|零時)`.
 
@@ -9570,6 +10524,8 @@ An hour said before the part of today it is in.
 
 * **Spanish** — `19:00 esta noche`.
 
+* **Italian** — `19:00 stasera`; `stasera alle 7`.
+
 * **Japanese** — not said: the hour comes after the part.
 
 ```elixir
@@ -9587,6 +10543,8 @@ The days of work until a weekday, of which a part may be named, with that day.
 * **French** — `jours ouvrés jusqu'à vendredi soir`.
 
 * **Spanish** — `días laborables hasta el viernes por la noche`.
+
+* **Italian** — `giorni lavorativi fino a venerdì[ sera]`.
 
 * **Japanese** — `金曜日[の夜]まで何営業日`; `金曜日の夜までの営業日[数]`.
 
@@ -9606,6 +10564,8 @@ The days until a day, of which a part was named.
 
 * **Spanish** — `días hasta el lunes por la mañana`.
 
+* **Italian** — `[quanti ]giorni fino a lunedì mattina`.
+
 * **Japanese** — `月曜日の朝まで何日`.
 
 ```elixir
@@ -9624,6 +10584,8 @@ Days from a part of a day, which is the same part of another.
 
 * **Spanish** — `lunes por la mañana + 3 días`.
 
+* **Italian** — `lunedì mattina + 3 giorni`.
+
 * **Japanese** — `月曜日の朝 + 3日`.
 
 ```elixir
@@ -9641,6 +10603,8 @@ The days from a part of one day to a part of another.
 * **French** — `de lundi matin à mercredi soir`.
 
 * **Spanish** — not said: Spanish has no evening between `tarde` and `noche`.
+
+* **Italian** — `da lunedì mattina a mercoledì sera`.
 
 * **Japanese** — `月曜日の朝から水曜日の夕方`.
 
@@ -9661,6 +10625,8 @@ A month of every year, which does not say which of its days.
 
 * **Spanish** — `cada junio`; `cada año en junio`.
 
+* **Italian** — `ogni giugno`; `ogni anno a giugno`.
+
 * **Japanese** — `毎年6月`.
 
 ```elixir
@@ -9678,6 +10644,8 @@ A part of a day beside a week or a month, which has many.
 * **French** — `juin au matin`.
 
 * **Spanish** — `junio por la mañana`.
+
+* **Italian** — `giugno di mattina`.
 
 * **Japanese** — `来週の夜`.
 
@@ -9697,6 +10665,8 @@ An hour that is not in the part of the day it is beside.
 
 * **Spanish** — `lunes por la mañana a las 21:00`.
 
+* **Italian** — `lunedì mattina alle 21:00`.
+
 * **Japanese** — `月曜日の朝21時`.
 
 ```elixir
@@ -9715,6 +10685,8 @@ The hours until a part of a day, which names none.
 
 * **Spanish** — `horas hasta el lunes por la mañana`.
 
+* **Italian** — `ore fino a lunedì mattina`.
+
 * **Japanese** — `月曜日の朝まで何時間`.
 
 ```elixir
@@ -9732,6 +10704,8 @@ Hours from a part of a day, which names none.
 * **French** — `lundi matin + 2 heures`.
 
 * **Spanish** — `lunes por la mañana + 2 horas`.
+
+* **Italian** — `lunedì mattina + 2 ore`.
 
 * **Japanese** — `月曜日の朝 + 2時間`.
 
@@ -9757,6 +10731,8 @@ A weekend: the one it is or the next to come, the one after or the one before.
 
 * **Spanish** — where `offset` is `-1`, `[el] fin de semana pasado`; where `offset` is `0`, `este fin de semana`; where `offset` is `1`, `[el] próximo fin de semana`, `fin de semana que viene`.
 
+* **Italian** — where `offset` is `-1`, `[lo] scorso (fine settimana|weekend)`, `(fine settimana|weekend) scorso`; where `offset` is `0`, `questo (fine settimana|weekend)`; where `offset` is `1`, `[il] prossimo (fine settimana|weekend)`, `(fine settimana|weekend) prossimo`.
+
 * **Japanese** — where `offset` is `-1`, `先週末`; where `offset` is `0`, `今週末`, `週末`; where `offset` is `1`, `来週末`.
 
 ```elixir
@@ -9774,6 +10750,8 @@ A week by its number, in the year that puts it nearest.
 * **French** — `semaine 10`.
 
 * **Spanish** — `semana 10`.
+
+* **Italian** — `settimana 10`.
 
 * **Japanese** — `第10週`.
 
@@ -9795,6 +10773,8 @@ A week by its number in a year.
 
 * **Spanish** — `semana 10 de {year}`.
 
+* **Italian** — `settimana 10 del {year}`.
+
 * **Japanese** — `{year}年第10週`.
 
 ```elixir
@@ -9814,6 +10794,8 @@ A week as ISO 8601 writes it, which begins on a Monday.
 * **French** — `{year}-W10`.
 
 * **Spanish** — `{year}-W10`.
+
+* **Italian** — `{year}-W10`.
 
 * **Japanese** — `{year}-W10`.
 
@@ -9837,6 +10819,8 @@ A half of a year.
 
 * **Spanish** — `{half.m} semestre de {year}`.
 
+* **Italian** — `{half.m} semestre del {year}`.
+
 * **Japanese** — where `half` is `1`, `{year}年(上半期|前半)`; where `half` is `2`, `{year}年(下半期|後半)`.
 
 ```elixir
@@ -9854,6 +10838,8 @@ Ten years by the first of them.
 * **French** — `[les] années 1990`.
 
 * **Spanish** — `[los] años 1990`; `[la] década de 1990`.
+
+* **Italian** — `[gli] anni 1990`; `[gli] anni '90`.
 
 * **Japanese** — `1990年代`.
 
@@ -9874,6 +10860,8 @@ A year before the common era, which has no year nought.
 * **French** — where `year` is `1`, `1 av. J.-C.`; where `year` is `600`, `600 av. J.-C.`.
 
 * **Spanish** — where `year` is `1`, `1 a. C.`; where `year` is `600`, `600 (a. C.|a.C.)`.
+
+* **Italian** — where `year` is `1`, `1 a.C.`; where `year` is `600`, `600 (a.C.|a. C.)`.
 
 * **Japanese** — where `year` is `1`, `紀元前1年`; where `year` is `600`, `紀元前600年`.
 
@@ -9903,6 +10891,8 @@ How many of one unit there are in another.
 
 * **Spanish** — where `pair` is `{"hour", "week"}`, `cuántas horas (hay en|tiene) una semana`, `cuántas horas en una semana`; where `pair` is `{"minute", "day"}`, `cuántos minutos tiene un día`; where `pair` is `{"month", "year"}`, `cuántos meses tiene un año`.
 
+* **Italian** — where `pair` is `{"hour", "week"}`, `quante ore (ci sono in|ha) una settimana[?]`, `quante ore in una settimana`; where `pair` is `{"minute", "day"}`, `quanti minuti ha un giorno[?]`; where `pair` is `{"month", "year"}`, `quanti mesi ha un anno[?]`.
+
 * **Japanese** — where `pair` is `{"hour", "week"}`, `1週間は何時間[ですか][？]`; where `pair` is `{"minute", "day"}`, `1日は何分`; where `pair` is `{"month", "year"}`, `1年は何か月`.
 
 ```elixir
@@ -9930,6 +10920,8 @@ How many days a month has.
 
 * **Spanish** — `cuántos días tiene {month}`; `[cuántos] días en {month}`.
 
+* **Italian** — `quanti giorni ha {month}[?]`; `[quanti] giorni (a|in) {month}`.
+
 * **Japanese** — `{month}は何日`.
 
 ```elixir
@@ -9950,6 +10942,8 @@ How many days a year has.
 
 * **Spanish** — `cuántos días tiene {year}`; `[cuántos] días en {year}`.
 
+* **Italian** — `[quanti] giorni nel {year}[?]`.
+
 * **Japanese** — `{year}年は何日`.
 
 ```elixir
@@ -9969,6 +10963,8 @@ How far off a day or a time is.
 * **French** — where `day` is `:day`, `combien de temps (jusqu'au|avant le) 1er juin`; where `day` is `:time`, `combien de temps jusqu'à 17 h`.
 
 * **Spanish** — where `day` is `:day`, `cuánto [tiempo] falta para el 1 de junio`; where `day` is `:time`, `cuánto [tiempo] falta para las 17:00`.
+
+* **Italian** — where `day` is `:day`, `quanto [tempo] manca al 1 giugno[?]`; where `day` is `:time`, `quanto [tempo] manca alle 17:00[?]`.
 
 * **Japanese** — not said: asked in a unit, `6月1日まであと何日`.
 
@@ -9992,6 +10988,8 @@ How long it is since a day, and how old it makes somebody.
 
 * **Spanish** — `cuánto tiempo desde el 1 de junio de 1980`.
 
+* **Italian** — `quanto tempo dal 1 giugno 1980`.
+
 * **Japanese** — not said: asked in a unit, `1980年6月1日から何年`.
 
 ```elixir
@@ -10011,6 +11009,8 @@ The number that is to one as two others are to each other.
 * **French** — where `hole` is `1`, `quoi est à 10 ce que 3 est à 6`; where `hole` is `2`, `5 est à quoi ce que 3 est à 6`; where `hole` is `3`, `5 est à 10 ce que quoi est à 6`; where `hole` is `4`, `5 est à 10 ce que 3 est à quoi`.
 
 * **Spanish** — where `hole` is `1`, `qué es a 10 como 3 es a 6`; where `hole` is `2`, `5 es a qué como 3 es a 6`; where `hole` is `3`, `5 es a 10 como qué es a 6`; where `hole` is `4`, `5 es a 10 como 3 es a qué`.
+
+* **Italian** — where `hole` is `1`, `quanto sta a 10 come 3 sta a 6`; where `hole` is `2`, `5 sta a quanto come 3 sta a 6`; where `hole` is `3`, `5 sta a 10 come quanto sta a 6`; where `hole` is `4`, `5 sta a 10 come 3 sta a quanto`.
 
 * **Japanese** — not said: written as a sum, `10 × 3 ÷ 5`.
 
@@ -10040,6 +11040,8 @@ Which day it will be or was.
 
 * **Spanish** — `qué (día|fecha) será dentro de 100 días`.
 
+* **Italian** — `che (giorno|data) sarà tra 100 giorni[?]`.
+
 * **Japanese** — `100日後は何日[ですか]`; `100日後は何月何日`.
 
 ```elixir
@@ -10057,6 +11059,8 @@ Which weekday it will be or was.
 * **French** — `quel jour de la semaine (|serons-nous )dans 100 jours`.
 
 * **Spanish** — `qué día de la semana será dentro de 100 días`.
+
+* **Italian** — `che giorno della settimana sarà tra 100 giorni[?]`.
 
 * **Japanese** — `100日後は何曜日[ですか]`.
 
@@ -10078,6 +11082,8 @@ The number of the week that a day is in, by the weeks of the reader's territory.
 
 * **Spanish** — `número de semana del {date.main}`; `en qué semana cae el {date.main}[?]`.
 
+* **Italian** — `numero della settimana {date.del}`; `che settimana è {date.il}[?]`.
+
 * **Japanese** — `{date.main}は(何週目|第何週)[ですか][?]`; `{date.main}の週番号`.
 
 ```elixir
@@ -10098,6 +11104,8 @@ The number of the week that a day is in, by ISO 8601.
 
 * **Spanish** — `ISO número de semana del {date.main}`.
 
+* **Italian** — `ISO numero della settimana {date.del}`.
+
 * **Japanese** — `ISO {date.main}の週番号`.
 
 ```elixir
@@ -10115,6 +11123,8 @@ The number of this week.
 * **French** — `en quelle semaine sommes-nous`.
 
 * **Spanish** — `en qué semana estamos`.
+
+* **Italian** — `in che settimana siamo[?]`.
 
 * **Japanese** — not said: names the day, `今日は第何週`.
 
@@ -10136,6 +11146,8 @@ The number of a day in its year.
 
 * **Spanish** — `qué día del año es el {date.main}[?]`.
 
+* **Italian** — `che giorno dell'anno è {date.il}[?]`.
+
 * **Japanese** — `{date.main}は年の何日目[?]`.
 
 ```elixir
@@ -10156,6 +11168,8 @@ Whether a year is a leap year.
 
 * **Spanish** — `es {year} [un año ]bisiesto[?]`.
 
+* **Italian** — `il {year} è [un anno ]bisestile[?]`.
+
 * **Japanese** — `{year}年は(うるう年|閏年)[ですか][?]`.
 
 ```elixir
@@ -10173,6 +11187,8 @@ How long it is until a time of day.
 * **French** — `temps jusqu'à 17 h`.
 
 * **Spanish** — `tiempo hasta las 17:00`.
+
+* **Italian** — `tempo fino alle 17:00`.
 
 * **Japanese** — not said: asked in a unit, `17時まで何時間`.
 
@@ -10192,6 +11208,8 @@ How long it is since a time of day.
 
 * **Spanish** — `cuánto tiempo desde las 9:00`.
 
+* **Italian** — `quanto tempo dalle 9:00`.
+
 * **Japanese** — not said: asked in a unit, `9時から何時間`.
 
 ```elixir
@@ -10210,6 +11228,8 @@ How many of one unit there are in one of another.
 
 * **Spanish** — `(cuántas |)pulgadas en un pie`.
 
+* **Italian** — `(quanti |)pollici in un piede`.
+
 * **Japanese** — `1フィートは何インチ`.
 
 ```elixir
@@ -10227,6 +11247,8 @@ The age of someone, in other words than how old they are.
 * **French** — `âge si né le 3 mars 1985`.
 
 * **Spanish** — `cuántos años tiene alguien nacido el 3 de marzo de 1985`; `edad si nació el 3 de marzo de 1985`.
+
+* **Italian** — `quanti anni ha chi è nato il 3 marzo 1985`; `età di chi è nato il 3 marzo 1985`.
 
 * **Japanese** — not said: does not ask this.
 
@@ -10252,6 +11274,8 @@ A sum told as something to do.
 
 * **Spanish** — where `sum` is `:add`, `(suma|sumar) 12 y 4`; where `sum` is `:sub`, `(resta|restar) 4 (de|a) 12`; where `sum` is `:mul`, `(multiplica|multiplicar) 12 por 4`; where `sum` is `:div`, `(divide|dividir) 12 (entre|por) 4`.
 
+* **Italian** — where `sum` is `:add`, `(somma|sommare) 12 e 4`; where `sum` is `:sub`, `(sottrai|sottrarre) 4 da 12`; where `sum` is `:mul`, `(moltiplica|moltiplicare) 12 per 4`; where `sum` is `:div`, `(dividi|dividere) 12 per 4`.
+
 * **Japanese** — where `sum` is `:add`, `12と4を足す`, `12に4を足す`; where `sum` is `:sub`, `12から4を引く`; where `sum` is `:mul`, `12と4をかける`, `12に4をかける`; where `sum` is `:div`, `12を4で割る`.
 
 ```elixir
@@ -10271,6 +11295,8 @@ Money, a measurement or days to take away, told as something to do.
 * **French** — where `what` is `:money`, `soustraire 10 % de €50`; where `what` is `:length`, `soustraire 3 km de 10 km`; where `what` is `:days`, `soustraire 3 jours de 5 juin 2027`.
 
 * **Spanish** — where `what` is `:money`, `restar 10 % de €50`; where `what` is `:length`, `restar 3 km de 10 km`; where `what` is `:days`, `restar 3 días a 5 de junio de 2027`.
+
+* **Italian** — where `what` is `:money`, `sottrarre 10% da 50 €`; where `what` is `:length`, `sottrarre 3 km da 10 km`; where `what` is `:days`, `sottrarre 3 giorni da 5 giugno 2027`.
 
 * **Japanese** — where `what` is `:money`, `€50から10%を引く`; where `what` is `:length`, `10 kmから3 kmを引く`; where `what` is `:days`, `2027年6月5日から3日を引く`.
 
@@ -10299,6 +11325,8 @@ Twice a value.
 
 * **Spanish** — `el doble de {value}`.
 
+* **Italian** — `il doppio di {value}`.
+
 * **Japanese** — not said: after the value, as in the rule times_as_much.
 
 ```elixir
@@ -10318,6 +11346,8 @@ A value a number of times over, with the number last.
 * **French** — not said: before the value, as in the rule double.
 
 * **Spanish** — not said: before the value, as in the rule double.
+
+* **Italian** — not said: before the value, as in the rule double.
 
 * **Japanese** — `{value}の2倍`; `{value}の倍`.
 
@@ -10339,6 +11369,8 @@ A number to the second power.
 
 * **Spanish** — `{value} al cuadrado`; `{value} elevado a 2`; `{value}^2`; `{value}²`.
 
+* **Italian** — `{value} al quadrato`; `{value} elevato a 2`; `{value}^2`; `{value}²`.
+
 * **Japanese** — `{value}の2乗`; `{value}^2`; `{value}²`.
 
 ```elixir
@@ -10358,6 +11390,8 @@ The square root of a number.
 * **French** — `[la] racine carrée de {value}`.
 
 * **Spanish** — `[la] raíz cuadrada de {value}`.
+
+* **Italian** — `[la] radice quadrata di {value}`.
 
 * **Japanese** — `{value}の平方根`.
 
@@ -10379,6 +11413,8 @@ An amount shared by a number of people.
 
 * **Spanish** — `dividir {money} entre 3 personas`; `{money} / 3 personas`.
 
+* **Italian** — `dividere {money} (tra|fra) 3 persone`; `{money} / 3 persone`.
+
 * **Japanese** — `{money}を3人で割る`; `{money} ÷ 3人`.
 
 ```elixir
@@ -10398,6 +11434,8 @@ A value and a percentage more, with the percentage first.
 * **French** — `20 % de plus que {value}`.
 
 * **Spanish** — `20 % más que {value}`.
+
+* **Italian** — `20% in più di {value}`.
 
 * **Japanese** — `{value}より20%多い`.
 
@@ -10419,6 +11457,8 @@ A value and a percentage less, with the percentage first.
 
 * **Spanish** — `20 % menos que {value}`.
 
+* **Italian** — `20% in meno di {value}`.
+
 * **Japanese** — `{value}より20%少ない`.
 
 ```elixir
@@ -10438,6 +11478,8 @@ A value made larger by a percentage.
 * **French** — `augmenter {value} de 20 %`.
 
 * **Spanish** — `aumentar {value} un 20 %`.
+
+* **Italian** — `aumentare {value} del 20%`.
 
 * **Japanese** — not said: with the verb last, as in the rule increase_verb_last.
 
@@ -10459,6 +11501,8 @@ A value made larger by a percentage, with the verb last.
 
 * **Spanish** — not said: with the verb first, as in the rule increase.
 
+* **Italian** — not said: with the verb first, as in the rule increase.
+
 * **Japanese** — `{value}を20%増やす`.
 
 ```elixir
@@ -10476,6 +11520,8 @@ An amount less a number of tenths.
 * **French** — not said: in percent, as in the rule percent_off.
 
 * **Spanish** — not said: in percent, as in the rule percent_off.
+
+* **Italian** — not said: in percent, as in the rule percent_off.
 
 * **Japanese** — `8000円の(3|三)割引`.
 
@@ -10497,6 +11543,8 @@ A tip on an amount, answered with the tip alone.
 
 * **Spanish** — `20 % de propina sobre {money}`.
 
+* **Italian** — `20% di mancia su {money}`.
+
 * **Japanese** — `{money}の20%`.
 
 ```elixir
@@ -10514,6 +11562,8 @@ Twelve of something.
 * **French** — `une douzaine [d'œufs]`.
 
 * **Spanish** — `una docena`.
+
+* **Italian** — `una dozzina`.
 
 * **Japanese** — `1ダース`.
 
@@ -10535,6 +11585,8 @@ A value made smaller by a percentage.
 
 * **Spanish** — `reducir {value} un 20 %`.
 
+* **Italian** — `ridurre {value} del 20%`.
+
 * **Japanese** — not said: with the verb last, `100を20%減らす`.
 
 ```elixir
@@ -10554,6 +11606,8 @@ An amount shared by a number of people, with the sharing said after it.
 * **French** — `{money} (partagé|partagés|répartis) entre 3 [personnes]`; `{money} entre 3 personnes`.
 
 * **Spanish** — `{money} (repartidos|divididos) entre 3 [personas]`; `{money} entre 3 [personas]`.
+
+* **Italian** — `{money} divisi (tra|fra) 3 [persone]`.
 
 * **Japanese** — `{money}を3人で(割り勘|分ける)`; `{money}を3等分`.
 
@@ -10575,6 +11629,8 @@ An amount with a tip, the whole of it shared.
 
 * **Spanish** — `{money} más 20 % de propina repartidos entre 3 personas`.
 
+* **Italian** — `{money} più 20% di mancia divisi tra 3 persone`.
+
 * **Japanese** — not said: in two lines, the tip and then the share.
 
 ```elixir
@@ -10594,6 +11650,8 @@ An amount for each of a number of people.
 * **French** — `{money} (par personne|chacun) pour 4 personnes`.
 
 * **Spanish** — `{money} (por persona|cada uno) para 4 personas`.
+
+* **Italian** — `{money} (a persona|ciascuno) per 4 persone`.
 
 * **Japanese** — `(1|一)人[あたり]{money}で4人`.
 
@@ -10615,6 +11673,8 @@ An amount with a percentage taken off, said after it.
 
 * **Spanish** — `{money} con [un] 20 % de descuento`; `{money} (reducido|rebajado) un 20 %`.
 
+* **Italian** — `{money} con [il] 20% di sconto`; `{money} (ridotto|scontato) del 20%`.
+
 * **Japanese** — `{money}から20%(引き|割引)`.
 
 ```elixir
@@ -10634,6 +11694,8 @@ An amount with a percentage added, said after it.
 * **French** — `{money} (avec|plus) 20 % de pourboire`; `{money} augmenté de 20 %`.
 
 * **Spanish** — `{money} (con|más) [un] 20 % de propina`; `{money} aumentado un 20 %`.
+
+* **Italian** — `{money} (con|più) [il] 20% di mancia`; `{money} aumentato del 20%`.
 
 * **Japanese** — `{money}に20%(上乗せ|増し)`.
 
@@ -10656,6 +11718,8 @@ Half of a price.
 * **French** — where `said` is `:before`, `(moitié prix|demi-tarif) {money}`; where `said` is `:after`, `{money} (à moitié prix|demi-tarif)`.
 
 * **Spanish** — where `said` is `:before`, `[a] mitad de precio {money}`; where `said` is `:after`, `{money} a mitad de precio`.
+
+* **Italian** — where `said` is `:before`, `[a] metà prezzo {money}`; where `said` is `:after`, `{money} a metà prezzo`.
 
 * **Japanese** — where `said` is `:before`, `半額 {money}`; where `said` is `:after`, `{money}[の]半額`.
 
@@ -10681,6 +11745,8 @@ A tip, asked for before its percentage.
 
 * **Spanish** — `propina 20 % sobre {money}`.
 
+* **Italian** — `mancia 20% su {money}`.
+
 * **Japanese** — not said: with the amount first, as in the rule tip.
 
 ```elixir
@@ -10699,6 +11765,8 @@ A part of a whole, answered in percent.
 
 * **Spanish** — `50 (de|/) 200 (en porcentaje|en %)`.
 
+* **Italian** — `50 (su|/) 200 (in percentuale|in %)`.
+
 * **Japanese** — `200のうち50は何(%|パーセント)`.
 
 ```elixir
@@ -10716,6 +11784,8 @@ A number written as a percentage.
 * **French** — `0,25 (en pourcentage|en %)`.
 
 * **Spanish** — `0,25 (en porcentaje|en %)`.
+
+* **Italian** — `0,25 (in percentuale|in %)`.
 
 * **Japanese** — `0.25を(パーセント|%)で`.
 
@@ -10736,6 +11806,8 @@ How far apart two values are.
 * **French** — where `pair` is `:rising`, `différence entre 50 et 60`; where `pair` is `:falling`, `différence entre 60 et 50`.
 
 * **Spanish** — where `pair` is `:rising`, `diferencia entre 50 y 60`; where `pair` is `:falling`, `diferencia entre 60 y 50`.
+
+* **Italian** — where `pair` is `:rising`, `differenza tra 50 e 60`; where `pair` is `:falling`, `differenza tra 60 e 50`.
 
 * **Japanese** — where `pair` is `:rising`, `50と60の差`; where `pair` is `:falling`, `60と50の差`.
 
@@ -10761,6 +11833,8 @@ How much more or less one value is than an earlier one, in percent.
 
 * **Spanish** — where `change` is `:rise`, `(aumento|variación) porcentual de 50 a 60`; where `change` is `:fall`, `disminución porcentual de 60 a 50`.
 
+* **Italian** — where `change` is `:rise`, `(aumento|variazione) percentuale da 50 a 60`; where `change` is `:fall`, `diminuzione percentuale da 60 a 50`.
+
 * **Japanese** — where `change` is `:rise`, `50から60への(変化率|増加率)`; where `change` is `:fall`, `60から50への減少率`.
 
 ```elixir
@@ -10784,6 +11858,8 @@ An amount with its hundredths named.
 * **French** — where `said` is `:both`, `5 (€|euros) [et] 50 centimes`, `5 (€|euros) 50`; where `said` is `:alone`, `50 centimes`.
 
 * **Spanish** — where `said` is `:both`, `5 (€|euros) (con|y) 50 céntimos`, `5 euros con 50`; where `said` is `:alone`, `50 céntimos`.
+
+* **Italian** — where `said` is `:both`, `5 (€|euro) e 50 centesimi`, `5 euro e 50`; where `said` is `:alone`, `50 centesimi`.
 
 * **Japanese** — not said: of the yen, which has no hundredths in use.
 
@@ -10809,6 +11885,8 @@ A rate paid for a length of time.
 
 * **Spanish** — `{money}/hora durante 8 horas`; `{money} por hora durante 8 horas`.
 
+* **Italian** — `{money}/ora per 8 ore`; `{money} all'ora per 8 ore`.
+
 * **Japanese** — `時給{money}で8時間`; `1時間{money}で8時間`.
 
 ```elixir
@@ -10827,6 +11905,8 @@ A length of time each day, for a number of days.
 
 * **Spanish** — `8 horas (al|por) día durante 5 días`.
 
+* **Italian** — `8 ore al giorno per 5 giorni`.
+
 * **Japanese** — not said: `5日` is the fifth of a month, so the days are counted first.
 
 ```elixir
@@ -10844,6 +11924,8 @@ A distance divided by a speed.
 * **French** — `100 km / 80 km/h`; `100 km divisé par 80 km/h`.
 
 * **Spanish** — `100 km / 80 km/h`; `100 km dividido por 80 km/h`.
+
+* **Italian** — `100 km / 80 km/h`; `100 km diviso 80 km/h`.
 
 * **Japanese** — `100 km / 80 km/h`; `100 km ÷ 80 km/h`.
 
@@ -10865,6 +11947,8 @@ What several values on one line come to.
 
 * **Spanish** — where `wanted` is `:sum`, `[la] suma de 10, 20 y 60`; where `wanted` is `:average`, `[el] promedio de 10, 20 y 60`, `media de 10, 20 y 60`; where `wanted` is `:median`, `mediana de 10, 20 y 60`; where `wanted` is `:minimum`, `mínimo de 10, 20 y 60`; where `wanted` is `:maximum`, `máximo de 10, 20 y 60`.
 
+* **Italian** — where `wanted` is `:sum`, `[la] somma di 10, 20 e 60`; where `wanted` is `:average`, `[la] media di 10, 20 e 60`; where `wanted` is `:median`, `mediana di 10, 20 e 60`; where `wanted` is `:minimum`, `minimo di 10, 20 e 60`; where `wanted` is `:maximum`, `massimo di 10, 20 e 60`.
+
 * **Japanese** — where `wanted` is `:sum`, `10と20と60の合計`; where `wanted` is `:average`, `10と20と60の平均[は]`; where `wanted` is `:median`, `10と20と60の中央値`; where `wanted` is `:minimum`, `10と20と60の最小値`; where `wanted` is `:maximum`, `10と20と60の最大値`.
 
 ```elixir
@@ -10882,6 +11966,8 @@ The average of several measures.
 * **French** — `moyenne de 5 km, 10 km et 600 m`.
 
 * **Spanish** — `promedio de 5 km, 10 km y 600 m`.
+
+* **Italian** — `media di 5 km, 10 km e 600 m`.
 
 * **Japanese** — `5kmと10kmと600mの平均`.
 
@@ -10902,6 +11988,8 @@ Two numbers multiplied.
 
 * **Spanish** — `[el] producto de 4 y 5`.
 
+* **Italian** — `[il] prodotto di 4 e 5`.
+
 * **Japanese** — `4と5の積`.
 
 ```elixir
@@ -10921,6 +12009,8 @@ A number more or less than another.
 * **French** — where `way` is `:add`, `3 de plus que 10`; where `way` is `:sub`, `3 de moins que 10`.
 
 * **Spanish** — where `way` is `:add`, `3 más que 10`; where `way` is `:sub`, `3 menos que 10`.
+
+* **Italian** — where `way` is `:add`, `3 più di 10`; where `way` is `:sub`, `3 meno di 10`.
 
 * **Japanese** — where `way` is `:add`, `10より3(多い|大きい)`; where `way` is `:sub`, `10より3(少ない|小さい)`.
 
@@ -10944,6 +12034,8 @@ A part of a number, written with a slash.
 
 * **Spanish** — `1/3 de 90`.
 
+* **Italian** — `1/3 di 90`.
+
 * **Japanese** — `90の3分の1`.
 
 ```elixir
@@ -10961,6 +12053,8 @@ What percentage one number is of another, with the question first.
 * **French** — `quel pourcentage (est|représente) 50 sur 200`.
 
 * **Spanish** — `qué porcentaje es 50 de 200`.
+
+* **Italian** — `che percentuale è 50 di 200`.
 
 * **Japanese** — `200のうち50は何%`.
 
@@ -10980,6 +12074,8 @@ A negative number in words.
 
 * **Spanish** — `menos diez + 5`.
 
+* **Italian** — `meno dieci + 5`.
+
 * **Japanese** — `マイナス10 + 5`.
 
 ```elixir
@@ -10997,6 +12093,8 @@ A number that is about right, which is that number.
 * **French** — `environ 50`.
 
 * **Spanish** — `(unos|alrededor de|aproximadamente) 50`.
+
+* **Italian** — `(circa|approssimativamente) 50`.
 
 * **Japanese** — `約50`.
 
@@ -11016,6 +12114,8 @@ A measure that is about right.
 
 * **Spanish** — `unos 50 km`.
 
+* **Italian** — `circa 50 km`.
+
 * **Japanese** — `約50km`.
 
 ```elixir
@@ -11033,6 +12133,8 @@ A remark in brackets beside an amount.
 * **French** — `50 € \(déjeuner\)`.
 
 * **Spanish** — `50 € \(comida\)`.
+
+* **Italian** — `50 € \(pranzo\)`.
 
 * **Japanese** — `50ユーロ(\(|（)昼食(\)|）)`.
 
@@ -11052,6 +12154,8 @@ The part of an amount that is named before its rate.
 
 * **Spanish** — `(propina|comisión|descuento|recargo) (del|de) 20 % sobre 80 €`.
 
+* **Italian** — `(mancia|commissione|sconto) del 20% su 80 €`.
+
 * **Japanese** — not said: after the amount, `80ユーロの20%`.
 
 ```elixir
@@ -11069,6 +12173,8 @@ A fee with its rate before it.
 * **French** — `20 % de (frais|commission) sur 80 €`.
 
 * **Spanish** — `20 % de comisión sobre 80 €`.
+
+* **Italian** — `20% di commissione su 80 €`.
 
 * **Japanese** — not said: after the amount, `80ユーロの20%`.
 
@@ -11088,6 +12194,8 @@ A square root as a calculator writes it.
 
 * **Spanish** — `sqrt\(16\)`; `√16`.
 
+* **Italian** — `sqrt\(16\)`; `√16`.
+
 * **Japanese** — `sqrt\(16\)`; `√16`.
 
 ```elixir
@@ -11105,6 +12213,8 @@ The square root of a sum in brackets.
 * **French** — `sqrt\(\(2+2\)*4\)`.
 
 * **Spanish** — `sqrt\(\(2+2\)*4\)`.
+
+* **Italian** — `sqrt\(\(2+2\)*4\)`.
 
 * **Japanese** — `sqrt\(\(2+2\)*4\)`.
 
@@ -11124,6 +12234,8 @@ A sum with the sign that ends it on paper.
 
 * **Spanish** — `5 + 6 =`.
 
+* **Italian** — `5 + 6 =`.
+
 * **Japanese** — `5+6=`.
 
 ```elixir
@@ -11141,6 +12253,8 @@ A value so many times over in one word.
 * **French** — not said: in two words, `trois fois 15`.
 
 * **Spanish** — not said: in two words, `tres veces 15`.
+
+* **Italian** — not said: in two words, `tre volte 15`.
 
 * **Japanese** — not said: after the value, `15の3倍`.
 
@@ -11160,6 +12274,8 @@ A sum with the particle that asks what it is.
 
 * **Spanish** — not said: asked with words.
 
+* **Italian** — not said: asked with words.
+
 * **Japanese** — `5+6は`.
 
 ```elixir
@@ -11177,6 +12293,8 @@ What percentage one amount of money is of another.
 * **French** — `20 € représentent quel pourcentage de 80 €`; `quel pourcentage de 80 € représentent 20 €`; `20 € en pourcentage de 80 €`.
 
 * **Spanish** — `20 € es qué porcentaje de 80 €`; `qué porcentaje de 80 € es 20 €`; `20 € como porcentaje de 80 €`.
+
+* **Italian** — `20 € è che percentuale di 80 €`; `che percentuale di 80 € è 20 €`.
 
 * **Japanese** — `20ユーロは80ユーロの何(%|パーセント)`.
 
@@ -11196,6 +12314,8 @@ How much longer one length is than another, in percent.
 
 * **Spanish** — `(aumento|variación) porcentual de 50 km a 60 km`.
 
+* **Italian** — `(aumento|variazione) percentuale da 50 km a 60 km`.
+
 * **Japanese** — `50 kmから60 kmへの(変化率|増加率)`.
 
 ```elixir
@@ -11213,6 +12333,8 @@ A power said before the number it is of.
 * **French** — `[le] carré de 5`.
 
 * **Spanish** — `[el] cuadrado de 5`.
+
+* **Italian** — `[il] quadrato di 5`.
 
 * **Japanese** — not said: as 5の2乗.
 
@@ -11232,6 +12354,8 @@ A power of a length in words, which may be of its number alone.
 
 * **Spanish** — `3 m al (cuadrado|cubo)`; `raíz cuadrada de 16 m²`; `√16 m²`; `12 km ^ 5 km`.
 
+* **Italian** — `3 m al (quadrato|cubo)`; `radice quadrata di 16 m²`; `√16 m²`; `12 km ^ 5 km`.
+
 * **Japanese** — `16平方メートルの平方根`; `√16 m²`; `12 km ^ 5 km`.
 
 ```elixir
@@ -11249,6 +12373,8 @@ A sum of money in square or curly brackets.
 * **French** — `\[2 € + 3 €\] * 4`.
 
 * **Spanish** — `\[2 € + 3 €\] * 4`.
+
+* **Italian** — `\[2 € + 3 €\] * 4`.
 
 * **Japanese** — `\[2ユーロ + 3ユーロ\] * 4`.
 
@@ -11268,6 +12394,8 @@ A number of things, each of one size.
 
 * **Spanish** — `6 botellas de 750 ml`.
 
+* **Italian** — `6 bottiglie da 750 ml`.
+
 * **Japanese** — not said: as 750 ml × 6.
 
 ```elixir
@@ -11285,6 +12413,8 @@ A number of days or weeks, each with so many hours.
 * **French** — `5 semaines de 38 heures`.
 
 * **Spanish** — `5 semanas de 38 horas`.
+
+* **Italian** — `5 settimane da 38 ore`.
 
 * **Japanese** — not said: as 38時間 × 5.
 
@@ -11304,6 +12434,8 @@ A price a head for a number of people.
 
 * **Spanish** — `12 personas a 35 € por cabeza`.
 
+* **Italian** — `12 persone a 35 € a testa`.
+
 * **Japanese** — not said: as 1人35ユーロで12人.
 
 ```elixir
@@ -11321,6 +12453,8 @@ A percentage taken off the price before a comma.
 * **French** — `120 €, 25 % de (remise|réduction)`; `120 €, moins 25 %`.
 
 * **Spanish** — `120 €, 25 % de descuento`; `120 €, menos 25 %`.
+
+* **Italian** — `120 €, 25% di sconto`; `120 €, meno 25%`.
 
 * **Japanese** — not said: with の, as 120ユーロの25%引き.
 
@@ -11340,6 +12474,8 @@ The hours worked in a day, without its break.
 
 * **Spanish** — `de 9:00 a 17:00 con 30 minutos de descanso`.
 
+* **Italian** — `dalle 9:00 alle 17:00 con 30 minuti di pausa`.
+
 * **Japanese** — `9時から17時、休憩30分`.
 
 ```elixir
@@ -11357,6 +12493,8 @@ A length of time from a date to another, which says it twice.
 * **French** — `2 semaines du 1er juin au 15 juin`.
 
 * **Spanish** — `2 semanas del 1 de junio al 15 de junio`.
+
+* **Italian** — `2 settimane dal 1 giugno al 15 giugno`.
 
 * **Japanese** — `6月1日から6月15日まで2週間`.
 
@@ -11376,6 +12514,8 @@ A day at a number of people, which is no time of day.
 
 * **Spanish** — `viernes a 20 personas`.
 
+* **Italian** — `venerdì alle 20 persone`.
+
 * **Japanese** — not said: 金曜 has no word for at.
 
 ```elixir
@@ -11393,6 +12533,8 @@ A price a night, for a number of nights.
 * **French** — `80 € par nuit pour 5 nuits`.
 
 * **Spanish** — `80 € por noche para 5 noches`.
+
+* **Italian** — `80 € a notte per 5 notti`.
 
 * **Japanese** — `1泊80ユーロで5泊`.
 
@@ -11412,6 +12554,8 @@ A price a month, with what it is for and how long.
 
 * **Spanish** — `900 €/mes alquiler para 6 meses`.
 
+* **Italian** — `900 €/mese affitto per 6 mesi`.
+
 * **Japanese** — not said: with what it is for first, as 家賃.
 
 ```elixir
@@ -11429,6 +12573,8 @@ A price for some people for some nights, which may be for each night or for them
 * **French** — `45 € par personne pour 3 personnes pour 2 nuits`.
 
 * **Spanish** — `45 € por persona para 3 personas para 2 noches`.
+
+* **Italian** — `45 € a persona per 3 persone per 2 notti`.
 
 * **Japanese** — `1人45ユーロで3人で2泊`.
 
@@ -11448,6 +12594,8 @@ Ten of something, as one word.
 
 * **Spanish** — `una decena [de huevos]`.
 
+* **Italian** — `una decina [di uova]`.
+
 * **Japanese** — not said: has no such word.
 
 ```elixir
@@ -11465,6 +12613,8 @@ Twenty of something, as one word.
 * **French** — `une vingtaine [d'œufs]`.
 
 * **Spanish** — `una veintena [de huevos]`.
+
+* **Italian** — `una ventina [di uova]`.
 
 * **Japanese** — not said: has no such word.
 
@@ -11484,6 +12634,8 @@ Fifty of something, as one word.
 
 * **Spanish** — not said: has no such word.
 
+* **Italian** — not said: as in the rule about_twenty.
+
 * **Japanese** — not said: has no such word.
 
 ```elixir
@@ -11502,10 +12654,52 @@ Two hundred, as a word for a hundred of something.
 
 * **Spanish** — `dos centenares`.
 
+* **Italian** — not said: in one word, `duecento`.
+
 * **Japanese** — `二百`.
 
 ```elixir
 {:number, 200}
+```
+
+### `hundreds_of_thousands`
+
+A hundred of a thousand, which is no hundred and a thousand.
+
+* **English** — `two hundred thousand`.
+
+* **German** — `zweihunderttausend`.
+
+* **French** — `deux cent mille`.
+
+* **Spanish** — `doscientos mil`.
+
+* **Italian** — `duecentomila`.
+
+* **Japanese** — `二十万`.
+
+```elixir
+{:number, 200_000}
+```
+
+### `hundred_and_eighty`
+
+A hundred with more after it.
+
+* **English** — `one hundred [and] eighty`.
+
+* **German** — `einhundertachtzig`; `hundertachtzig`.
+
+* **French** — `cent quatre-vingts`.
+
+* **Spanish** — `ciento ochenta`.
+
+* **Italian** — `centottanta`.
+
+* **Japanese** — `百八十`.
+
+```elixir
+{:number, 180}
 ```
 
 ## Everyday
@@ -11523,6 +12717,8 @@ Half an hour after an hour.
 * **French** — `à (3|trois) heures et demie`.
 
 * **Spanish** — `[a] las (3|tres) y media`.
+
+* **Italian** — `[al]le (3|tre) e (mezza|mezzo)`.
 
 * **Japanese** — `3時半`.
 
@@ -11542,6 +12738,8 @@ A quarter of an hour after an hour.
 
 * **Spanish** — `[a] las (5|cinco) y cuarto`.
 
+* **Italian** — `[al]le (5|cinque) e un quarto`.
+
 * **Japanese** — `5時15分`.
 
 ```elixir
@@ -11559,6 +12757,8 @@ A quarter of an hour before an hour.
 * **French** — `[à] (5|cinq) heures moins le quart`.
 
 * **Spanish** — `[a] las (5|cinco) menos cuarto`.
+
+* **Italian** — `[al]le (5|cinque) meno un quarto`.
 
 * **Japanese** — `5時15分前`.
 
@@ -11578,6 +12778,8 @@ Some minutes after an hour.
 
 * **Spanish** — `[a] las (3|tres) y (10|diez)`.
 
+* **Italian** — `[al]le (3|tre) e (10|dieci)`.
+
 * **Japanese** — `3時10分`.
 
 ```elixir
@@ -11595,6 +12797,8 @@ Some minutes before an hour.
 * **French** — `[à] (5|cinq) heures moins dix`.
 
 * **Spanish** — `[a] las (5|cinco) menos (10|diez)`.
+
+* **Italian** — `[al]le (5|cinque) meno (10|dieci)`.
 
 * **Japanese** — `5時10分前`.
 
@@ -11614,6 +12818,8 @@ Some minutes before the half hour.
 
 * **Spanish** — not said: minutes are counted to and from the hour alone.
 
+* **Italian** — not said: minutes are counted to and from the hour alone.
+
 * **Japanese** — not said: minutes are counted to and from the hour alone.
 
 ```elixir
@@ -11631,6 +12837,8 @@ An hour of the morning.
 * **French** — `9 (heures|h) du matin`.
 
 * **Spanish** — `[a] las 9 de la mañana`.
+
+* **Italian** — `[al]le 9 (di mattina|del mattino)`.
 
 * **Japanese** — `朝[の]9時`; `午前9時`.
 
@@ -11650,6 +12858,8 @@ An hour of the afternoon.
 
 * **Spanish** — `[a] las 3 de la tarde`.
 
+* **Italian** — `[al]le 3 (del|di) pomeriggio`.
+
 * **Japanese** — `午後3時`.
 
 ```elixir
@@ -11667,6 +12877,8 @@ An hour of the evening.
 * **French** — `9 (heures|h) du soir`.
 
 * **Spanish** — `[a] las 9 de la noche`.
+
+* **Italian** — `[al]le 9 (di|della) sera`.
 
 * **Japanese** — `夜[の]9時`; `午後9時`.
 
@@ -11686,6 +12898,8 @@ A date with its month shortened.
 
 * **Spanish** — `5 (sep|sept|sept.) 2027`; `5 de sept. de 2027`.
 
+* **Italian** — `5 (set|sett|set.) 2027`.
+
 * **Japanese** — not said: a month is a number.
 
 ```elixir
@@ -11703,6 +12917,8 @@ A date with its month shortened and no year.
 * **French** — not said: June is short already.
 
 * **Spanish** — `5 jun`.
+
+* **Italian** — `5 giu`.
 
 * **Japanese** — not said: a month is a number.
 
@@ -11722,6 +12938,8 @@ A date with its weekday shortened.
 
 * **Spanish** — `lun 7 de junio de 2027`; `lun, 7 de junio de 2027`.
 
+* **Italian** — `lun 7 giugno 2027`; `lun, 7 giugno 2027`.
+
 * **Japanese** — `2027年6月7日\(月\)`.
 
 ```elixir
@@ -11739,6 +12957,8 @@ A date in figures, in the order of the place.
 * **French** — `5/6/2027`; `05/06/2027`.
 
 * **Spanish** — `5/6/2027`; `05/06/2027`.
+
+* **Italian** — `5/6/2027`; `05/06/2027`.
 
 * **Japanese** — `2027/6/5`; `2027/06/05`.
 
@@ -11762,6 +12982,8 @@ The time between two times of day.
 
 * **Spanish** — `entre las {from.main} y las {to.main}`.
 
+* **Italian** — `tra {from.le} e {to.le}`.
+
 * **Japanese** — `{from.main}(から|と){to.main}の間`.
 
 ```elixir
@@ -11784,6 +13006,8 @@ The time between two dates.
 
 * **Spanish** — `entre el {from.main} y el {to.main}`.
 
+* **Italian** — `tra {from.il} e {to.il}`.
+
 * **Japanese** — `{from.main}(から|と){to.main}の間`.
 
 ```elixir
@@ -11801,6 +13025,8 @@ A length of time in months and days, which no one unit holds.
 * **French** — `1 mois [et] 10 jours`.
 
 * **Spanish** — `1 mes [y] 10 días`.
+
+* **Italian** — `1 mese [e] 10 giorni`.
 
 * **Japanese** — `1か月[と]10日`.
 
@@ -11822,6 +13048,8 @@ A date with months and days added to it.
 
 * **Spanish** — `{date.main} + 1 mes 10 días`.
 
+* **Italian** — `{date.main} + 1 mese 10 giorni`.
+
 * **Japanese** — `{date.main} + 1か月10日`.
 
 ```elixir
@@ -11839,6 +13067,8 @@ A length of time in hours and minutes, as they are shortened.
 * **French** — `1 h 15 min`.
 
 * **Spanish** — `1 h 15 min`.
+
+* **Italian** — `1 h 15 min`.
 
 * **Japanese** — `1時間15分`.
 
@@ -11858,6 +13088,8 @@ One side of an area by the other.
 
 * **Spanish** — `10 m (x|×|por) 12 m`.
 
+* **Italian** — `10 m (x|×|per) 12 m`.
+
 * **Japanese** — `10 m (x|×) 12 m`.
 
 ```elixir
@@ -11875,6 +13107,8 @@ A percentage of an amount of a unit.
 * **French** — `15 % de 80 kg`.
 
 * **Spanish** — `[el] 15 % de 80 kg`.
+
+* **Italian** — `[il] 15% di 80 kg`.
 
 * **Japanese** — `80 kgの15%`.
 
@@ -11896,6 +13130,8 @@ An amount of a unit with a percentage added or taken away.
 
 * **Spanish** — where `sign` is `:add`, `80 kg + 10%`; where `sign` is `:sub`, `80 kg - 10%`.
 
+* **Italian** — where `sign` is `:add`, `80 kg + 10%`; where `sign` is `:sub`, `80 kg - 10%`.
+
 * **Japanese** — where `sign` is `:add`, `80 kg + 10%`; where `sign` is `:sub`, `80 kg - 10%`.
 
 ```elixir
@@ -11913,6 +13149,8 @@ How many times one amount goes into another.
 * **French** — `5 km / 500 m`.
 
 * **Spanish** — `5 km / 500 m`.
+
+* **Italian** — `5 km / 500 m`.
 
 * **Japanese** — `5 km / 500 m`.
 
@@ -11932,6 +13170,8 @@ A temperature whose scale is said after the degrees.
 
 * **Spanish** — `20 grados (Celsius|C)`; `20 °C`.
 
+* **Italian** — `20 gradi (Celsius|C)`; `20 °C`.
+
 * **Japanese** — `摂氏20度`; `20°C`.
 
 ```elixir
@@ -11949,6 +13189,8 @@ A temperature converted to the other scale.
 * **French** — `20 degrés [Celsius ]en Fahrenheit`.
 
 * **Spanish** — `20 grados [Celsius ]en Fahrenheit`.
+
+* **Italian** — `20 gradi [Celsius ]in Fahrenheit`.
 
 * **Japanese** — `[摂氏]20度を華氏[に]`.
 
@@ -11968,6 +13210,8 @@ An amount with a date beside it, which is a remark.
 
 * **Spanish** — `hotel 200 € 5 de junio`; `hotel 200 € fin de mes`.
 
+* **Italian** — `hotel 200 € 5 giugno`; `hotel 200 € fine mese`.
+
 * **Japanese** — `ホテル €200 6月5日`.
 
 ```elixir
@@ -11986,6 +13230,8 @@ A temperature by the letters of its scales.
 
 * **Spanish** — `180 °C (en|a) °F`.
 
+* **Italian** — `180 °C in °F`.
+
 * **Japanese** — `180 °Cを°Fで`.
 
 ```elixir
@@ -12003,6 +13249,8 @@ A speed in another unit.
 * **French** — `60 km/h en m/s`.
 
 * **Spanish** — `60 km/h (en|a) m/s`.
+
+* **Italian** — `60 km/h in m/s`.
 
 * **Japanese** — `60 km/hをm/sで`.
 
@@ -12023,6 +13271,8 @@ A price for one length of time as a price for another.
 
 * **Spanish** — `30 €/día en €/semana`.
 
+* **Italian** — `30 €/giorno in €/settimana`.
+
 * **Japanese** — `€30/日を€/週で`.
 
 ```elixir
@@ -12040,6 +13290,8 @@ A sum with a tag, which is no part of it.
 * **French** — `20 € * 3 #repas`.
 
 * **Spanish** — `20 € * 3 #comida`.
+
+* **Italian** — `20 € * 3 #cibo`.
 
 * **Japanese** — `€20 * 3 #食費`.
 
@@ -12059,6 +13311,8 @@ A sum in brackets, which is worked out first.
 
 * **Spanish** — `\(2 + 3\) * 4`; `\(2 + 3\) × 4`.
 
+* **Italian** — `\(2 + 3\) * 4`; `\(2 + 3\) × 4`.
+
 * **Japanese** — `\(2 + 3\) * 4`; `\(2 + 3\) × 4`.
 
 ```elixir
@@ -12076,6 +13330,8 @@ A sum in brackets with its sign turned.
 * **French** — `-\(2 + 3\)`.
 
 * **Spanish** — `-\(2 + 3\)`.
+
+* **Italian** — `-\(2 + 3\)`.
 
 * **Japanese** — `-\(2 + 3\)`.
 
@@ -12095,6 +13351,8 @@ What a price for one length of time comes to for another.
 
 * **Spanish** — `30 €/día es cuánto por año`.
 
+* **Italian** — `30 €/giorno è quanto all'anno`.
+
 * **Japanese** — `€30/日は年にいくら`.
 
 ```elixir
@@ -12112,6 +13370,8 @@ What two spans share.
 * **French** — `9:00-17:00 et 12:00-20:00`.
 
 * **Spanish** — `9:00-17:00 y 12:00-20:00`.
+
+* **Italian** — `9:00-17:00 (e|∩) 12:00-20:00`.
 
 * **Japanese** — `9:00-17:00と12:00-20:00`.
 
@@ -12132,6 +13392,8 @@ A number to the power of another.
 
 * **Spanish** — `2^10`; `2 ** 10`.
 
+* **Italian** — `2^10`; `2 ** 10`.
+
 * **Japanese** — `2^10`; `2 ** 10`.
 
 ```elixir
@@ -12149,6 +13411,8 @@ A time in a zone named by its letters, in another place.
 * **French** — `9 h EST à Tokyo`.
 
 * **Spanish** — `9:00 EST en Tokio`.
+
+* **Italian** — `9:00 EST a Tokyo`.
 
 * **Japanese** — not said: a time is of a place, as in the rule time_elsewhere.
 
@@ -12168,6 +13432,8 @@ An amount with a day or a longer time beside it, which is a remark.
 
 * **Spanish** — `(hoy|este año) 200 €`; `alquiler junio 200 €`.
 
+* **Italian** — `(oggi|quest'anno) 200 €`; `affitto giugno 200 €`.
+
 * **Japanese** — `(今日|今月|来年)200ユーロ`.
 
 ```elixir
@@ -12185,6 +13451,8 @@ A weight in stone and pounds with one unit.
 * **French** — not said: not weighed so.
 
 * **Spanish** — not said: not weighed so.
+
+* **Italian** — not said: not weighed so.
 
 * **Japanese** — not said: not weighed so.
 
@@ -12204,6 +13472,8 @@ A line of a list, with what lists begin with.
 
 * **Spanish** — `(-|*|•|1.|2\)) leche 4 €`.
 
+* **Italian** — `(-|*|•|1.|2\)) latte 4 €`.
+
 * **Japanese** — `(-|*|•|・) 牛乳 4ユーロ`.
 
 ```elixir
@@ -12221,6 +13491,8 @@ A label and its price with a dash between them.
 * **French** — `repas(-| - | – )€4`.
 
 * **Spanish** — `comida(-| - | – )€4`.
+
+* **Italian** — `pranzo(-| - | – )4 €`.
 
 * **Japanese** — `昼食( - | – )€4`.
 
@@ -12240,6 +13512,8 @@ Half an hour after noon.
 
 * **Spanish** — not said: said with the figures of a clock, `las doce y media`.
 
+* **Italian** — `mezzogiorno e mezza`.
+
 * **Japanese** — not said: said as an hour of the clock, `12時半`.
 
 ```elixir
@@ -12257,6 +13531,8 @@ A quarter of an hour after midnight.
 * **French** — `minuit et quart`.
 
 * **Spanish** — not said: said with the figures of a clock, `las doce y media`.
+
+* **Italian** — not said: said with the figures of a clock.
 
 * **Japanese** — not said: said as an hour of the clock, `12時半`.
 
@@ -12276,6 +13552,8 @@ A quarter of an hour before noon.
 
 * **Spanish** — not said: said with the figures of a clock, `las doce y media`.
 
+* **Italian** — not said: said with the figures of a clock.
+
 * **Japanese** — not said: said as an hour of the clock, `12時半`.
 
 ```elixir
@@ -12293,6 +13571,8 @@ Some minutes before midnight.
 * **French** — `minuit moins dix`.
 
 * **Spanish** — not said: said with the figures of a clock, `las doce y media`.
+
+* **Italian** — not said: said with the figures of a clock.
 
 * **Japanese** — not said: said as an hour of the clock, `12時半`.
 
@@ -12312,6 +13592,8 @@ Some minutes after noon.
 
 * **Spanish** — not said: said with the figures of a clock, `las doce y media`.
 
+* **Italian** — not said: said with the figures of a clock.
+
 * **Japanese** — not said: said as an hour of the clock, `12時半`.
 
 ```elixir
@@ -12329,6 +13611,8 @@ A few minutes before an hour, with no word for minutes.
 * **French** — `[à] sept heures moins dix`.
 
 * **Spanish** — `[a] las siete menos diez`.
+
+* **Italian** — `[al]le sette meno dieci`.
 
 * **Japanese** — `7時10分前`.
 
@@ -12352,6 +13636,8 @@ An area with its unit in letters and a digit, or abbreviated.
 
 * **Spanish** — `12 (m2|m²)`; `12m2`.
 
+* **Italian** — `12 (m2|m²)`; `12m2`.
+
 * **Japanese** — `12(m2|m²|㎡|平米)`.
 
 ```elixir
@@ -12370,6 +13656,8 @@ A volume with a cubic unit, in litres.
 
 * **Spanish** — `3 (m3|m³) en (litros|l)`.
 
+* **Italian** — `3 (m3|m³) in (litri|l)`.
+
 * **Japanese** — `3(m3|m³)をリットルに`.
 
 ```elixir
@@ -12387,6 +13675,8 @@ An area in square feet, abbreviated.
 * **French** — `12 (ft2|ft²)`.
 
 * **Spanish** — `12 (ft2|ft²)`.
+
+* **Italian** — `12 (ft2|ft²)`.
 
 * **Japanese** — `12(ft2|ft²)`.
 
@@ -12407,6 +13697,8 @@ A temperature with the letter of its scale alone.
 * **French** — where `scale` is `:fahrenheit`, `100 F`; where `scale` is `:celsius`, `100 C`.
 
 * **Spanish** — where `scale` is `:fahrenheit`, `100 F`; where `scale` is `:celsius`, `100 C`.
+
+* **Italian** — where `scale` is `:fahrenheit`, `100 F`; where `scale` is `:celsius`, `100 C`.
 
 * **Japanese** — where `scale` is `:fahrenheit`, `100 F`; where `scale` is `:celsius`, `100 C`.
 
@@ -12430,6 +13722,8 @@ Tablespoons in millilitres.
 
 * **Spanish** — `2 cucharadas en ml`.
 
+* **Italian** — `2 cucchiai in ml`.
+
 * **Japanese** — not said: of the same spoon, as in the rule japanese_spoons.
 
 ```elixir
@@ -12448,6 +13742,8 @@ Japanese tablespoons, which are said before their number.
 
 * **Spanish** — not said: as in the rule spoons.
 
+* **Italian** — not said: as in the rule spoons.
+
 * **Japanese** — `大さじ2をmlに`.
 
 ```elixir
@@ -12465,6 +13761,8 @@ Fluid ounces, abbreviated.
 * **French** — not said: where the unit is not used.
 
 * **Spanish** — not said: where the unit is not used.
+
+* **Italian** — not said: where the unit is not used.
 
 * **Japanese** — not said: where the unit is not used.
 
@@ -12485,6 +13783,8 @@ A quarter or a half of a mile.
 * **French** — where `part` is `:quarter`, `1/4 mile en mètres`; where `part` is `:half`, `un demi-mile en mètres`.
 
 * **Spanish** — where `part` is `:quarter`, `1/4 milla en metros`; where `part` is `:half`, `media milla en metros`.
+
+* **Italian** — where `part` is `:quarter`, `1/4 di miglio in metri`; where `part` is `:half`, `mezzo miglio in metri`.
 
 * **Japanese** — where `part` is `:quarter`, `1/4マイルをメートルに`; where `part` is `:half`, `0.5マイルをメートルに`.
 
@@ -12510,6 +13810,8 @@ A quantity in two units, the larger first.
 
 * **Spanish** — where `kind` is `:length`, `180 cm en pies y pulgadas`; where `kind` is `:time`, `2,5 horas en horas y minutos`.
 
+* **Italian** — where `kind` is `:length`, `180 cm in piedi e pollici`; where `kind` is `:time`, `2,5 ore in ore e minuti`.
+
 * **Japanese** — where `kind` is `:length`, `180cmをフィートとインチに`; where `kind` is `:time`, `2.5時間を時間と分に`.
 
 ```elixir
@@ -12532,6 +13834,8 @@ A conversion written as an equation or a question.
 
 * **Spanish** — `5 km = ? millas`; `5 km son cuántas millas[?]`; `cuántas millas son 5 km[?]`; `convertir 5 km (a|en) millas`.
 
+* **Italian** — `5 km = ? miglia`; `5 km sono quante miglia[?]`; `quante miglia sono 5 km[?]`; `convertire 5 km in miglia`.
+
 * **Japanese** — `5 km = ? マイル`; `5kmは何マイル[ですか]`; `5kmをマイルに変換`.
 
 ```elixir
@@ -12549,6 +13853,8 @@ How far a time at a speed goes.
 * **French** — `2 heures à 60 km/h`.
 
 * **Spanish** — `2 horas a 60 km/h`.
+
+* **Italian** — `2 ore a 60 km/h`.
 
 * **Japanese** — not said: with the speed first, as in the rule speed_for_time.
 
@@ -12568,6 +13874,8 @@ How far a speed goes in a time.
 
 * **Spanish** — `60 km/h durante 2 horas`; `60 km/h * 2 horas`.
 
+* **Italian** — `60 km/h per 2 ore`; `60 km/h * 2 ore`.
+
 * **Japanese** — `時速60キロで2時間`; `60 km/h * 2時間`.
 
 ```elixir
@@ -12585,6 +13893,8 @@ How long a distance takes at a speed.
 * **French** — `90 km à 60 km/h`.
 
 * **Spanish** — `90 km a 60 km/h`.
+
+* **Italian** — `90 km a 60 km/h`.
 
 * **Japanese** — not said: with the speed first, as in the rule speed_over_distance.
 
@@ -12604,6 +13914,8 @@ How long a distance takes, with the speed first.
 
 * **Spanish** — not said: with the distance first, as in the rule distance_at_speed.
 
+* **Italian** — not said: with the distance first, as in the rule distance_at_speed.
+
 * **Japanese** — `時速60キロで90キロ`.
 
 ```elixir
@@ -12621,6 +13933,8 @@ The speed that goes a distance in a time.
 * **French** — `100 km en 2 heures`; `100 km / 2 heures`.
 
 * **Spanish** — `100 km en 2 horas`; `100 km / 2 horas`.
+
+* **Italian** — `100 km in 2 ore`; `100 km / 2 ore`.
 
 * **Japanese** — `100kmを2時間で`; `2時間で100km`; `100 km / 2時間`.
 
@@ -12640,6 +13954,8 @@ The fuel for a distance, at so many miles to the gallon.
 
 * **Spanish** — not said: in litres, for each hundred kilometres.
 
+* **Italian** — not said: in litres, for each hundred kilometres.
+
 * **Japanese** — not said: in litres, for each hundred kilometres.
 
 ```elixir
@@ -12658,6 +13974,8 @@ The energy that a power uses in a time.
 
 * **Spanish** — `100 W durante 5 horas en kWh`.
 
+* **Italian** — `100 W per 5 ore in kWh`.
+
 * **Japanese** — not said: without the conversion, `100Wで5時間`.
 
 ```elixir
@@ -12675,6 +13993,8 @@ What a distance uses, at so much for each hundred kilometers.
 * **French** — `400 km à 7 l/100 km`.
 
 * **Spanish** — `400 km a 7 l/100 km`.
+
+* **Italian** — `400 km a 7 l/100 km`.
 
 * **Japanese** — not said: puts what is used in the middle of a sentence.
 
@@ -12695,6 +14015,8 @@ What is used for each kilometer, for each hundred.
 
 * **Spanish** — `0,07 l/km en l/100 km`.
 
+* **Italian** — `0,07 l/km in l/100 km`.
+
 * **Japanese** — `0.07 l/km を l/100 km で`.
 
 ```elixir
@@ -12714,6 +14036,8 @@ Hours and a quarter of one.
 
 * **Spanish** — `(2|dos) horas y cuarto`.
 
+* **Italian** — `(2|due) ore e un quarto`.
+
 * **Japanese** — `2.25時間`.
 
 ```elixir
@@ -12731,6 +14055,8 @@ A quarter of an hour.
 * **French** — `[un] quart d'heure`.
 
 * **Spanish** — `[un] cuarto de hora`.
+
+* **Italian** — `[un] quarto d'ora`.
 
 * **Japanese** — not said: said in minutes, `15分`.
 
@@ -12750,6 +14076,8 @@ Three quarters of an hour.
 
 * **Spanish** — `tres cuartos de hora`.
 
+* **Italian** — `tre quarti d'ora`.
+
 * **Japanese** — not said: said in minutes, `45分`.
 
 ```elixir
@@ -12767,6 +14095,8 @@ An hour and a half with no article.
 * **French** — `une heure et demie`.
 
 * **Spanish** — `[una] hora y media`.
+
+* **Italian** — `un'ora e mezza`.
 
 * **Japanese** — `1時間半`.
 
@@ -12786,6 +14116,8 @@ How long each of several things takes.
 
 * **Spanish** — `100 páginas a 2 min (por|cada) página`.
 
+* **Italian** — `100 pagine a 2 min per pagina`.
+
 * **Japanese** — `100ページを1ページ2分で`.
 
 ```elixir
@@ -12803,6 +14135,8 @@ How much each of several things weighs.
 * **French** — `5 boîtes à 3 kg par boîte`.
 
 * **Spanish** — `5 cajas a 3 kg por caja`.
+
+* **Italian** — `5 scatole a 3 kg per scatola`.
 
 * **Japanese** — `5箱を1箱3 kgで`.
 
@@ -12822,6 +14156,8 @@ How long one thing takes, and how many there are.
 
 * **Spanish** — not said: said with a word for each.
 
+* **Italian** — not said: said with a word for each.
+
 * **Japanese** — `1ページ2分で100ページ`.
 
 ```elixir
@@ -12840,6 +14176,8 @@ Minutes and seconds for each kilometre.
 
 * **Spanish** — `5:30 por km`; `5:30/km`.
 
+* **Italian** — `5:30 per km`; `5:30/km`.
+
 * **Japanese** — `5:30/km`.
 
 ```elixir
@@ -12857,6 +14195,8 @@ How long a distance takes at a pace.
 * **French** — `10 km à 5:30 par km`.
 
 * **Spanish** — `10 km a 5:30 por km`.
+
+* **Italian** — `10 km a 5:30 per km`.
 
 * **Japanese** — `10km @ 5:30/km`.
 
@@ -12877,6 +14217,8 @@ A length of time written as one word with what it is of.
 
 * **Spanish** — `turno de 12 horas a 20 €/hora`.
 
+* **Italian** — `turno di 12 ore a 20 €/ora`.
+
 * **Japanese** — not said: said with what is paid for an hour first, `時給20ユーロで12時間`.
 
 ```elixir
@@ -12894,6 +14236,8 @@ Two lengths written as a clock has them, which are no times where one is added t
 * **French** — `1:30 + 0:45`.
 
 * **Spanish** — `1:30 + 0:45`.
+
+* **Italian** — `1:30 + 0:45`.
 
 * **Japanese** — `1:30 + 0:45`.
 
@@ -12913,6 +14257,8 @@ A length written as a clock has it, in minutes.
 
 * **Spanish** — `2:30 en minutos`.
 
+* **Italian** — `2:30 in minuti`.
+
 * **Japanese** — `2:30は何分`.
 
 ```elixir
@@ -12930,6 +14276,8 @@ A length written as a clock has it, so many times.
 * **French** — `1:30 * 2`; `1:30 x 2`.
 
 * **Spanish** — `1:30 * 2`; `1:30 x 2`.
+
+* **Italian** — `1:30 * 2`; `1:30 x 2`.
 
 * **Japanese** — `1:30 * 2`; `1:30 x 2`.
 
@@ -12949,6 +14297,8 @@ What a temperature is on another scale.
 
 * **Spanish** — `25 °C en °F`.
 
+* **Italian** — `25 °C in °F`.
+
 * **Japanese** — `25度は華氏何度[ですか]`.
 
 ```elixir
@@ -12966,6 +14316,8 @@ How long a distance takes at a speed.
 * **French** — `60 km à 80 km/h`.
 
 * **Spanish** — `60 km a 80 km/h`.
+
+* **Italian** — `60 km a 80 km/h`.
 
 * **Japanese** — `60kmを時速80km[で]`.
 
@@ -12985,6 +14337,8 @@ How far something goes by a time of day.
 
 * **Spanish** — `60 km/h hasta las 17:00`.
 
+* **Italian** — `60 km/h fino alle 17:00`.
+
 * **Japanese** — `17時まで時速60km`.
 
 ```elixir
@@ -13002,6 +14356,8 @@ How far something goes from one time of a day to another.
 * **French** — `60 km/h de 9 h à 17 h`.
 
 * **Spanish** — `60 km/h de 9:00 a 17:00`.
+
+* **Italian** — `60 km/h dalle 9:00 alle 17:00`.
 
 * **Japanese** — `9時から17時まで時速60km`.
 
@@ -13022,6 +14378,8 @@ How long so many hours a day come to by a day.
 
 * **Spanish** — `2 horas al día hasta el 5 de junio`.
 
+* **Italian** — `2 ore al giorno fino al 5 giugno`.
+
 * **Japanese** — not said: `1日2時間` is one day and two hours.
 
 ```elixir
@@ -13039,6 +14397,8 @@ How long a transfer takes at a speed in bits.
 * **French** — `8 Go / 100 Mbps`.
 
 * **Spanish** — `8 GB / 100 Mbps`.
+
+* **Italian** — `8 GB / 100 Mbps`.
 
 * **Japanese** — `8GB / 100Mbps`.
 
@@ -13058,6 +14418,8 @@ How long a transfer takes at a speed in bytes.
 
 * **Spanish** — `8 GB / 100 MBps`.
 
+* **Italian** — `8 GB / 100 MBps`.
+
 * **Japanese** — `8 GB / 100 MBps`.
 
 ```elixir
@@ -13075,6 +14437,8 @@ The power of an engine in metric horsepower, as kilowatts.
 * **French** — `100 (ch|chevaux) en kW`.
 
 * **Spanish** — `100 (CV|caballos) en kW`.
+
+* **Italian** — `100 (CV|cavalli) in kW`.
 
 * **Japanese** — `100PSをkWで`; `100馬力をkWで`.
 
@@ -13094,6 +14458,8 @@ Kilowatts as metric horsepower.
 
 * **Spanish** — `75 kW en CV`.
 
+* **Italian** — `75 kW in CV`.
+
 * **Japanese** — `75kWをPSで`.
 
 ```elixir
@@ -13111,6 +14477,8 @@ A German hundredweight, which is 50 kilograms.
 * **French** — not said: has the quintal, of another size.
 
 * **Spanish** — not said: has the quintal, of another size.
+
+* **Italian** — not said: has the hundredweight, of another size.
 
 * **Japanese** — not said: has no such unit.
 
@@ -13131,6 +14499,8 @@ Rice and sake by the Japanese measure.
 * **French** — not said: has no such unit.
 
 * **Spanish** — not said: has no such unit.
+
+* **Italian** — not said: has no such unit.
 
 * **Japanese** — where `unit` is `:go`, `2合をmlで`; where `unit` is `:sho`, `2升をmlで`.
 
@@ -13154,6 +14524,8 @@ Land by the Japanese measure, as square meters.
 
 * **Spanish** — not said: has no such unit.
 
+* **Italian** — not said: has no such unit.
+
 * **Japanese** — `30坪を(平方メートル|平米)で`.
 
 ```elixir
@@ -13171,6 +14543,8 @@ A consumption in the other way of saying it.
 * **French** — `7 l/100 km en mpg`.
 
 * **Spanish** — `7 l/100 km en mpg`.
+
+* **Italian** — `7 l/100 km in mpg`.
 
 * **Japanese** — `7 l/100kmをmpgで`.
 
@@ -13190,6 +14564,8 @@ Miles a gallon in litres for a distance.
 * **French** — `30 mpg en l/100 km`.
 
 * **Spanish** — `30 mpg en l/100 km`.
+
+* **Italian** — `30 mpg in l/100 km`.
 
 * **Japanese** — `30 mpgをl/100kmで`.
 
@@ -13213,6 +14589,8 @@ What several things cost together.
 
 * **Spanish** — `3 huevos por 10 €`.
 
+* **Italian** — `3 uova per 10 €`.
+
 * **Japanese** — `3個で10ユーロ`; `卵3個[で]10ユーロ`.
 
 ```elixir
@@ -13230,6 +14608,8 @@ What several nights or days cost together.
 * **French** — `3 nuits pour 100 €`.
 
 * **Spanish** — `3 noches por 100 €`.
+
+* **Italian** — `3 notti per 100 €`.
 
 * **Japanese** — `3泊で100ユーロ`.
 
@@ -13249,6 +14629,8 @@ Several things at a price for each.
 
 * **Spanish** — `3 entradas por 10 € cada (una|uno)`.
 
+* **Italian** — `3 biglietti per 10 € ciascuno`.
+
 * **Japanese** — not said: the price of one is said with a count of one, `1枚10ユーロ`.
 
 ```elixir
@@ -13266,6 +14648,8 @@ The price of one thing, and how many there are.
 * **French** — not said: said with a word for each.
 
 * **Spanish** — not said: said with a word for each.
+
+* **Italian** — not said: said with a word for each.
 
 * **Japanese** — `1個30円の卵3個`.
 
@@ -13285,6 +14669,8 @@ How many things there are, and the price of one.
 
 * **Spanish** — not said: said with a word for each.
 
+* **Italian** — not said: said with a word for each.
+
 * **Japanese** — `卵3個で1個30円`.
 
 ```elixir
@@ -13302,6 +14688,8 @@ Two prices, each with what it is for.
 * **French** — `café 4 € et gâteau 6 €`; `café 4 €, gâteau 6 €`.
 
 * **Spanish** — `café 4 € y pastel 6 €`; `café 4 €, pastel 6 €`.
+
+* **Italian** — `caffè 4 € e torta 6 €`; `caffè 4 €, torta 6 €`.
 
 * **Japanese** — `コーヒー4ユーロ(と|、)ケーキ6ユーロ`.
 
@@ -13321,6 +14709,8 @@ Two prices and nothing else.
 
 * **Spanish** — `45 € y 30 €`.
 
+* **Italian** — `45 € e 30 €`.
+
 * **Japanese** — `45ユーロと30ユーロ`.
 
 ```elixir
@@ -13338,6 +14728,8 @@ Three prices in a list.
 * **French** — `45 €, 30 € et 5 €`.
 
 * **Spanish** — `45 €, 30 € y 5 €`.
+
+* **Italian** — `45 €, 30 € e 5 €`.
 
 * **Japanese** — `45ユーロ、30ユーロ、5ユーロ`.
 
@@ -13357,6 +14749,8 @@ What is paid to each of two people.
 
 * **Spanish** — `45 € (a|para) Sam y 30 € (a|para) Kim`.
 
+* **Italian** — `45 € (a|per) Sam e 30 € (a|per) Kim`.
+
 * **Japanese** — `サムに45ユーロ、キムに30ユーロ`.
 
 ```elixir
@@ -13374,6 +14768,8 @@ Several things at one price and several at another.
 * **French** — `3 cafés à 4 € et 2 gâteaux à 6 €`.
 
 * **Spanish** — `3 cafés a 4 € y 2 pasteles a 6 €`.
+
+* **Italian** — `3 caffè a 4 € e 2 torte a 6 €`.
 
 * **Japanese** — not said: the price of one is said with a count of one, `1杯4ユーロ`.
 
@@ -13393,6 +14789,8 @@ What two lots of things cost together.
 
 * **Spanish** — `3 cafés por 12 € y 2 pasteles por 6 €`.
 
+* **Italian** — `3 caffè per 12 € e 2 torte per 6 €`.
+
 * **Japanese** — `コーヒー3杯12ユーロとケーキ2個6ユーロ`.
 
 ```elixir
@@ -13410,6 +14808,8 @@ A bill, and a tip said after it.
 * **French** — `addition 64 €, pourboire 18 %`; `64 € avec 18 % de pourboire`.
 
 * **Spanish** — `cuenta 64 €, propina 18 %`; `64 € con 18 % de propina`.
+
+* **Italian** — `conto 64 €, mancia 18%`; `64 € con 18% di mancia`.
 
 * **Japanese** — `64ユーロ(に|と|、)チップ18%`.
 
@@ -13429,6 +14829,8 @@ A price, and a discount said after it.
 
 * **Spanish** — `chaqueta 80 €, descuento 25 %`.
 
+* **Italian** — `giacca 80 €, sconto 25%`.
+
 * **Japanese** — `80ユーロ、割引25%`.
 
 ```elixir
@@ -13446,6 +14848,8 @@ A bill that is split and has a tip on it.
 * **French** — `50 € divisé par 3 avec 15 % de pourboire`.
 
 * **Spanish** — `50 € dividido entre 3 con 15 % de propina`.
+
+* **Italian** — `50 € diviso 3 con 15% di mancia`.
 
 * **Japanese** — `50ユーロ÷3にチップ15%`.
 
@@ -13465,6 +14869,8 @@ What so much a day comes to by a day, which is not itself paid for.
 
 * **Spanish** — `20 € (al|por) día hasta el 5 de junio`; `20 €/día hasta el 5 de junio`.
 
+* **Italian** — `20 € al giorno fino al 5 giugno`; `20 €/giorno fino al 5 giugno`.
+
 * **Japanese** — `1日20ユーロ 6月5日まで`; `1日20ユーロ、6月5日まで`; `6月5日まで1日20ユーロ`.
 
 ```elixir
@@ -13482,6 +14888,8 @@ What so much a day comes to by a day of the week.
 * **French** — `20 € par jour jusqu'à vendredi`.
 
 * **Spanish** — `20 € al día hasta el viernes`.
+
+* **Italian** — `20 € al giorno fino a venerdì`.
 
 * **Japanese** — `金曜日まで1日20ユーロ`.
 
@@ -13501,6 +14909,8 @@ What so much a night comes to by a day.
 
 * **Spanish** — `100 € por noche hasta el viernes`.
 
+* **Italian** — `100 € a notte fino a venerdì`.
+
 * **Japanese** — `金曜日まで1泊100ユーロ`.
 
 ```elixir
@@ -13519,6 +14929,8 @@ What so much an hour comes to by a time of day.
 
 * **Spanish** — `20 € por hora hasta las 17:00`; `20 €/hora hasta las 17:00`.
 
+* **Italian** — `20 € all'ora fino alle 17:00`; `20 €/ora fino alle 17:00`.
+
 * **Japanese** — `17時まで時給20ユーロ`; `時給20ユーロで17時まで`.
 
 ```elixir
@@ -13536,6 +14948,8 @@ What so much an hour comes to from one time of a day to another.
 * **French** — `20 €/heure de 9 h à 17 h`.
 
 * **Spanish** — `20 €/hora de 9:00 a 17:00`; `20 €/hora de las 9:00 a las 17:00`.
+
+* **Italian** — `20 €/ora dalle 9:00 alle 17:00`.
 
 * **Japanese** — `9時から17時まで時給20ユーロ`; `時給20ユーロで9時から17時まで`.
 
@@ -13560,6 +14974,8 @@ An amount for each length of time.
 
 * **Spanish** — `50 € (a la|por|la) semana`.
 
+* **Italian** — `50 € (a|alla) settimana`.
+
 * **Japanese** — `週50ユーロ`; `週給50ユーロ`.
 
 ```elixir
@@ -13578,6 +14994,8 @@ What an amount for each month comes to in a year.
 
 * **Spanish** — `1.000 € (al|por) mes durante (un|1) año`.
 
+* **Italian** — `1.000 € al mese per (un|1) anno`.
+
 * **Japanese** — `月1000ユーロで1年`; `月給1000ユーロで1年`.
 
 ```elixir
@@ -13595,6 +15013,8 @@ An amount for each year as one for each month.
 * **French** — `60 000 € par an par mois`.
 
 * **Spanish** — `60.000 € al año por mes`.
+
+* **Italian** — `60.000 € all'anno al mese`.
 
 * **Japanese** — not said: written as a conversion, `60000ユーロ/年をユーロ/月で`.
 
@@ -13615,6 +15035,8 @@ What so many hours each day come to.
 
 * **Spanish** — `8 horas al día durante (una|1) semana`.
 
+* **Italian** — `8 ore al giorno per (una|1) settimana`.
+
 * **Japanese** — `1日8時間で1週間`.
 
 ```elixir
@@ -13632,6 +15054,8 @@ How much a tax is, with its rate on the line.
 * **French** — `TVA 20 % sur 100 €`.
 
 * **Spanish** — `IVA 20 % sobre 100 €`.
+
+* **Italian** — `IVA 20% su 100 €`.
 
 * **Japanese** — `100ユーロの20%の消費税`.
 
@@ -13651,6 +15075,8 @@ An amount and the tax on it, with the rate on the line.
 
 * **Spanish** — `100 € + IVA 20 %`; `100 € (+|más) 20 % [de] IVA`.
 
+* **Italian** — `100 € + IVA 20%`; `100 € (+|più) 20% [di] IVA`.
+
 * **Japanese** — `100ユーロ + (20%消費税|消費税20%)`.
 
 ```elixir
@@ -13668,6 +15094,8 @@ A tax put on an amount.
 * **French** — `20 % de TVA sur 100 €`.
 
 * **Spanish** — `20 % [de] IVA sobre 100 €`.
+
+* **Italian** — `20% [di] IVA su 100 €`.
 
 * **Japanese** — not said: the amount comes first, `100ユーロ + 20%消費税`.
 
@@ -13687,6 +15115,8 @@ A price with the tax in it, which does not say what is wanted.
 
 * **Spanish** — `120 € IVA incluido 20 %`.
 
+* **Italian** — `120 € IVA inclusa 20%`.
+
 * **Japanese** — `120ユーロ 税込 20%`.
 
 ```elixir
@@ -13704,6 +15134,8 @@ What is paid back each month, in other words for it.
 * **French** — `(emprunter|rembourser|annuité de) 200 000 € à 3,5 % sur 25 ans`.
 
 * **Spanish** — `(mensualidad|letra) de 200.000 € al 3,5 % en 25 años`.
+
+* **Italian** — `(mensilità|rata) di 200.000 € al 3,5% in 25 anni`.
 
 * **Japanese** — `€200,000を3.5%で25年借りる`.
 
@@ -13729,6 +15161,8 @@ A loan that says what its percentage is.
 
 * **Spanish** — `préstamo 200.000 € (tipo de interés|interés) 3,5 % 25 años`.
 
+* **Italian** — `prestito 200.000 € (tasso di interesse|interessi) 3,5% 25 anni`.
+
 * **Japanese** — `ローン€200,000 金利3.5% 25年`.
 
 ```elixir
@@ -13753,6 +15187,8 @@ An amount and a tax whose rate is said after its name.
 
 * **Spanish** — `100 € (+|más) IVA del 20 %`.
 
+* **Italian** — `100 € (+|più) IVA (del|al) 20%`.
+
 * **Japanese** — `100ユーロに(消費税20%|20%の消費税)[を足す]`.
 
 ```elixir
@@ -13775,6 +15211,8 @@ How far apart the clocks of two places are.
 
 * **Spanish** — `diferencia horaria entre Londres y Tokio`.
 
+* **Italian** — `(differenza oraria|differenza di fuso orario) tra Londra e Tokyo`.
+
 * **Japanese** — `ロンドンと東京の時差[は何時間][？]`.
 
 ```elixir
@@ -13792,6 +15230,8 @@ What a time in one place is in another.
 * **French** — `15 h à Londres, quelle heure à Tokyo`; `15:00 heure de Londres à Tokyo`; `quelle heure est-il à Tokyo quand il est 15 h à Londres`.
 
 * **Spanish** — `las 15:00 en Londres son qué hora en Tokio`; `15:00 hora de Londres en Tokio`; `qué hora es en Tokio cuando son las 15:00 en Londres`.
+
+* **Italian** — `15:00 ora di Londra a Tokyo`; `che ore sono a Tokyo quando sono le 15:00 a Londra`.
 
 * **Japanese** — `ロンドンの15時は東京で何時[ですか]`; `ロンドン時間の15時を東京で`; `ロンドンが15時のとき東京は何時`.
 
@@ -13811,6 +15251,8 @@ What the time is now in another place.
 
 * **Spanish** — `hora en Tokio`; `qué hora es en Tokio`.
 
+* **Italian** — `ora a Tokyo`; `che ore sono a Tokyo`.
+
 * **Japanese** — `東京の時刻`; `東京は[今]何時[ですか][？]`.
 
 ```elixir
@@ -13828,6 +15270,8 @@ What time it is in a state that has one time zone.
 * **French** — `heure en Californie`.
 
 * **Spanish** — `hora en California`.
+
+* **Italian** — `ora in California`.
 
 * **Japanese** — `カリフォルニア州の時刻`.
 
@@ -13847,6 +15291,8 @@ What time it is in a city that no time zone is named for.
 
 * **Spanish** — `hora en Niza`.
 
+* **Italian** — `ora a Nizza`.
+
 * **Japanese** — `ニースの時刻`; `ニースは[今]何時`.
 
 ```elixir
@@ -13864,6 +15310,8 @@ What time it is in a city whose state or country is beside it.
 * **French** — `heure à Grenade, Espagne`.
 
 * **Spanish** — `hora en Granada, España`.
+
+* **Italian** — `ora a Granada, Spagna`.
 
 * **Japanese** — `スペインのグラナダの時刻`.
 
@@ -13883,6 +15331,8 @@ What a time in one place is in a city that no time zone is named for.
 
 * **Spanish** — `15:00 hora de Londres en Sapporo`.
 
+* **Italian** — `15:00 ora di Londra a Sapporo`.
+
 * **Japanese** — `ロンドン時間の15時を札幌で`.
 
 ```elixir
@@ -13900,6 +15350,8 @@ What time it is in a city whose name several have.
 * **French** — `heure à Springfield`.
 
 * **Spanish** — `hora en Springfield`.
+
+* **Italian** — `ora a Springfield`.
 
 * **Japanese** — `スプリングフィールドの時刻`.
 
@@ -13919,6 +15371,8 @@ When the sun sets in a city that has the time zone of another.
 
 * **Spanish** — `puesta del sol en Múnich el 1 de junio de 2027`.
 
+* **Italian** — `tramonto a Monaco di Baviera il 1 giugno 2027`.
+
 * **Japanese** — `2027年6月1日 ミュンヘンの日の入り`.
 
 ```elixir
@@ -13936,6 +15390,8 @@ When the sun sets in a country or a state, which has many sunsets.
 * **French** — `coucher du soleil en (France|Californie)`.
 
 * **Spanish** — `puesta del sol en (Francia|California)`.
+
+* **Italian** — `tramonto in (Francia|California)`.
 
 * **Japanese** — `フランスの日の入り`.
 
@@ -13955,6 +15411,8 @@ When the sun sets at an airport, which is written as its code.
 
 * **Spanish** — `puesta del sol en MUC el 1 de junio de 2027`.
 
+* **Italian** — `tramonto a MUC il 1 giugno 2027`.
+
 * **Japanese** — `2027年6月1日 MUCの日の入り`.
 
 ```elixir
@@ -13972,6 +15430,8 @@ When the sun sets on a day that is counted from today.
 * **French** — `coucher du soleil à Munich dans 5 semaines`.
 
 * **Spanish** — `puesta del sol en Múnich dentro de 5 semanas`.
+
+* **Italian** — `tramonto a Monaco di Baviera tra 5 settimane`.
 
 * **Japanese** — `5週間後のミュンヘンの日の入り`.
 
@@ -13992,6 +15452,8 @@ When the sun set on a day that is past.
 
 * **Spanish** — `puesta del sol en Múnich hace 2 días`.
 
+* **Italian** — `tramonto a Monaco di Baviera 2 giorni fa`.
+
 * **Japanese** — `2日前のミュンヘンの日の入り`.
 
 ```elixir
@@ -14010,6 +15472,8 @@ When the sun sets on a day that is counted from another.
 * **French** — `coucher du soleil à Munich 2 jours après le 1er juin 2027`.
 
 * **Spanish** — `puesta del sol en Múnich 2 días después del 1 de junio de 2027`.
+
+* **Italian** — `tramonto a Monaco di Baviera 2 giorni dopo il 1 giugno 2027`.
 
 * **Japanese** — `2027年6月1日の2日後のミュンヘンの日の入り`.
 
@@ -14030,6 +15494,8 @@ When the sun sets in each of two cities.
 
 * **Spanish** — `puesta del sol en Berlín y Tokio el 1 de junio de 2027`.
 
+* **Italian** — `tramonto a Berlino e Tokyo il 1 giugno 2027`.
+
 * **Japanese** — `2027年6月1日のベルリンと東京の日の入り`.
 
 ```elixir
@@ -14049,6 +15515,8 @@ What the moon looks like on a day that is counted from today.
 
 * **Spanish** — `fase de la luna dentro de 5 días`.
 
+* **Italian** — `fase della luna tra 5 giorni`.
+
 * **Japanese** — `5日後の月の満ち欠け`.
 
 ```elixir
@@ -14066,6 +15534,8 @@ When the moon is next full after a day that is counted from today.
 * **French** — `pleine lune dans 2 mois`.
 
 * **Spanish** — `luna llena dentro de 2 meses`.
+
+* **Italian** — `luna piena tra 2 mesi`.
 
 * **Japanese** — `2か月後の満月`.
 
@@ -14085,6 +15555,8 @@ A length of time before the sun sets, or after it rises.
 
 * **Spanish** — `(1|una) hora antes de la puesta del sol en Múnich`; `puesta del sol en Múnich - 1 hora`.
 
+* **Italian** — `(1|un') ora prima del tramonto a Monaco di Baviera`; `tramonto a Monaco di Baviera - 1 ora`.
+
 * **Japanese** — `ミュンヘンの日の入りの1時間前`; `ミュンヘンの日の入り - 1時間`.
 
 ```elixir
@@ -14102,6 +15574,8 @@ A length of time after the sun rises on a day.
 * **French** — `30 minutes après le lever du soleil à Tokyo le 1er juin 2027`.
 
 * **Spanish** — `30 minutos después del amanecer en Tokio el 1 de junio de 2027`.
+
+* **Italian** — `30 minuti dopo l'alba a Tokyo il 1 giugno 2027`.
 
 * **Japanese** — `2027年6月1日の東京の日の出の30分後`.
 
@@ -14121,6 +15595,8 @@ When the sun next sets, which may be tomorrow.
 
 * **Spanish** — `[la] próxima puesta del sol en Tokio`.
 
+* **Italian** — `[il] prossimo tramonto a Tokyo`.
+
 * **Japanese** — `東京の次の日の入り`.
 
 ```elixir
@@ -14138,6 +15614,8 @@ When the sun last rose, which may be yesterday.
 * **French** — `[le] dernier lever du soleil à Tokyo`.
 
 * **Spanish** — `último amanecer en Tokio`.
+
+* **Italian** — `l'ultima alba a Tokyo`.
 
 * **Japanese** — `東京の前回の日の出`.
 
@@ -14157,6 +15635,8 @@ A length of time before the sun next sets.
 
 * **Spanish** — `1 hora antes de la próxima puesta del sol en Tokio`.
 
+* **Italian** — `1 ora prima del prossimo tramonto a Tokyo`.
+
 * **Japanese** — `東京の次の日の入りの1時間前`.
 
 ```elixir
@@ -14174,6 +15654,8 @@ How long it is until the sun sets.
 * **French** — `combien de temps jusqu'au coucher du soleil à Munich`.
 
 * **Spanish** — `cuánto falta para la puesta del sol en Múnich`.
+
+* **Italian** — `quanto manca al tramonto a Monaco di Baviera`.
 
 * **Japanese** — not said: asked in a unit, `日の入りまで何分`.
 
@@ -14193,6 +15675,8 @@ How many minutes it is until the sun sets.
 
 * **Spanish** — `minutos hasta la puesta del sol en Múnich`.
 
+* **Italian** — `minuti fino al tramonto a Monaco di Baviera`.
+
 * **Japanese** — `ミュンヘンの日の入りまで何分`.
 
 ```elixir
@@ -14210,6 +15694,8 @@ How many days it is until the moon is next full.
 * **French** — `jours jusqu'à la [prochaine] pleine lune`.
 
 * **Spanish** — `días hasta la [próxima] luna llena`.
+
+* **Italian** — `giorni fino alla [prossima] luna piena`.
 
 * **Japanese** — `満月まで[あと]何日`.
 
@@ -14229,6 +15715,8 @@ The time that is some days before the moon is next full.
 
 * **Spanish** — `3 días antes de la [próxima] luna llena`.
 
+* **Italian** — `3 giorni prima della [prossima] luna piena`.
+
 * **Japanese** — `満月の3日前`.
 
 ```elixir
@@ -14247,6 +15735,8 @@ Some days before the sun sets, which is no one time.
 
 * **Spanish** — `2 días antes de la puesta del sol en Berlín`.
 
+* **Italian** — `2 giorni prima del tramonto a Berlino`.
+
 * **Japanese** — `ベルリンの日の入りの2日前`.
 
 ```elixir
@@ -14264,6 +15754,8 @@ How long it is until a time in another place.
 * **French** — `combien de temps jusqu'à 18 h à Berlin`.
 
 * **Spanish** — `cuánto falta para las 18:00 en Berlín`.
+
+* **Italian** — `quanto manca alle 18:00 a Berlino`.
 
 * **Japanese** — not said: asked in a unit, `ベルリンの18時まで何時間`.
 
@@ -14284,6 +15776,8 @@ When the moon is next full or new.
 * **French** — where `phase` is `:full`, `prochaine pleine lune`, `quand est la prochaine pleine lune`; where `phase` is `:new`, `prochaine nouvelle lune`.
 
 * **Spanish** — where `phase` is `:full`, `próxima luna llena`, `cuándo es la próxima luna llena`; where `phase` is `:new`, `próxima luna nueva`.
+
+* **Italian** — where `phase` is `:full`, `prossima luna piena`, `quando è la prossima luna piena`; where `phase` is `:new`, `prossima luna nuova`.
 
 * **Japanese** — where `phase` is `:full`, `次の満月[はいつ][ですか]`; where `phase` is `:new`, `次の新月`.
 
@@ -14309,6 +15803,8 @@ When the moon was last full or new.
 
 * **Spanish** — where `phase` is `:full`, `última luna llena`; where `phase` is `:new`, `última luna nueva`.
 
+* **Italian** — where `phase` is `:full`, `ultima luna piena`; where `phase` is `:new`, `ultima luna nuova`.
+
 * **Japanese** — where `phase` is `:full`, `前回の満月`; where `phase` is `:new`, `前回の新月[はいつ]`.
 
 ```elixir
@@ -14333,6 +15829,8 @@ When the moon is full in a month.
 
 * **Spanish** — `luna llena en {month}`.
 
+* **Italian** — `luna piena (a|di) {month}`.
+
 * **Japanese** — `{month}の満月`.
 
 ```elixir
@@ -14350,6 +15848,8 @@ How long the sun is up on a day.
 * **French** — `durée du jour à Tokyo le 1er juin 2027`.
 
 * **Spanish** — `(duración del día|horas de luz) en Tokio el 1 de junio de 2027`.
+
+* **Italian** — `(durata del giorno|ore di luce) a Tokyo il 1 giugno 2027`.
 
 * **Japanese** — `2027年6月1日の東京の(昼の長さ|日の長さ)`.
 
@@ -14369,6 +15869,8 @@ When the sun sets in a city whose state or country is beside it.
 
 * **Spanish** — `puesta del sol en Portland, Oregón el 1 de junio de 2027`.
 
+* **Italian** — `tramonto a Portland, Oregon il 1 giugno 2027`.
+
 * **Japanese** — `2027年6月1日 オレゴン州ポートランドの日の入り`.
 
 ```elixir
@@ -14386,6 +15888,8 @@ When the sun sets in a city that the state beside it does not have.
 * **French** — `coucher du soleil à Portland, Texas`.
 
 * **Spanish** — `puesta del sol en Portland, Texas`.
+
+* **Italian** — `tramonto a Portland, Texas`.
 
 * **Japanese** — `テキサス州ポートランドの日の入り`.
 
@@ -14405,6 +15909,8 @@ When the sun sets in a city whose name several have.
 
 * **Spanish** — `puesta del sol en Springfield`.
 
+* **Italian** — `tramonto a Springfield`.
+
 * **Japanese** — `スプリングフィールドの日の入り`.
 
 ```elixir
@@ -14423,6 +15929,8 @@ When the sun sets in one place, on the clock of another.
 
 * **Spanish** — `puesta del sol en Tokio el 1 de junio de 2027 en hora de Londres`.
 
+* **Italian** — `tramonto a Tokyo il 1 giugno 2027 in ora di Londra`.
+
 * **Japanese** — `2027年6月1日の東京の日の入りをロンドン時間で`.
 
 ```elixir
@@ -14440,6 +15948,8 @@ How long the sun is up in a place on a day.
 * **French** — `du lever [du soleil] au coucher du soleil à Tokyo le 1er juin 2027`; `temps entre le lever [du soleil] et le coucher du soleil à Tokyo le 1er juin 2027`.
 
 * **Spanish** — `del amanecer al atardecer en Tokio el 1 de junio de 2027`; `tiempo entre el amanecer y el atardecer en Tokio el 1 de junio de 2027`.
+
+* **Italian** — `dall'alba al tramonto a Tokyo il 1 giugno 2027`; `tempo tra l'alba e il tramonto a Tokyo il 1 giugno 2027`.
 
 * **Japanese** — `2027年6月1日の東京の日の出から日の入りまで[の時間]`.
 
@@ -14460,6 +15970,8 @@ When the sun rises and when it sets, which are two answers.
 
 * **Spanish** — `amanecer y atardecer en Tokio el 1 de junio de 2027`.
 
+* **Italian** — `alba e tramonto a Tokyo il 1 giugno 2027`.
+
 * **Japanese** — `2027年6月1日の東京の日の出と日の入り`.
 
 ```elixir
@@ -14478,6 +15990,8 @@ How long the sun is up, with the place and the day said twice.
 * **French** — `coucher du soleil à Tokyo le 1er juin 2027 - lever du soleil à Tokyo le 1er juin 2027`.
 
 * **Spanish** — `atardecer en Tokio el 1 de junio de 2027 - amanecer en Tokio el 1 de junio de 2027`.
+
+* **Italian** — `tramonto a Tokyo il 1 giugno 2027 - alba a Tokyo il 1 giugno 2027`.
 
 * **Japanese** — `2027年6月1日の東京の日の入り - 2027年6月1日の東京の日の出`.
 
@@ -14498,6 +16012,8 @@ A sunset with a time beside it, which it does not go by.
 
 * **Spanish** — `puesta del sol en Tokio el 1 de junio de 2027 a las 17:00`.
 
+* **Italian** — `tramonto a Tokyo il 1 giugno 2027 alle 17:00`.
+
 * **Japanese** — `2027年6月1日17時の東京の日の入り`.
 
 ```elixir
@@ -14515,6 +16031,8 @@ A length of time added to how long the sun is up.
 * **French** — `durée du jour à Tokyo le 1er juin 2027 + 1 heure`.
 
 * **Spanish** — `duración del día en Tokio el 1 de junio de 2027 + 1 hora`.
+
+* **Italian** — `durata del giorno a Tokyo il 1 giugno 2027 + 1 ora`.
 
 * **Japanese** — `2027年6月1日の東京の昼の長さ + 1時間`.
 
@@ -14538,6 +16056,8 @@ The answer of another line.
 
 * **Spanish** — `12 ⏎ 5 ⏎ @1 * 3`.
 
+* **Italian** — `12 ⏎ 5 ⏎ @1 * 3`.
+
 * **Japanese** — `12 ⏎ 5 ⏎ @1 * 3`.
 
 ```elixir
@@ -14557,6 +16077,8 @@ A name that a line has declared.
 * **French** — `{name} = 12 ⏎ {name} * 3`.
 
 * **Spanish** — `{name} = 12 ⏎ {name} * 3`.
+
+* **Italian** — `{name} = 12 ⏎ {name} * 3`.
 
 * **Japanese** — `{name} = 12 ⏎ {name} * 3`.
 
@@ -14578,6 +16100,8 @@ A sales tax on an amount, once a line has given its rate.
 
 * **Spanish** — `IVA = 20 % ⏎ IVA sobre {money.main}`.
 
+* **Italian** — `IVA = 20% ⏎ IVA su {money.main}`.
+
 * **Japanese** — `消費税 = 20% ⏎ {money.main}の消費税`.
 
 ```elixir
@@ -14597,6 +16121,8 @@ The lines above taken together.
 * **French** — where `kind` is `:sum`, `10 ⏎ 20 ⏎ 60 ⏎ (total|somme|sous-total)`; where `kind` is `:average`, `10 ⏎ 20 ⏎ 60 ⏎ moyenne`; where `kind` is `:median`, `10 ⏎ 20 ⏎ 60 ⏎ médiane`; where `kind` is `:count`, `10 ⏎ 20 ⏎ 60 ⏎ nombre`; where `kind` is `:minimum`, `10 ⏎ 20 ⏎ 60 ⏎ minimum`; where `kind` is `:maximum`, `10 ⏎ 20 ⏎ 60 ⏎ maximum`.
 
 * **Spanish** — where `kind` is `:sum`, `10 ⏎ 20 ⏎ 60 ⏎ (total|suma|subtotal)`; where `kind` is `:average`, `10 ⏎ 20 ⏎ 60 ⏎ (promedio|media)`; where `kind` is `:median`, `10 ⏎ 20 ⏎ 60 ⏎ mediana`; where `kind` is `:count`, `10 ⏎ 20 ⏎ 60 ⏎ recuento`; where `kind` is `:minimum`, `10 ⏎ 20 ⏎ 60 ⏎ mínimo`; where `kind` is `:maximum`, `10 ⏎ 20 ⏎ 60 ⏎ máximo`.
+
+* **Italian** — where `kind` is `:sum`, `10 ⏎ 20 ⏎ 60 ⏎ (totale|somma|subtotale)`; where `kind` is `:average`, `10 ⏎ 20 ⏎ 60 ⏎ media`; where `kind` is `:median`, `10 ⏎ 20 ⏎ 60 ⏎ mediana`; where `kind` is `:count`, `10 ⏎ 20 ⏎ 60 ⏎ conteggio`; where `kind` is `:minimum`, `10 ⏎ 20 ⏎ 60 ⏎ minimo`; where `kind` is `:maximum`, `10 ⏎ 20 ⏎ 60 ⏎ massimo`.
 
 * **Japanese** — where `kind` is `:sum`, `10 ⏎ 20 ⏎ 60 ⏎ (合計|小計)`; where `kind` is `:average`, `10 ⏎ 20 ⏎ 60 ⏎ 平均`; where `kind` is `:median`, `10 ⏎ 20 ⏎ 60 ⏎ 中央値`; where `kind` is `:count`, `10 ⏎ 20 ⏎ 60 ⏎ (件数|個数)`; where `kind` is `:minimum`, `10 ⏎ 20 ⏎ 60 ⏎ (最小|最小値)`; where `kind` is `:maximum`, `10 ⏎ 20 ⏎ 60 ⏎ (最大|最大値)`.
 
@@ -14620,6 +16146,8 @@ When the sun or the moon rises or sets in a place.
 
 * **Spanish** — where `event` is `:sunrise`, `(amanecer|salida del sol) en Tokio el {date.main}`; where `event` is `:sunset`, `(atardecer|puesta del sol) en Tokio el {date.main}`; where `event` is `:moonrise`, `salida de la luna en Tokio el {date.main}`; where `event` is `:moonset`, `puesta de la luna en Tokio el {date.main}`.
 
+* **Italian** — where `event` is `:sunrise`, `(alba|sorgere del sole) a Tokyo {date.il}`; where `event` is `:sunset`, `(tramonto|tramonto del sole) a Tokyo {date.il}`; where `event` is `:moonrise`, `(sorgere|levata) della luna a Tokyo {date.il}`; where `event` is `:moonset`, `tramonto della luna a Tokyo {date.il}`.
+
 * **Japanese** — where `event` is `:sunrise`, `{date.main} 東京[の]日の出`; where `event` is `:sunset`, `{date.main} 東京[の](日の入り|日没)`; where `event` is `:moonrise`, `{date.main} 東京[の]月の出`; where `event` is `:moonset`, `{date.main} 東京[の]月の入り`.
 
 ```elixir
@@ -14639,6 +16167,8 @@ What the moon looks like on a date.
 * **French** — `phase (de la lune|lunaire) le {date.main}`.
 
 * **Spanish** — `fase (lunar|de la luna) el {date.main}`.
+
+* **Italian** — `fase (lunare|della luna) {date.il}`.
 
 * **Japanese** — `{date.main}の月相`.
 
@@ -14662,6 +16192,8 @@ A date in another calendar.
 
 * **Spanish** — `{date.main} en hebreo`.
 
+* **Italian** — `{date.main} nel calendario ebraico`.
+
 * **Japanese** — `{date.main}をユダヤ暦で`.
 
 ```elixir
@@ -14682,6 +16214,8 @@ A year that is not exact.
 
 * **Spanish** — `(circa|hacia|alrededor de) {year}`.
 
+* **Italian** — `(circa|verso il|intorno al) {year}`.
+
 * **Japanese** — `{year}年(頃|ごろ)`; `約{year}年`.
 
 ```elixir
@@ -14699,6 +16233,8 @@ A part of the lines above.
 * **French** — `50 € ⏎ 30 € ⏎ 10 % (de|du) total`.
 
 * **Spanish** — `50 € ⏎ 30 € ⏎ 10 % (de|del) total`.
+
+* **Italian** — `50 € ⏎ 30 € ⏎ 10% (di|del) totale`.
 
 * **Japanese** — `€50 ⏎ €30 ⏎ 合計の10%`.
 
@@ -14718,6 +16254,8 @@ The lines above and a percentage more.
 
 * **Spanish** — `50 € ⏎ 30 € ⏎ total (+|más) 10 %`.
 
+* **Italian** — `50 € ⏎ 30 € ⏎ totale (+|più) 10%`.
+
 * **Japanese** — `€50 ⏎ €30 ⏎ 合計+10%`.
 
 ```elixir
@@ -14735,6 +16273,8 @@ The lines above divided.
 * **French** — `50 € ⏎ 30 € ⏎ total (/|divisé par) 4`.
 
 * **Spanish** — `50 € ⏎ 30 € ⏎ total (/|dividido entre|entre) 4`.
+
+* **Italian** — `50 € ⏎ 30 € ⏎ totale (/|diviso|diviso per) 4`.
 
 * **Japanese** — `€50 ⏎ €30 ⏎ 合計/4`; `€50 ⏎ €30 ⏎ 合計を4人で割る`.
 
@@ -14754,6 +16294,8 @@ An amount that a line has named, in a phrase for amounts.
 
 * **Spanish** — `presupuesto = 80 € ⏎ repartir presupuesto entre 4 personas`; `presupuesto = 80 € ⏎ presupuesto dividido entre 4`.
 
+* **Italian** — `budget = 80 € ⏎ dividere budget tra 4 persone`; `budget = 80 € ⏎ budget diviso 4`.
+
 * **Japanese** — `予算 = €80 ⏎ 予算を4人で割る`.
 
 ```elixir
@@ -14771,6 +16313,8 @@ A date that a line has named, in a phrase for dates.
 * **French** — `départ = 5 juin 2027 ⏎ (jours jusqu'à|combien de jours avant) départ`.
 
 * **Spanish** — `salida = 5 de junio de 2027 ⏎ (días hasta|cuántos días hasta) salida`.
+
+* **Italian** — `partenza = 5 giugno 2027 ⏎ (giorni fino a|quanti giorni fino a) partenza`.
 
 * **Japanese** — `開始 = 2027年6月5日 ⏎ 開始まで何日`; `開始 = 2027年6月5日 ⏎ 開始まであと何日`.
 
@@ -14790,6 +16334,8 @@ A time that a line has named, in a place, which is on the clock there.
 
 * **Spanish** — `reunión = 18:00 ⏎ reunión (en |)Tokio`.
 
+* **Italian** — `riunione = 18:00 ⏎ riunione (a |)Tokyo`.
+
 * **Japanese** — `会議 = 18時 ⏎ 東京の会議`.
 
 ```elixir
@@ -14807,6 +16353,8 @@ A time that a line has named and that is in no place, converted to one.
 * **French** — not said: the same word says where a time is.
 
 * **Spanish** — not said: `a Tokio` is said of a journey.
+
+* **Italian** — not said: `a Tokyo` is where the time is.
 
 * **Japanese** — `会議 = 18時 ⏎ 会議を東京で`.
 
@@ -14826,6 +16374,8 @@ The moment it is, by a name that a line has given it, on the clock of a place.
 
 * **Spanish** — `llegada = ahora ⏎ llegada en Tokio`.
 
+* **Italian** — `arrivo = adesso ⏎ arrivo a Tokyo`.
+
 * **Japanese** — `到着 = 今 ⏎ 到着を東京で`.
 
 ```elixir
@@ -14844,6 +16394,8 @@ A name that is a unit as well, after a number.
 
 * **Spanish** — `horas = 6,5 ⏎ 3 horas`.
 
+* **Italian** — `ore = 6,5 ⏎ 3 ore`.
+
 * **Japanese** — not said: writes its units without a space, and a name needs one.
 
 ```elixir
@@ -14861,6 +16413,8 @@ A name that no line has declared, with something added.
 * **French** — `budget + 5`.
 
 * **Spanish** — `presupuesto + 5`.
+
+* **Italian** — `budget + 5`.
 
 * **Japanese** — `予算 + 5`.
 
@@ -14884,6 +16438,8 @@ A function that is not worked out here.
 
 * **Spanish** — `raíz cúbica de 27`; `seno de 30`; `valor absoluto de -5`.
 
+* **Italian** — `radice cubica di 27`; `seno di 30`; `valore assoluto di -5`.
+
 * **Japanese** — `27の立方根`; `sin 30`; `-5の絶対値`.
 
 ```elixir
@@ -14901,6 +16457,8 @@ A number that is to be rounded, halved or written another way.
 * **French** — `arrondir 3,7`; `3,7 arrondi`; `moitié 9`; `3 par 4`.
 
 * **Spanish** — `redondear 3,7`; `3,7 redondeado`; `mitad 9`; `10 sobre 2`.
+
+* **Italian** — `arrotondare 3,7`; `3,7 arrotondato`; `metà 9`.
 
 * **Japanese** — `四捨五入 3.7`; `半分 9`.
 
@@ -14920,6 +16478,8 @@ Days counted from a part of a period, which is no one day.
 
 * **Spanish** — `10 días después de mediados de marzo`; `a mediados de cada mes`; `cada lunes hasta mediados de junio`.
 
+* **Italian** — `10 giorni dopo metà marzo`; `a metà di ogni mese`; `ogni lunedì fino a metà giugno`.
+
 * **Japanese** — `3月中旬の10日後`; `毎月初め`; `6月中旬まで毎週月曜日`.
 
 ```elixir
@@ -14937,6 +16497,8 @@ A range of how many there may be.
 * **French** — `10(-|–)12 personnes`.
 
 * **Spanish** — `10(-|–)12 personas`.
+
+* **Italian** — `10(-|–)12 persone`.
 
 * **Japanese** — `10(-|–)12人`.
 
@@ -14956,6 +16518,8 @@ A sum or a conversion of two things that are not alike.
 
 * **Spanish** — `3 metros + 2 kilogramos`; `3 metros en kilogramos`; `5 € + 3 metros`.
 
+* **Italian** — `3 metri + 2 chilogrammi`; `3 metri in chilogrammi`; `5 € + 3 metri`.
+
 * **Japanese** — `3メートル + 2キログラム`; `3メートルをキログラムで`; `5ユーロ + 3メートル`.
 
 ```elixir
@@ -14973,6 +16537,8 @@ A division by nought.
 * **French** — `1 / 0`.
 
 * **Spanish** — `1 / 0`.
+
+* **Italian** — `1 / 0`.
 
 * **Japanese** — `1 / 0`.
 
@@ -14992,6 +16558,8 @@ An amount in a currency that is not known.
 
 * **Spanish** — `1 btc en usd`.
 
+* **Italian** — `1 btc in usd`.
+
 * **Japanese** — `1 btc を usd で`.
 
 ```elixir
@@ -15009,6 +16577,8 @@ Words with no sum in them.
 * **French** — `acheter du lait et des œufs`; `appeler le dentiste`.
 
 * **Spanish** — `comprar leche y huevos`; `llamar al dentista`.
+
+* **Italian** — `comprare latte e uova`; `chiamare il dentista`.
 
 * **Japanese** — `牛乳と卵を買う`; `歯医者に電話する`.
 
@@ -15028,6 +16598,8 @@ Hours as days of work, whose length nobody has said.
 
 * **Spanish** — `500 horas en días laborables`.
 
+* **Italian** — `500 ore in giorni lavorativi`.
+
 * **Japanese** — `500時間を営業日で`.
 
 ```elixir
@@ -15045,6 +16617,8 @@ A unit that is not of one size, or whose size is not known.
 * **French** — `8 CV en kW`.
 
 * **Spanish** — not said: has no such unit in common use.
+
+* **Italian** — not said: has no such unit in common use.
 
 * **Japanese** — `6畳を平方メートルで`; `3尺をメートルで`; `10里をkmで`.
 
@@ -15064,6 +16638,8 @@ Days as years, which are not all of one length.
 
 * **Spanish** — `100 días en años`.
 
+* **Italian** — `100 giorni in anni`.
+
 * **Japanese** — `100日を年で`.
 
 ```elixir
@@ -15081,6 +16657,8 @@ The time in a place with several.
 * **French** — `heure au Texas`.
 
 * **Spanish** — `hora en Texas`.
+
+* **Italian** — `ora in Texas`.
 
 * **Japanese** — `テキサスの時刻`.
 
@@ -15100,6 +16678,8 @@ How often something is done, with no day it is done on.
 
 * **Spanish** — not said: as a rate, `dos veces por semana`.
 
+* **Italian** — not said: as a rate, `due volte a settimana`.
+
 * **Japanese** — `週に2回`.
 
 ```elixir
@@ -15117,6 +16697,8 @@ Two numbers with a word for how far one goes.
 * **French** — `9 jusqu'à 5`.
 
 * **Spanish** — `9 hasta 5`.
+
+* **Italian** — `9 fino a 5`.
 
 * **Japanese** — `9から5まで`.
 
@@ -15136,6 +16718,8 @@ How often something is done in each length of time.
 
 * **Spanish** — `cada semana 3 veces`; `3 veces cada lunes`.
 
+* **Italian** — `ogni settimana 3 volte`; `3 volte ogni lunedì`.
+
 * **Japanese** — `毎週3回`.
 
 ```elixir
@@ -15153,6 +16737,8 @@ How often something is done in each hour.
 * **French** — `chaque heure 3 fois`.
 
 * **Spanish** — `cada hora 3 veces`.
+
+* **Italian** — `ogni ora 3 volte`.
 
 * **Japanese** — `毎時3回`.
 
@@ -15172,6 +16758,8 @@ What comes round within a day, on some days alone.
 
 * **Spanish** — `cada hora el lunes`.
 
+* **Italian** — `ogni ora il lunedì`.
+
 * **Japanese** — `月曜日に1時間ごと`.
 
 ```elixir
@@ -15189,6 +16777,8 @@ Days that come round until, before or after a time, with no other end.
 * **French** — `chaque lundi (jusqu'à|avant|après) 18h`.
 
 * **Spanish** — `cada lunes hasta las 18:00`; `cada lunes (antes|después) de las 18:00`.
+
+* **Italian** — `ogni lunedì fino alle 18:00`; `ogni lunedì (prima delle|dopo le) 18:00`.
 
 * **Japanese** — `毎週月曜日18時(まで|前|以降)`.
 
@@ -15208,6 +16798,8 @@ So many of the first of a repeat left out, which names no place.
 
 * **Spanish** — `cada lunes excepto los dos primeros`.
 
+* **Italian** — `ogni lunedì tranne i primi due`.
+
 * **Japanese** — `最初の2回を除く毎週月曜日`.
 
 ```elixir
@@ -15225,6 +16817,8 @@ A length of time that no word ties to a repeat.
 * **French** — `chaque lundi 3 semaines`.
 
 * **Spanish** — `cada lunes 3 semanas`.
+
+* **Italian** — `ogni lunedì 3 settimane`.
 
 * **Japanese** — not said: a length says 間, as in the rule weekday_for_length.
 
@@ -15244,6 +16838,8 @@ One length of time by another.
 
 * **Spanish** — `5 días * 8 horas`.
 
+* **Italian** — `5 giorni * 8 ore`.
+
 * **Japanese** — `5日 * 8時間`.
 
 ```elixir
@@ -15261,6 +16857,8 @@ So many days left, which says how many and asks nothing.
 * **French** — `5 jours restants avant juin`; `il reste 5 jours avant juin`.
 
 * **Spanish** — `quedan 5 días hasta junio`.
+
+* **Italian** — `restano 5 giorni a giugno`.
 
 * **Japanese** — `6月まであと5日`.
 
@@ -15280,6 +16878,8 @@ The age of someone whose year of birth is all that is known.
 
 * **Spanish** — `qué edad tiene alguien nacido en 1980`.
 
+* **Italian** — `quanti anni ha chi è nato nel 1980`.
+
 * **Japanese** — `1980年生まれは何歳`.
 
 ```elixir
@@ -15297,6 +16897,8 @@ A number of another base.
 * **French** — `0xff`.
 
 * **Spanish** — `0xff`.
+
+* **Italian** — `0xff`.
 
 * **Japanese** — `0xff`.
 
@@ -15316,6 +16918,8 @@ A telephone number.
 
 * **Spanish** — `912 345 678`.
 
+* **Italian** — `06 123 456 78`.
+
 * **Japanese** — `電話03-1234-5678`; `090-1234-5678`.
 
 ```elixir
@@ -15333,6 +16937,8 @@ Two numbers with points between them.
 * **French** — `1..5`.
 
 * **Spanish** — `1..5`.
+
+* **Italian** — `1..5`.
 
 * **Japanese** — `1..5`.
 
@@ -15352,6 +16958,8 @@ So many of a weekday that are over.
 
 * **Spanish** — `los últimos 3 lunes`.
 
+* **Italian** — `gli ultimi 3 lunedì`.
+
 * **Japanese** — `過去3回の月曜日`.
 
 ```elixir
@@ -15369,6 +16977,8 @@ A margin of nothing.
 * **French** — `plus moins 5`.
 
 * **Spanish** — `más menos 5`.
+
+* **Italian** — `più meno 5`.
 
 * **Japanese** — not said: written as a sign, `±5`.
 
@@ -15388,6 +16998,8 @@ Two counts with only words between them.
 
 * **Spanish** — `5 manzanas 3 peras`; `2 adultos 3 niños`.
 
+* **Italian** — `5 mele 3 pere`; `2 adulti 3 bambini`.
+
 * **Japanese** — `りんご5個みかん3個`.
 
 ```elixir
@@ -15405,6 +17017,8 @@ A number that is a name.
 * **French** — `facture 2027-001`; `WD-40`.
 
 * **Spanish** — `factura 2027-001`; `WD-40`.
+
+* **Italian** — `fattura 2027-001`; `WD-40`.
 
 * **Japanese** — `請求書2027-001`; `WD-40`.
 
@@ -15424,6 +17038,8 @@ Ten years by their first.
 
 * **Spanish** — `los años 80`.
 
+* **Italian** — `gli anni 80`.
+
 * **Japanese** — not said: read as eighty, `80年代`.
 
 ```elixir
@@ -15441,6 +17057,8 @@ From one price to another.
 * **French** — `10 à 20 €`; `10-20 €`.
 
 * **Spanish** — `10 a 20 €`; `10-20 €`.
+
+* **Italian** — `10 a 20 €`; `10-20 €`.
 
 * **Japanese** — `10～20ユーロ`.
 
@@ -15460,6 +17078,8 @@ A sum done to a repeat.
 
 * **Spanish** — `cada lunes * 2`.
 
+* **Italian** — `ogni lunedì * 2`.
+
 * **Japanese** — `毎週月曜日×2`.
 
 ```elixir
@@ -15477,6 +17097,8 @@ More than a question about interest asks.
 * **French** — `intérêts sur 1 000 € pendant 3 ans à 7 % * 2`.
 
 * **Spanish** — `intereses sobre 1.000 € durante 3 años al 7 % * 2`.
+
+* **Italian** — `interessi su 1.000 € per 3 anni al 7% * 2`.
 
 * **Japanese** — not said: asked in words that end the line.
 
@@ -15496,6 +17118,8 @@ A sum done to a count of working days.
 
 * **Spanish** — `cuántos días laborables del 1 de junio de 2027 al 5 de junio de 2027 * 2`.
 
+* **Italian** — `quanti giorni lavorativi dal 1 giugno 2027 al 5 giugno 2027 * 2`.
+
 * **Japanese** — not said: asked in words that end the line.
 
 ```elixir
@@ -15513,6 +17137,8 @@ A value converted to a number of a unit.
 * **French** — not said: has other words for it.
 
 * **Spanish** — not said: has other words for it.
+
+* **Italian** — not said: has other words for it.
 
 * **Japanese** — `3時間を10週間に`.
 
@@ -15532,6 +17158,8 @@ A price with a tax to be taken out of it, in words that say only which.
 
 * **Spanish** — not said: states it with `incluido`.
 
+* **Italian** — not said: states it with `inclusa`.
+
 * **Japanese** — `1100円の10%税抜き`; `1000円の税込み10%`.
 
 ```elixir
@@ -15549,6 +17177,8 @@ A price for each of something with another sum after it.
 * **French** — `10 € par billet + 2 € de frais`.
 
 * **Spanish** — `10 € por entrada + 2 €`.
+
+* **Italian** — `10 € per biglietto + 2 €`.
 
 * **Japanese** — `10ユーロ/枚 + 2ユーロ`.
 
@@ -15568,6 +17198,8 @@ An amount on days that repeat, which a list of dates would leave out.
 
 * **Spanish** — `50 € cada lunes`; `30 € cada 2 semanas`.
 
+* **Italian** — `50 € ogni lunedì`; `30 € ogni 2 settimane`.
+
 * **Japanese** — `毎週月曜日50ユーロ`; `50ユーロ毎週月曜日`.
 
 ```elixir
@@ -15585,6 +17217,8 @@ An amount of money converted to what is no money.
 * **French** — `combien font 20 € en km`.
 
 * **Spanish** — `cuánto son 20 € en km`.
+
+* **Italian** — `quanto sono 20 € in km`.
 
 * **Japanese** — `20ユーロをkmで`.
 
@@ -15604,6 +17238,8 @@ A ratio, which is no time.
 
 * **Spanish** — `(3:1|16:9)`.
 
+* **Italian** — `(3:1|16:9)`.
+
 * **Japanese** — `(3:1|16:9)`.
 
 ```elixir
@@ -15621,6 +17257,8 @@ A percentage to be written another way.
 * **French** — `15 % en (décimal|fraction)`.
 
 * **Spanish** — `15 % (en decimal|como fracción)`.
+
+* **Italian** — `15% (in decimale|come frazione)`.
 
 * **Japanese** — `15%を(小数で|分数で)`.
 
@@ -15640,6 +17278,8 @@ A part of a month that no value here is.
 
 * **Spanish** — `primera (mitad|quincena) de junio`.
 
+* **Italian** — `prima metà di giugno`.
+
 * **Japanese** — `6月(前半|後半)`.
 
 ```elixir
@@ -15657,6 +17297,8 @@ A product with no sign after a division or a power, which may be of either.
 * **French** — `6/2\(1 + 2\)`; `2^3\(4 + 5\)`.
 
 * **Spanish** — `6/2\(1 + 2\)`; `2^3\(4 + 5\)`.
+
+* **Italian** — `6/2\(1 + 2\)`; `2^3\(4 + 5\)`.
 
 * **Japanese** — `6/2\(1 + 2\)`; `2^3\(4 + 5\)`.
 
@@ -15676,6 +17318,8 @@ A factorial or a remainder of what is no whole number.
 
 * **Spanish** — `2,5!`; `70!`; `10 km mod 3`.
 
+* **Italian** — `2,5!`; `70!`; `10 km mod 3`.
+
 * **Japanese** — `2.5!`; `70!`; `10km mod 3`.
 
 ```elixir
@@ -15693,6 +17337,8 @@ A number that ends a sentence and an exclamation.
 * **French** — `dîner pour 3!`.
 
 * **Spanish** — `cena para 3!`.
+
+* **Italian** — `cena per 3!`.
 
 * **Japanese** — not said: the mark ends the sentence, and is no part of the number.
 
@@ -15712,6 +17358,8 @@ Two amounts that are no parts of one sum.
 
 * **Spanish** — `era 100 €, ahora 80 €`; `salario 3000 €, alquiler 1200 €`; `5 € o 10 €`; `entre 5 € y 10 €`.
 
+* **Italian** — `era 100 €, adesso 80 €`; `stipendio 3000 €, affitto 1200 €`; `5 € o 10 €`; `tra 5 € e 10 €`.
+
 * **Japanese** — `前100ユーロ、今80ユーロ`; `給料3000ユーロ、家賃1200ユーロ`; `5ユーロまたは10ユーロ`.
 
 ```elixir
@@ -15729,6 +17377,8 @@ A rate from one day to another, whose last day may be paid or not.
 * **French** — `20 € par jour du 1er au 5 juin`.
 
 * **Spanish** — `20 € al día del 1 al 5 de junio`.
+
+* **Italian** — `20 € al giorno dal 1 al 5 giugno`.
 
 * **Japanese** — `6月1日から6月5日まで1日20ユーロ`.
 
@@ -15748,6 +17398,8 @@ A rate by the month until a day in the middle of one.
 
 * **Spanish** — `900 € al mes hasta el 5 de junio`.
 
+* **Italian** — `900 € al mese fino al 5 giugno`.
+
 * **Japanese** — `6月5日まで月900ユーロ`.
 
 ```elixir
@@ -15766,6 +17418,8 @@ A price for so many, or so many times a price.
 
 * **Spanish** — `12 por 5 €`.
 
+* **Italian** — `12 per 5 €`.
+
 * **Japanese** — not said: said the way that a product is in Spanish alone.
 
 ```elixir
@@ -15783,6 +17437,8 @@ A price that has its tax in it already.
 * **French** — `120 € TVA 20 % incluse`.
 
 * **Spanish** — `120 € IVA 21 % incluido`.
+
+* **Italian** — `120 € IVA 22% inclusa`.
 
 * **Japanese** — `消費税10%込みで1100円`.
 

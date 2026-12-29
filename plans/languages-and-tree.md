@@ -1,73 +1,59 @@
 # Languages and the tree
 
-**Status:** draft, 2026-12-29
+**Status:** implemented (v0.1.0), 2026-12-29
 
-A review of the grammar, the tree and the evaluator, asking two things: whether somebody else can build on them, and whether a sixth language can be added without rewriting the engine. The first is partly so. The second is not yet.
+A review of the grammar, the tree and the evaluator asked two things: whether somebody else can build on them, and whether a sixth language can be added without rewriting the engine. This is what was found, what was done, and what differs from what was proposed.
 
-## What is there to build on
+## What was in the way
 
-* **The tree is public and has no language in it** — `Reckon.parse/2` gives it, `Reckon.Line` holds it, `Reckon.Tree` documents every node, and its shape is kept within a major version.
+* **A language was in a hundred files** — 103 of the 182 files outside the grammar named a language. They held 184 tables with an entry for each, and 90 of the places that looked in them fell back without a word, some to English.
 
-* **The grammar is data** — `Reckon.Grammar` has 808 rules, each with its phrases in every language and its tree, and the guide and the tests are made from it.
+* **A tree could not be evaluated** — the parser made a syntax tree of its own, the evaluator ran that, and the public tree was made beside it. Only the tests held the two together.
 
-* **Answers are apart from their text** — a line has a value and a formatted answer.
+* **A repeat was loosely typed** — `which` and `bounds` of `{:repeat, every, which, bounds}` were `keyword()`, and a host that looked for the dates of a tree wrote its own walker.
 
-## What stands in the way of building on it
+## A language is one module
 
-* **A tree cannot be evaluated** — the parser makes a syntax tree of its own, the evaluator runs that, and `Reckon.Tree.from_ast/2` makes the public tree beside it. The answer and the tree are two readings of a line which only the tests hold together. A host cannot make or change a tree and have its answer.
+`Reckon.Language.German` has every word that the engine knows of German, by the name of the table that it is in, and the traits of the language. The engine asks `Reckon.Language` for a table, and names no language but for the idioms below.
 
-* **The grammar does not read anything** — the rules describe the parser and check it. A host cannot add a rule and have it read.
+* **Completeness is checked while compiling** — `Reckon.Language.Tables` lists every table and trait. A module that has not given one does not compile, and neither does one that gives a table that is not listed. What a language has no way to say is `none(:name)`.
 
-* **A repeat is loosely typed** — `which` and `bounds` of `{:repeat, every, which, bounds}` are `keyword()` in the type, and the shapes that they allow are in prose.
+* **A branch on a language is a trait** — `:particles`, `:bare_day_numbers`, `:opened_plurals` and the others say what is so of a language, and each module says of each one whether it is.
 
-* **A tree has no walker** — a host that looks for the dates or the names in one writes its own.
+* **The list of languages is the list of modules** — `Reckon.Grammar.languages/0` and `Reckon.Language.codes/0` are held together by a test.
 
-## What stands in the way of a language
+* **Two ways to look for a word** — `Language.word?/3` looks in the line's own language, and `Language.words/1` has the words of all of them, for a sheet in two languages. A short word that means another thing elsewhere has to be looked for in its own: the Italian `le` of `le 9:00` is the French article of a day.
 
-Outside the grammar there are 182 files, and 103 of them name a language. They hold 184 tables with an entry for each language, looked up in about 195 places. Of those, 105 raise for a language with no entry, and 90 fall back without a word, some of them to English. 50 files have a branch for Japanese alone.
+## A tree can be evaluated
 
-So a new language is an edit to about a hundred files, and nothing says which have been missed. An Italian trial, with the locale configured and no words written, answered `20% di 700` with 20%. `Reckon.Locales.resolve/1` now refuses a language that Reckon has no words for. `Reckon.calculate/2` never refuses a locale, and reads such a line in English, so it still gives that answer.
+`Reckon.evaluate/2` takes a tree and gives the value, and `Reckon.calculate/2` answers a line by the same way. `Reckon.Tree.prewalk/2` changes a tree and `Reckon.Tree.nodes/1` lists what is in one. `t:Reckon.Tree.which/0` and `t:Reckon.Tree.bounds/0` are the types of a repeat.
 
-Two lists say which languages there are, `Reckon.Grammar.languages/0` and the tables of `Reckon.Lexicon`.
+A tree with names in it is given their values with `prewalk/2` before it is evaluated.
 
-## The proposal
+## What differs from the proposal
 
-### A language is one module
+* **The parser's own tree is still there** — it was to go. It is internal now: the public tree is made from it, and `Reckon.Tree.Lowering` turns a public tree back into what the evaluator runs. Every phrase of the grammar is evaluated from its tree in the tests, and has the answer of its line. To take it away would rewrite the parser for nothing that a host could see.
 
-`Reckon.Language` is a behaviour, and `Reckon.Language.German` has everything the engine knows of German: the words by their role, the tables that are in 184 places now, and its traits. The engine asks the language and names none.
+* **Some idioms are still read in the module that needs them** — a function clause that matches one phrase of one language, such as `las` before an hour, is where it was. A new language does not have to know of them, since they answer for no other.
 
-* **Completeness is checked while compiling** — each table is a callback or a required key. What a language has no way to say is written as such, as `{:not_said, reason}` is in the grammar, so that nothing falls back in silence.
+## Italian
 
-* **A branch on a language becomes a trait** — `language == :ja` stands for several things: words written without spaces, a qualifier before its noun, a preposition that is after its noun, numbers in 万. Korean shares some of those and Italian none, which a name for each trait says and a name of a language does not.
+Italian is the acceptance test of the first part, and was added as a module and the phrases of the grammar. It passes every law. What it showed:
 
-* **The list of languages is the list of modules.**
+* **The lists of joining words were the hard part** — some 40 modules had one list for all the languages, which no table named. They are tables now.
 
-### The grammar is the acceptance test
+* **Faults in the other languages** — `zweihunderttausend` was 1,200, `20 más de 30 km` was 600 kilometers, and `los lunes y los jueves` was refused. All are read or refused as they should be, and are tested.
 
-The laws run for any language in the list. A language is done when each rule has its phrases or its reason, and every law passes. Italian is a good first one, since it is near to French and Spanish, and so tests the move and not the engine.
-
-### The evaluator runs the tree
-
-`Reckon.evaluate/2` takes a tree and gives the value, and `calculate/2` is `parse/2` and then that. `from_ast/2` and the parser's own tree go. The reference calculator of the tests already works from the tree, which shows that a tree has enough in it.
-
-What the parser's tree has that the public one has not is to be found first: the original unit of a money or mass word, the zone of an anchored time, and the names of a sheet.
-
-## The order
-
-1. Before 0.1.0, nothing here has to be done. None of it changes the shape of a tree or the result of a public function: `Reckon.evaluate/2` is an addition, and the modules of a language are internal until a host may write one.
-
-2. The language modules are first after it, a table at a time, with the laws run after each. The words of `Reckon.Lexicon` move first and the Japanese branches last.
-
-3. The evaluator follows, a kind of node at a time, with the old path beside it and the two answers compared for every phrase of the grammar.
-
-4. Italian is then the proof of the first, and a host's own language the reason to make the behaviour public.
+* **`Reckon.Tokenizer.Elisions`** is the one new pass. It writes `dell'anno` and `un'ora` apart, and a few Italian phrases in the form that is read.
 
 ## Tasks
 
-* [ ] **One module for each language** — with its tables checked while compiling, and its traits in place of `language == :ja`.
+* [x] **One module for each language** — with its tables checked while compiling, and its traits in place of `language == :ja`. 2026-12-29.
 
-* [ ] **Evaluate a tree** — `Reckon.evaluate/2`, and one tree in place of two.
+* [x] **Evaluate a tree** — `Reckon.evaluate/2`. 2026-12-29.
 
-* [ ] **Types for a repeat, and a walker** — `t:Reckon.Tree.which/0`, `t:Reckon.Tree.bounds/0` and `Reckon.Tree.prewalk/2`.
+* [x] **Types for a repeat, and a walker** — `t:Reckon.Tree.which/0`, `t:Reckon.Tree.bounds/0`, `Reckon.Tree.prewalk/2` and `Reckon.Tree.nodes/1`. 2026-12-29.
 
-* [ ] **Italian** — the acceptance test of the first task.
+* [x] **Italian** — the acceptance test of the first task. 2026-12-29.
+
+* [ ] **A language of a host's own** — the behaviour is internal. To make it public its tables need documentation, one by one.

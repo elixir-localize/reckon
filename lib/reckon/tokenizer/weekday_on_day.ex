@@ -8,6 +8,8 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
   # `Friday the 13th in 2027` is a repeat, and `1st Monday` is a place in a month and
   # no day of it. Each is marked with `:repeats`, so that it is no one day.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Weekdays
   alias Reckon.{Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.WeekdayList
@@ -217,7 +219,7 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
 
   # `3rd Friday` and `3. Freitag`, which the scanner reads as `Friday 3rd`.
   defp placed?(%Token{source: source}, locale) do
-    Locales.language(locale) != :ja and source =~ @begins_with_number
+    not trait?(Locales.language(locale), :particles) and source =~ @begins_with_number
   end
 
   defp repeating(%Token{value: fields} = day, rest) do
@@ -243,7 +245,8 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
          language,
          locale
        )
-       when language != :ja and not is_map_key(fields, :hour) and not is_map_key(fields, :day) do
+       when not trait?(language, :particles) and not is_map_key(fields, :hour) and
+              not is_map_key(fields, :day) do
     {between, rest} = Enum.split_while(rest, &between?(&1, locale))
 
     with {:ok, number, taken, rest} <- BareDays.numbered(rest, language),
@@ -260,7 +263,7 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
 
   # `tous les vendredis 13`
   defp said([%Token{kind: :word, source: source} = word | rest], language, locale)
-       when language != :ja and byte_size(source) > 4 do
+       when not trait?(language, :particles) and byte_size(source) > 4 do
     case WeekdayList.find([String.downcase(source)], locale) do
       {[weekday], _position} -> said([named(word, weekday) | rest], language, locale)
       _no_weekday -> :error

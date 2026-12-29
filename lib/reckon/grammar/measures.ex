@@ -21,6 +21,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["12 (m2|m²|sqm|sq m|m^2)", "12m2"],
           de: ["12 (m2|m²|qm)", "12m2"],
           fr: ["12 (m2|m²)", "12m2"],
+          it: ["12 (m2|m²)", "12m2"],
           es: ["12 (m2|m²)", "12m2"],
           ja: ["12(m2|m²|㎡|平米)"]
         },
@@ -34,6 +35,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["3 (m3|m³|cu m) in (liters|litres|l)"],
           de: ["3 (m3|m³|cbm) in (Liter|l)"],
           fr: ["3 (m3|m³) en (litres|l)"],
+          it: ["3 (m3|m³) in (litri|l)"],
           es: ["3 (m3|m³) en (litros|l)"],
           ja: ["3(m3|m³)をリットルに"]
         },
@@ -47,6 +49,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["12 (sq ft|sq. ft|ft2|ft²|sqft)"],
           de: ["12 (ft2|ft²)"],
           fr: ["12 (ft2|ft²)"],
+          it: ["12 (ft2|ft²)"],
           es: ["12 (ft2|ft²)"],
           ja: ["12(ft2|ft²)"]
         },
@@ -57,7 +60,7 @@ defmodule Reckon.Grammar.Measures do
         means: "a temperature with the letter of its scale alone",
         slots: [scale: {:choice, [:fahrenheit, :celsius]}],
         said:
-          Map.new([:en, :de, :fr, :es, :ja], fn locale ->
+          Map.new([:en, :de, :fr, :es, :it, :ja], fn locale ->
             {locale, [{[scale: :fahrenheit], ["100 F"]}, {[scale: :celsius], ["100 C"]}]}
           end),
         tree: [
@@ -73,6 +76,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["2 (tablespoons|tbsp) in ml"],
           de: ["2 (Esslöffel|EL) in ml"],
           fr: ["2 cuillères à soupe en ml"],
+          it: ["2 cucchiai in ml"],
           es: ["2 cucharadas en ml"],
           ja: {:not_said, "of the same spoon, as in the rule japanese_spoons"}
         },
@@ -86,6 +90,7 @@ defmodule Reckon.Grammar.Measures do
           en: {:not_said, "as in the rule spoons"},
           de: {:not_said, "as in the rule spoons"},
           fr: {:not_said, "as in the rule spoons"},
+          it: {:not_said, "as in the rule spoons"},
           es: {:not_said, "as in the rule spoons"},
           ja: ["大さじ2をmlに"]
         },
@@ -99,6 +104,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["10 (fl oz|fl. oz|fluid ounces) in ml"],
           de: {:not_said, "where the unit is not used"},
           fr: {:not_said, "where the unit is not used"},
+          it: {:not_said, "where the unit is not used"},
           es: {:not_said, "where the unit is not used"},
           ja: {:not_said, "where the unit is not used"}
         },
@@ -120,6 +126,10 @@ defmodule Reckon.Grammar.Measures do
           fr: [
             {[part: :quarter], ["1/4 mile en mètres"]},
             {[part: :half], ["un demi-mile en mètres"]}
+          ],
+          it: [
+            {[part: :quarter], ["1/4 di miglio in metri"]},
+            {[part: :half], ["mezzo miglio in metri"]}
           ],
           es: [
             {[part: :quarter], ["1/4 milla en metros"]},
@@ -156,6 +166,10 @@ defmodule Reckon.Grammar.Measures do
           fr: [
             {[kind: :length], ["180 cm en pieds et pouces"]},
             {[kind: :time], ["2,5 heures en heures et minutes"]}
+          ],
+          it: [
+            {[kind: :length], ["180 cm in piedi e pollici"]},
+            {[kind: :time], ["2,5 ore in ore e minuti"]}
           ],
           es: [
             {[kind: :length], ["180 cm en pies y pulgadas"]},
@@ -194,6 +208,12 @@ defmodule Reckon.Grammar.Measures do
             "combien de miles font 5 km[?]",
             "convertir 5 km en miles"
           ],
+          it: [
+            "5 km = ? miglia",
+            "5 km sono quante miglia[?]",
+            "quante miglia sono 5 km[?]",
+            "convertire 5 km in miglia"
+          ],
           es: [
             "5 km = ? millas",
             "5 km son cuántas millas[?]",
@@ -217,6 +237,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["2 hours at 60 km/h"],
           de: ["2 Stunden (bei|mit) 60 km/h"],
           fr: ["2 heures à 60 km/h"],
+          it: ["2 ore a 60 km/h"],
           es: ["2 horas a 60 km/h"],
           ja: {:not_said, "with the speed first, as in the rule speed_for_time"}
         },
@@ -230,6 +251,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["60 km/h for 2 hours", "60 km/h * 2 hours"],
           de: ["60 km/h für 2 Stunden", "60 km/h * 2 Stunden"],
           fr: ["60 km/h pendant 2 heures", "60 km/h * 2 heures"],
+          it: ["60 km/h per 2 ore", "60 km/h * 2 ore"],
           es: ["60 km/h durante 2 horas", "60 km/h * 2 horas"],
           ja: ["時速60キロで2時間", "60 km/h * 2時間"]
         },
@@ -243,6 +265,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["[how long is] 90 km at 60 km/h", "90 kilometers at 60 km/h"],
           de: ["90 km (bei|mit) 60 km/h"],
           fr: ["90 km à 60 km/h"],
+          it: ["90 km a 60 km/h"],
           es: ["90 km a 60 km/h"],
           ja: {:not_said, "with the speed first, as in the rule speed_over_distance"}
         },
@@ -256,6 +279,7 @@ defmodule Reckon.Grammar.Measures do
           en: {:not_said, "with the distance first, as in the rule distance_at_speed"},
           de: {:not_said, "with the distance first, as in the rule distance_at_speed"},
           fr: {:not_said, "with the distance first, as in the rule distance_at_speed"},
+          it: {:not_said, "with the distance first, as in the rule distance_at_speed"},
           es: {:not_said, "with the distance first, as in the rule distance_at_speed"},
           ja: ["時速60キロで90キロ"]
         },
@@ -269,6 +293,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["100 km in 2 hours", "100 km / 2 hours", "100 km per 2 hours"],
           de: ["100 km in 2 Stunden", "100 km / 2 Stunden"],
           fr: ["100 km en 2 heures", "100 km / 2 heures"],
+          it: ["100 km in 2 ore", "100 km / 2 ore"],
           es: ["100 km en 2 horas", "100 km / 2 horas"],
           ja: ["100kmを2時間で", "2時間で100km", "100 km / 2時間"]
         },
@@ -287,6 +312,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["90 miles at 30 (mpg|miles per gallon)"],
           de: {:not_said, "in litres, for each hundred kilometres"},
           fr: {:not_said, "in litres, for each hundred kilometres"},
+          it: {:not_said, "in litres, for each hundred kilometres"},
           es: {:not_said, "in litres, for each hundred kilometres"},
           ja: {:not_said, "in litres, for each hundred kilometres"}
         },
@@ -300,6 +326,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["100 W for 5 hours in kWh", "100 watts * 5 hours in kWh"],
           de: ["100 W für 5 Stunden in kWh", "100 Watt * 5 Stunden in kWh"],
           fr: ["100 W pendant 5 heures en kWh"],
+          it: ["100 W per 5 ore in kWh"],
           es: ["100 W durante 5 horas en kWh"],
           ja: {:not_said, "without the conversion, `100Wで5時間`"}
         },
@@ -315,6 +342,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["400 km at 7 l/100 km", "400 km at 7 liters per 100 km"],
           de: ["400 km bei 7 (l/100 km|Liter pro 100 km)"],
           fr: ["400 km à 7 l/100 km"],
+          it: ["400 km a 7 l/100 km"],
           es: ["400 km a 7 l/100 km"],
           ja: {:not_said, "puts what is used in the middle of a sentence"}
         },
@@ -330,6 +358,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["0.07 l/km (in|to) l/100 km"],
           de: ["0,07 l/km in l/100 km"],
           fr: ["0,07 l/km en l/100 km"],
+          it: ["0,07 l/km in l/100 km"],
           es: ["0,07 l/km en l/100 km"],
           ja: ["0.07 l/km を l/100 km で"]
         },
@@ -345,6 +374,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["2 and a quarter hours"],
           de: ["2,25 Stunden"],
           fr: ["2,25 heures"],
+          it: ["(2|due) ore e un quarto"],
           es: ["(2|dos) horas y cuarto"],
           ja: ["2.25時間"]
         },
@@ -358,6 +388,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["[a] quarter of an hour"],
           de: ["[eine] Viertelstunde"],
           fr: ["[un] quart d'heure"],
+          it: ["[un] quarto d'ora"],
           es: ["[un] cuarto de hora"],
           ja: {:not_said, "said in minutes, `15分`"}
         },
@@ -371,6 +402,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["three quarters of an hour"],
           de: ["[eine] Dreiviertelstunde", "drei viertel Stunden"],
           fr: ["trois quarts d'heure"],
+          it: ["tre quarti d'ora"],
           es: ["tres cuartos de hora"],
           ja: {:not_said, "said in minutes, `45分`"}
         },
@@ -384,6 +416,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["an hour and a half"],
           de: ["anderthalb Stunden", "eineinhalb Stunden"],
           fr: ["une heure et demie"],
+          it: ["un'ora e mezza"],
           es: ["[una] hora y media"],
           ja: ["1時間半"]
         },
@@ -397,6 +430,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["100 pages at 2 min (per page|each)"],
           de: ["100 Seiten zu 2 min pro Seite"],
           fr: ["100 pages à 2 min par page"],
+          it: ["100 pagine a 2 min per pagina"],
           es: ["100 páginas a 2 min (por|cada) página"],
           ja: ["100ページを1ページ2分で"]
         },
@@ -410,6 +444,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["5 boxes at 3 kg (per box|each)"],
           de: ["5 Kisten zu 3 kg pro Kiste"],
           fr: ["5 boîtes à 3 kg par boîte"],
+          it: ["5 scatole a 3 kg per scatola"],
           es: ["5 cajas a 3 kg por caja"],
           ja: ["5箱を1箱3 kgで"]
         },
@@ -423,6 +458,7 @@ defmodule Reckon.Grammar.Measures do
           en: {:not_said, "said with a word for each"},
           de: {:not_said, "said with a word for each"},
           fr: {:not_said, "said with a word for each"},
+          it: {:not_said, "said with a word for each"},
           es: {:not_said, "said with a word for each"},
           ja: ["1ページ2分で100ページ"]
         },
@@ -436,6 +472,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["[pace] 5:30 per km", "5:30/km"],
           de: ["5:30 pro km", "5:30/km"],
           fr: ["5:30 par km", "5:30/km"],
+          it: ["5:30 per km", "5:30/km"],
           es: ["5:30 por km", "5:30/km"],
           ja: ["5:30/km"]
         },
@@ -449,6 +486,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["10 km at 5:30 per km", "10 km at 5:30/km"],
           de: ["10 km bei 5:30 pro km"],
           fr: ["10 km à 5:30 par km"],
+          it: ["10 km a 5:30 per km"],
           es: ["10 km a 5:30 por km"],
           ja: ["10km @ 5:30/km"]
         },
@@ -464,6 +502,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["12-hour shift at €20/hour"],
           de: ["12-Stunden-Schicht zu 20 €/Stunde"],
           fr: ["poste de 12 heures à 20 €/heure"],
+          it: ["turno di 12 ore a 20 €/ora"],
           es: ["turno de 12 horas a 20 €/hora"],
           ja: {:not_said, "said with what is paid for an hour first, `時給20ユーロで12時間`"}
         },
@@ -478,6 +517,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["1:30 + 0:45"],
           de: ["1:30 + 0:45"],
           fr: ["1:30 + 0:45"],
+          it: ["1:30 + 0:45"],
           es: ["1:30 + 0:45"],
           ja: ["1:30 + 0:45"]
         },
@@ -491,6 +531,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["2:30 (in|to) minutes"],
           de: ["2:30 in Minuten"],
           fr: ["2:30 en minutes"],
+          it: ["2:30 in minuti"],
           es: ["2:30 en minutos"],
           ja: ["2:30は何分"]
         },
@@ -504,6 +545,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["1:30 * 2", "1:30 x 2"],
           de: ["1:30 * 2", "1:30 x 2"],
           fr: ["1:30 * 2", "1:30 x 2"],
+          it: ["1:30 * 2", "1:30 x 2"],
           es: ["1:30 * 2", "1:30 x 2"],
           ja: ["1:30 * 2", "1:30 x 2"]
         },
@@ -517,6 +559,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["25 °C in °F"],
           de: ["25 °C in °F"],
           fr: ["25 °C en °F"],
+          it: ["25 °C in °F"],
           es: ["25 °C en °F"],
           ja: ["25度は華氏何度[ですか]"]
         },
@@ -530,6 +573,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["60 km at 80 km/h"],
           de: ["60 km bei 80 km/h"],
           fr: ["60 km à 80 km/h"],
+          it: ["60 km a 80 km/h"],
           es: ["60 km a 80 km/h"],
           ja: ["60kmを時速80km[で]"]
         },
@@ -545,6 +589,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["60 km/h until 5pm"],
           de: ["60 km/h bis 17 Uhr"],
           fr: ["60 km/h jusqu'à 17 h"],
+          it: ["60 km/h fino alle 17:00"],
           es: ["60 km/h hasta las 17:00"],
           ja: ["17時まで時速60km"]
         },
@@ -560,6 +605,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["60 km/h from 9am to 5pm"],
           de: ["60 km/h von 9 Uhr bis 17 Uhr"],
           fr: ["60 km/h de 9 h à 17 h"],
+          it: ["60 km/h dalle 9:00 alle 17:00"],
           es: ["60 km/h de 9:00 a 17:00"],
           ja: ["9時から17時まで時速60km"]
         },
@@ -575,6 +621,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["2 hours (a|per) day until June 5"],
           de: ["2 Stunden pro Tag bis 5. Juni"],
           fr: ["2 heures par jour jusqu'au 5 juin"],
+          it: ["2 ore al giorno fino al 5 giugno"],
           es: ["2 horas al día hasta el 5 de junio"],
           ja: {:not_said, "`1日2時間` is one day and two hours"}
         },
@@ -590,6 +637,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["8 GB / 100 Mbps"],
           de: ["8 GB / 100 Mbps"],
           fr: ["8 Go / 100 Mbps"],
+          it: ["8 GB / 100 Mbps"],
           es: ["8 GB / 100 Mbps"],
           ja: ["8GB / 100Mbps"]
         },
@@ -603,6 +651,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["8 GB / 100 MBps"],
           de: ["8 GB / 100 MBps"],
           fr: ["8 Go / 100 MBps"],
+          it: ["8 GB / 100 MBps"],
           es: ["8 GB / 100 MBps"],
           ja: ["8 GB / 100 MBps"]
         },
@@ -616,6 +665,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["100 PS in kW", "100 metric horsepower in kW"],
           de: ["100 PS in kW", "100 Pferdestärken in kW"],
           fr: ["100 (ch|chevaux) en kW"],
+          it: ["100 (CV|cavalli) in kW"],
           es: ["100 (CV|caballos) en kW"],
           ja: ["100PSをkWで", "100馬力をkWで"]
         },
@@ -629,6 +679,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["75 kW in PS"],
           de: ["75 kW in PS"],
           fr: ["75 kW en ch"],
+          it: ["75 kW in CV"],
           es: ["75 kW en CV"],
           ja: ["75kWをPSで"]
         },
@@ -642,6 +693,7 @@ defmodule Reckon.Grammar.Measures do
           en: {:not_said, "has the hundredweight, of another size"},
           de: ["3 (Zentner|Ztr.) in kg"],
           fr: {:not_said, "has the quintal, of another size"},
+          it: {:not_said, "has the hundredweight, of another size"},
           es: {:not_said, "has the quintal, of another size"},
           ja: {:not_said, "has no such unit"}
         },
@@ -655,6 +707,7 @@ defmodule Reckon.Grammar.Measures do
           en: {:not_said, "has no such unit"},
           de: {:not_said, "has no such unit"},
           fr: {:not_said, "has no such unit"},
+          it: {:not_said, "has no such unit"},
           es: {:not_said, "has no such unit"},
           ja: [{[unit: :go], ["2合をmlで"]}, {[unit: :sho], ["2升をmlで"]}]
         },
@@ -671,6 +724,7 @@ defmodule Reckon.Grammar.Measures do
           en: {:not_said, "has no such unit"},
           de: {:not_said, "has no such unit"},
           fr: {:not_said, "has no such unit"},
+          it: {:not_said, "has no such unit"},
           es: {:not_said, "has no such unit"},
           ja: ["30坪を(平方メートル|平米)で"]
         },
@@ -684,6 +738,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["7 l/100 km (in|to) mpg"],
           de: ["7 l/100 km in mpg"],
           fr: ["7 l/100 km en mpg"],
+          it: ["7 l/100 km in mpg"],
           es: ["7 l/100 km en mpg"],
           ja: ["7 l/100kmをmpgで"]
         },
@@ -699,6 +754,7 @@ defmodule Reckon.Grammar.Measures do
           en: ["30 mpg in l/100 km"],
           de: ["30 mpg in l/100 km"],
           fr: ["30 mpg en l/100 km"],
+          it: ["30 mpg in l/100 km"],
           es: ["30 mpg en l/100 km"],
           ja: ["30 mpgをl/100kmで"]
         },

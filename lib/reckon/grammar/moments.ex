@@ -24,6 +24,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["tomorrow at 9am and [at ]5pm"],
           de: ["morgen um 9 Uhr und [um ]17 Uhr"],
           fr: ["demain à 9h et [à ]17h"],
+          it: ["domani alle 9:00 e alle 17:00"],
           es: ["mañana a las 9:00 y a las 17:00"],
           ja: ["明日[の]9時と17時"]
         },
@@ -39,6 +40,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["Monday at 9am and Friday at 5pm"],
           de: ["Montag um 9 Uhr und Freitag um 17 Uhr"],
           fr: ["lundi à 9h et vendredi à 17h"],
+          it: ["lunedì alle 9:00 e venerdì alle 17:00"],
           es: ["lunes a las 9:00 y viernes a las 17:00"],
           ja: ["月曜日の9時と金曜日の17時"]
         },
@@ -52,6 +54,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["hours until tomorrow at 9am and 5pm"],
           de: ["Stunden bis morgen um 9 Uhr und 17 Uhr"],
           fr: ["heures jusqu'à demain à 9h et 17h"],
+          it: ["ore fino a domani alle 9:00 e alle 17:00"],
           es: ["horas hasta mañana a las 9:00 y a las 17:00"],
           ja: ["明日の9時と17時まで何時間"]
         },
@@ -72,6 +75,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["Monday at 9am for 2 hours"],
           de: ["Montag um 9 Uhr für 2 Stunden"],
           fr: ["lundi à 9h pendant 2 heures"],
+          it: ["lunedì alle 9:00 per 2 ore"],
           es: ["lunes a las 9:00 durante 2 horas"],
           ja: ["月曜日の9時から2時間"]
         },
@@ -85,6 +89,10 @@ defmodule Reckon.Grammar.Moments do
           en: ["[from ]Monday at 9am to Friday at 5pm", "from Monday at 9am until Friday at 5pm"],
           de: ["[von ]Montag um 9 Uhr bis Freitag um 17 Uhr"],
           fr: ["de lundi à 9h (à|jusqu'à) vendredi à 17h"],
+          it: [
+            "da lunedì alle 9:00 a venerdì alle 17:00",
+            "da lunedì alle 9:00 fino a venerdì alle 17:00"
+          ],
           es: [
             "de lunes a las 9:00 a viernes a las 17:00",
             "desde lunes a las 9:00 hasta viernes a las 17:00"
@@ -101,6 +109,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["tomorrow until 5pm"],
           de: ["morgen bis 17 Uhr"],
           fr: ["demain jusqu'à 17h"],
+          it: ["domani fino alle 17:00"],
           es: ["mañana hasta las 17:00"],
           ja: ["明日の17時まで"]
         },
@@ -114,6 +123,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["Monday 9am to 5pm at €20/hour", "€20/hour Monday 9am to 5pm"],
           de: ["Montag von 9 bis 17 Uhr zu 20 €/Stunde"],
           fr: ["lundi de 9h à 17h à 20 €/heure"],
+          it: ["lunedì dalle 9:00 alle 17:00 a 20 €/ora"],
           es: ["lunes de 9:00 a 17:00 a 20 €/hora"],
           ja: ["月曜日の9時から17時まで時給20ユーロ"]
         },
@@ -129,6 +139,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["Monday at 9am for 8 hours at €20/hour"],
           de: ["Montag um 9 Uhr für 8 Stunden zu 20 €/Stunde"],
           fr: ["lundi à 9h pendant 8 heures à 20 €/heure"],
+          it: ["lunedì alle 9:00 per 8 ore a 20 €/ora"],
           es: ["lunes a las 9:00 durante 8 horas a 20 €/hora"],
           ja: {:not_said, "the wage comes first, as a product, `時給20ユーロで8時間`"}
         },
@@ -147,6 +158,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["9am in Berlin and 5pm in Tokyo"],
           de: ["9 Uhr in Berlin und 17 Uhr in Tokio"],
           fr: ["9h à Berlin et 17h à Tokyo"],
+          it: ["le 9:00 a Berlino e le 17:00 a Tokyo"],
           es: ["las 9:00 en Berlín y las 17:00 en Tokio"],
           ja: ["ベルリンの9時と東京の17時"]
         },
@@ -162,6 +174,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["9am in Berlin and [in ]Tokyo"],
           de: ["9 Uhr in Berlin und [in ]Tokio"],
           fr: ["9h à Berlin et [à ]Tokyo"],
+          it: ["le 9:00 a Berlino e [a ]Tokyo"],
           es: ["las 9:00 en Berlín y [en ]Tokio"],
           ja: ["ベルリンと東京の9時"]
         },
@@ -177,6 +190,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["time in Berlin and Tokyo", "what time is it in Berlin and Tokyo"],
           de: ["Uhrzeit in Berlin und Tokio", "Wie spät ist es in Berlin und Tokio"],
           fr: ["quelle heure est-il à Berlin et [à ]Tokyo"],
+          it: ["ora a Berlino e Tokyo", "che ore sono a Berlino e Tokyo"],
           es: ["hora en Berlín y Tokio"],
           ja: ["ベルリンと東京は今何時"]
         },
@@ -192,6 +206,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["flight of 9 hours to Tokyo", "9 hour flight to Tokyo"],
           de: ["Flug von 9 Stunden nach Tokio"],
           fr: ["trajet de 9 heures à Tokyo"],
+          it: ["volo di 9 ore per Tokyo"],
           es: ["vuelo de 9 horas a Tokio"],
           ja: ["東京まで9時間"]
         },
@@ -210,6 +225,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["3 hours before every Monday at noon"],
           de: ["3 Stunden vor jedem Montag um 12 Uhr mittags"],
           fr: ["3 heures avant chaque lundi à midi"],
+          it: ["3 ore prima di ogni lunedì a mezzogiorno"],
           es: ["3 horas antes de cada lunes al mediodía"],
           ja: ["毎週月曜日の正午の3時間前"]
         },
@@ -223,6 +239,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["every other Wednesday at 9am"],
           de: ["jeden zweiten Mittwoch um 9 Uhr"],
           fr: ["un mercredi sur deux à 9h"],
+          it: ["un mercoledì su due alle 9:00"],
           es: ["un miércoles de cada dos a las 9:00"],
           ja: ["隔週水曜日の9時"]
         },
@@ -236,6 +253,7 @@ defmodule Reckon.Grammar.Moments do
           en: ["every Monday at 9am in Berlin and 5pm in Tokyo"],
           de: ["jeden Montag um 9 Uhr in Berlin und [um ]17 Uhr in Tokio"],
           fr: ["chaque lundi à 9h à Berlin et [à ]17h à Tokyo"],
+          it: ["ogni lunedì alle 9:00 a Berlino e alle 17:00 a Tokyo"],
           es: ["cada lunes a las 9:00 en Berlín y a las 17:00 en Tokio"],
           ja: ["毎週月曜日のベルリンの9時と東京の17時"]
         },

@@ -8,77 +8,91 @@ defmodule Reckon.Tokenizer.EveryOther do
   # The tokenizer changes the French `un` alone, by `mark/2`, since its words have to stay
   # in the order written; `cada` is in the Spanish line already.
 
-  alias Reckon.{Lexicon, Locales, Token}
-
-  # `chaque lundi sur deux` is said too.
-  @ones ~w(un chaque)
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @doc false
   @spec mark([Token.t()], Locales.tag()) :: [Token.t()]
-  def mark([%Token{} = one, %Token{kind: :temporal, value: %{}} = day, on, two | rest], locale) do
+  def mark(tokens, locale) do
+    words = Language.get(:every_other, Locales.language(locale))
+
+    if is_nil(words) do
+      tokens
+    else
+      marked(tokens, words, locale)
+    end
+  end
+
+  defp marked([%Token{} = one, %Token{kind: :temporal, value: %{}} = day | rest], words, locale) do
     one =
-      if word(one) in ["un", "1"] and word(on) == "sur" and interval?(two, locale) and
-           Locales.language(locale) == :fr do
-        %{one | kind: :word, source: "chaque", value: "chaque"}
+      if word(one) in words.ones and match?({:ok, _two, _rest}, out_of(rest, words, locale)) and
+           words.every not in words.out_of do
+        %{one | kind: :word, source: words.every, value: words.every}
       else
         one
       end
 
-    [one | mark([day, on, two | rest], locale)]
+    [one | marked([day | rest], words, locale)]
   end
 
-  def mark([token | rest], locale) do
-    [token | mark(rest, locale)]
+  defp marked([token | rest], words, locale) do
+    [token | marked(rest, words, locale)]
   end
 
-  def mark([], _locale) do
+  defp marked([], _words, _locale) do
     []
   end
 
   @doc false
   @spec arrange([Token.t()], Locales.tag()) :: [Token.t()]
   def arrange(tokens, locale) do
-    every_other(tokens, locale)
-  end
+    words = Language.get(:every_other, Locales.language(locale))
 
-  defp every_other([%Token{} = one, %Token{kind: :temporal, value: %{}} = day | rest], locale) do
-    case word(one) in @ones and not is_map_key(day.value, :hour) and out_of(rest, locale) do
-      {:ok, every, two, rest} ->
-        day = %{day | value: Map.delete(day.value, :relative)}
-
-        [Token.new(:word, every, every), two, day | every_other(rest, locale)]
-
-      _one_day ->
-        [one | every_other([day | rest], locale)]
+    if is_nil(words) do
+      tokens
+    else
+      every_other(tokens, words, locale)
     end
   end
 
-  defp every_other([token | rest], locale) do
-    [token | every_other(rest, locale)]
+  defp every_other(
+         [%Token{} = one, %Token{kind: :temporal, value: %{}} = day | rest],
+         words,
+         locale
+       ) do
+    # `chaque lundi sur deux` is said too.
+    one? = word(one) in [words.every | words.ones] and not is_map_key(day.value, :hour)
+
+    case one? and out_of(rest, words, locale) do
+      {:ok, two, rest} ->
+        day = %{day | value: Map.delete(day.value, :relative)}
+
+        [
+          Token.new(:word, words.every, words.every),
+          spacing(two),
+          day | every_other(rest, words, locale)
+        ]
+
+      _one_day ->
+        [one | every_other([day | rest], words, locale)]
+    end
   end
 
-  defp every_other([], _locale) do
+  defp every_other([token | rest], words, locale) do
+    [token | every_other(rest, words, locale)]
+  end
+
+  defp every_other([], _words, _locale) do
     []
   end
 
   # `sur deux`, `de cada dos`
-  defp out_of([%Token{} = on, %Token{} = two | rest], locale) do
-    case {word(on), word(two), rest} do
-      {"sur", _two, rest} -> interval("chaque", two, rest, locale)
-      {"de", "cada", [two | rest]} -> interval("cada", two, rest, locale)
-      _another -> :error
-    end
-  end
+  defp out_of(tokens, words, locale) do
+    {between, rest} = Enum.split(tokens, length(words.out_of))
 
-  defp out_of(_tokens, _locale) do
-    :error
-  end
-
-  defp interval(every, two, rest, locale) do
-    if interval?(two, locale) do
-      {:ok, every, spacing(two), rest}
-    else
-      :error
+    with true <- Enum.map(between, &word/1) == words.out_of,
+         [%Token{} = two | rest] <- rest,
+         true <- interval?(two, locale) do
+      {:ok, two, rest}
     end
   end
 

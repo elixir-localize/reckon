@@ -8,23 +8,15 @@ defmodule Reckon.Temporal.Recurrence.DayNumbers do
   # A number is one only where nothing after it is counted by it, as the days of `chaque
   # 15 jours` are. `every 15` alone says nothing of what it counts, and is refused.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.Lasting
 
-  @links ~w(et ou y o e u ,)
-  @articles_of_day ~w(le el)
-  @plurals_and_articles ~w(les los le el)
-  @of_the ~w(du del)
-
-  # What may follow the day.
-  @follows %{
-    fr: ~w(du de et ou à a jusqu'à jusqu'au jusqu'en pendant durant dès depuis sauf pour entre ,),
-    es: ~w(entre del de y o e a al hasta durante desde salvo excepto menos por ,)
-  }
+  @links Language.words(:day_numbers_links) ++ ~w(,)
+  @articles_of_day Language.words(:day_numbers_articles_of_day)
+  @plurals_and_articles Language.words(:day_numbers_plurals_and_articles)
+  @of_the Language.words(:day_numbers_of_the)
 
   # Before a time, which is one of the day and not the end of a count.
-  @to ~w(à a)
-  @articles ~w(la las)
 
   @doc false
   @spec arrange([Token.t()], Locales.tag()) :: {:ok, [Token.t()]} | {:error, :not_a_day}
@@ -78,7 +70,7 @@ defmodule Reckon.Temporal.Recurrence.DayNumbers do
         {[], [next | rest]}
       end
 
-    case day(number, language) do
+    case one_day(number, language) do
       {:ok, day} ->
         if day?(rest, language, locale) do
           {:ok, [first | article] ++ [day | without_month(rest)]}
@@ -99,22 +91,25 @@ defmodule Reckon.Temporal.Recurrence.DayNumbers do
     {:ok, tokens}
   end
 
-  defp day(%Token{kind: :number, value: day} = number, language)
-       when day in 1..31 and is_map_key(@follows, language) do
+  defp one_day(token, language) do
+    if Language.has?(:day_numbers_follows, language) do
+      day(token)
+    else
+      :error
+    end
+  end
+
+  defp day(%Token{kind: :number, value: day} = number) when day in 1..31 do
     {:ok, %{number | kind: :ordinal}}
   end
 
   # The 15 of `chaque 15 à 9h`, which the scanner has as the hour that `9h` is, and
   # that of `cada 15 a las 9:00`.
-  defp day(%Token{source: source} = token, language) when is_map_key(@follows, language) do
+  defp day(%Token{source: source} = token) do
     case Integer.parse(source) do
       {day, ""} when day in 1..31 -> {:ok, %{token | kind: :ordinal, value: day}}
       _no_day -> :error
     end
-  end
-
-  defp day(_token, _language) do
-    :error
   end
 
   defp day?([], _language, _locale) do
@@ -125,21 +120,27 @@ defmodule Reckon.Temporal.Recurrence.DayNumbers do
     Lasting.counting?(times.source, locale)
   end
 
-  defp day?([next | rest], language, _locale) do
+  defp day?([next | rest], language, locale) do
     said = word(next)
 
     cond do
-      said in @to -> time?(rest)
-      said in @of_the -> match?([%Token{kind: :unit, value: "month"} | _], rest) or time?(rest)
-      true -> said in Map.fetch!(@follows, language)
+      Language.word?(:day_numbers_to, said, locale) ->
+        time?(rest, locale)
+
+      said in @of_the ->
+        match?([%Token{kind: :unit, value: "month"} | _], rest) or time?(rest, locale)
+
+      true ->
+        said in Language.fetch!(:day_numbers_follows, language)
     end
   end
 
-  defp time?([next | _rest]) do
-    word(next) in @articles or match?(%Token{value: %{hour: _hour}}, next)
+  defp time?([next | _rest], locale) do
+    Language.word?(:day_numbers_articles, word(next), locale) or
+      match?(%Token{value: %{hour: _hour}}, next)
   end
 
-  defp time?([]) do
+  defp time?([], _locale) do
     false
   end
 

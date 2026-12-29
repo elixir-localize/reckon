@@ -8,66 +8,11 @@ defmodule Reckon.Tokenizer.ShortDates do
   # A month is shortened only after a day or before a year, since `mar` and
   # `Sep` are words of their own.
 
-  alias Reckon.{Locales, Plain}
+  alias Reckon.{Language, Locales, Plain}
   alias Reckon.Tokenizer.Spelled
-
-  @months %{
-    # American English has `Sep` and British English `Sept`.
-    en: %{"sep" => "September", "sept" => "September"},
-    de: %{
-      "jan" => "Januar",
-      "feb" => "Februar",
-      "mrz" => "März",
-      "mär" => "März",
-      "apr" => "April",
-      "jun" => "Juni",
-      "jul" => "Juli",
-      "aug" => "August",
-      "sep" => "September",
-      "sept" => "September",
-      "okt" => "Oktober",
-      "nov" => "November",
-      "dez" => "Dezember"
-    },
-    fr: %{
-      "janv" => "janvier",
-      "jan" => "janvier",
-      "fév" => "février",
-      "févr" => "février",
-      "avr" => "avril",
-      "juil" => "juillet",
-      "sept" => "septembre",
-      "sep" => "septembre",
-      "oct" => "octobre",
-      "nov" => "novembre",
-      "déc" => "décembre"
-    },
-    es: %{
-      "ene" => "enero",
-      "feb" => "febrero",
-      "mar" => "marzo",
-      "abr" => "abril",
-      "may" => "mayo",
-      "jun" => "junio",
-      "jul" => "julio",
-      "ago" => "agosto",
-      "sep" => "septiembre",
-      "sept" => "septiembre",
-      "oct" => "octubre",
-      "nov" => "noviembre",
-      "dic" => "diciembre"
-    }
-  }
 
   @german_months ~w(Januar Februar März April Mai Juni Juli August September Oktober November Dezember)
 
-  # The word with the point that it may have. In German the day has one too.
-  @after_day %{
-    en: ~r/(?<=\d )(\p{L}{3,4})(?![\p{L}\p{N}])\.?/iu,
-    de: ~r/(?<=\d\. )(\p{L}{3,4})(?![\p{L}\p{N}])\.?/iu,
-    fr: ~r/(?<=\d )(\p{L}{3,4})(?![\p{L}\p{N}])\.?/iu,
-    es: ~r/(?<=\d )(\p{L}{3,4})(?![\p{L}\p{N}])\.?/iu
-  }
   @before_day ~r/(?<![\p{L}\p{N}])(sept?)\.? (?=\d{1,2}(?!\d))/iu
   @before_year ~r/(?<![\p{L}\p{N}])(\p{L}{3,4})\.? (?=[12]\d{3}(?!\d))/iu
 
@@ -87,7 +32,7 @@ defmodule Reckon.Tokenizer.ShortDates do
     language = Locales.language(locale)
 
     [
-      months(Map.get(@after_day, language), text, language, ""),
+      months(Language.get(:short_dates_after_day, language), text, language, ""),
       months(@before_day, text, language, " "),
       months(@before_year, text, language, " "),
       year_first(text),
@@ -105,7 +50,7 @@ defmodule Reckon.Tokenizer.ShortDates do
   end
 
   defp months(pattern, text, language, gap) do
-    names = Map.get(@months, language, %{})
+    names = Language.get(:short_dates_months, language, %{})
 
     for [{start, length}, word] <- Regex.scan(pattern, text, return: :index),
         name = names[String.downcase(slice(text, word))],

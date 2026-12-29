@@ -9,6 +9,8 @@ defmodule Reckon.Tokenizer.Shares do
   # `the third` are none. A position is none either: the `second half of 2026` is
   # not half of a number, and `the third of next month` is a day.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Lexicon, Locales, Token}
 
   # `3分の1`, one third.
@@ -18,7 +20,7 @@ defmodule Reckon.Tokenizer.Shares do
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     cond do
-      Locales.language(locale) == :ja -> join_reversed(tokens, locale)
+      trait?(Locales.language(locale), :particles) -> join_reversed(tokens, locale)
       Enum.any?(tokens, &Lexicon.every?(&1.source, locale)) -> tokens
       true -> join(tokens, [], locale)
     end

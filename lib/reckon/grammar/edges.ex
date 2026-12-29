@@ -19,6 +19,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["[the] (start|beginning) of {month}"],
           de: ["(Anfang|Beginn) {month}"],
           fr: ["[le] début {month}"],
+          it: ["[l']inizio di {month}", "inizio {month}"],
           es: ["[el] (inicio|comienzo|principio) de {month}"],
           ja: ["{month}の(初日|最初の日)"]
         },
@@ -32,6 +33,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["[at] [the] end of {month}"],
           de: ["[bis] Ende {month}"],
           fr: ["[la] fin {month}"],
+          it: ["[la] fine di {month}", "[a] fine {month}"],
           es: ["[el] (fin|final) de {month}"],
           ja: ["{month}末", "{month}の末日"]
         },
@@ -45,6 +47,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["[the] end of {month} {year}"],
           de: ["Ende {month} {year}"],
           fr: ["[la] fin {month} {year}"],
+          it: ["[la] fine di {month} {year}", "fine {month} {year}"],
           es: ["[el] (fin|final) de {month} de {year}"],
           ja: ["{year}年{month}末"]
         },
@@ -66,6 +69,10 @@ defmodule Reckon.Grammar.Edges do
           fr: [
             {[position: 1], ["[le] début (de |){year}"]},
             {[position: -1], ["[la] fin (de |){year}"]}
+          ],
+          it: [
+            {[position: 1], ["[l']inizio del {year}"]},
+            {[position: -1], ["[la] fine del {year}"]}
           ],
           es: [
             {[position: 1], ["[el] (inicio|comienzo) de {year}"]},
@@ -95,6 +102,10 @@ defmodule Reckon.Grammar.Edges do
             {[position: 1], ["début (T2|Q2) 2027"]},
             {[position: -1], ["fin (T2|Q2) 2027", "fin du deuxième trimestre 2027"]}
           ],
+          it: [
+            {[position: 1], ["inizio del (T2|Q2) 2027"]},
+            {[position: -1], ["fine del (T2|Q2) 2027", "fine del secondo trimestre del 2027"]}
+          ],
           es: [
             {[position: 1], ["inicio del (T2|Q2) 2027"]},
             {[position: -1], ["fin del (T2|Q2) 2027", "fin del segundo trimestre de 2027"]}
@@ -120,6 +131,11 @@ defmodule Reckon.Grammar.Edges do
           fr: [
             {[part: :middle], ["[à la] mi-{month}"]},
             {[part: [:early, :late]], {:not_said, "début and fin, which are the edges"}}
+          ],
+          it: [
+            {[part: :early], ["[(i|ai)] primi di {month}"]},
+            {[part: :middle], ["[a] metà {month}", "[a] metà di {month}"]},
+            {[part: :late], ["verso [la] fine [di] {month}"]}
           ],
           es: [
             {[part: :early], ["[a] (principios|comienzos) de {month}"]},
@@ -151,6 +167,11 @@ defmodule Reckon.Grammar.Edges do
           fr: [
             {[part: :middle], ["mi-{year}"]},
             {[part: [:early, :late]], {:not_said, "début and fin, which are the edges"}}
+          ],
+          it: [
+            {[part: :early], ["[(i|ai)] primi del {year}"]},
+            {[part: :middle], ["[a] metà [del] {year}"]},
+            {[part: :late], ["verso la fine del {year}"]}
           ],
           es: [
             {[part: :early], ["[a] principios de {year}"]},
@@ -210,6 +231,17 @@ defmodule Reckon.Grammar.Edges do
             {[position: 1, unit: :year], ["[le] début de (l'|cette )année"]},
             {[position: -1, unit: :year], ["[la] fin de (l'|cette )année", "fin d'année"]}
           ],
+          it: [
+            {[position: 1, unit: :week], ["[l']inizio (della|di questa) settimana"]},
+            {[position: -1, unit: :week], ["[la] fine (della|di questa) settimana"]},
+            {[position: 1, unit: :month], ["[l']inizio (del|di questo) mese"]},
+            {[position: -1, unit: :month], ["[la] fine (del|di questo) mese", "[a] fine mese"]},
+            {[position: 1, unit: :quarter], ["[l']inizio (del|di questo) trimestre"]},
+            {[position: -1, unit: :quarter], ["[la] fine (del|di questo) trimestre"]},
+            {[position: 1, unit: :year], ["[l']inizio (dell'anno|di quest'anno)"]},
+            {[position: -1, unit: :year],
+             ["[la] fine (dell'anno|di quest'anno)", "[a] fine anno"]}
+          ],
           es: [
             {[position: 1, unit: :week], ["[el] inicio de (la|esta) semana"]},
             {[position: -1, unit: :week], ["[el] (fin|final) de (la|esta) semana"]},
@@ -262,6 +294,16 @@ defmodule Reckon.Grammar.Edges do
             {[position: 1, unit: :year], ["[le] début de l'année prochaine"]},
             {[position: -1, unit: :year], ["[la] fin de l'année prochaine"]}
           ],
+          it: [
+            {[position: 1, unit: :week],
+             ["[l']inizio della (prossima settimana|settimana prossima)"]},
+            {[position: -1, unit: :week],
+             ["[la] fine della (prossima settimana|settimana prossima)"]},
+            {[position: 1, unit: :month], ["[l']inizio del (prossimo mese|mese prossimo)"]},
+            {[position: -1, unit: :month], ["[la] fine del (prossimo mese|mese prossimo)"]},
+            {[position: 1, unit: :year], ["[l']inizio (del prossimo anno|dell'anno prossimo)"]},
+            {[position: -1, unit: :year], ["[la] fine (del prossimo anno|dell'anno prossimo)"]}
+          ],
           es: [
             {[position: 1, unit: :week], ["[el] inicio de la (próxima semana|semana que viene)"]},
             {[position: -1, unit: :week], ["[el] fin de la (próxima semana|semana que viene)"]},
@@ -299,6 +341,11 @@ defmodule Reckon.Grammar.Edges do
             {[part: :middle], ["[le] milieu du mois prochain"]},
             {[part: [:early, :late]], {:not_said, "début and fin, which are the edges"}}
           ],
+          it: [
+            {[part: :early], ["[ai] primi del (prossimo mese|mese prossimo)"]},
+            {[part: :middle], ["[a] metà del (prossimo mese|mese prossimo)"]},
+            {[part: :late], ["verso la fine del (prossimo mese|mese prossimo)"]}
+          ],
           es: [
             {[part: :early], ["[a] principios del (próximo mes|mes que viene)"]},
             {[part: :middle], ["[a] mediados del (próximo mes|mes que viene)"]},
@@ -334,6 +381,10 @@ defmodule Reckon.Grammar.Edges do
             {[unit: :month], ["[combien de] jours jusqu'à la fin du mois"]},
             {[unit: :year], ["[combien de] jours jusqu'à la fin de l'année"]}
           ],
+          it: [
+            {[unit: :month], ["giorni fino (alla fine del|a fine) mese"]},
+            {[unit: :year], ["giorni fino (alla fine dell'anno|a fine anno)"]}
+          ],
           es: [
             {[unit: :month], ["días hasta (el fin del|fin de) mes"]},
             {[unit: :year], ["días hasta (el fin del|fin de) año"]}
@@ -353,6 +404,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["[how many] days (until|till) the end of {month}"],
           de: ["Tage bis Ende {month}"],
           fr: ["jours jusqu'à [la] fin {month}"],
+          it: ["giorni fino (alla fine di|a fine) {month}"],
           es: ["días hasta (el fin|fin|final) de {month}"],
           ja: ["{month}末まで何日"]
         },
@@ -366,6 +418,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["{length} after the end of {month}"],
           de: ["{length} nach Ende {month}"],
           fr: ["{length} après [la] fin {month}"],
+          it: ["{length} dopo la fine di {month}"],
           es: ["{length} después del (fin|final) de {month}"],
           ja: ["{month}末の{length}後"]
         },
@@ -379,6 +432,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["{length} before the end of the month"],
           de: ["{length} vor (Monatsende|Ende des Monats)"],
           fr: ["{length} avant la fin du mois"],
+          it: ["{length} prima della fine del mese"],
           es: ["{length} antes (del fin del|de fin de) mes"],
           ja: ["月末の{length}前"]
         },
@@ -392,6 +446,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["[the] {position} weekend (of|in) June 2027"],
           de: ["[das] {position.e} Wochenende im Juni 2027"],
           fr: ["[le] {position.m} week-end de juin 2027"],
+          it: ["{position.m} (fine settimana|weekend) di giugno 2027"],
           es: ["[el] {position.m} fin de semana de junio de 2027"],
           ja: [
             {[position: 1], ["2027年6月[の]最初の週末"]},
@@ -425,6 +480,11 @@ defmodule Reckon.Grammar.Edges do
             {[period: :next_month], ["{length} après le mois prochain"]},
             {[period: :next_year], ["{length} après l'année prochaine"]}
           ],
+          it: [
+            {[period: :month], ["{length} dopo giugno"]},
+            {[period: :next_month], ["{length} dopo il prossimo mese"]},
+            {[period: :next_year], ["{length} dopo il prossimo anno"]}
+          ],
           es: [
             {[period: :month], ["{length} después de junio"]},
             {[period: :next_month], ["{length} después del próximo mes"]},
@@ -448,6 +508,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["{length} after the weekend"],
           de: ["{length} nach dem Wochenende"],
           fr: ["{length} après le week-end"],
+          it: ["{length} dopo il (fine settimana|weekend)"],
           es: ["{length} después del fin de semana"],
           ja: {:not_said, "after the end of the period"}
         },
@@ -461,6 +522,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["{length} before the weekend"],
           de: ["{length} vor dem Wochenende"],
           fr: ["{length} avant le week-end"],
+          it: ["{length} prima del (fine settimana|weekend)"],
           es: ["{length} antes del fin de semana"],
           ja: ["週末の{length}前"]
         },
@@ -482,6 +544,10 @@ defmodule Reckon.Grammar.Edges do
           fr: [
             {[period: :month], ["{length} avant juin"]},
             {[period: :next_month], ["{length} avant le mois prochain"]}
+          ],
+          it: [
+            {[period: :month], ["{length} prima di giugno"]},
+            {[period: :next_month], ["{length} prima del prossimo mese"]}
           ],
           es: [
             {[period: :month], ["{length} antes de junio"]},
@@ -523,6 +589,13 @@ defmodule Reckon.Grammar.Edges do
             {[period: :next_month], ["jours jusqu'au mois prochain"]},
             {[period: :next_year], ["jours jusqu'à l'année prochaine"]}
           ],
+          it: [
+            {[period: :month], ["giorni fino a giugno"]},
+            {[period: :quarter], ["giorni fino (al T2|a Q2) 2027"]},
+            {[period: :year], ["giorni fino al 2028"]},
+            {[period: :next_month], ["giorni fino al (prossimo mese|mese prossimo)"]},
+            {[period: :next_year], ["giorni fino (al prossimo anno|all'anno prossimo)"]}
+          ],
           es: [
             {[period: :month], ["días hasta junio"]},
             {[period: :quarter], ["días hasta (el T2|Q2) 2027"]},
@@ -563,6 +636,7 @@ defmodule Reckon.Grammar.Edges do
             {[period: :month], ["jours depuis juin"]},
             {[period: :year], ["jours depuis 2020"]}
           ],
+          it: [{[period: :month], ["giorni da giugno"]}, {[period: :year], ["giorni dal 2020"]}],
           es: [
             {[period: :month], ["días desde junio"]},
             {[period: :year], ["días desde 2020"]}
@@ -585,6 +659,7 @@ defmodule Reckon.Grammar.Edges do
           en: [{[count: 1], ["Q2 2027 + 1 month"]}, {[count: 3], ["Q2 2027 + 3 months"]}],
           de: [{[count: 1], ["Q2 2027 + 1 Monat"]}, {[count: 3], ["Q2 2027 + 3 Monate"]}],
           fr: [{[count: 1], ["T2 2027 + 1 mois"]}, {[count: 3], ["T2 2027 + 3 mois"]}],
+          it: [{[count: 1], ["T2 2027 + 1 mese"]}, {[count: 3], ["T2 2027 + 3 mesi"]}],
           es: [{[count: 1], ["T2 2027 + 1 mes"]}, {[count: 3], ["T2 2027 + 3 meses"]}],
           ja: [{[count: 1], ["Q2 2027 + 1か月"]}, {[count: 3], ["Q2 2027 + 3か月"]}]
         },
@@ -606,6 +681,10 @@ defmodule Reckon.Grammar.Edges do
           fr: [
             {[period: :month], ["juin 2027 + 1 mois"]},
             {[period: :year], ["l'année prochaine + 1 mois"]}
+          ],
+          it: [
+            {[period: :month], ["giugno 2027 + 1 mese"]},
+            {[period: :year], ["prossimo anno + 1 mese"]}
           ],
           es: [
             {[period: :month], ["junio de 2027 + 1 mes"]},
@@ -643,6 +722,10 @@ defmodule Reckon.Grammar.Edges do
             {[position: 1], ["[au] début de chaque mois"]},
             {[position: -1], ["[à la] fin de chaque mois", "chaque fin de mois"]}
           ],
+          it: [
+            {[position: 1], ["[l']inizio di ogni mese", "all'inizio di ogni mese"]},
+            {[position: -1], ["[(la|alla)] fine di ogni mese", "ogni fine mese"]}
+          ],
           es: [
             {[position: 1], ["[al] inicio de cada mes"]},
             {[position: -1], ["[al] final de cada mes", "cada fin de mes"]}
@@ -662,6 +745,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["(every|each) weekend"],
           de: ["jedes Wochenende"],
           fr: ["chaque week-end", "tous les week-ends"],
+          it: ["ogni (fine settimana|weekend)", "tutti i (fine settimana|weekend)"],
           es: ["cada fin de semana", "todos los fines de semana"],
           ja: ["毎週末"]
         },
@@ -675,6 +759,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["every (other|second) weekend"],
           de: ["jedes zweite Wochenende"],
           fr: ["un week-end sur deux"],
+          it: ["ogni due (fine settimana|weekend)"],
           es: ["cada dos fines de semana"],
           ja: ["隔週末"]
         },
@@ -697,6 +782,10 @@ defmodule Reckon.Grammar.Edges do
             {[position: 1], ["[le] premier week-end de chaque mois"]},
             {[position: -1], ["[le] dernier week-end de chaque mois"]}
           ],
+          it: [
+            {[position: 1], ["[il] primo fine settimana di ogni mese"]},
+            {[position: -1], ["[l']ultimo fine settimana di ogni mese"]}
+          ],
           es: [
             {[position: 1], ["[el] primer fin de semana de cada mes"]},
             {[position: -1], ["[el] último fin de semana de cada mes"]}
@@ -716,6 +805,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["every Monday until [the] end of March 2029"],
           de: ["jeden Montag bis Ende März 2029"],
           fr: ["chaque lundi jusqu'à [la] fin mars 2029"],
+          it: ["ogni lunedì fino a fine marzo 2029", "ogni lunedì fino alla fine di marzo 2029"],
           es: ["cada lunes hasta (fin|finales) de marzo de 2029"],
           ja: ["2029年3月末まで毎週月曜日"]
         },
@@ -729,6 +819,7 @@ defmodule Reckon.Grammar.Edges do
           en: ["every Monday in Q2 2029"],
           de: ["jeden Montag im Q2 2029"],
           fr: ["chaque lundi (du|au) T2 2029"],
+          it: ["ogni lunedì (del|nel) T2 2029"],
           es: ["cada lunes (del|en el) T2 2029"],
           ja: ["Q2 2029の毎週月曜日"]
         },

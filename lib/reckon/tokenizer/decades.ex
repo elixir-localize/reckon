@@ -5,7 +5,9 @@ defmodule Reckon.Tokenizer.Decades do
   # `1990年代` are ten years, and one token. Left as they are written, a repeat or a count
   # beside one has the year 1990 to read, or 1990 seconds.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @years 1000..2999
 
@@ -68,8 +70,9 @@ defmodule Reckon.Tokenizer.Decades do
          before,
          {language, locale}
        )
-       when language in [:fr, :es] and year in @years and rem(year, 10) == 0 do
-    if String.downcase(source) in ["años", "années"] and not counted?(before) and
+       when trait?(language, :decade_after_years) and year in @years and rem(year, 10) == 0 do
+    if String.downcase(source) in Language.get(:decade_years, language, []) and
+         not counted?(before) and
          Lexicon.plural_unit?(String.downcase(source), locale) do
       {year, 2}
     end

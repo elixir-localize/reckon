@@ -10,6 +10,8 @@ defmodule Reckon.Tokenizer.Wages do
   # An article does the same work after a price: `20 € la hora`, `5 € das Kilo`,
   # `20 € l'heure`. In `1時間2500円` the unit comes first.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Lexicon, Locales, Token, Units}
 
   @dividing [:divide, :per]
@@ -152,7 +154,7 @@ defmodule Reckon.Tokenizer.Wages do
         ],
         locale
       ) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       [
         %{one | kind: :word},
         money,
@@ -194,7 +196,7 @@ defmodule Reckon.Tokenizer.Wages do
         locale
       )
       when unit not in @lengths do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       [%{one | kind: :word}, number, amount, Token.new(:keyword, :per, ""), day]
     else
       [one, day, number, amount]

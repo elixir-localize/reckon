@@ -9,7 +9,9 @@ defmodule Reckon.Temporal.Recurrence.Unread do
   # It is asked once the bounds have been taken out, so a day the repeat begins
   # or ends on is not here any more.
 
-  alias Reckon.{Lexicon, Locales, Token, Tokenizer}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token, Tokenizer}
   alias Reckon.Temporal.Recurrence.{PeriodEnds, WeekdayList}
 
   @near_days [:today, :tomorrow, :yesterday, :day_after_tomorrow, :day_before_yesterday]
@@ -17,9 +19,7 @@ defmodule Reckon.Temporal.Recurrence.Unread do
   # `next Friday`, `el próximo viernes`, `来週の金曜日`
   @longest_weekday 3
 
-  @articles ~w(the on le la el der die das am)
-
-  @plurals ~w(les los)
+  @articles Language.words(:unread_articles)
 
   @japanese_ends ~w(末 末日)
   @period_ends ~w(月末 年末)
@@ -67,7 +67,7 @@ defmodule Reckon.Temporal.Recurrence.Unread do
     cond do
       not every?(every, locale) -> :error
       weekday?(article_or_weekday, locale) -> {:ok, rest}
-      word(article_or_weekday) in @plurals -> after_weekday(rest, locale)
+      plural?(article_or_weekday, locale) -> after_weekday(rest, locale)
       true -> :error
     end
   end
@@ -203,7 +203,7 @@ defmodule Reckon.Temporal.Recurrence.Unread do
 
   # `tous les lundis` without its article.
   defp without_plurals([every, article | rest], locale) do
-    if every?(every, locale) and word(article) in @plurals do
+    if every?(every, locale) and plural?(article, locale) do
       [every | without_plurals(rest, locale)]
     else
       [every | without_plurals([article | rest], locale)]
@@ -212,6 +212,10 @@ defmodule Reckon.Temporal.Recurrence.Unread do
 
   defp without_plurals(tokens, _locale) do
     tokens
+  end
+
+  defp plural?(token, locale) do
+    Language.word?(:plural_articles, word(token), locale)
   end
 
   defp position?(%Token{kind: :ordinal}, _locale) do
@@ -277,7 +281,7 @@ defmodule Reckon.Temporal.Recurrence.Unread do
   end
 
   defp japanese?(tokens, spacing, locale) do
-    Locales.language(locale) == :ja and
+    trait?(Locales.language(locale), :particles) and
       (Enum.any?(tokens, &(&1.source in @period_ends)) or weekday_of_a_week?(tokens, locale) or
          by_the_week?(tokens, spacing, locale))
   end

@@ -31,7 +31,7 @@ defmodule Reckon.Temporal.ZonesTest do
     # To every locale but US English `EST` is an old identifier, which is
     # Panama and keeps no summer time.
     test "in American English is read in every locale" do
-      for locale <- [:en, :"en-GB", :"en-AU", :de, :fr, :es, :ja] do
+      for locale <- [:en, :"en-GB", :"en-AU", :de, :fr, :es, :it, :ja] do
         assert zone("EST", locale) == "America/New_York", inspect(locale)
         assert zone("MST", locale) == "America/Denver", inspect(locale)
         assert zone("PDT", locale) == "America/Los_Angeles", inspect(locale)

@@ -8,41 +8,9 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   # line refuses it: `every Monday 3 weeks` could be told in more than one way,
   # and dates that leave the 3 weeks out are a wrong answer.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
 
-  # What comes before a length, longest first.
-  @ahead %{
-    en: [~w(for the next), ~w(over the next), ~w(during the next), ~w(for), ~w(over)],
-    de: [~w(in den nächsten), ~w(die nächsten), ~w(für), ~w(über)],
-    fr: [~w(pendant), ~w(durant), ~w(pour), ~w(sur)],
-    es: [~w(durante los próximos), ~w(durante las próximas), ~w(durante), ~w(por)],
-    ja: []
-  }
-
-  # What comes after one.
-  @behind %{en: [], de: ["lang"], fr: [], es: [], ja: ["間"]}
-
-  @one %{
-    en: ~w(a an one),
-    de: ~w(ein eine einen eines),
-    fr: ~w(un une),
-    es: ~w(un una),
-    ja: []
-  }
-
-  @times %{
-    en: ~w(time times x),
-    de: ~w(mal x),
-    fr: ~w(fois x),
-    es: ~w(vez veces x),
-    ja: ~w(回)
-  }
-
-  # How often in one word. `once every Monday` is every Monday.
-  @in_a_word %{
-    en: %{"once" => 1, "twice" => 2, "thrice" => 3},
-    de: %{"einmal" => 1}
-  }
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @units ["day", "week", "month", "quarter", "year"]
 
@@ -154,7 +122,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   end
 
   defp how_many(number, context) do
-    if spoken(number) in Map.fetch!(@one, context.language) do
+    if spoken(number) in Language.fetch!(:lasting_one, context.language) do
       {:ok, 1}
     else
       count(number, context)
@@ -173,14 +141,14 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   # Whether a word says that a length comes next, `for 3 weeks`.
   @spec ahead?(Token.t(), Locales.tag()) :: boolean()
   def ahead?(token, locale) do
-    [spoken(token)] in Map.fetch!(@ahead, Locales.language(locale))
+    [spoken(token)] in Language.fetch!(:lasting_ahead, Locales.language(locale))
   end
 
   @doc false
   # Whether a word is the one of `3 times`.
   @spec counting?(String.t(), Locales.tag()) :: boolean()
   def counting?(word, locale) do
-    String.downcase(word) in Map.fetch!(@times, Locales.language(locale))
+    String.downcase(word) in Language.fetch!(:lasting_times, Locales.language(locale))
   end
 
   defp every?(tokens, locale) do
@@ -295,7 +263,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
 
   # `毎月1日と15日`
   defp day_of_month?(length, context) do
-    context.language == :ja and match?({:for, {_day, "day"}}, length)
+    trait?(context.language, :particles) and match?({:for, {_day, "day"}}, length)
   end
 
   defp said({:for, {count, _unit}}, _taken) when count > @last_year do
@@ -345,8 +313,8 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
 
   # The number of tokens in the words before a length.
   defp marker(tokens, context) do
-    @ahead
-    |> Map.fetch!(context.language)
+    :lasting_ahead
+    |> Language.fetch!(context.language)
     |> Enum.find([], &starts?(tokens, &1))
     |> length()
   end
@@ -361,7 +329,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   end
 
   defp ending([%Token{} = word | _rest], context) do
-    if spoken(word) in Map.fetch!(@behind, context.language) do
+    if spoken(word) in Language.fetch!(:lasting_behind, context.language) do
       1
     else
       0
@@ -428,7 +396,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   end
 
   defp times(number, context) do
-    if spoken(number) in Map.fetch!(@one, context.language) do
+    if spoken(number) in Language.fetch!(:lasting_one, context.language) do
       {:ok, {:times, 1}, 2}
     else
       counted(count(number, context), :times, 2)
@@ -436,7 +404,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   end
 
   defp lasting(number, unit, context) do
-    if spoken(number) in Map.fetch!(@one, context.language) do
+    if spoken(number) in Language.fetch!(:lasting_one, context.language) do
       {:ok, {:for, {1, unit.value}}, 2}
     else
       with {:ok, {:times, count}, taken} <- counted(count(number, context), :times, 2) do
@@ -448,7 +416,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   defp times_in_word(%Token{kind: :word} = word, context) do
     said = spoken(word)
 
-    case @in_a_word[context.language][said] do
+    case Language.get(:lasting_in_a_word, context.language)[said] do
       nil -> many_times(said, context)
       count -> {:ok, {:times, count}, 1}
     end
@@ -492,7 +460,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   end
 
   defp times?(%Token{} = word, context) do
-    spoken(word) in Map.fetch!(@times, context.language)
+    spoken(word) in Language.fetch!(:lasting_times, context.language)
   end
 
   defp spoken(%Token{source: source}) do

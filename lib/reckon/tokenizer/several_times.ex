@@ -10,17 +10,16 @@ defmodule Reckon.Tokenizer.SeveralTimes do
   #
   # `Monday at 9am for 2 hours` is the hours from nine to eleven, as in a repeat.
 
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Recurrence.{Lasting, TimesOfDay}
   alias Reckon.Tokenizer.SeveralDays
 
   @lengths ["hour", "minute"]
 
   # Between a time and how long it lasts.
-  @for ~w(for für pendant durante por から)
 
   # What may be beside the day, and is no more than that.
-  @beside ~w(on am an at the der die das dem den le la las el de del à en il の に を から 、 ,) ++ [""]
+  @beside ["、", ",", ""]
 
   # What is said of a time after it in Japanese, `9時と17時の3時間前`.
   @after_times ~w(の まで)
@@ -33,9 +32,9 @@ defmodule Reckon.Tokenizer.SeveralTimes do
       {before, rest} = SeveralDays.lead(tokens, locale)
       {rest, asked} = asked_after(rest, Locales.language(locale))
 
-      with :error <- paid(tokens),
+      with :error <- paid(tokens, locale),
            {:ok, others, times} <- times(rest, locale),
-           {:ok, day} <- one_day(others) do
+           {:ok, day} <- one_day(others, locale) do
         times = Keyword.put(times, :together?, together?(rest))
 
         lasting_or_lines(day, times, before, asked)
@@ -53,9 +52,9 @@ defmodule Reckon.Tokenizer.SeveralTimes do
 
   # `Monday at 9am for 8 hours at $20/hour` and `$20/hour Monday at 9am for 8 hours` are
   # what the eight hours come to, whenever they are.
-  defp paid(tokens) do
+  defp paid(tokens, locale) do
     if Enum.any?(tokens, &(&1.kind == :money)) do
-      without_moment(tokens, [])
+      without_moment(tokens, [], locale)
     else
       :error
     end
@@ -68,18 +67,19 @@ defmodule Reckon.Tokenizer.SeveralTimes do
            %Token{kind: :number} = count,
            %Token{kind: :unit, value: unit} = length | rest
          ] = tokens,
-         before
+         before,
+         locale
        )
        when unit in @lengths do
-    if word(pending) in @for do
+    if Language.word?(:several_times_for, word(pending), locale) do
       {:ok, [at_a_rate(Enum.drop_while(before, &joins?/1), [count, length], rest)]}
     else
-      without_moment(tl(tokens), [hd(tokens) | before])
+      without_moment(tl(tokens), [hd(tokens) | before], locale)
     end
   end
 
   # `$20/hour for 8 hours from Monday at 9am`
-  defp without_moment([%Token{value: :after}, %Token{} = moment], before) do
+  defp without_moment([%Token{value: :after}, %Token{} = moment], before, _locale) do
     if time?(moment) and match?([%Token{kind: :unit}, %Token{kind: :number} | _], before) do
       {:ok, [Enum.reverse(before)]}
     else
@@ -87,11 +87,11 @@ defmodule Reckon.Tokenizer.SeveralTimes do
     end
   end
 
-  defp without_moment([token | rest], before) do
-    without_moment(rest, [token | before])
+  defp without_moment([token | rest], before, locale) do
+    without_moment(rest, [token | before], locale)
   end
 
-  defp without_moment([], _before) do
+  defp without_moment([], _before, _locale) do
     :error
   end
 
@@ -184,8 +184,8 @@ defmodule Reckon.Tokenizer.SeveralTimes do
   end
 
   # The day of the times, or none, where nothing else is said.
-  defp one_day(tokens) do
-    case Enum.reject(tokens, &beside?/1) do
+  defp one_day(tokens, locale) do
+    case Enum.reject(tokens, &beside?(&1, locale)) do
       [] -> {:ok, nil}
       [day] -> only_day(day)
       _more -> :error
@@ -200,8 +200,8 @@ defmodule Reckon.Tokenizer.SeveralTimes do
     end
   end
 
-  defp beside?(%Token{source: source}) do
-    String.downcase(source) in @beside
+  defp beside?(%Token{source: source}, locale) do
+    source in @beside or Language.word?(:several_times_beside, String.downcase(source), locale)
   end
 
   defp lines(day, times, before, asked) do

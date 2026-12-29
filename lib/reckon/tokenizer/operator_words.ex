@@ -11,7 +11,9 @@ defmodule Reckon.Tokenizer.OperatorWords do
   # A dash that is longer than a hyphen is a minus sign between two values of one
   # kind, `$20 – $5`, and punctuation after a label, `Lunch – $20`.
 
-  alias Reckon.{Lexicon, Locales, Token, Units}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token, Units}
 
   @values [
     :number,
@@ -26,18 +28,8 @@ defmodule Reckon.Tokenizer.OperatorWords do
 
   @sums [:plus, :minus, :times, :divide]
 
-  # `negative 5` is a sign and never a sum.
-  @signs %{
-    en: ["negative"],
-    de: ["negativ"],
-    fr: [],
-    es: ["negativo"],
-    ja: []
-  }
-
   # `au moins 5` and `al menos 5` are at least five, and `plus ou moins 5` is a
   # range.
-  @no_sign ~w(au du le de al lo or oder ou o und et y and)
 
   # What a percentage is of, off or on.
   @bases [:number, :money, :line_ref]
@@ -57,15 +49,6 @@ defmodule Reckon.Tokenizer.OperatorWords do
   # What it counts things with: `450円が3個`.
   @counters ~w(個 コ こ つ 枚 本 冊 杯 台 皿 袋 箱 着 足 匹 泊 回 人 名 人分 缶 玉 切れ セット)
 
-  # `€80 less a €15 voucher`, `€90 divided by about 3`.
-  @articles %{
-    en: ~w(a an the my our about roughly around),
-    de: ~w(ein eine einen einem einer der die das den dem etwa rund ungefähr),
-    fr: ~w(un une le la les environ),
-    es: ~w(un una el la los las unos unas),
-    ja: []
-  }
-
   @lengths ~w(minute hour day week month quarter year)
 
   @doc false
@@ -75,8 +58,8 @@ defmodule Reckon.Tokenizer.OperatorWords do
       phrases: Lexicon.operator_words(locale),
       names: names,
       signs: signs(locale),
-      articles: Map.fetch!(@articles, Locales.language(locale)),
-      japanese?: Locales.language(locale) == :ja,
+      articles: Language.fetch!(:operator_words_articles, Locales.language(locale)),
+      japanese?: trait?(Locales.language(locale), :particles),
       locale: locale,
       counted?: false
     })
@@ -141,15 +124,15 @@ defmodule Reckon.Tokenizer.OperatorWords do
 
   defp signed?(before, %Token{} = next, context) do
     next.kind in [:number, :money, :percentage] and not follows?(before, context) and
-      not joining?(before)
+      not joining?(before, context)
   end
 
-  defp joining?(nil) do
+  defp joining?(nil, _context) do
     false
   end
 
-  defp joining?(before) do
-    String.downcase(before.source) in @no_sign
+  defp joining?(before, context) do
+    Language.word?(:operator_words_no_sign, String.downcase(before.source), context.locale)
   end
 
   defp follows?(nil, _context) do
@@ -163,7 +146,8 @@ defmodule Reckon.Tokenizer.OperatorWords do
   defp signs(locale) do
     minus = for {word, :minus} <- Lexicon.operator_words(locale), do: word
 
-    Map.fetch!(@signs, Locales.language(locale)) ++ (minus -- ["less", "weniger", "引く", "ひく"])
+    Language.fetch!(:operator_words_signs, Locales.language(locale)) ++
+      (minus -- ["less", "weniger", "引く", "ひく"])
   end
 
   defp between(_tokens, nil, _context) do
@@ -343,7 +327,8 @@ defmodule Reckon.Tokenizer.OperatorWords do
   # what it is said of ends in words. `at least 5` and `au moins 5` do not.
   defp goes_on?(role, before, [%Token{} = next | _rest], context)
        when role in [:plus, :minus] do
-    context.counted? and next.kind in [:number, :money, :percentage] and not joining?(before)
+    context.counted? and next.kind in [:number, :money, :percentage] and
+      not joining?(before, context)
   end
 
   defp goes_on?(_role, _before, _rest, _context) do

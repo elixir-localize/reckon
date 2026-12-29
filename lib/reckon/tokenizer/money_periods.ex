@@ -5,23 +5,15 @@ defmodule Reckon.Tokenizer.MoneyPeriods do
   # € im Monat`, `1000 € al mes`, `$1,000 a month for a year`, `$60,000 a year per
   # month`, `$60,000 a year in monthly`.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @dividing [:divide, :per]
   @lengths ~w(minute hour day week month quarter year)
 
-  # What stands for `per` between an amount and a length of time.
-  @each %{
-    de: [["im"], ["am"], ["in", "der"], ["in", "dem"]],
-    es: [["al"], ["a", "la"]]
-  }
-
-  @times %{de: ~w(mal), es: ~w(vez veces)}
-
   # A length of time on a day of the month is when it is, `2 Wochen im Juni`.
   @longer ~w(day week month quarter year)
-
-  @articles %{en: ~w(a an one), de: ~w(ein eine einen), fr: ~w(un une), es: ~w(un una)}
 
   @adverbs %{
     "hourly" => "hour",
@@ -42,7 +34,7 @@ defmodule Reckon.Tokenizer.MoneyPeriods do
   @doc false
   @spec asked([Token.t()], Locales.tag()) :: [Token.t()]
   def asked(tokens, locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       asked_month(tokens)
     else
       tokens
@@ -103,8 +95,8 @@ defmodule Reckon.Tokenizer.MoneyPeriods do
          [%Token{kind: :number} = number, %Token{source: source} = times | rest],
          %{language: language} = context
        )
-       when is_map_key(@times, language) and is_binary(source) do
-    if String.downcase(source) in Map.fetch!(@times, language) do
+       when is_binary(source) do
+    if String.downcase(source) in Language.get(:money_periods_times, language, []) do
       [number | each_length(times, rest, context)]
     else
       [number | joined([times | rest], context)]
@@ -124,7 +116,7 @@ defmodule Reckon.Tokenizer.MoneyPeriods do
   end
 
   defp each_length(money, rest, context) do
-    phrase = Enum.find(Map.get(@each, context.language, []), &each?(rest, &1))
+    phrase = Enum.find(Language.get(:money_periods_each, context.language, []), &each?(rest, &1))
 
     if is_nil(phrase) do
       [money | joined(rest, context)]
@@ -159,7 +151,7 @@ defmodule Reckon.Tokenizer.MoneyPeriods do
 
   # `20 €/día al mes`
   defp after_rate(rest, money, context) do
-    phrase = Enum.find(Map.get(@each, context.language, []), &each?(rest, &1))
+    phrase = Enum.find(Language.get(:money_periods_each, context.language, []), &each?(rest, &1))
 
     if is_nil(phrase) do
       one_length(rest, context)
@@ -188,7 +180,7 @@ defmodule Reckon.Tokenizer.MoneyPeriods do
          [%Token{} = word, %Token{} = article, %Token{kind: :unit} = unit | rest],
          context
        ) do
-    articles = Map.get(@articles, context.language, [])
+    articles = Language.get(:money_periods_articles, context.language, [])
 
     if Lexicon.after_rate?(word.source, context.locale) and
          String.downcase(article.source) in articles do

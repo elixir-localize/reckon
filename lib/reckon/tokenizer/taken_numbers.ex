@@ -5,12 +5,9 @@ defmodule Reckon.Tokenizer.TakenNumbers do
   # `June 5 at 20 dollars` and `Friday at 20 people` are no eight in the evening,
   # and `June 5, 30 km/h` is not in 2030. The line is refused.
 
-  alias Reckon.{Currency, Locales, Token}
+  alias Reckon.{Currency, Language, Locales, Token}
 
-  @people ~w(people persons guests adults kids children
-    personen leute gäste kinder erwachsene
-    personnes invités enfants adultes
-    personas invitados niños adultos)
+  @people Language.words(:taken_numbers_people)
 
   @last_number ~r/(?<![\d:.,\/-])\d{1,2}$/u
   @listed_year ~r/\d,\s*\d{2}$/u

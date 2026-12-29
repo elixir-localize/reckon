@@ -44,6 +44,12 @@ defmodule Reckon.Grammar.Spoken do
             {[sum: :mul], ["(multiplier|multipliez) 12 par 4"]},
             {[sum: :div], ["(diviser|divisez) 12 par 4"]}
           ],
+          it: [
+            {[sum: :add], ["(somma|sommare) 12 e 4"]},
+            {[sum: :sub], ["(sottrai|sottrarre) 4 da 12"]},
+            {[sum: :mul], ["(moltiplica|moltiplicare) 12 per 4"]},
+            {[sum: :div], ["(dividi|dividere) 12 per 4"]}
+          ],
           es: [
             {[sum: :add], ["(suma|sumar) 12 y 4"]},
             {[sum: :sub], ["(resta|restar) 4 (de|a) 12"]},
@@ -79,6 +85,11 @@ defmodule Reckon.Grammar.Spoken do
             {[what: :length], ["soustraire 3 km de 10 km"]},
             {[what: :days], ["soustraire 3 jours de 5 juin 2027"]}
           ],
+          it: [
+            {[what: :money], ["sottrarre 10% da 50 €"]},
+            {[what: :length], ["sottrarre 3 km da 10 km"]},
+            {[what: :days], ["sottrarre 3 giorni da 5 giugno 2027"]}
+          ],
           es: [
             {[what: :money], ["restar 10 % de €50"]},
             {[what: :length], ["restar 3 km de 10 km"]},
@@ -109,6 +120,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["(double|twice) {value}"],
           de: ["doppelt {value}", "das Doppelte von {value}"],
           fr: ["le double de {value}"],
+          it: ["il doppio di {value}"],
           es: ["el doble de {value}"],
           ja: {:not_said, "after the value, as in the rule times_as_much"}
         },
@@ -122,6 +134,7 @@ defmodule Reckon.Grammar.Spoken do
           en: {:not_said, "before the value, as in the rule double"},
           de: {:not_said, "before the value, as in the rule double"},
           fr: {:not_said, "before the value, as in the rule double"},
+          it: {:not_said, "before the value, as in the rule double"},
           es: {:not_said, "before the value, as in the rule double"},
           ja: ["{value}の2倍", "{value}の倍"]
         },
@@ -135,6 +148,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["{value} squared", "{value} to the power of 2", "{value}^2", "{value}²"],
           de: ["{value} (zum|im) Quadrat", "{value} hoch 2", "{value}^2", "{value}²"],
           fr: ["{value} au carré", "{value} puissance 2", "{value}^2", "{value}²"],
+          it: ["{value} al quadrato", "{value} elevato a 2", "{value}^2", "{value}²"],
           es: ["{value} al cuadrado", "{value} elevado a 2", "{value}^2", "{value}²"],
           ja: ["{value}の2乗", "{value}^2", "{value}²"]
         },
@@ -148,6 +162,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["[the] square root of {value}"],
           de: ["[die] Quadratwurzel aus {value}", "Wurzel aus {value}"],
           fr: ["[la] racine carrée de {value}"],
+          it: ["[la] radice quadrata di {value}"],
           es: ["[la] raíz cuadrada de {value}"],
           ja: ["{value}の平方根"]
         },
@@ -170,6 +185,7 @@ defmodule Reckon.Grammar.Spoken do
           ],
           de: ["teile {money} durch 3", "{money} durch 3 Personen", "{money} / 3 Personen"],
           fr: ["partager {money} entre 3 personnes", "{money} / 3 personnes"],
+          it: ["dividere {money} (tra|fra) 3 persone", "{money} / 3 persone"],
           es: ["dividir {money} entre 3 personas", "{money} / 3 personas"],
           ja: ["{money}を3人で割る", "{money} ÷ 3人"]
         },
@@ -188,6 +204,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["20% more than {value}"],
           de: ["20 % mehr als {value}"],
           fr: ["20 % de plus que {value}"],
+          it: ["20% in più di {value}"],
           es: ["20 % más que {value}"],
           ja: ["{value}より20%多い"]
         },
@@ -201,6 +218,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["20% less than {value}"],
           de: ["20 % weniger als {value}"],
           fr: ["20 % de moins que {value}"],
+          it: ["20% in meno di {value}"],
           es: ["20 % menos que {value}"],
           ja: ["{value}より20%少ない"]
         },
@@ -214,6 +232,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["increase {value} by 20%"],
           de: ["erhöhe {value} um 20 %"],
           fr: ["augmenter {value} de 20 %"],
+          it: ["aumentare {value} del 20%"],
           es: ["aumentar {value} un 20 %"],
           ja: {:not_said, "with the verb last, as in the rule increase_verb_last"}
         },
@@ -227,6 +246,7 @@ defmodule Reckon.Grammar.Spoken do
           en: {:not_said, "with the verb first, as in the rule increase"},
           de: {:not_said, "with the verb first, as in the rule increase"},
           fr: {:not_said, "with the verb first, as in the rule increase"},
+          it: {:not_said, "with the verb first, as in the rule increase"},
           es: {:not_said, "with the verb first, as in the rule increase"},
           ja: ["{value}を20%増やす"]
         },
@@ -240,6 +260,7 @@ defmodule Reckon.Grammar.Spoken do
           en: {:not_said, "in percent, as in the rule percent_off"},
           de: {:not_said, "in percent, as in the rule percent_off"},
           fr: {:not_said, "in percent, as in the rule percent_off"},
+          it: {:not_said, "in percent, as in the rule percent_off"},
           es: {:not_said, "in percent, as in the rule percent_off"},
           ja: ["8000円の(3|三)割引"]
         },
@@ -253,6 +274,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["20% tip on {money}"],
           de: ["20 % Trinkgeld auf {money}"],
           fr: ["20 % de pourboire sur {money}"],
+          it: ["20% di mancia su {money}"],
           es: ["20 % de propina sobre {money}"],
           ja: ["{money}の20%"]
         },
@@ -266,6 +288,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["a dozen [eggs]"],
           de: ["ein Dutzend [Eier]"],
           fr: ["une douzaine [d'œufs]"],
+          it: ["una dozzina"],
           es: ["una docena"],
           ja: ["1ダース"]
         },
@@ -279,6 +302,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["(decrease|reduce) {value} by 20%", "{value} less 20%"],
           de: ["(reduziere|verringere) {value} um 20 %", "{value} abzüglich 20 %"],
           fr: ["réduire {value} de 20 %"],
+          it: ["ridurre {value} del 20%"],
           es: ["reducir {value} un 20 %"],
           ja: {:not_said, "with the verb last, `100を20%減らす`"}
         },
@@ -306,6 +330,7 @@ defmodule Reckon.Grammar.Spoken do
             "{money} (partagé|partagés|répartis) entre 3 [personnes]",
             "{money} entre 3 personnes"
           ],
+          it: ["{money} divisi (tra|fra) 3 [persone]"],
           es: ["{money} (repartidos|divididos) entre 3 [personas]", "{money} entre 3 [personas]"],
           ja: ["{money}を3人で(割り勘|分ける)", "{money}を3等分"]
         },
@@ -319,6 +344,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["{money} (plus|with) 20% tip split 3 ways", "{money} + 20% split between 3 people"],
           de: ["{money} plus 20 % Trinkgeld aufgeteilt auf 3 Personen"],
           fr: ["{money} plus 20 % de pourboire partagés entre 3 personnes"],
+          it: ["{money} più 20% di mancia divisi tra 3 persone"],
           es: ["{money} más 20 % de propina repartidos entre 3 personas"],
           ja: {:not_said, "in two lines, the tip and then the share"}
         },
@@ -332,6 +358,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["{money} (each|per person|a head) for 4 [people]"],
           de: ["{money} pro (Person|Kopf) für 4 Personen"],
           fr: ["{money} (par personne|chacun) pour 4 personnes"],
+          it: ["{money} (a persona|ciascuno) per 4 persone"],
           es: ["{money} (por persona|cada uno) para 4 personas"],
           ja: ["(1|一)人[あたり]{money}で4人"]
         },
@@ -353,6 +380,7 @@ defmodule Reckon.Grammar.Spoken do
             "{money} reduziert um 20 %"
           ],
           fr: ["{money} avec 20 % de (réduction|remise)", "{money} réduit de 20 %"],
+          it: ["{money} con [il] 20% di sconto", "{money} (ridotto|scontato) del 20%"],
           es: ["{money} con [un] 20 % de descuento", "{money} (reducido|rebajado) un 20 %"],
           ja: ["{money}から20%(引き|割引)"]
         },
@@ -374,6 +402,7 @@ defmodule Reckon.Grammar.Spoken do
             "{money} erhöht um 20 %"
           ],
           fr: ["{money} (avec|plus) 20 % de pourboire", "{money} augmenté de 20 %"],
+          it: ["{money} (con|più) [il] 20% di mancia", "{money} aumentato del 20%"],
           es: ["{money} (con|más) [un] 20 % de propina", "{money} aumentado un 20 %"],
           ja: ["{money}に20%(上乗せ|増し)"]
         },
@@ -395,6 +424,10 @@ defmodule Reckon.Grammar.Spoken do
           fr: [
             {[said: :before], ["(moitié prix|demi-tarif) {money}"]},
             {[said: :after], ["{money} (à moitié prix|demi-tarif)"]}
+          ],
+          it: [
+            {[said: :before], ["[a] metà prezzo {money}"]},
+            {[said: :after], ["{money} a metà prezzo"]}
           ],
           es: [
             {[said: :before], ["[a] mitad de precio {money}"]},
@@ -418,6 +451,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["tip 20% on {money}"],
           de: ["Trinkgeld 20 % auf {money}"],
           fr: ["pourboire 20 % sur {money}"],
+          it: ["mancia 20% su {money}"],
           es: ["propina 20 % sobre {money}"],
           ja: {:not_said, "with the amount first, as in the rule tip"}
         },
@@ -436,6 +470,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["50 (out of|of|/) 200 (as a percentage|in percent|in %)"],
           de: ["50 (von|/) 200 (in Prozent|in %)"],
           fr: ["50 (sur|/) 200 (en pourcentage|en %)"],
+          it: ["50 (su|/) 200 (in percentuale|in %)"],
           es: ["50 (de|/) 200 (en porcentaje|en %)"],
           ja: ["200のうち50は何(%|パーセント)"]
         },
@@ -449,6 +484,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["0.25 (as a percentage|in percent|in %|to percent)"],
           de: ["0,25 (in Prozent|in %)"],
           fr: ["0,25 (en pourcentage|en %)"],
+          it: ["0,25 (in percentuale|in %)"],
           es: ["0,25 (en porcentaje|en %)"],
           ja: ["0.25を(パーセント|%)で"]
         },
@@ -470,6 +506,10 @@ defmodule Reckon.Grammar.Spoken do
           fr: [
             {[pair: :rising], ["différence entre 50 et 60"]},
             {[pair: :falling], ["différence entre 60 et 50"]}
+          ],
+          it: [
+            {[pair: :rising], ["differenza tra 50 e 60"]},
+            {[pair: :falling], ["differenza tra 60 e 50"]}
           ],
           es: [
             {[pair: :rising], ["diferencia entre 50 y 60"]},
@@ -498,6 +538,10 @@ defmodule Reckon.Grammar.Spoken do
           fr: [
             {[change: :rise], ["(augmentation|variation) en pourcentage de 50 à 60"]},
             {[change: :fall], ["baisse en pourcentage de 60 à 50"]}
+          ],
+          it: [
+            {[change: :rise], ["(aumento|variazione) percentuale da 50 a 60"]},
+            {[change: :fall], ["diminuzione percentuale da 60 a 50"]}
           ],
           es: [
             {[change: :rise], ["(aumento|variación) porcentual de 50 a 60"]},
@@ -535,6 +579,10 @@ defmodule Reckon.Grammar.Spoken do
             {[said: :both], ["5 (€|euros) [et] 50 centimes", "5 (€|euros) 50"]},
             {[said: :alone], ["50 centimes"]}
           ],
+          it: [
+            {[said: :both], ["5 (€|euro) e 50 centesimi", "5 euro e 50"]},
+            {[said: :alone], ["50 centesimi"]}
+          ],
           es: [
             {[said: :both], ["5 (€|euros) (con|y) 50 céntimos", "5 euros con 50"]},
             {[said: :alone], ["50 céntimos"]}
@@ -559,6 +607,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["{money}/hour for 8 hours", "{money} (an|per) hour for 8 hours"],
           de: ["{money}/Stunde für 8 Stunden", "{money} pro Stunde für 8 Stunden"],
           fr: ["{money}/heure pendant 8 heures", "{money} par heure pendant 8 heures"],
+          it: ["{money}/ora per 8 ore", "{money} all'ora per 8 ore"],
           es: ["{money}/hora durante 8 horas", "{money} por hora durante 8 horas"],
           ja: ["時給{money}で8時間", "1時間{money}で8時間"]
         },
@@ -572,6 +621,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["8 hours (a|per) day for 5 days"],
           de: ["8 Stunden pro Tag für 5 Tage"],
           fr: ["8 heures par jour pendant 5 jours"],
+          it: ["8 ore al giorno per 5 giorni"],
           es: ["8 horas (al|por) día durante 5 días"],
           ja: {:not_said, "`5日` is the fifth of a month, so the days are counted first"}
         },
@@ -585,6 +635,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["100 km / 80 km/h", "100 km divided by 80 km/h"],
           de: ["100 km / 80 km/h", "100 km geteilt durch 80 km/h"],
           fr: ["100 km / 80 km/h", "100 km divisé par 80 km/h"],
+          it: ["100 km / 80 km/h", "100 km diviso 80 km/h"],
           es: ["100 km / 80 km/h", "100 km dividido por 80 km/h"],
           ja: ["100 km / 80 km/h", "100 km ÷ 80 km/h"]
         },
@@ -618,6 +669,13 @@ defmodule Reckon.Grammar.Spoken do
             {[wanted: :minimum], ["minimum de 10, 20 et 60"]},
             {[wanted: :maximum], ["maximum de 10, 20 et 60"]}
           ],
+          it: [
+            {[wanted: :sum], ["[la] somma di 10, 20 e 60"]},
+            {[wanted: :average], ["[la] media di 10, 20 e 60"]},
+            {[wanted: :median], ["mediana di 10, 20 e 60"]},
+            {[wanted: :minimum], ["minimo di 10, 20 e 60"]},
+            {[wanted: :maximum], ["massimo di 10, 20 e 60"]}
+          ],
           es: [
             {[wanted: :sum], ["[la] suma de 10, 20 y 60"]},
             {[wanted: :average], ["[el] promedio de 10, 20 y 60", "media de 10, 20 y 60"]},
@@ -643,6 +701,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["average of 5 km, 10 km and 600 m"],
           de: ["Durchschnitt von 5 km, 10 km und 600 m"],
           fr: ["moyenne de 5 km, 10 km et 600 m"],
+          it: ["media di 5 km, 10 km e 600 m"],
           es: ["promedio de 5 km, 10 km y 600 m"],
           ja: ["5kmと10kmと600mの平均"]
         },
@@ -662,6 +721,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["[the] product of 4 and 5"],
           de: ["[das] Produkt von 4 und 5"],
           fr: ["[le] produit de 4 et 5"],
+          it: ["[il] prodotto di 4 e 5"],
           es: ["[el] producto de 4 y 5"],
           ja: ["4と5の積"]
         },
@@ -684,6 +744,7 @@ defmodule Reckon.Grammar.Spoken do
             {[way: :add], ["3 de plus que 10"]},
             {[way: :sub], ["3 de moins que 10"]}
           ],
+          it: [{[way: :add], ["3 più di 10"]}, {[way: :sub], ["3 meno di 10"]}],
           es: [
             {[way: :add], ["3 más que 10"]},
             {[way: :sub], ["3 menos que 10"]}
@@ -706,6 +767,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["1/3 of 90"],
           de: ["1/3 von 90"],
           fr: ["1/3 de 90"],
+          it: ["1/3 di 90"],
           es: ["1/3 de 90"],
           ja: ["90の3分の1"]
         },
@@ -719,6 +781,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["what (percent|percentage) is 50 of 200[?]"],
           de: ["wie viel Prozent sind 50 von 200[?]"],
           fr: ["quel pourcentage (est|représente) 50 sur 200"],
+          it: ["che percentuale è 50 di 200"],
           es: ["qué porcentaje es 50 de 200"],
           ja: ["200のうち50は何%"]
         },
@@ -732,6 +795,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["(minus|negative) ten + 5"],
           de: ["minus zehn + 5"],
           fr: ["moins dix + 5"],
+          it: ["meno dieci + 5"],
           es: ["menos diez + 5"],
           ja: ["マイナス10 + 5"]
         },
@@ -745,6 +809,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["(about|around|approximately) 50"],
           de: ["(etwa|ungefähr) 50"],
           fr: ["environ 50"],
+          it: ["(circa|approssimativamente) 50"],
           es: ["(unos|alrededor de|aproximadamente) 50"],
           ja: ["約50"]
         },
@@ -758,6 +823,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["(about|around) 50 km"],
           de: ["etwa 50 km"],
           fr: ["environ 50 km"],
+          it: ["circa 50 km"],
           es: ["unos 50 km"],
           ja: ["約50km"]
         },
@@ -771,6 +837,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["€50 \\(lunch\\)"],
           de: ["50 € \\(Mittagessen\\)"],
           fr: ["50 € \\(déjeuner\\)"],
+          it: ["50 € \\(pranzo\\)"],
           es: ["50 € \\(comida\\)"],
           ja: ["50ユーロ(\\(|（)昼食(\\)|）)"]
         },
@@ -784,6 +851,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["(tip|commission|fee|discount) [of ]20% on €80", "a (tip|discount) of 20% on €80"],
           de: ["(Trinkgeld|Provision|Gebühr|Rabatt) [von ]20 % auf 80 €"],
           fr: ["(pourboire|commission|remise|réduction|frais) de 20 % sur 80 €"],
+          it: ["(mancia|commissione|sconto) del 20% su 80 €"],
           es: ["(propina|comisión|descuento|recargo) (del|de) 20 % sobre 80 €"],
           ja: {:not_said, "after the amount, `80ユーロの20%`"}
         },
@@ -797,6 +865,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["20% (fee|commission|royalty) on €80"],
           de: ["20 % (Gebühr|Provision) auf 80 €"],
           fr: ["20 % de (frais|commission) sur 80 €"],
+          it: ["20% di commissione su 80 €"],
           es: ["20 % de comisión sobre 80 €"],
           ja: {:not_said, "after the amount, `80ユーロの20%`"}
         },
@@ -810,6 +879,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["sqrt\\(16\\)", "√16", "sqrt 16"],
           de: ["sqrt\\(16\\)", "√16"],
           fr: ["sqrt\\(16\\)", "√16"],
+          it: ["sqrt\\(16\\)", "√16"],
           es: ["sqrt\\(16\\)", "√16"],
           ja: ["sqrt\\(16\\)", "√16"]
         },
@@ -823,6 +893,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["sqrt\\(\\(2+2\\)*4\\)"],
           de: ["sqrt\\(\\(2+2\\)*4\\)"],
           fr: ["sqrt\\(\\(2+2\\)*4\\)"],
+          it: ["sqrt\\(\\(2+2\\)*4\\)"],
           es: ["sqrt\\(\\(2+2\\)*4\\)"],
           ja: ["sqrt\\(\\(2+2\\)*4\\)"]
         },
@@ -836,6 +907,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["5 + 6 ="],
           de: ["5 + 6 ="],
           fr: ["5 + 6 ="],
+          it: ["5 + 6 ="],
           es: ["5 + 6 ="],
           ja: ["5+6="]
         },
@@ -849,6 +921,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["thrice 15"],
           de: ["dreimal 15"],
           fr: {:not_said, "in two words, `trois fois 15`"},
+          it: {:not_said, "in two words, `tre volte 15`"},
           es: {:not_said, "in two words, `tres veces 15`"},
           ja: {:not_said, "after the value, `15の3倍`"}
         },
@@ -862,6 +935,7 @@ defmodule Reckon.Grammar.Spoken do
           en: {:not_said, "asked with words, `what is 5 + 6`"},
           de: {:not_said, "asked with words"},
           fr: {:not_said, "asked with words"},
+          it: {:not_said, "asked with words"},
           es: {:not_said, "asked with words"},
           ja: ["5+6は"]
         },
@@ -888,6 +962,7 @@ defmodule Reckon.Grammar.Spoken do
             "quel pourcentage de 80 € représentent 20 €",
             "20 € en pourcentage de 80 €"
           ],
+          it: ["20 € è che percentuale di 80 €", "che percentuale di 80 € è 20 €"],
           es: [
             "20 € es qué porcentaje de 80 €",
             "qué porcentaje de 80 € es 20 €",
@@ -905,6 +980,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["percent (change|increase) from 50 km to 60 km"],
           de: ["prozentuale (Änderung|Steigerung) von 50 km auf 60 km"],
           fr: ["(augmentation|variation) en pourcentage de 50 km à 60 km"],
+          it: ["(aumento|variazione) percentuale da 50 km a 60 km"],
           es: ["(aumento|variación) porcentual de 50 km a 60 km"],
           ja: ["50 kmから60 kmへの(変化率|増加率)"]
         },
@@ -920,6 +996,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["[the] square of 5"],
           de: ["[das] Quadrat von 5"],
           fr: ["[le] carré de 5"],
+          it: ["[il] quadrato di 5"],
           es: ["[el] cuadrado de 5"],
           ja: {:not_said, "as 5の2乗"}
         },
@@ -933,6 +1010,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["3 m (squared|cubed)", "square root of 16 m²", "√16 m²", "12 km ^ 5 km"],
           de: ["3 m zum Quadrat", "Quadratwurzel aus 16 m²", "√16 m²", "12 km ^ 5 km"],
           fr: ["3 m au (carré|cube)", "racine carrée de 16 m²", "√16 m²", "12 km ^ 5 km"],
+          it: ["3 m al (quadrato|cubo)", "radice quadrata di 16 m²", "√16 m²", "12 km ^ 5 km"],
           es: ["3 m al (cuadrado|cubo)", "raíz cuadrada de 16 m²", "√16 m²", "12 km ^ 5 km"],
           ja: ["16平方メートルの平方根", "√16 m²", "12 km ^ 5 km"]
         },
@@ -946,6 +1024,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["\\[€2 + €3\\] * 4", "\\{€2 + €3\\} * 4"],
           de: ["\\[2 € + 3 €\\] * 4"],
           fr: ["\\[2 € + 3 €\\] * 4"],
+          it: ["\\[2 € + 3 €\\] * 4"],
           es: ["\\[2 € + 3 €\\] * 4"],
           ja: ["\\[2ユーロ + 3ユーロ\\] * 4"]
         },
@@ -959,6 +1038,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["6 bottles of 750 ml"],
           de: ["6 Flaschen (à|zu|von) 750 ml"],
           fr: ["6 bouteilles de 750 ml"],
+          it: ["6 bottiglie da 750 ml"],
           es: ["6 botellas de 750 ml"],
           ja: {:not_said, "as 750 ml × 6"}
         },
@@ -972,6 +1052,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["5 weeks of 38 hours"],
           de: ["5 Wochen (à|zu) 38 Stunden"],
           fr: ["5 semaines de 38 heures"],
+          it: ["5 settimane da 38 ore"],
           es: ["5 semanas de 38 horas"],
           ja: {:not_said, "as 38時間 × 5"}
         },
@@ -985,6 +1066,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["12 people at €35 (a|per) head"],
           de: ["12 Personen zu 35 € pro Kopf"],
           fr: ["12 personnes à 35 € par tête"],
+          it: ["12 persone a 35 € a testa"],
           es: ["12 personas a 35 € por cabeza"],
           ja: {:not_said, "as 1人35ユーロで12人"}
         },
@@ -998,6 +1080,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["€120, 25% off", "€120, (less|minus) 25%"],
           de: ["120 €, 25 % Rabatt", "120 €, minus 25 %"],
           fr: ["120 €, 25 % de (remise|réduction)", "120 €, moins 25 %"],
+          it: ["120 €, 25% di sconto", "120 €, meno 25%"],
           es: ["120 €, 25 % de descuento", "120 €, menos 25 %"],
           ja: {:not_said, "with の, as 120ユーロの25%引き"}
         },
@@ -1011,6 +1094,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["9am to 5pm with a 30 (min|minute) break", "9:00-17:00, 30 min lunch"],
           de: ["9 bis 17 Uhr mit 30 Minuten Pause", "9:00-17:00, 30 Minuten Pause"],
           fr: ["9h à 17h avec 30 minutes de pause"],
+          it: ["dalle 9:00 alle 17:00 con 30 minuti di pausa"],
           es: ["de 9:00 a 17:00 con 30 minutos de descanso"],
           ja: ["9時から17時、休憩30分"]
         },
@@ -1024,6 +1108,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["2 weeks from June 1 to June 15"],
           de: ["2 Wochen vom 1. Juni bis 15. Juni"],
           fr: ["2 semaines du 1er juin au 15 juin"],
+          it: ["2 settimane dal 1 giugno al 15 giugno"],
           es: ["2 semanas del 1 de junio al 15 de junio"],
           ja: ["6月1日から6月15日まで2週間"]
         },
@@ -1037,6 +1122,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["Friday at 20 people"],
           de: ["Freitag um 20 Personen"],
           fr: ["vendredi à 20 personnes"],
+          it: ["venerdì alle 20 persone"],
           es: ["viernes a 20 personas"],
           ja: {:not_said, "金曜 has no word for at"}
         },
@@ -1050,6 +1136,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["€80 (a|per) night for 5 nights"],
           de: ["80 € pro Nacht für 5 Nächte"],
           fr: ["80 € par nuit pour 5 nuits"],
+          it: ["80 € a notte per 5 notti"],
           es: ["80 € por noche para 5 noches"],
           ja: ["1泊80ユーロで5泊"]
         },
@@ -1063,6 +1150,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["€900 a month rent for 6 months"],
           de: ["900 €/Monat Miete für 6 Monate"],
           fr: ["900 €/mois loyer pour 6 mois"],
+          it: ["900 €/mese affitto per 6 mesi"],
           es: ["900 €/mes alquiler para 6 meses"],
           ja: {:not_said, "with what it is for first, as 家賃"}
         },
@@ -1077,6 +1165,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["€45 per person for 3 people for 2 nights"],
           de: ["45 € pro Person für 3 Personen für 2 Nächte"],
           fr: ["45 € par personne pour 3 personnes pour 2 nuits"],
+          it: ["45 € a persona per 3 persone per 2 notti"],
           es: ["45 € por persona para 3 personas para 2 noches"],
           ja: ["1人45ユーロで3人で2泊"]
         },
@@ -1090,6 +1179,7 @@ defmodule Reckon.Grammar.Spoken do
           en: {:not_said, "has no such word"},
           de: {:not_said, "has no such word"},
           fr: ["une dizaine [d'œufs]"],
+          it: ["una decina [di uova]"],
           es: ["una decena [de huevos]"],
           ja: {:not_said, "has no such word"}
         },
@@ -1103,6 +1193,7 @@ defmodule Reckon.Grammar.Spoken do
           en: {:not_said, "has no such word"},
           de: {:not_said, "has no such word"},
           fr: ["une vingtaine [d'œufs]"],
+          it: ["una ventina [di uova]"],
           es: ["una veintena [de huevos]"],
           ja: {:not_said, "has no such word"}
         },
@@ -1116,6 +1207,7 @@ defmodule Reckon.Grammar.Spoken do
           en: {:not_said, "has no such word"},
           de: {:not_said, "has no such word"},
           fr: ["une cinquantaine [d'œufs]"],
+          it: {:not_said, "as in the rule about_twenty"},
           es: {:not_said, "has no such word"},
           ja: {:not_said, "has no such word"}
         },
@@ -1129,10 +1221,39 @@ defmodule Reckon.Grammar.Spoken do
           en: ["two hundred"],
           de: ["zweihundert"],
           fr: ["deux centaines"],
+          it: {:not_said, "in one word, `duecento`"},
           es: ["dos centenares"],
           ja: ["二百"]
         },
         tree: {:number, 200}
+      },
+      %{
+        name: :hundreds_of_thousands,
+        means: "a hundred of a thousand, which is no hundred and a thousand",
+        slots: [],
+        said: %{
+          en: ["two hundred thousand"],
+          de: ["zweihunderttausend"],
+          fr: ["deux cent mille"],
+          it: ["duecentomila"],
+          es: ["doscientos mil"],
+          ja: ["二十万"]
+        },
+        tree: {:number, 200_000}
+      },
+      %{
+        name: :hundred_and_eighty,
+        means: "a hundred with more after it",
+        slots: [],
+        said: %{
+          en: ["one hundred [and] eighty"],
+          de: ["einhundertachtzig", "hundertachtzig"],
+          fr: ["cent quatre-vingts"],
+          it: ["centottanta"],
+          es: ["ciento ochenta"],
+          ja: ["百八十"]
+        },
+        tree: {:number, 180}
       }
     ]
   end

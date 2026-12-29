@@ -14,9 +14,9 @@ defmodule Reckon do
 
   ## Which languages are read
 
-  English, German, French, Spanish and Japanese. The words that join a
-  calculation together, such as `of`, `per` and `ago`, are written by hand for
-  each of them in `Reckon.Lexicon`. Everything else, such as the names of units,
+  English, German, French, Spanish, Italian and Japanese. The words that join a
+  calculation together, such as `of`, `per` and `ago`, are written by hand, in a
+  module for each language. Everything else, such as the names of units,
   currencies, places and months, comes from the CLDR through
   [Localize](https://hexdocs.pm/localize) and
   [Almanac](https://hexdocs.pm/almanac).
@@ -139,6 +139,50 @@ defmodule Reckon do
 
   def parse(_source, _options) do
     {:error, :not_one_line}
+  end
+
+  @doc """
+  The answer to a tree, as `parse/2` gives one or as a program has made it.
+
+  The tree, the reader's language and the moment are all that an answer depends on, so
+  the tree of a line has the answer of the line, in whatever language it is asked for.
+
+  ### Arguments
+
+  * `tree` is a `t:Reckon.Tree.t/0`. A name of a sheet or the answer of another line is
+    refused in one, and `Reckon.Tree.prewalk/2` puts something in its place.
+
+  * `options` is a keyword list of options.
+
+  ### Options
+
+  * `:locale`, `:zone`, `:prefer_local` and `:reference_datetime` are those of
+    `calculate/2`.
+
+  ### Returns
+
+  * `{:ok, answer}` where `answer` is a string, or
+
+  * `{:error, reason}`, which is `:not_a_tree` for what is no tree and for one that asks
+    for a day where it has something else, `{:unbound_variable, name}` for one with a name
+    in it, and otherwise as `calculate/2` returns it.
+
+  ### Examples
+
+      iex> Reckon.evaluate({:mul, {:quantity, 3, "meter"}, {:number, 2}}, locale: :de)
+      {:ok, "6 Meter"}
+
+      iex> {:ok, tree} = Reckon.parse("half of 50 euros", locale: :en)
+      iex> Reckon.evaluate(tree, locale: :fr)
+      {:ok, "25,00 €"}
+
+      iex> Reckon.evaluate({:until, "day", {:number, 3}}, locale: :en)
+      {:error, :not_a_tree}
+
+  """
+  @spec evaluate(Reckon.Tree.t(), Keyword.t()) :: {:ok, String.t()} | {:error, term()}
+  def evaluate(tree, options \\ []) do
+    Sheet.tree_answer(tree, options)
   end
 
   defp tree([%Line{tree: nil, error: nil}]) do

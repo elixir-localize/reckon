@@ -109,7 +109,7 @@ defmodule Reckon.ParserTest do
     end
 
     test "converts on every sheet, as the units are English on every sheet" do
-      for locale <- [:en, :de, :fr, :es, :ja] do
+      for locale <- [:en, :de, :fr, :es, :it, :ja] do
         assert {locale, answer_in("5 km in m", locale)} == {locale, answer_in("5000 m", locale)}
 
         assert {locale, answer_in("25 celsius in fahrenheit", locale)} ==
@@ -118,7 +118,7 @@ defmodule Reckon.ParserTest do
     end
 
     test "is an inch right after a number" do
-      for locale <- [:en, :de, :fr, :es, :ja] do
+      for locale <- [:en, :de, :fr, :es, :it, :ja] do
         inches = answer_in("5 inch", locale)
 
         assert {locale, answer_in("5 in", locale)} == {locale, inches}

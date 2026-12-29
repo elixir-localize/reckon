@@ -18,174 +18,29 @@ defmodule Reckon.Temporal.Holidays do
   @behaviour Almanac.Table
 
   alias Almanac.{Name, Table}
-  alias Reckon.Locales
+  alias Reckon.{Language, Locales}
   alias Tempo.Holidays.Data
 
-  # Each with its rule, and what it is called.
+  # Each with its rule. What it is called is in the tables of each language.
   @everywhere [
-    {"New Year’s Day", "01-01",
-     %{
-       en: ["new year", "new years", "new year's", "new year's day"],
-       de: ["neujahr", "neujahrstag"],
-       fr: ["nouvel an", "le nouvel an", "jour de l'an"],
-       es: ["año nuevo"],
-       ja: ["元日", "元旦"]
-     }},
-    {"Epiphany", "01-06",
-     %{
-       en: ["epiphany"],
-       de: ["heilige drei könige", "dreikönigstag"],
-       fr: ["épiphanie"],
-       es: ["día de reyes", "epifanía"],
-       ja: []
-     }},
-    {"Valentine’s Day", "02-14",
-     %{
-       en: ["valentine's day", "valentine's"],
-       de: ["valentinstag"],
-       fr: ["saint-valentin", "saint valentin"],
-       es: ["san valentín", "día de san valentín"],
-       ja: ["バレンタインデー", "バレンタイン"]
-     }},
-    {"St. Patrick’s Day", "03-17",
-     %{en: ["st. patrick's day", "saint patrick's day"], de: [], fr: [], es: [], ja: []}},
-    {"Ash Wednesday", "easter -46",
-     %{
-       en: ["ash wednesday"],
-       de: ["aschermittwoch"],
-       fr: ["mercredi des cendres"],
-       es: ["miércoles de ceniza"],
-       ja: []
-     }},
-    {"Good Friday", "easter -2",
-     %{
-       en: ["good friday"],
-       de: ["karfreitag"],
-       fr: ["vendredi saint"],
-       es: ["viernes santo"],
-       ja: []
-     }},
-    {"Easter Sunday", "easter",
-     %{
-       en: ["easter", "easter sunday"],
-       de: ["ostern", "ostersonntag"],
-       fr: ["pâques", "dimanche de pâques"],
-       es: ["pascua", "domingo de pascua", "domingo de resurrección"],
-       ja: ["イースター", "復活祭"]
-     }},
-    {"Easter Monday", "easter 1",
-     %{
-       en: ["easter monday"],
-       de: ["ostermontag"],
-       fr: ["lundi de pâques"],
-       es: ["lunes de pascua"],
-       ja: []
-     }},
-    {"Ascension Day", "easter 39",
-     %{
-       en: ["ascension day"],
-       de: ["christi himmelfahrt", "himmelfahrt"],
-       fr: ["ascension", "l'ascension", "jeudi de l'ascension"],
-       es: ["día de la ascensión"],
-       ja: []
-     }},
-    {"Pentecost", "easter 49",
-     %{
-       en: ["pentecost", "whit sunday"],
-       de: ["pfingsten", "pfingstsonntag"],
-       fr: ["pentecôte", "la pentecôte"],
-       es: ["pentecostés"],
-       ja: []
-     }},
-    {"Whit Monday", "easter 50",
-     %{
-       en: ["whit monday"],
-       de: ["pfingstmontag"],
-       fr: ["lundi de pentecôte"],
-       es: ["lunes de pentecostés"],
-       ja: []
-     }},
-    {"Halloween", "10-31",
-     %{
-       en: ["halloween"],
-       de: ["halloween"],
-       fr: ["halloween"],
-       es: ["halloween"],
-       ja: ["ハロウィン"]
-     }},
-    {"All Saints’ Day", "11-01",
-     %{
-       en: ["all saints' day"],
-       de: ["allerheiligen"],
-       fr: ["toussaint", "la toussaint"],
-       es: ["todos los santos", "día de todos los santos"],
-       ja: []
-     }},
-    {"Christmas Eve", "12-24",
-     %{
-       en: ["christmas eve"],
-       de: ["heiligabend", "heiliger abend"],
-       fr: ["veille de noël", "réveillon de noël"],
-       es: ["nochebuena"],
-       ja: ["クリスマスイブ", "クリスマス・イブ"]
-     }},
-    {"Christmas Day", "12-25",
-     %{
-       en: ["christmas", "christmas day", "xmas"],
-       de: ["weihnachten", "erster weihnachtstag", "1. weihnachtstag"],
-       fr: ["noël", "jour de noël"],
-       es: ["navidad", "día de navidad"],
-       ja: ["クリスマス"]
-     }},
-    {"Boxing Day", "12-26",
-     %{
-       en: ["boxing day"],
-       de: ["zweiter weihnachtstag", "2. weihnachtstag"],
-       fr: [],
-       es: [],
-       ja: []
-     }},
-    {"New Year’s Eve", "12-31",
-     %{
-       en: ["new year's eve"],
-       de: ["silvester"],
-       fr: ["saint-sylvestre", "réveillon du nouvel an"],
-       es: ["nochevieja"],
-       ja: ["大晦日"]
-     }}
+    {"New Year’s Day", "01-01"},
+    {"Epiphany", "01-06"},
+    {"Valentine’s Day", "02-14"},
+    {"St. Patrick’s Day", "03-17"},
+    {"Ash Wednesday", "easter -46"},
+    {"Good Friday", "easter -2"},
+    {"Easter Sunday", "easter"},
+    {"Easter Monday", "easter 1"},
+    {"Ascension Day", "easter 39"},
+    {"Pentecost", "easter 49"},
+    {"Whit Monday", "easter 50"},
+    {"Halloween", "10-31"},
+    {"All Saints’ Day", "11-01"},
+    {"Christmas Eve", "12-24"},
+    {"Christmas Day", "12-25"},
+    {"Boxing Day", "12-26"},
+    {"New Year’s Eve", "12-31"}
   ]
-
-  # What the days of a territory are called for short, or by another name than the
-  # data has.
-  @called %{
-    en: %{
-      "thanksgiving" => "Thanksgiving Day",
-      "labor day" => "Labour Day",
-      "mlk day" => "Martin Luther King Jr. Day",
-      "martin luther king day" => "Martin Luther King Jr. Day",
-      "presidents' day" => "Washington’s Birthday",
-      "president's day" => "Washington’s Birthday",
-      "black friday" => "Day after Thanksgiving Day"
-    },
-    de: %{
-      "tag der arbeit" => "Labour Day",
-      "martinstag" => "Saint Martin",
-      "vatertag" => "Ascension Day",
-      "fasching" => "Shrove Tuesday"
-    },
-    fr: %{
-      "fête nationale" => "Bastille Day",
-      "armistice" => "Armistice Day",
-      "victoire 1945" => "Victory Day"
-    },
-    es: %{
-      "día del trabajo" => "Labour Day",
-      "día del padre" => "Saint Joseph",
-      "inmaculada concepción" => "Immaculate Conception",
-      "la inmaculada" => "Immaculate Conception"
-    },
-    ja: %{}
-  }
 
   # Days that everybody in a territory knows and its data does not have.
   @unlisted %{
@@ -198,12 +53,19 @@ defmodule Reckon.Temporal.Holidays do
     }
   }
 
-  @rules Map.new(@everywhere, fn {name, rule, _called} -> {name, rule} end)
+  @rules Map.new(@everywhere)
 
   # A holiday that was on one day of one year.
   @one_day ~r/^(?:substitutes )?\d{4}-/
 
   @type holiday :: {name :: String.t(), territory :: atom()}
+
+  @doc false
+  # Whether there is a day of a name, by its English one.
+  @spec known?(holiday()) :: boolean()
+  def known?({name, territory}) do
+    match?({:ok, _rule}, rule(name, territory))
+  end
 
   @doc false
   # The holiday a name is of, in the reader's language and territory.
@@ -223,7 +85,8 @@ defmodule Reckon.Temporal.Holidays do
   def rows(territory) do
     holidays = territory_holidays(territory)
 
-    for {language, _names} <- @called, {name, holiday} <- names(holidays, territory, language) do
+    for {language, _names} <- Language.table(:holidays_called),
+        {name, holiday} <- names(holidays, territory, language) do
       {{language, name}, holiday}
     end
   end
@@ -348,7 +211,10 @@ defmodule Reckon.Temporal.Holidays do
 
   # ── Names ──
 
-  defp territory(locale) do
+  @doc false
+  # The territory whose days are the reader's.
+  @spec territory(Locales.tag()) :: atom()
+  def territory(locale) do
     case Localize.Territory.territory_from_locale(locale) do
       {:ok, territory} -> territory
       {:error, _reason} -> nil
@@ -388,7 +254,7 @@ defmodule Reckon.Temporal.Holidays do
   defp short(language, listed) do
     names = Map.values(listed)
 
-    for {called, name} <- @called[language], name in names, into: %{} do
+    for {called, name} <- Language.get(:holidays_called, language), name in names, into: %{} do
       {folded(called), name}
     end
   end
@@ -400,7 +266,9 @@ defmodule Reckon.Temporal.Holidays do
   end
 
   defp everywhere(language) do
-    for {name, _rule, called} <- @everywhere, one <- called[language], into: %{} do
+    for {name, called} <- Language.fetch!(:holidays_everywhere, language),
+        one <- called,
+        into: %{} do
       {folded(one), name}
     end
   end

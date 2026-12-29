@@ -7,57 +7,9 @@ defmodule Reckon.Tokenizer.BesideDays do
   # Juni`, `6 mois à partir du 1er juin`. Each is put as `the day after June 1`
   # and `6 months after June 1` are.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
 
-  @beside %{
-    en: %{
-      "eve of" => {1, :before},
-      "day following" => {1, :after},
-      "day preceding" => {1, :before}
-    },
-    de: %{
-      "vortag" => {1, :before},
-      "folgetag" => {1, :after},
-      "vortag des" => {1, :before},
-      "vortag vom" => {1, :before},
-      "folgetag des" => {1, :after},
-      "folgetag vom" => {1, :after}
-    },
-    fr: %{
-      "lendemain du" => {1, :after},
-      "lendemain de" => {1, :after},
-      "surlendemain du" => {2, :after},
-      "surlendemain de" => {2, :after},
-      "veille du" => {1, :before},
-      "veille de" => {1, :before},
-      "avant-veille du" => {2, :before}
-    },
-    es: %{
-      "víspera del" => {1, :before},
-      "víspera de" => {1, :before},
-      "día siguiente al" => {1, :after},
-      "día siguiente a" => {1, :after},
-      "día siguiente del" => {1, :after},
-      "día anterior al" => {1, :before},
-      "día anterior a" => {1, :before}
-    }
-  }
-
-  @sides %{
-    en: %{before: ["before"], after: ["after"]},
-    de: %{before: ["vor"], after: ["nach"]},
-    fr: %{before: ["avant"], after: ["après"]},
-    es: %{before: ["antes", "de"], after: ["después", "de"]},
-    ja: %{before: ["前"], after: ["後"]}
-  }
-
-  # After a length of time.
-  @counted_from %{
-    en: ["starting", "starting on", "starting from", "beginning", "beginning on", "counting from"],
-    de: ["ab", "ab dem", "ab der", "beginnend am"],
-    fr: ["à partir de", "à partir du", "à compter de", "à compter du"],
-    es: ["a partir de", "a partir del", "desde el", "desde", "a contar desde el"]
-  }
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   # `2027年6月1日の翌日`
   @japanese %{
@@ -71,9 +23,6 @@ defmodule Reckon.Tokenizer.BesideDays do
     "翌年" => {1, "year", :after}
   }
 
-  # Of a day, in the languages whose `18h` is a time or a length.
-  @articles %{fr: "le", es: "el"}
-
   @lengths ~w(second minute hour day week month quarter year)
   @longest 4
 
@@ -85,22 +34,22 @@ defmodule Reckon.Tokenizer.BesideDays do
     repeats? = Enum.any?(tokens, &repeats?(&1, locale))
 
     cond do
-      language == :ja and repeats? ->
+      trait?(language, :particles) and repeats? ->
         tokens
         |> japanese()
         |> japanese_repeat()
 
-      language == :ja ->
+      trait?(language, :particles) ->
         japanese(tokens)
 
       repeats? ->
-        in_repeat(tokens, Map.fetch!(@beside, language), locale)
+        in_repeat(tokens, Language.fetch!(:beside_days_beside, language), locale)
 
       true ->
         beside(tokens, %{
-          beside: Map.fetch!(@beside, language),
-          counted_from: Map.fetch!(@counted_from, language),
-          article: Map.get(@articles, language)
+          beside: Language.fetch!(:beside_days_beside, language),
+          counted_from: Language.fetch!(:beside_days_counted_from, language),
+          article: Language.get(:beside_days_articles, language)
         })
     end
   end
@@ -151,12 +100,27 @@ defmodule Reckon.Tokenizer.BesideDays do
         beside_one(taken, words, locale) ++ in_repeat(after_it, words, locale)
 
       :error ->
-        [token | in_repeat(rest, words, locale)]
+        {part, rest} = half_a_day(token, rest, locale)
+
+        [token | part] ++ in_repeat(rest, words, locale)
     end
   end
 
   defp in_repeat([], _words, _locale) do
     []
+  end
+
+  # The day of `mezzo giorno prima di ogni lunedì` is not a whole one.
+  defp half_a_day(half, [%Token{value: "day"} = day | rest] = tokens, locale) do
+    if Lexicon.half?(String.downcase(half.source), locale) do
+      {[day], rest}
+    else
+      {[], tokens}
+    end
+  end
+
+  defp half_a_day(_token, tokens, _locale) do
+    {[], tokens}
   end
 
   # A repeat reads the side by its words.
@@ -170,8 +134,8 @@ defmodule Reckon.Tokenizer.BesideDays do
   # The words that say which side of a day another is on.
   @spec side_words(:before | :after, Locales.tag()) :: [String.t()]
   def side_words(side, locale) do
-    @sides
-    |> Map.fetch!(Locales.language(locale))
+    :beside_days_sides
+    |> Language.fetch!(Locales.language(locale))
     |> Map.fetch!(side)
   end
 
@@ -266,6 +230,12 @@ defmodule Reckon.Tokenizer.BesideDays do
       {:ok, taken, rest} -> [number, unit, side(taken, :after) | rest]
       :error -> [number, unit | beside(rest, words)]
     end
+  end
+
+  # The day of `20 €/giorno dopo il 5 giugno` is what the rate is for.
+  defp other_day([%Token{value: per} = rate, %Token{value: "day"} = day | rest], words)
+       when per in [:per, :divide] do
+    [rate, day | beside(rest, words)]
   end
 
   defp other_day([token | rest] = tokens, words) do

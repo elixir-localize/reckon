@@ -36,7 +36,7 @@ defmodule Reckon.HighlightTest do
     ]
 
     test "every segment list concatenates back to its source" do
-      for source <- @sources, locale <- [:en, :de, :fr, :ja] do
+      for source <- @sources, locale <- [:en, :de, :fr, :it, :ja] do
         rebuilt =
           source
           |> Highlight.line(locale: locale)

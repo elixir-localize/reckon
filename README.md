@@ -4,7 +4,7 @@ Reckon is a calculator that reads a line the way somebody would write it, in the
 
 ## Features
 
-* **Reads a language, and does not only format in it** — English, German, French, Spanish and Japanese, each with its own number format, names and phrasing.
+* **Reads a language, and does not only format in it** — English, German, French, Spanish, Italian and Japanese, each with its own number format, names and phrasing.
 
 * **Knows which English** — a locale is a language tag, so `3/4/2026` is 3 April to an `en-AU` reader and March 4 to an `en-US` one.
 
@@ -40,7 +40,7 @@ Reckon starts only an empty supervisor and reads no configuration of its own, bu
 
 ```elixir
 # The locales you read. Their data is downloaded.
-config :localize, supported_locales: [:en, :"en-GB", :"en-AU", :de, :fr, :es, :ja]
+config :localize, supported_locales: [:en, :"en-GB", :"en-AU", :de, :fr, :es, :it, :ja]
 
 # A time zone database. Localize's knows a fixed offset, such as `6pm GMT+2`,
 # and asks `tz` for the rest.

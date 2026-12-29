@@ -5,25 +5,9 @@ defmodule Reckon.RunningTotal do
   # value in a line of its own. `total` alone on a line is an aggregate, and is
   # `Reckon.Sheet`'s; `total: €50` and `total €50` are labels.
 
-  alias Reckon.{Lexicon, Locales}
+  import Reckon.Language, only: [trait?: 2]
 
-  # What goes before a value that a sum is done with.
-  @before %{
-    en: "of|of the|of our|on|on the|off|off the|from|plus|minus|times|split|divide|share",
-    de: "von|vom|von der|der|auf|auf die|plus|minus|mal|teile",
-    fr: "de|du|de la|sur|sur le|sur la|plus|moins|fois|partager|diviser",
-    es: "de|del|de la|sobre|sobre el|sobre la|más|menos|por|dividir|repartir",
-    ja: ""
-  }
-
-  # What goes after one.
-  @following %{
-    en: "split|shared|divided|between|among|plus|minus|less|times|in|per|with|as",
-    de: "geteilt|aufgeteilt|durch|auf|zwischen|plus|minus|mal|in|pro|mit",
-    fr: "divisé|divisée|partagé|partagée|entre|plus|moins|fois|en|par|avec",
-    es: "dividido|dividida|repartido|entre|más|menos|por|en|con",
-    ja: "の|を|から|に|×"
-  }
+  alias Reckon.{Language, Lexicon, Locales}
 
   @doc false
   # The word for the total, as it is written, where a sum is done with it.
@@ -60,7 +44,7 @@ defmodule Reckon.RunningTotal do
     word = Regex.escape(word)
 
     pattern =
-      if language == :ja do
+      if trait?(language, :unspaced) do
         ~r/^(.*?)(#{word})(.*)$/su
       else
         ~r/^(.*?)(?<![\p{L}\p{N}_-])(#{word})(?![\p{L}\p{N}_])(.*)$/isu
@@ -75,7 +59,11 @@ defmodule Reckon.RunningTotal do
   defp summed?(before, following, language) do
     Regex.match?(~r/[-+*×\/÷(−]\s*$/u, before) or
       Regex.match?(~r/^\s*[-+*×\/÷−^]/u, following) or
-      said?(~r/(?:^|\s)(?:#{@before[language]})\s+$/iu, before, language) or
+      said?(
+        ~r/(?:^|\s)(?:#{Language.get(:running_total_before, language)})\s+$/iu,
+        before,
+        language
+      ) or
       followed?(following, language)
   end
 
@@ -88,10 +76,13 @@ defmodule Reckon.RunningTotal do
   end
 
   defp followed?(following, :ja) do
-    Regex.match?(~r/^\s*(?:#{@following[:ja]})/u, following)
+    Regex.match?(~r/^\s*(?:#{Language.get(:running_total_following, :ja)})/u, following)
   end
 
   defp followed?(following, language) do
-    Regex.match?(~r/^\s+(?:#{@following[language]})(?!\p{L})/iu, following)
+    Regex.match?(
+      ~r/^\s+(?:#{Language.get(:running_total_following, language)})(?!\p{L})/iu,
+      following
+    )
   end
 end

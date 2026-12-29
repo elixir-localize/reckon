@@ -7,7 +7,9 @@ defmodule Reckon.Sky.Phases do
   # `Full Moon party $50` is a remark, so a line is asked for only where every word
   # of it is part of the question.
 
-  alias Reckon.{Locales, Temporal, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Locales, Temporal, Token}
   alias Reckon.Sky.Day
   alias Reckon.Temporal.{Moment, Window}
 
@@ -16,55 +18,6 @@ defmodule Reckon.Sky.Phases do
   @events (for side <- [:next, :last], phase <- Map.keys(@phases), into: %{} do
              {:"#{side}_#{phase}", {side, phase}}
            end)
-
-  @names %{
-    en: %{
-      new_moon: ["new moon"],
-      first_quarter: ["first quarter moon", "first quarter of the moon"],
-      full_moon: ["full moon"],
-      last_quarter: ["last quarter moon", "third quarter moon", "last quarter of the moon"]
-    },
-    de: %{
-      new_moon: ["neumond"],
-      first_quarter: ["zunehmender halbmond", "zunehmende halbmond"],
-      full_moon: ["vollmond"],
-      last_quarter: ["abnehmender halbmond", "abnehmende halbmond"]
-    },
-    fr: %{
-      new_moon: ["nouvelle lune"],
-      first_quarter: ["premier quartier de lune", "premier quartier"],
-      full_moon: ["pleine lune"],
-      last_quarter: ["dernier quartier de lune", "dernier quartier"]
-    },
-    es: %{
-      new_moon: ["luna nueva"],
-      first_quarter: ["cuarto creciente"],
-      full_moon: ["luna llena"],
-      last_quarter: ["cuarto menguante"]
-    },
-    ja: %{
-      new_moon: ["新月"],
-      first_quarter: ["上弦の月"],
-      full_moon: ["満月"],
-      last_quarter: ["下弦の月"]
-    }
-  }
-
-  @last %{
-    en: ~w(last previous),
-    de: ~w(letzter letzte letzten),
-    fr: ~w(dernière précédente),
-    es: ~w(última último anterior),
-    ja: ~w(前 前回 先)
-  }
-
-  @around %{
-    en: ~w(next the when is was in on after since of ? a coming),
-    de: ~w(nächster nächste nächsten der den wann ist war im in am nach ab ?),
-    fr: ~w(prochaine prochain la le quand est était en au après de à ?),
-    es: ~w(próxima próximo siguiente la el cuándo cuando es fue en de del después ?),
-    ja: ~w(次 次回 の は いつ が です か ですか いつですか ？ ? 後)
-  }
 
   @doc false
   @spec events() :: [atom()]
@@ -105,7 +58,7 @@ defmodule Reckon.Sky.Phases do
     with {:ok, phase, rest} <- named(words, language) do
       cond do
         not Enum.all?(rest, &known?(&1, language)) -> :error
-        Enum.any?(rest, &(&1 in Map.fetch!(@last, language))) -> {:ok, last(phase)}
+        Enum.any?(rest, &(&1 in Language.fetch!(:phases_last, language))) -> {:ok, last(phase)}
         true -> {:ok, next(phase)}
       end
     end
@@ -134,7 +87,7 @@ defmodule Reckon.Sky.Phases do
   # The phase, and the words of the line that are not its name.
   defp named(words, language) do
     joiner =
-      if language == :ja do
+      if trait?(language, :unspaced) do
         ""
       else
         " "
@@ -142,7 +95,7 @@ defmodule Reckon.Sky.Phases do
 
     line = Enum.join(words, joiner)
 
-    Enum.find_value(Map.fetch!(@names, language), :error, fn {phase, names} ->
+    Enum.find_value(Language.fetch!(:phases_names, language), :error, fn {phase, names} ->
       name = Enum.find(names, &String.contains?(line, &1))
 
       if name do
@@ -162,7 +115,8 @@ defmodule Reckon.Sky.Phases do
   end
 
   defp known?(word, language) do
-    word in Map.fetch!(@around, language) or word in Map.fetch!(@last, language)
+    word in Language.fetch!(:phases_around, language) or
+      word in Language.fetch!(:phases_last, language)
   end
 
   defp next(:new_moon) do

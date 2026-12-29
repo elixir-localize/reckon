@@ -11,13 +11,13 @@ defmodule Reckon.Locales do
 
   This is also why `resolve/1` takes any tag and `suggestions/0` only suggests.
   The useful set of tags is not enumerable: somebody will want `en-IE` or
-  `es-CO`, and a menu of five languages cannot express either.
+  `es-CO`, and a menu of six languages cannot express either.
 
   ## Why not simply accept anything valid
 
-  `Localize.validate_locale/1` accepts `it` and `pt-BR` whether or not their
+  `Localize.validate_locale/1` accepts `nl` and `pt-BR` whether or not their
   CLDR data was ever downloaded, and without that data they fall back to the
-  default locale — so `1.234,5` in Italian would be read with English rules and
+  default locale — so `1.234,5` in Dutch would be read with English rules and
   answered confidently and wrongly.
 
   So a tag is accepted here only when its *language* has data, and is one that
@@ -115,8 +115,8 @@ defmodule Reckon.Locales do
       iex> {to_string(tag), tag.territory}
       {"en-AU", :AU}
 
-      iex> Reckon.Locales.resolve("it")
-      {:error, {:unsupported, "it"}}
+      iex> Reckon.Locales.resolve("nl")
+      {:error, {:unsupported, "nl"}}
 
       iex> Reckon.Locales.resolve("not a locale")
       {:error, :unknown}

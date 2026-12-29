@@ -8,62 +8,11 @@ defmodule Reckon.Temporal.ZoneQuestion do
   # The place a time is in is the one said nearest to it, and the other is the one
   # that is asked about.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Localize.Duration
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Zones
-
-  # What stands before two places with `and` between them, and after them in
-  # Japanese.
-  @differences %{
-    en: [
-      "time difference between",
-      "time difference from",
-      "time zone difference between",
-      "difference in time between",
-      "difference between",
-      "hours between"
-    ],
-    de: [
-      "zeitunterschied zwischen",
-      "zeitverschiebung zwischen",
-      "zeitdifferenz zwischen",
-      "unterschied zwischen",
-      "stunden zwischen"
-    ],
-    fr: [
-      "décalage horaire entre",
-      "décalage entre",
-      "différence d'heure entre",
-      "différence horaire entre",
-      "heures entre"
-    ],
-    es: [
-      "diferencia horaria entre",
-      "diferencia de horario entre",
-      "diferencia de hora entre",
-      "diferencia de horas entre",
-      "diferencia entre",
-      "horas entre"
-    ],
-    ja: ["の時差", "の時差は", "の時差は何時間", "の時差何時間"]
-  }
-
-  @questions %{
-    en: ["what time", "what's the time"],
-    de: ["wie viel uhr", "wieviel uhr", "wie spät"],
-    fr: ["quelle heure"],
-    es: ["qué hora", "que hora"],
-    ja: ["何時"]
-  }
-
-  # The other words that such a sentence has.
-  @around %{
-    en: ~w(what what's time is it it's its in at when if the then , will be local),
-    de: ~w(wie viel wieviel uhr spät ist es in um wenn dann , was),
-    fr: ~w(quelle heure est est-il il à en quand si , alors c'est lorsqu'il qu'il sera),
-    es: ~w(qué que hora es son la las en a cuando si , entonces será serán),
-    ja: ~w(が の は で とき 時 時間 何時 なら だと です ですか 、 か に と)
-  }
 
   @marks ["?", "？", "."]
 
@@ -101,7 +50,7 @@ defmodule Reckon.Temporal.ZoneQuestion do
     words = Enum.reject(tokens, &(&1.kind == :zone or &1.value in [:intersect, :to]))
     joined = Enum.any?(tokens, &(&1.value in [:intersect, :to]))
 
-    if joined and said(words, language) in Map.fetch!(@differences, language) do
+    if joined and said(words, language) in Language.fetch!(:zone_question_differences, language) do
       {:ok, {:zone_difference, one.value, other.value}}
     else
       :error
@@ -208,7 +157,7 @@ defmodule Reckon.Temporal.ZoneQuestion do
   defp distance(place, time, tokens, language) do
     apart = Enum.find_index(tokens, &(&1 == time)) - Enum.find_index(tokens, &(&1 == place))
 
-    if language == :ja and apart < 0 do
+    if trait?(language, :particles) and apart < 0 do
       length(tokens)
     else
       abs(apart)
@@ -216,11 +165,11 @@ defmodule Reckon.Temporal.ZoneQuestion do
   end
 
   defp question?(words, language) do
-    known = Map.fetch!(@around, language)
+    known = Language.fetch!(:zone_question_around, language)
     words = Enum.map(words, &plain/1)
     line = Enum.join(words, " ")
 
-    Enum.any?(Map.fetch!(@questions, language), &String.contains?(line, &1)) and
+    Enum.any?(Language.fetch!(:zone_question_questions, language), &String.contains?(line, &1)) and
       Enum.all?(words, &(&1 in known))
   end
 

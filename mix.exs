@@ -190,10 +190,11 @@ defmodule Reckon.MixProject do
       ],
       Grammar: [
         Reckon.Grammar,
+        Reckon.Language,
         Reckon.Tree
       ],
       Internals: [
-        ~r/^Reckon\.(?!CLI$|Repl$|OwnUnits$|Line$|Sheet$|Value$|Highlight$|Locales$|Refusal$|Telemetry$|Timeline$|Grammar$|Tree$)/
+        ~r/^Reckon\.(?!CLI$|Repl$|OwnUnits$|Line$|Sheet$|Value$|Highlight$|Locales$|Refusal$|Telemetry$|Timeline$|Grammar$|Language$|Tree$)/
       ]
     ]
   end

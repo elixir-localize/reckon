@@ -13,196 +13,13 @@ defmodule Reckon.Temporal.CalendarFact do
   # spaces, since a tokenizer takes `l'année` and `何週目` apart in its own way. What
   # is between has to be a day and nothing else.
 
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
   alias Reckon.Tokenizer.PeriodParts
 
   # The weeks of ISO 8601.
   @iso_weeks {1, 4}
 
   @marks ["?", "？", "."]
-
-  # Before the day, and after it.
-  @week %{
-    en: [
-      {"week number of", ""},
-      {"week number for", ""},
-      {"week number on", ""},
-      {"the week number of", ""},
-      {"what is the week number of", ""},
-      {"what is the week number for", ""},
-      {"what week number is", ""},
-      {"what week number was", ""},
-      {"what week is", ""},
-      {"what week was", ""},
-      {"what week is", "in"},
-      {"which week is", ""},
-      {"which week is", "in"},
-      {"what week of the year is", ""},
-      {"which week of the year is", ""},
-      {"calendar week of", ""}
-    ],
-    de: [
-      {"welche kalenderwoche ist", ""},
-      {"welche kalenderwoche war", ""},
-      {"welche kw ist", ""},
-      {"welche kw war", ""},
-      {"welche woche ist", ""},
-      {"in welcher kalenderwoche ist", ""},
-      {"in welcher kalenderwoche liegt", ""},
-      {"in welcher kw ist", ""},
-      {"in welcher kw liegt", ""},
-      {"kalenderwoche am", ""},
-      {"kalenderwoche vom", ""},
-      {"kw am", ""},
-      {"kw vom", ""}
-    ],
-    fr: [
-      {"numéro de semaine du", ""},
-      {"numéro de semaine de", ""},
-      {"numéro de la semaine du", ""},
-      {"quelle semaine est", ""},
-      {"quel numéro de semaine est", ""},
-      {"dans quelle semaine est", ""},
-      {"dans quelle semaine tombe", ""}
-    ],
-    es: [
-      {"número de semana del", ""},
-      {"número de semana de", ""},
-      {"número de la semana del", ""},
-      {"qué semana es", ""},
-      {"qué número de semana es", ""},
-      {"en qué semana cae", ""},
-      {"en qué semana está", ""}
-    ],
-    ja: [
-      {"", "は何週目"},
-      {"", "は第何週"},
-      {"", "は年の何週目"},
-      {"", "は年の第何週"},
-      {"", "の週番号"}
-    ]
-  }
-
-  # Before `semana del 5 de junio`, which is read as one token. `número de lunes en
-  # 2027` counts them.
-  @before_week %{
-    fr: [{"numéro de", ""}, {"numéro de la", ""}],
-    es: [{"número de", ""}, {"número de la", ""}]
-  }
-
-  @week_now %{
-    en: [
-      "what week is it",
-      "what week number is it",
-      "which week is it",
-      "what is the week number",
-      "what week of the year is it",
-      "which week of the year is it",
-      "current week number"
-    ],
-    de: [
-      "welche kalenderwoche ist es",
-      "welche kalenderwoche haben wir",
-      "welche kw ist es",
-      "welche kw haben wir",
-      "welche woche haben wir",
-      "aktuelle kalenderwoche",
-      "aktuelle kw"
-    ],
-    fr: [
-      "quelle semaine sommes-nous",
-      "en quelle semaine sommes-nous",
-      "dans quelle semaine sommes-nous",
-      "quel est le numéro de la semaine"
-    ],
-    es: ["en qué semana estamos", "qué semana es", "qué número de semana es"],
-    ja: ["何週目", "第何週", "週番号"]
-  }
-
-  @day %{
-    en: [
-      {"what day of the year is", ""},
-      {"what day of the year was", ""},
-      {"which day of the year is", ""},
-      {"day of the year of", ""},
-      {"day of the year for", ""},
-      {"day of year of", ""},
-      {"day of year for", ""}
-    ],
-    de: [
-      {"welcher tag des jahres ist", ""},
-      {"welcher tag des jahres war", ""},
-      {"der wievielte tag des jahres ist", ""},
-      {"wievielter tag des jahres ist", ""}
-    ],
-    fr: [
-      {"quel jour de l'année est", ""},
-      {"quel jour de l'année était", ""},
-      {"numéro du jour du", ""}
-    ],
-    es: [
-      {"qué día del año es", ""},
-      {"qué día del año fue", ""},
-      {"número de día del", ""}
-    ],
-    ja: [{"", "は年の何日目"}, {"", "は一年の何日目"}, {"", "は1年の何日目"}]
-  }
-
-  @day_now %{
-    en: ["what day of the year is it", "which day of the year is it"],
-    de: ["welcher tag des jahres ist es"],
-    fr: ["quel jour de l'année sommes-nous"],
-    es: [],
-    ja: []
-  }
-
-  @leap %{
-    en: [
-      {"is", "a leap year"},
-      {"was", "a leap year"},
-      {"will", "be a leap year"},
-      {"is", "leap year"},
-      {"", "is a leap year"}
-    ],
-    de: [
-      {"ist", "ein schaltjahr"},
-      {"war", "ein schaltjahr"},
-      {"wird", "ein schaltjahr"},
-      {"ist das jahr", "ein schaltjahr"}
-    ],
-    fr: [
-      {"", "est-elle bissextile"},
-      {"", "est-elle une année bissextile"},
-      {"", "est-il bissextile"},
-      {"l'année", "est-elle bissextile"},
-      {"est-ce que", "est bissextile"},
-      {"est-ce que", "est une année bissextile"}
-    ],
-    es: [
-      {"es", "bisiesto"},
-      {"es", "un año bisiesto"},
-      {"es", "año bisiesto"},
-      {"fue", "bisiesto"},
-      {"fue", "un año bisiesto"},
-      {"será", "bisiesto"},
-      {"será", "un año bisiesto"},
-      {"es bisiesto", ""}
-    ],
-    ja: [
-      {"", "年はうるう年"},
-      {"", "年は閏年"},
-      {"", "年はうるう年ですか"},
-      {"", "年は閏年ですか"}
-    ]
-  }
-
-  @articles %{
-    en: ~w(the),
-    de: ~w(der dem den),
-    fr: ~w(le du),
-    es: ~w(el del),
-    ja: []
-  }
 
   # What makes a Japanese question polite.
   @polite "ですか"
@@ -278,7 +95,7 @@ defmodule Reckon.Temporal.CalendarFact do
   end
 
   defp leap_year(tokens, language) do
-    case asked(tokens, @leap[language]) do
+    case asked(tokens, Language.get(:calendar_fact_leap, language)) do
       {:ok, [%Token{kind: :number, value: year}]} when is_integer(year) and year in 1..9999 ->
         {:ok, {:leap_year, year}}
 
@@ -294,11 +111,11 @@ defmodule Reckon.Temporal.CalendarFact do
   end
 
   defp place(tokens, language) do
-    with :error <- now(tokens, :week, @week_now[language]),
-         :error <- now(tokens, :day, @day_now[language]),
-         :error <- before_week(tokens, Map.get(@before_week, language, [])),
-         :error <- of_day(tokens, :week, @week[language], language) do
-      of_day(tokens, :day, @day[language], language)
+    with :error <- now(tokens, :week, Language.get(:calendar_fact_week_now, language)),
+         :error <- now(tokens, :day, Language.get(:calendar_fact_day_now, language)),
+         :error <- before_week(tokens, Language.get(:calendar_fact_before_week, language, [])),
+         :error <- of_day(tokens, :week, Language.get(:calendar_fact_week, language), language) do
+      of_day(tokens, :day, Language.get(:calendar_fact_day, language), language)
     end
   end
 
@@ -325,7 +142,7 @@ defmodule Reckon.Temporal.CalendarFact do
   defp of_day(tokens, part, questions, language) do
     with {:ok, [_ | _] = day} <- asked(tokens, questions) do
       day
-      |> without_article(@articles[language])
+      |> without_article(Language.get(:calendar_fact_articles, language))
       |> a_day(part)
     end
   end

@@ -49,6 +49,8 @@ defmodule Reckon.Grammar.Words do
     fr: ~w(janvier février mars avril mai juin juillet août septembre octobre novembre décembre),
     es:
       ~w(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre),
+    it:
+      ~w(gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre),
     ja: ~w(1月 2月 3月 4月 5月 6月 7月 8月 9月 10月 11月 12月)
   }
 
@@ -57,6 +59,7 @@ defmodule Reckon.Grammar.Words do
     de: ~w(Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag),
     fr: ~w(lundi mardi mercredi jeudi vendredi samedi dimanche),
     es: ~w(lunes martes miércoles jueves viernes sábado domingo),
+    it: ~w(lunedì martedì mercoledì giovedì venerdì sabato domenica),
     ja: ~w(月曜日 火曜日 水曜日 木曜日 金曜日 土曜日 日曜日)
   }
 
@@ -93,6 +96,14 @@ defmodule Reckon.Grammar.Words do
       week: {"semana", "semanas"},
       month: {"mes", "meses"},
       year: {"año", "años"}
+    },
+    it: %{
+      minute: {"minuto", "minuti"},
+      hour: {"ora", "ore"},
+      day: {"giorno", "giorni"},
+      week: {"settimana", "settimane"},
+      month: {"mese", "mesi"},
+      year: {"anno", "anni"}
     },
     ja: %{
       minute: {"分", "分"},
@@ -152,6 +163,17 @@ defmodule Reckon.Grammar.Words do
       250 => "doscientos cincuenta",
       1000 => "mil"
     },
+    it: %{
+      2 => "due",
+      3 => "tre",
+      5 => "cinque",
+      10 => "dieci",
+      12 => "dodici",
+      21 => "ventuno",
+      100 => "cento",
+      250 => "duecentocinquanta",
+      1000 => "mille"
+    },
     ja: %{
       1 => "一",
       2 => "二",
@@ -206,6 +228,24 @@ defmodule Reckon.Grammar.Words do
         -1 => "último"
       }
     },
+    it: %{
+      "f" => %{
+        1 => "prima",
+        2 => "seconda",
+        3 => "terza",
+        4 => "quarta",
+        5 => "quinta",
+        -1 => "ultima"
+      },
+      "m" => %{
+        1 => "primo",
+        2 => "secondo",
+        3 => "terzo",
+        4 => "quarto",
+        5 => "quinto",
+        -1 => "ultimo"
+      }
+    },
     de: %{1 => "erst", 2 => "zweit", 3 => "dritt", 4 => "viert", 5 => "fünft", -1 => "letzt"},
     ja: %{1 => "第1", 2 => "第2", 3 => "第3", 4 => "第4", 5 => "第5", -1 => "最終"}
   }
@@ -217,6 +257,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Meter", "Meter", "m"],
       fr: ["mètre", "mètres", "m"],
       es: ["metro", "metros", "m"],
+      it: ["metro", "metri", "m"],
       ja: ["メートル", "メートル", "m"]
     },
     "kilometer" => %{
@@ -224,6 +265,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Kilometer", "Kilometer", "km"],
       fr: ["kilomètre", "kilomètres", "km"],
       es: ["kilómetro", "kilómetros", "km"],
+      it: ["chilometro", "chilometri", "km"],
       ja: ["キロメートル", "キロメートル", "km"]
     },
     "centimeter" => %{
@@ -231,6 +273,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Zentimeter", "Zentimeter", "cm"],
       fr: ["centimètre", "centimètres", "cm"],
       es: ["centímetro", "centímetros", "cm"],
+      it: ["centimetro", "centimetri", "cm"],
       ja: ["センチメートル", "センチメートル", "cm"]
     },
     "mile" => %{
@@ -238,6 +281,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Meile", "Meilen", "mi"],
       fr: ["mile", "miles", "mi"],
       es: ["milla", "millas", "mi"],
+      it: ["miglio", "miglia", "mi"],
       ja: ["マイル", "マイル", "mi"]
     },
     "foot" => %{
@@ -245,6 +289,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Fuß", "Fuß", "ft"],
       fr: ["pied", "pieds", "ft"],
       es: ["pie", "pies", "ft"],
+      it: ["piede", "piedi", "ft"],
       ja: ["フィート", "フィート", "ft"]
     },
     "inch" => %{
@@ -252,6 +297,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Zoll", "Zoll"],
       fr: ["pouce", "pouces"],
       es: ["pulgada", "pulgadas"],
+      it: ["pollice", "pollici"],
       ja: ["インチ", "インチ"]
     },
     "kilogram" => %{
@@ -259,6 +305,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Kilogramm", "Kilogramm", "kg"],
       fr: ["kilogramme", "kilogrammes", "kg"],
       es: ["kilogramo", "kilogramos", "kg"],
+      it: ["chilogrammo", "chilogrammi", "kg"],
       ja: ["キログラム", "キログラム", "kg"]
     },
     "gram" => %{
@@ -266,6 +313,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Gramm", "Gramm", "g"],
       fr: ["gramme", "grammes", "g"],
       es: ["gramo", "gramos", "g"],
+      it: ["grammo", "grammi", "g"],
       ja: ["グラム", "グラム", "g"]
     },
     "pound" => %{
@@ -273,6 +321,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Pfund", "Pfund", "lb"],
       fr: ["livre", "livres", "lb"],
       es: ["libra", "libras", "lb"],
+      it: ["libbra", "libbre", "lb"],
       ja: ["ポンド", "ポンド", "lb"]
     },
     "ounce" => %{
@@ -280,6 +329,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Unze", "Unzen", "oz"],
       fr: ["once", "onces", "oz"],
       es: ["onza", "onzas", "oz"],
+      it: ["oncia", "once", "oz"],
       ja: ["オンス", "オンス", "oz"]
     },
     "liter" => %{
@@ -287,6 +337,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Liter", "Liter", "l"],
       fr: ["litre", "litres", "l"],
       es: ["litro", "litros", "l"],
+      it: ["litro", "litri", "l"],
       ja: ["リットル", "リットル", "l"]
     },
     "milliliter" => %{
@@ -294,6 +345,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Milliliter", "Milliliter", "ml"],
       fr: ["millilitre", "millilitres", "ml"],
       es: ["mililitro", "mililitros", "ml"],
+      it: ["millilitro", "millilitri", "ml"],
       ja: ["ミリリットル", "ミリリットル", "ml"]
     },
     "celsius" => %{
@@ -301,6 +353,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Grad Celsius", "Grad Celsius", "°C"],
       fr: ["degré Celsius", "degrés Celsius", "°C"],
       es: ["grado Celsius", "grados Celsius", "°C"],
+      it: ["grado Celsius", "gradi Celsius", "°C"],
       ja: ["°C", "°C"]
     },
     "fahrenheit" => %{
@@ -308,6 +361,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Grad Fahrenheit", "Grad Fahrenheit", "°F"],
       fr: ["degré Fahrenheit", "degrés Fahrenheit", "°F"],
       es: ["grado Fahrenheit", "grados Fahrenheit", "°F"],
+      it: ["grado Fahrenheit", "gradi Fahrenheit", "°F"],
       ja: ["°F", "°F"]
     },
     "gigabyte" => %{
@@ -315,6 +369,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Gigabyte", "Gigabyte", "GB"],
       fr: ["gigaoctet", "gigaoctets", "Go"],
       es: ["gigabyte", "gigabytes", "GB"],
+      it: ["gigabyte", "gigabyte", "GB"],
       ja: ["ギガバイト", "ギガバイト", "GB"]
     },
     "megabyte" => %{
@@ -322,6 +377,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Megabyte", "Megabyte", "MB"],
       fr: ["mégaoctet", "mégaoctets", "Mo"],
       es: ["megabyte", "megabytes", "MB"],
+      it: ["megabyte", "megabyte", "MB"],
       ja: ["メガバイト", "メガバイト", "MB"]
     },
     "square-meter" => %{
@@ -329,6 +385,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Quadratmeter", "Quadratmeter", "m²"],
       fr: ["mètre carré", "mètres carrés", "m²"],
       es: ["metro cuadrado", "metros cuadrados", "m²"],
+      it: ["metro quadrato", "metri quadrati", "m²"],
       ja: ["平方メートル", "平方メートル", "m²"]
     },
     "square-foot" => %{
@@ -336,6 +393,7 @@ defmodule Reckon.Grammar.Words do
       de: ["Quadratfuß", "Quadratfuß"],
       fr: ["pied carré", "pieds carrés"],
       es: ["pie cuadrado", "pies cuadrados"],
+      it: ["piede quadrato", "piedi quadrati"],
       ja: ["平方フィート", "平方フィート"]
     }
   }
@@ -347,6 +405,7 @@ defmodule Reckon.Grammar.Words do
       de: {[], ["€"], "Euro"},
       fr: {[], ["€"], "euros"},
       es: {[], ["€"], "euros"},
+      it: {[], ["€"], "euro"},
       ja: {["€"], [], "ユーロ"}
     },
     JPY: %{
@@ -354,6 +413,7 @@ defmodule Reckon.Grammar.Words do
       de: {[], ["¥"], "Yen"},
       fr: {[], [], "yens"},
       es: {[], [], "yenes"},
+      it: {[], [], "yen"},
       ja: {["¥", "￥"], ["円"], nil}
     },
     USD: %{
@@ -361,17 +421,19 @@ defmodule Reckon.Grammar.Words do
       de: {[], ["$"], "Dollar"},
       fr: {[], ["$"], "dollars"},
       es: {[], [], "dólares"},
+      it: {[], [], "dollari"},
       ja: {["$"], [], "ドル"}
     }
   }
 
   @places %{
-    "Asia/Tokyo" => %{en: "Tokyo", de: "Tokio", fr: "Tokyo", es: "Tokio", ja: "東京"},
+    "Asia/Tokyo" => %{en: "Tokyo", de: "Tokio", fr: "Tokyo", es: "Tokio", it: "Tokyo", ja: "東京"},
     "Europe/London" => %{
       en: "London",
       de: "London",
       fr: "Londres",
       es: "Londres",
+      it: "Londra",
       ja: "ロンドン"
     },
     "America/New_York" => %{
@@ -379,6 +441,7 @@ defmodule Reckon.Grammar.Words do
       de: "New York",
       fr: "New York",
       es: "Nueva York",
+      it: "New York",
       ja: "ニューヨーク"
     },
     "Australia/Sydney" => %{
@@ -386,24 +449,51 @@ defmodule Reckon.Grammar.Words do
       de: "Sydney",
       fr: "Sydney",
       es: "Sídney",
+      it: "Sydney",
       ja: "シドニー"
     }
   }
 
   @names %{
-    price: %{en: "price", de: "Preis", fr: "prix", es: "precio", ja: "価格"},
-    total: %{en: "total", de: "Summe", fr: "total", es: "total", ja: "合計"},
-    budget: %{en: "budget", de: "Budget", fr: "budget", es: "presupuesto", ja: "予算"},
-    launch: %{en: "launch", de: "Start", fr: "départ", es: "salida", ja: "開始"},
-    meeting: %{en: "meeting", de: "Treffen", fr: "réunion", es: "reunión", ja: "会議"},
-    arrival: %{en: "arrival", de: "Ankunft", fr: "arrivée", es: "llegada", ja: "到着"},
-    tax: %{en: "VAT", de: "MwSt", fr: "TVA", es: "IVA", ja: "消費税"}
+    price: %{en: "price", de: "Preis", fr: "prix", es: "precio", it: "prezzo", ja: "価格"},
+    total: %{en: "total", de: "Summe", fr: "total", es: "total", it: "totale", ja: "合計"},
+    budget: %{en: "budget", de: "Budget", fr: "budget", es: "presupuesto", it: "budget", ja: "予算"},
+    launch: %{en: "launch", de: "Start", fr: "départ", es: "salida", it: "partenza", ja: "開始"},
+    meeting: %{
+      en: "meeting",
+      de: "Treffen",
+      fr: "réunion",
+      es: "reunión",
+      it: "riunione",
+      ja: "会議"
+    },
+    arrival: %{en: "arrival", de: "Ankunft", fr: "arrivée", es: "llegada", it: "arrivo", ja: "到着"},
+    tax: %{en: "VAT", de: "MwSt", fr: "TVA", es: "IVA", it: "IVA", ja: "消費税"}
   }
 
   # What groups the thousands and what stands before a fraction.
-  @marks %{en: {",", "."}, de: {".", ","}, fr: {" ", ","}, es: {".", ","}, ja: {",", "."}}
+  @marks %{
+    en: {",", "."},
+    de: {".", ","},
+    fr: {" ", ","},
+    es: {".", ","},
+    it: {".", ","},
+    ja: {",", "."}
+  }
 
   @feminine [:minute, :hour, :week]
+
+  # An article as it is before a consonant and before a vowel.
+  @articles %{
+    "il" => {"il ", "l'"},
+    "del" => {"del ", "dell'"},
+    "al" => {"al ", "all'"},
+    "dal" => {"dal ", "dall'"},
+    "le" => {"le ", "l'"},
+    "alle" => {"alle ", "all'"},
+    "dalle" => {"dalle ", "dall'"},
+    "delle" => {"delle ", "dell'"}
+  }
 
   @doc """
   The ways a language writes a slot.
@@ -464,6 +554,15 @@ defmodule Reckon.Grammar.Words do
     [String.replace(name(@weekdays.es, day), ~r/o$/u, "os")]
   end
 
+  # Only Sunday has a gender and a plural of its own.
+  def said(:weekday, 7, :it, "many") do
+    ["tutte le domeniche"]
+  end
+
+  def said(:weekday, day, :it, "many") do
+    ["tutti i #{name(@weekdays.it, day)}"]
+  end
+
   def said(:weekday, day, language, "many") when language in [:en, :fr] do
     [name(@weekdays[language], day) <> "s"]
   end
@@ -480,7 +579,7 @@ defmodule Reckon.Grammar.Words do
     [@ordinals.de[position] <> ending]
   end
 
-  def said(:position, position, language, gender) when language in [:fr, :es] do
+  def said(:position, position, language, gender) when language in [:fr, :es, :it] do
     [@ordinals[language][gender][position]]
   end
 
@@ -503,7 +602,7 @@ defmodule Reckon.Grammar.Words do
   def said(:percent, number, language, _form) do
     [figure | _others] = digits(language, number)
 
-    if language in [:en, :ja] do
+    if language in [:en, :it, :ja] do
       ["#{figure}%"]
     else
       ["#{figure} %", "#{figure}%"]
@@ -578,12 +677,31 @@ defmodule Reckon.Grammar.Words do
       ["#{figure} #{code}"] ++ named_money(language, figure, name)
   end
 
+  # `il`, `del`, `al` and `dal` lose their vowel before one, `dell'8 marzo`.
+  def said(:date, date, :it, article) when is_map_key(@articles, article) do
+    [said | _others] = said(:date, date, :it, nil)
+
+    [elided(article, elem(date, 2) in [8, 11]) <> said]
+  end
+
   def said(:date, {:nearest, month, day}, language, _form) do
     date(language, month, day)
   end
 
   def said(:date, {year, month, day}, language, _form) do
     date(language, month, day, year)
+  end
+
+  # `alle 9:00`, and `all'1:00` for the one hour that is one.
+  def said(:time, {hour, minute} = time, :it, article) when is_map_key(@articles, article) do
+    [said | _others] = said(:time, time, :it, nil)
+    before = elided(article, hour == 1)
+
+    if minute == 0 do
+      [before <> said, "#{before}#{hour}"]
+    else
+      [before <> said]
+    end
   end
 
   # As the clock has it, which no language takes for a length of time.
@@ -610,6 +728,16 @@ defmodule Reckon.Grammar.Words do
 
   def said(:name, name, language, _form) do
     [@names[name][language]]
+  end
+
+  defp elided(article, vowel?) do
+    {whole, short} = @articles[article]
+
+    if vowel? do
+      short
+    else
+      whole
+    end
   end
 
   defp month(language, month) do
@@ -642,6 +770,10 @@ defmodule Reckon.Grammar.Words do
 
   defp counted(:ja, figures, name) do
     Enum.map(figures, &(&1 <> name))
+  end
+
+  defp counted(:it, ["un'"], name) do
+    ["un'" <> name]
   end
 
   defp counted(_language, figures, name) do
@@ -695,6 +827,15 @@ defmodule Reckon.Grammar.Words do
       ["una"]
     else
       ["un"]
+    end
+  end
+
+  # `un'ora` is one word to the clock and two to the eye.
+  defp count_word(:it, 1, unit, _form) do
+    case unit do
+      :hour -> ["un'"]
+      :week -> ["una"]
+      _masculine -> ["un"]
     end
   end
 
@@ -752,6 +893,10 @@ defmodule Reckon.Grammar.Words do
 
   defp ordinal_digits(:es, position) do
     ["#{position}.º"]
+  end
+
+  defp ordinal_digits(:it, position) do
+    ["#{position}º"]
   end
 
   defp ordinal_digits(:ja, position) do
@@ -853,6 +998,10 @@ defmodule Reckon.Grammar.Words do
     ["#{day} de #{month(:es, month)}"]
   end
 
+  defp date(:it, month, day) do
+    ["#{day} #{month(:it, month)}"]
+  end
+
   defp date(:ja, month, day) do
     ["#{month}月#{day}日"]
   end
@@ -890,6 +1039,14 @@ defmodule Reckon.Grammar.Words do
   defp date(:es, month, day, year) do
     [
       "#{day} de #{month(:es, month)} de #{year}",
+      "#{pad(day)}/#{pad(month)}/#{year}",
+      iso(year, month, day)
+    ]
+  end
+
+  defp date(:it, month, day, year) do
+    [
+      "#{day} #{month(:it, month)} #{year}",
       "#{pad(day)}/#{pad(month)}/#{year}",
       iso(year, month, day)
     ]
@@ -943,6 +1100,10 @@ defmodule Reckon.Grammar.Words do
 
   defp time(:es, hour, minute) do
     ["#{hour}:#{pad(minute)}", "#{hour}:#{pad(minute)} h", spanish_half(hour, minute)]
+  end
+
+  defp time(:it, hour, minute) do
+    ["#{hour}:#{pad(minute)}"]
   end
 
   defp time(:ja, hour, 0) do

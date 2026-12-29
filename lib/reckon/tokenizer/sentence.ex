@@ -9,8 +9,10 @@ defmodule Reckon.Tokenizer.Sentence do
   # abbreviation stays, `9 p.m.`, `2 Std.` and `600 v. Chr.`, as does the
   # one that makes an ordinal in German, `jeden 15.`. A `!` after a number is a factorial.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Weekdays
-  alias Reckon.{Currency, Lexicon, Locales, Plain, Units}
+  alias Reckon.{Currency, Language, Lexicon, Locales, Plain, Units}
   alias Reckon.Tokenizer.Spelled
 
   # The last mark of a line, with the word before it.
@@ -23,7 +25,6 @@ defmodule Reckon.Tokenizer.Sentence do
   # `1. Juni`.
   @marker ~r/^\s*(?:[-*•‣◦]|\d{1,2}\))\s+(?:\[[ xX]?\]\s*)?(?=(\p{L}+))/u
   @list ~r/^\s*(?:[-*•‣◦]|\d{1,2}[.)])\s+(?:\[[ xX]?\]\s*)?(?=(\p{L}+))/u
-  @numbered %{en: @list, fr: @list, es: @list}
 
   @article ~r/^\s*(A)(?=\s+[\p{L}\p{N}])/u
 
@@ -58,7 +59,12 @@ defmodule Reckon.Tokenizer.Sentence do
   # `- milk $4`, `2) milk $4`. A dash before a number or a name of the sheet's is
   # a minus sign.
   defp marker(text, language, names) do
-    pattern = Map.get(@numbered, language, @marker)
+    pattern =
+      if Language.get(:sentence_numbered, language, false) do
+        @list
+      else
+        @marker
+      end
 
     case Regex.run(pattern, text, return: :index) do
       [{start, length}, word] ->
@@ -73,7 +79,7 @@ defmodule Reckon.Tokenizer.Sentence do
     end
   end
 
-  defp article(text, language, names) when language in [:en, :es, :fr] do
+  defp article(text, language, names) when trait?(language, :a_begins_a_sentence) do
     case Regex.run(@article, text, return: :index) do
       [_whole, {start, length}] ->
         if "A" in names do

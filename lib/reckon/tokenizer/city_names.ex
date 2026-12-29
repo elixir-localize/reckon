@@ -8,7 +8,9 @@ defmodule Reckon.Tokenizer.CityNames do
   # `Reckon.Sky` reads a city with its state itself, since it wants to know where the city
   # is and not only its zone.
 
-  alias Reckon.{Locales, Sky, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Sky, Token}
   alias Reckon.Sky.Place
   alias Reckon.Temporal.Zones
   alias Reckon.Tokenizer.Places
@@ -18,8 +20,7 @@ defmodule Reckon.Tokenizer.CityNames do
   @kinds [:keyword, :operator, :temporal, :number, :money]
 
   # What makes a line one about two clocks, and what follows the name of one.
-  @differences ~w(difference zeitunterschied zeitverschiebung zeitdifferenz décalage horaire
-    horaria 時差)
+  @differences Language.words(:city_names_differences)
   @clocks ~w(time)
 
   @now ~w(時刻 時間 現在 現在時刻 今 何時)
@@ -150,9 +151,14 @@ defmodule Reckon.Tokenizer.CityNames do
   defp place([%Token{kind: kind} | _rest] = tokens, before, {line, locale})
        when kind in [:word, :zone] do
     cond do
-      Locales.language(locale) != :ja and not in_place?(before, tokens, line) -> nil
-      line == :sky -> alone(tokens, locale)
-      true -> Place.read(tokens, locale) || alone(tokens, locale)
+      not trait?(Locales.language(locale), :particles) and not in_place?(before, tokens, line) ->
+        nil
+
+      line == :sky ->
+        alone(tokens, locale)
+
+      true ->
+        Place.read(tokens, locale) || alone(tokens, locale)
     end
   end
 
@@ -210,8 +216,13 @@ defmodule Reckon.Tokenizer.CityNames do
     true
   end
 
+  # `Monaco di Baviera il 1 giugno`
+  defp ends?([%Token{kind: :word, source: article}, %Token{kind: :temporal} | _rest], locale) do
+    String.downcase(article) in Lexicon.date_articles(locale)
+  end
+
   defp ends?([%Token{kind: kind, source: source} | _rest], locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :unspaced) do
       source in ~w(の は で に を と 時間)
     else
       kind in @kinds or source in ["?", "." | @clocks]

@@ -5,6 +5,8 @@ defmodule Reckon.Tokenizer.WrittenYears do
   # `enero del 1984`, `sábado, 5 de junio de 2027`, whose words are more than it
   # looks at, `im Jahr 1999`, the French `T1 1999` and `600 BC`.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Lexicon, Locales, Token}
 
   @years 1000..2999
@@ -80,7 +82,7 @@ defmodule Reckon.Tokenizer.WrittenYears do
          locale
        )
        when quarter in 1..4 and year in @years do
-    if Locales.language(locale) in [:fr, :es] and Token.flush?(letter, number) do
+    if trait?(Locales.language(locale), :quarter_in_t) and Token.flush?(letter, number) do
       {%{calendar: Calendar.ISO, year: year, quarter: quarter}, 3}
     end
   end
@@ -92,7 +94,7 @@ defmodule Reckon.Tokenizer.WrittenYears do
          locale
        )
        when is_integer(year) and year > 0 do
-    if Locales.language(locale) == :ja and before_era?([era], locale) and
+    if trait?(Locales.language(locale), :particles) and before_era?([era], locale) and
          match?([%Token{kind: :unit, value: "year"} | _rest], rest) do
       {long_ago(year), 3}
     end

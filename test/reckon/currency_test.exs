@@ -40,14 +40,14 @@ defmodule Reckon.CurrencyTest do
 
   describe "a code that is also a unit" do
     test "is money before its amount" do
-      for locale <- [:en, :de, :fr, :es, :ja], code <- ["KGS", "CUP"] do
+      for locale <- [:en, :de, :fr, :es, :it, :ja], code <- ["KGS", "CUP"] do
         assert {:ok, [token]} = Reckon.Tokenizer.tokenize("#{code} 12", locale: tag(locale))
         assert token.kind == :money
       end
     end
 
     test "is the peso after its amount, and the kilogram" do
-      for locale <- [:en, :de, :fr, :es, :ja] do
+      for locale <- [:en, :de, :fr, :es, :it, :ja] do
         assert %Money{currency: :CUP} = line("12 CUP", locale).value
         assert %Localize.Unit{name: "kilogram"} = line("12 KGS", locale).value
         assert %Localize.Unit{name: "kilogram"} = line("12 kgs", locale).value

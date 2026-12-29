@@ -58,9 +58,10 @@ defmodule Reckon.Tokenizer.DatedRatesTest do
 
   test "the refusal is said in each language" do
     messages =
-      for locale <- [:en, :de, :fr, :es, :ja], do: Refusal.message(:dated_rate, locale: locale)
+      for locale <- [:en, :de, :fr, :es, :it, :ja],
+          do: Refusal.message(:dated_rate, locale: locale)
 
-    assert length(Enum.uniq(messages)) == 5
+    assert length(Enum.uniq(messages)) == 6
   end
 
   test "the hours of a day are paid for, whichever is said first" do

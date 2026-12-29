@@ -15,6 +15,8 @@ defmodule Reckon.Tokenizer.Scales do
   # have a `k` of its own, which the tokenizer does not know, so the parser and
   # the highlighter ask `apart/2` for the two tokens back.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Currency, Lexicon, Locales, Token}
 
   @thousand 1000
@@ -181,7 +183,7 @@ defmodule Reckon.Tokenizer.Scales do
   defp goes_on?(number, last, word, after_number, locale, classify) do
     case scale(after_number, locale, classify) do
       {:ok, scale, _word, _rest} -> scale < last
-      :error -> Locales.language(locale) == :ja and against?(word, number)
+      :error -> trait?(Locales.language(locale), :unspaced) and against?(word, number)
     end
   end
 
@@ -220,7 +222,7 @@ defmodule Reckon.Tokenizer.Scales do
   end
 
   defp unspaced_scale(first, locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :unspaced) do
       Lexicon.scale(first, locale)
     else
       :error
@@ -231,7 +233,7 @@ defmodule Reckon.Tokenizer.Scales do
   # `2 millones de euros`. The word joins them and asks for no share.
   defp partitive([{_value, reached} | _terms], words, rest, locale, classify)
        when reached >= @million do
-    if Locales.language(locale) in [:fr, :es] do
+    if trait?(Locales.language(locale), :millions_of) do
       without_of(words, rest, classify)
     else
       {words, rest}

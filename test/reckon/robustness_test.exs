@@ -13,7 +13,7 @@ defmodule Reckon.RobustnessTest do
   alias Reckon.{Grammar, Highlight, Refusal, Sheet}
 
   @now ~U[2026-12-27 12:00:00Z]
-  @lines 400
+  @lines 1500
   @longest 30_000
 
   for locale <- Grammar.languages() do
@@ -21,12 +21,27 @@ defmodule Reckon.RobustnessTest do
       :rand.seed(:exsss, {20, 26, 12})
       phrases = phrases(unquote(locale))
 
-      for _line <- 1..@lines do
-        line = shuffled(phrases, unquote(locale))
+      lines = for _line <- 1..@lines, do: shuffled(phrases, unquote(locale))
 
-        assert {line, :came_back} == {line, read(line, unquote(locale))}
-      end
+      lost =
+        lines
+        |> Task.async_stream(&{&1, read(&1, unquote(locale))}, timeout: :infinity)
+        |> Enum.reject(&match?({:ok, {_line, :came_back}}, &1))
+
+      assert lost == []
     end
+  end
+
+  # Each raised, or ran to the year that is in it (2026-12-29).
+  test "a line that has a period of no days, a part of no words or a year past the last" do
+    assert read("chaque vendredi sauf en semaine après demain", :fr) == :came_back
+    assert read("quanti giorni lavorativi fino a fine mese questo weekend", :it) == :came_back
+    assert read("平日のの週末", :ja) == :came_back
+
+    assert read("cada lunes a 60.000 las 9:00 en Berlín y a las 17:00 en Tokio", :es) ==
+             :came_back
+
+    assert Reckon.parse("every Monday 60000", locale: :en) == {:error, :too_many_days}
   end
 
   test "a number that is no year ends the search for one" do

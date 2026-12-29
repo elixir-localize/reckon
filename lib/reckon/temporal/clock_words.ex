@@ -15,212 +15,40 @@ defmodule Reckon.Temporal.ClockWords do
   # afternoon, a nought before the hour or for the minutes, or a meeting beside
   # it.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.{Name, Weekdays}
-  alias Reckon.{Lexicon, Locales, Plain}
+  alias Reckon.{Language, Lexicon, Locales, Plain}
   alias Reckon.Sky.Place
   alias Reckon.Temporal.Zones
   alias Reckon.Tokenizer.Spelled
 
-  # The middle of the day and of the night. English has the half of the day with
-  # it, so that `noon to 5` ends in the afternoon.
-  @middles %{
-    en: [
-      {~r/(?<![\p{L}\p{N}.])(?:12\s+)?(?:noon|midday)(?![\p{L}\p{N}-])/iu, "12:00 pm"},
-      {~r/(?<![\p{L}\p{N}.])(?:12\s+)?midnight(?![\p{L}\p{N}-])/iu, "12:00 am"}
-    ],
-    de: [
-      {~r/(?<![\p{L}\p{N}])Mitternacht(?![\p{L}\p{N}-])/iu, "0:00"},
-      {~r/(?<=heute |morgen |gestern )Mittag(?![\p{L}\p{N}-])/iu, "um 12:00"}
-    ],
-    fr: [
-      {~r/(?<![\p{L}\p{N}-])midi(?![\p{L}\p{N}-])/iu, "12:00"},
-      {~r/(?<![\p{L}\p{N}-])minuit(?![\p{L}\p{N}-])/iu, "0:00"}
-    ],
-    es: [
-      {~r/(?<![\p{L}\p{N}])(?<!\d\s)al? mediodía(?![\p{L}\p{N}-])/iu, "a las 12:00"},
-      {~r/(?<![\p{L}\p{N}])(?<!\d\s)a (?:la )?medianoche(?![\p{L}\p{N}-])/iu, "a las 0:00"},
-      {~r/(?<![\p{L}\p{N}])mediodía(?![\p{L}\p{N}-])/iu, "12:00"},
-      {~r/(?<![\p{L}\p{N}])medianoche(?![\p{L}\p{N}-])/iu, "0:00"}
-    ],
-    ja: [{~r/正午/u, "12:00"}, {~r/零時(?!間)/u, "0時"}]
-  }
-
   # A word for the middle of the day in a line with a price is a remark: `Lunch
   # at noon $20`.
   @priced ~r/\p{Sc}|\d\s*[A-Z]{3}(?!\p{L})/u
-  @amount_next ~r/^\s*\d(?!\d*\s*(?:times|x|mal|fois|veces|vez)(?!\p{L}))/iu
+  @amount_next ~r/^\s*\d(?!\d*\s*(?:times|x|mal|fois|veces|vez|volt[ae])(?!\p{L}))/iu
 
   # But one that a time runs from or to is none, `noon to midnight at $20/hour`.
-  @runs_on ~r/^\s*(?:to|until|till|bis|à|jusqu['’]à|al?|hasta|から|[-–—])(?!\p{L}| *\p{Sc}| *\d+(?:[.,]\d+)? *(?:\p{Sc}|[A-Z]{3}))/iu
-  @runs_to ~r/(?:(?:\d|\p{L}) (?:to|until|till|bis|jusqu['’]à|hasta(?: el| la)?)|(?:\d ?h?|midi|minuit|demie|quart|soir|matin|media|cuarto|mediodía|medianoche|mañana|tarde|noche) (?:à|al?)|から|\d ?[-–—])\s*$/iu
+  @runs_on ~r/^\s*(?:to|until|till|bis|alle|fino a|fino alle|à|jusqu['’]à|al?|hasta|から|[-–—])(?!\p{L}| *\p{Sc}| *\d+(?:[.,]\d+)? *(?:\p{Sc}|[A-Z]{3}))/iu
+  @runs_to ~r/(?:(?:\d|\p{L}) (?:to|until|till|bis|jusqu['’]à|hasta(?: el| la)?|fino a)|(?:\d ?h?|midi|minuit|demie|quart|soir|matin|media|cuarto|mediodía|medianoche|mañana|tarde|noche|mezzogiorno|mezzanotte|mezz[ao]|quarto|mattina|pomeriggio|sera|notte) (?:à|al?)|から|\d ?[-–—])\s*$/iu
 
-  # An hour with the part of the day it is in: `9 in the evening`. The groups are
-  # the hour, its minutes and the part.
-  @parts_of_day %{
-    en:
-      ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/])(?<!(?<!\d)-)(?<!\d\d-\d\d-)(?<hour>\d{1,2})(?::(?<minute>\d\d))?(?:\s*o['’]clock)?\s+(?:in the (?<part>morning|afternoon|evening)|(?<night>at night))(?!\p{L})/iu,
-    de:
-      ~r/(?<![\p{L}\p{N}.,:])(?<hour>\d{1,2})(?::(?<minute>\d\d))?\s+Uhr\s+(?<part>morgens|früh|vormittags|mittags|nachmittags|abends|nachts)(?!\p{L})/iu,
-    fr:
-      ~r/(?<![\p{L}\p{N}.,:])(?<hour>\d{1,2})(?:\s?h\s?|\s*heures?\s*|:)(?<minute>\d\d)?\s*(?<part>du matin|de l['’]après-midi|du soir)(?!\p{L})/iu,
-    es:
-      ~r/(?<![\p{L}\p{N}.,:])(?<hour>\d{1,2})(?::(?<minute>\d\d))?(?:\s*h(?:oras?)?)?\s+de la (?<part>mañana|madrugada|tarde|noche)(?!\p{L})/iu,
-    ja:
-      ~r/(?<!毎)(?<part>早朝|朝|昼|夕方|夜|深夜)の?(?<hour>\d{1,2})時(?!間)(?:(?<minute>\d{1,2})分|(?<half>半))?/u
-  }
-
-  # An hour with the day and the part of it before: `tonight at 8`, `tomorrow
-  # evening at 7`.
-  @near_parts %{
-    en:
-      ~r/(?<!\p{L})(?:(?<tonight>tonight)|(?<day>tomorrow|yesterday|this) (?<part>morning|afternoon|evening|night)) at (?<hour>\d{1,2})(?::(?<minute>\d\d))?(?: ?(?<said>[ap])\.?m\.?)?(?![\d:%\p{L}])/iu,
-    de:
-      ~r/(?<!\p{L})(?<day>heute|morgen|gestern) (?<part>früh|Morgen|Vormittag|Nachmittag|Abend) um (?<hour>\d{1,2})(?::(?<minute>\d\d))?(?: Uhr)?(?![\d:%\p{L}])/iu,
-    fr:
-      ~r/(?<!\p{L})(?:(?<tonight>ce soir)|(?<day>demain|hier|ce|cet) (?<part>matin|après-midi|soir)) à (?<hour>\d{1,2})(?:(?: ?h ?|:)(?<minute>\d\d)?| heures)?(?![\d:%\p{L}])/iu,
-    es:
-      ~r/(?<!\p{L})(?:(?<tonight>esta noche)|(?<day>mañana|ayer|hoy) por la (?<part>mañana|tarde|noche)) a las? (?<hour>\d{1,2})(?::(?<minute>\d\d))?(?![\d:%\p{L}])/iu,
-    ja: ~r/(?<tonight>今夜|今晩)の?(?<hour>\d{1,2})時(?!間)(?:(?<minute>\d{1,2})分|(?<half>半))?/u
-  }
-
-  # How the same is said with the hour of a clock of 24.
-  @near_days %{
-    en: {"today", " at "},
-    de: {"heute", " um "},
-    fr: {"aujourd'hui", " à "},
-    es: {"hoy", " a las "},
-    ja: {"今日", ""}
-  }
-
-  @mornings ["morning", "früh", "morgen", "vormittag", "matin", "mañana"]
+  @mornings Language.words(:clock_words_mornings)
 
   # The parts whose hours are after noon.
-  @afternoons [
-    "afternoon",
-    "evening",
-    "nachmittags",
-    "abends",
-    "du soir",
-    "de l'après-midi",
-    "de l’après-midi",
-    "tarde",
-    "夕方"
-  ]
-  @late ["evening", "night", "abend", "soir", "noche"]
+  @afternoons Language.words(:clock_words_afternoons)
+  @late Language.words(:clock_words_late)
+  @midday Language.words(:clock_words_midday)
+  @at_night Language.words(:clock_words_at_night)
   @night 6
-  @near_hour ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/-])(?<!sur )(?<!cada )((\d{1,2})(?: ?h| Uhr| heures?)?)(?: ?[-–—] ?| (?:to|until|till|bis|à|a|and|und|et|y) (?:las )?)$/iu
+  @near_hour ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/-])(?<!sur )(?<!su )(?<!cada )((\d{1,2})(?: ?h| Uhr| heures?)?)(?: ?[-–—] ?| (?:to|until|till|bis|à|a|alle|and|und|et|y|e) (?:las |le )?)$/iu
   @far_hour ~r/(?:午後|夕方|夜|今晩)の?(\d{1,2})時(?:半|\d{1,2}分)?(?:から|[-〜～–—])(?=((?<!\d)\d{1,2})時(?!間))(\d{1,2}時)/u
   @month_before ~r/(?<!\p{L})(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+$/iu
-  @nights ["at night", "nachts", "noche", "夜", "深夜", "mittags", "昼"]
-
-  # `half past two`, `quarter to five`, `halb drei`. The minutes are what is
-  # added to the hour.
-  @spoken %{
-    en: [
-      {~r/(?<![\p{L}\p{N}])half past (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
-       30},
-      # As the British say it, where something says that it is a time.
-      {~r/(?<=\bat |\bby |\buntil |\btill |\bbefore |\bafter )half (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:.%])/iu,
-       30},
-      {~r/(?<![\p{L}\p{N}])(?:a )?quarter past (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
-       15},
-      {~r/(?<![\p{L}\p{N}])(?:a )?quarter to (?!(?:12|twelve) ?[ap]\.?m)(?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
-       -15},
-      {~r/(?<![\p{L}\p{N}\p{Sc}.,:])(?<hour>\d{1,2}|\p{L}+) o['’]clock(?!\p{L})/iu, 0}
-    ],
-    de: [
-      {~r/(?<![\p{L}\p{N}])halb (?<hour>\d{1,2}|\p{L}+)(?![\p{L}\p{N}:.,]|\s*[%\p{Sc}])/iu, -30},
-      {~r/(?<![\p{L}\p{N}])Viertel nach (?<hour>\d{1,2}|\p{L}+)(?![\p{L}\p{N}:])/iu, 15},
-      {~r/(?<![\p{L}\p{N}])Viertel vor (?<hour>\d{1,2}|\p{L}+)(?![\p{L}\p{N}:])/iu, -15}
-    ],
-    fr: [
-      {~r/(?<![\p{L}\p{N}])(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) et quart(?!\p{L})/iu,
-       15},
-      {~r/(?<![\p{L}\p{N}])(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) moins le quart(?!\p{L})/iu,
-       -15},
-      {~r/(?<=à |entre )(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) et demie?(?!\p{L})/iu, 30},
-      {~r/(?<=de )(?<hour>\d{1,2}) ?h et demie?(?= (?:à|jusqu['’]à) )/iu, 30},
-      # The second of two, `à 9h et 10h et demie`.
-      {~r/(?<!\p{L})(?:à|de|entre) (?:\d{1,2}(?: ?h ?(?:\d\d)?|:\d\d)|midi|minuit)(?: et demie?| et quart| du soir| du matin)? (?:et|à|jusqu['’]à) (?:à )?\K(?<hour>\d{1,2}) ?h et demie?(?!\p{L})/iu,
-       30},
-      {~r/(?<![\p{L}\p{N}:.,])(?<!de )(?<hour>\d{1,2}) ?h et demie?(?= à \p{Lu})/u, 30},
-      {~r/(?<=avant |après )(?<hour>\d{1,2}) ?h et demie?(?!\p{L}| de )/iu, 30},
-      {~r/(?<![\p{L}\p{N}:])(?:midi|minuit|\d{1,2}:\d\d|\d{1,2} ?h du (?:soir|matin)) et \K(?<hour>\d{1,2}) ?h et demie?(?!\p{L}| de )/iu,
-       30},
-      {~r/(?<=avant |après )(?<hour>\d{1,2}) ?h(?![\d\p{L}])(?! \d| et demie?)/iu, 0}
-    ],
-    es: [
-      {~r/(?:(?<=a las )|(?<=a la )|(?<= y las )|(?<=^las ))(?<hour>\d{1,2})(?= en \p{Lu})/u, 0},
-      {~r/(?<=\blas |\bla )(?<hour>\d{1,2}|\p{L}+) y media(?!\p{L})/iu, 30},
-      {~r/(?<=\blas |\bla )(?<hour>\d{1,2}|\p{L}+) y cuarto(?!\p{L})/iu, 15},
-      {~r/(?<=\blas |\bla )(?<hour>\d{1,2}|\p{L}+) menos cuarto(?!\p{L})/iu, -15},
-      {~r/(?<=antes de las |después de las )(?<hour>\d{1,2})(?![\d:,.%\p{L}])(?! (?:y|menos|horas?|de la|\d)(?!\p{L}))/iu,
-       0}
-    ],
-    ja: []
-  }
-
-  # `half past noon`, `ten to midnight`, `midi et quart`. The middle of the day is
-  # said there as an hour is.
-  @beside_middles %{
-    en: [
-      {~r/(?<![\p{L}\p{N}])half past (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu, 30},
-      {~r/(?<![\p{L}\p{N}])(?:a )?quarter (?<way>past|to) (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu,
-       15},
-      {~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five)(?: min(?:ute)?s?)? (?<way>past|to) (?:(?<noon>noon|midday)|midnight)(?![\p{L}\p{N}-])/iu,
-       0}
-    ],
-    de: [
-      {~r/(?<![\p{L}\p{N}])Viertel (?<way>nach|vor) Mitternacht(?![\p{L}\p{N}-])/iu, 15},
-      {~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|fünf|zehn|zwanzig|fünfundzwanzig)(?: Min(?:uten|\.)?)? (?<way>nach|vor) Mitternacht(?![\p{L}\p{N}-])/iu,
-       0}
-    ],
-    fr: [
-      {~r/(?<![\p{L}\p{N}-])(?:(?<noon>midi)|minuit) et demie?(?!\p{L})/iu, 30},
-      {~r/(?<![\p{L}\p{N}-])(?:(?<noon>midi)|minuit) et quart(?!\p{L})/iu, 15},
-      {~r/(?<![\p{L}\p{N}-])(?:(?<noon>midi)|minuit) (?<way>moins) le quart(?!\p{L})/iu, 15},
-      {~r/(?<![\p{L}\p{N}-])(?:(?<noon>midi)|minuit) (?:(?<way>moins) )?(?<count>cinq|dix|vingt|vingt[- ]cinq)(?![\p{L}\p{N}-])(?! \p{L})/iu,
-       0}
-    ]
-  }
-
-  # `ten past three`, `cinq heures moins dix`: the minutes, whether they are after
-  # the hour or before it, and the hour. `10 to 5` is two numbers, so it has to say
-  # `minutes`. `ten to five` in words is a time where it is all there is or where a
-  # word for a moment is before it.
-  @minutes_past %{
-    en: [
-      ~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five)(?: min(?:ute)?s?)? (?<way>past) (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
-      ~r/(?<![\p{L}\p{N}:.,-])(?<count>five|ten|twenty|twenty[- ]five) (?<way>to) (?!(?:12|twelve) ?[ap]\.?m)(?<hour>\d{1,2}|\p{L}+)(?= ?[ap]\.?m)/iu,
-      ~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five) min(?:ute)?s? (?<way>to) (?<hour>\d{1,2}|\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu,
-      ~r/(?:^|(?<=\bat |\bby |\buntil |\btill |\bbefore |\bafter |\bis |['’]s ))(?<count>five|ten|twenty|twenty[- ]five) (?<way>to) (?<hour>\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu
-    ],
-    de: [
-      ~r/(?<![\p{L}\p{N}:.,-])(?<count>5|10|20|25|fünf|zehn|zwanzig|fünfundzwanzig)(?: Min(?:uten|\.)?)? (?<way>nach|vor) (?<half>halb )?(?<hour>\d{1,2}|\p{L}+)(?: Uhr)?(?=\s*(?:$|[,;.!?)]))/iu
-    ],
-    fr: [
-      ~r/(?<![\p{L}\p{N}-])(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) (?<way>moins) (?<count>cinq|dix|vingt|vingt[- ]cinq)(?![\p{L}\p{N}-])(?! (?:minutes?|heures?|jours?)(?!\p{L}))/iu,
-      ~r/(?<=à )(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) (?<count>cinq|dix|vingt|vingt[- ]cinq)(?![\p{L}\p{N}-])(?! (?:minutes?|heures?|jours?)(?!\p{L}))/iu
-    ],
-    es: [
-      ~r/(?<=\blas |\bla )(?<hour>\d{1,2}|\p{L}+) (?<way>y|menos) (?<count>\d{1,2}|cinco|diez|veinte|veinticinco)(?![\p{L}\p{N}:])(?! (?:minutos?|horas?|días?)(?!\p{L}))/iu
-    ],
-    ja: [~r/(?<!\p{N})(?<hour>\d{1,2})時(?<count>5|10|15|20|25)分(?<way>前)/u]
-  }
+  @nights @at_night ++ @midday
 
   # The words for an hour that is still to come.
-  @before_hour ["to", "vor", "moins", "menos", "前"]
-
-  # A time whose hour is a word, `9 heures 30`, which the parser takes no minutes
-  # after, or whose minutes hide the dash of a range, `8 Uhr 30-17 Uhr`.
-  @before_dash %{
-    de: ~r/(?<![\p{L}\p{N}.,:])(\d{1,2}) Uhr ([0-5]\d)(?=\s*[-–—−~]\s*\d)/iu,
-    ja: ~r/(?<!\d)(\d{1,2})時(?:([0-5]?\d)分|半)(?=\s*[-–—−~〜～]\s*\d)/u
-  }
+  @before_hour Language.words(:clock_words_before_hour)
 
   @before_count ~r/(?<![\p{L}\p{N}.,:])(\d{1,2}) Uhr(?=\s+\d+\s?(?:Mal|x)(?!\p{L}))/iu
-
-  @worded [:fr, :es]
 
   @hour "([01]?\\d|2[0-4])"
   @today_after ~r/^ (?:ce matin|ce soir|cet après-midi|cette nuit|esta (?:mañana|tarde|noche))(?!\p{L})/iu
@@ -282,7 +110,8 @@ defmodule Reckon.Temporal.ClockWords do
       spoken(text, language, locale),
       minutes_past(text, language, locale),
       before_dash(text, language),
-      before_count(text, language)
+      before_count(text, language),
+      bare_hours(text, language)
     ]
 
     said = Enum.concat(said)
@@ -323,7 +152,7 @@ defmodule Reckon.Temporal.ClockWords do
   end
 
   defp middles(text, language) do
-    for {pattern, time} <- Map.get(@middles, language, []),
+    for {pattern, time} <- Language.get(:clock_words_middles, language, []),
         [{start, length}] <- Regex.scan(pattern, text, return: :index),
         not priced?(text, start, length),
         not Regex.match?(@amount_next, rest_after(text, start + length)) do
@@ -343,7 +172,7 @@ defmodule Reckon.Temporal.ClockWords do
   end
 
   defp beside_middles(text, language, locale) do
-    for {pattern, minutes} <- Map.get(@beside_middles, language, []),
+    for {pattern, minutes} <- Language.get(:clock_words_beside_middles, language, []),
         match <- matches(pattern, text),
         not priced?(text, match.start, match.length),
         {:ok, count} <- [minutes_beside(match["count"], minutes, locale)] do
@@ -390,7 +219,7 @@ defmodule Reckon.Temporal.ClockWords do
   end
 
   defp parts_of_day(text, language) do
-    pattern = Map.get(@parts_of_day, language)
+    pattern = Language.get(:clock_words_parts_of_day, language)
 
     for match <- matches(pattern, text),
         hour = String.to_integer(match["hour"]),
@@ -406,7 +235,7 @@ defmodule Reckon.Temporal.ClockWords do
 
   # The 7 of `7 to 9 in the evening` is in the evening too.
   defp near_hours(text, language) do
-    for match <- matches(Map.fetch!(@parts_of_day, language), text),
+    for match <- matches(Language.fetch!(:clock_words_parts_of_day, language), text),
         far = String.to_integer(match["hour"]),
         far in 1..12,
         [_whole, {start, length}, {from, size}] <- [near_hour_before(text, match.start)],
@@ -460,11 +289,11 @@ defmodule Reckon.Temporal.ClockWords do
   end
 
   defp near_parts(text, language) do
-    for match <- matches(Map.get(@near_parts, language), text),
+    for match <- matches(Language.get(:clock_words_near_parts, language), text),
         hour = near_hour(match, String.to_integer(match["hour"])),
         not is_nil(hour),
         said_half?(match["said"], hour) do
-      {today, at} = Map.fetch!(@near_days, language)
+      {today, at} = Language.fetch!(:clock_words_near_days, language)
 
       {match.start, match.length,
        "#{near_day(match, today)}#{at}#{in_figures(hour, minutes(match))}"}
@@ -537,11 +366,11 @@ defmodule Reckon.Temporal.ClockWords do
     hour + 12
   end
 
-  defp hour_in(part, 12) when part in ["at night", "nachts", "noche", "夜", "深夜"] do
+  defp hour_in(part, 12) when part in @at_night do
     0
   end
 
-  defp hour_in(part, hour) when part in ["mittags", "昼"] and hour < 5 do
+  defp hour_in(part, hour) when part in @midday and hour < 5 do
     hour + 12
   end
 
@@ -549,7 +378,7 @@ defmodule Reckon.Temporal.ClockWords do
     hour + 12
   end
 
-  defp hour_in(part, 12) when part in @afternoons or part in ["mittags", "昼"] do
+  defp hour_in(part, 12) when part in @afternoons or part in @midday do
     12
   end
 
@@ -558,7 +387,7 @@ defmodule Reckon.Temporal.ClockWords do
   end
 
   defp spoken(text, language, locale) do
-    for {pattern, minutes} <- Map.get(@spoken, language, []),
+    for {pattern, minutes} <- Language.get(:clock_words_spoken, language, []),
         match <- matches(pattern, text),
         {:ok, hour} <- [hour_named(match["hour"], locale)] do
       rest = rest_after(text, match.start + match.length)
@@ -582,7 +411,7 @@ defmodule Reckon.Temporal.ClockWords do
   end
 
   defp minutes_past(text, language, locale) do
-    for pattern <- Map.get(@minutes_past, language, []),
+    for pattern <- Language.get(:clock_words_minutes_past, language, []),
         match <- matches(pattern, text),
         {:ok, hour} <- [hour_named(match["hour"], locale)],
         {:ok, count} <- [count_named(match["count"], locale)] do
@@ -661,7 +490,7 @@ defmodule Reckon.Temporal.ClockWords do
   end
 
   defp before_dash(text, language) do
-    pattern = Map.get(@before_dash, language)
+    pattern = Language.get(:clock_words_before_dash, language)
 
     for [{start, length}, hour | minute] <- scan(pattern, text) do
       minute =
@@ -685,9 +514,16 @@ defmodule Reckon.Temporal.ClockWords do
     []
   end
 
+  # `alle 9` and `dalle 9.30`, whose article is said of an hour and of little else.
+  defp bare_hours(text, language) do
+    for match <- matches(Language.get(:clock_words_bare_hours, language), text) do
+      {match.start, match.length, in_figures(String.to_integer(match["hour"]), minutes(match))}
+    end
+  end
+
   # ── French and Spanish hours ──
 
-  defp worded(text, language, locale) when language in @worded do
+  defp worded(text, language, locale) when trait?(language, :hours_in_words) do
     for [whole, hour, unit | minute] <- scan(@clock, text),
         time = time(text, {whole, hour, unit}, minute, locale),
         clock?(time) do

@@ -8,18 +8,16 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
   # Of several, each has a line of its own with the others taken out of it, so that it
   # is read as one alone is. A stretch is the line of its first day, and the last day.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.{Kinds, SharedMonth, TimesOfDay}
 
-  @plurals ~w(les los)
-  @links ~w(and & or und oder et ou y o e u , と や 、)
-  @to ~w(to through thru bis au à al a - – — から ~ 〜 ～)
-  @between ~w(between zwischen entre)
+  @links Language.words(:year_days_links) ++ ~w(& , 、)
+  @to Language.words(:span_to) ++ ~w(- – — ~ 〜 ～)
+  @between Language.words(:link_between)
   @made ~w(まで)
-  @until %{en: "until", de: "bis", fr: "jusqu'au", es: "hasta", ja: "から"}
 
   # What may stand between `every year` and its first day, or before any of the days.
-  @opening ~w(on the from between am dem den vom von zwischen le la du de entre el del desde の)
+  @opening Language.words(:year_days_opening)
 
   @type last_day :: {1..12, 1..31} | {name :: String.t(), territory :: atom()}
 
@@ -81,7 +79,7 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
 
     if every?(every, locale) and day_of_year?(day) and word(joining) in @to and
          match?(%Token{value: %{year: _year, day: _day}}, last) do
-      until = Map.fetch!(@until, Locales.language(locale))
+      until = Language.fetch!(:year_days_until, Locales.language(locale))
 
       [every, day, Token.new(:word, until, until) | rest]
     else
@@ -104,7 +102,7 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
   # `every June 5 and July 10`, `every year from June 5 to July 10`
   defp from_every(before, [every | rest], locale) do
     if every?(every, locale) do
-      {plural, rest} = Enum.split_while(rest, &(word(&1) in @plurals))
+      {plural, rest} = Enum.split_while(rest, &plural?(&1, locale))
       {opening, days} = rest |> without_year() |> Enum.split_while(&(word(&1) in @opening))
 
       read(before ++ [every | plural], opening, days, locale)
@@ -243,7 +241,9 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
 
   defp several(found, tokens, locale) do
     {links, rest} = Enum.split_while(tokens, &(word(&1) in @links))
-    next = Enum.drop_while(rest, &(word(&1) in @opening or every?(&1, locale) or plural?(&1)))
+
+    next =
+      Enum.drop_while(rest, &(word(&1) in @opening or every?(&1, locale) or plural?(&1, locale)))
 
     case {links, next, found} do
       {[_ | _], [%Token{} = day | rest], _found} ->
@@ -266,8 +266,8 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
     {:several, Enum.reverse(found), rest}
   end
 
-  defp plural?(token) do
-    word(token) in @plurals
+  defp plural?(token, locale) do
+    Language.word?(:plural_articles, word(token), locale)
   end
 
   defp without_year([%Token{kind: :unit, value: "year"} | rest]) do

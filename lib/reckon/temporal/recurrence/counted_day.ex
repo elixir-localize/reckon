@@ -8,7 +8,9 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
   # It is made the date it is before anything else is read in the line, since
   # the `日` of `10日後` is also a Sunday and `2週間` a length of time.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.Bounds
 
   @units %{"day" => :day, "week" => :week, "month" => :month, "year" => :year}
@@ -16,16 +18,6 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
   @most 100_000
 
   @last_year 9999
-
-  # `in 10 days`, where nothing after it says what it is counted from.
-  @in_words %{en: ~w(in), de: ~w(in), fr: ~w(dans), es: ~w(en dentro de)}
-
-  @one %{
-    en: ~w(a an one),
-    de: ~w(ein eine einen einem einer),
-    fr: ~w(un une),
-    es: ~w(un una)
-  }
 
   @doc false
   @spec join([Token.t()], Locales.tag(), Date.t()) :: [Token.t()]
@@ -35,7 +27,7 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
 
     cond do
       not Enum.any?(tokens, &every?(&1, locale)) -> tokens
-      language == :ja -> japanese(tokens, [], context)
+      trait?(language, :particles) -> japanese(tokens, [], context)
       true -> bounded(tokens, context)
     end
   end
@@ -64,7 +56,7 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
   end
 
   defp counted(tokens, context) do
-    in_words = Map.fetch!(@in_words, context.language)
+    in_words = Language.fetch!(:counted_day_in_words, context.language)
     skipped = in_words ++ Lexicon.bounds(context.locale).skip
     {words, rest} = Enum.split_while(tokens, &(word(&1) in skipped))
 
@@ -258,7 +250,7 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
   # A count that is said: `a`, `three`.
   @spec in_words(String.t(), Locales.tag()) :: {:ok, pos_integer()} | :error
   def in_words(said, locale) do
-    if said in Map.get(@one, Locales.language(locale), []) do
+    if said in Language.get(:counted_day_one, Locales.language(locale), []) do
       {:ok, 1}
     else
       Lexicon.interval(said, locale)

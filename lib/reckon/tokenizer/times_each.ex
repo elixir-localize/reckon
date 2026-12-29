@@ -7,9 +7,11 @@ defmodule Reckon.Tokenizer.TimesEach do
   #
   # The word between them becomes the `:at` of a price for each.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
 
-  @each ~w(each apiece jeweils chacun chacune)
+  alias Reckon.{Language, Lexicon, Locales, Token}
+
+  @each Language.words(:times_each_each)
   @every ~w(cada)
 
   # Before a speed in Japanese.
@@ -18,7 +20,7 @@ defmodule Reckon.Tokenizer.TimesEach do
   @doc false
   @spec arrange([Token.t()], Locales.tag()) :: [Token.t()]
   def arrange(tokens, locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       japanese(tokens)
     else
       arranged(tokens, Lexicon.at_rate(locale))

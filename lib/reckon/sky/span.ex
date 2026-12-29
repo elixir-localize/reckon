@@ -7,37 +7,17 @@ defmodule Reckon.Sky.Span do
   #
   # The day and the place are said once for the two, as a rule after the second.
 
-  alias Reckon.{Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Locales, Token}
   alias Reckon.Sky.{Beside, Side}
-
-  # What opens a span, what is between its two ends, and what may close it.
-  @words %{
-    en: %{open: ~w(from between), join: ~w(to until till and), close: ~w(are there)},
-    de: %{open: ~w(von vom zwischen), join: ~w(bis und zum), close: ~w(liegen)},
-    fr: %{
-      open: ~w(de du entre depuis),
-      join: ["à", "au", "et", "jusqu'au", "jusqu’au"],
-      close: []
-    },
-    es: %{open: ~w(de del desde entre), join: ~w(a al y hasta), close: []},
-    ja: %{open: [], join: ~w(から と), close: ~w(まで の 間 時間 長さ)}
-  }
-
-  # What a span may be of, before it is opened.
-  @asked %{
-    en: ~w(time the),
-    de: ~w(zeit die),
-    fr: ~w(temps le durée la),
-    es: ~w(tiempo el),
-    ja: []
-  }
 
   @rises_and_sets [:sunrise, :sunset, :moonrise, :moonset]
 
   # `sunrise and sunset` alone asks for both.
-  @both ~w(and und et y と)
+  @both Language.words(:span_both)
 
-  @articles ~w(le la l' l’ el la dem der den the)
+  @articles Language.words(:span_articles)
   @units %{"hour" => "hour", "minute" => "minute", "second" => "second"}
   @many [
     "how many",
@@ -160,7 +140,7 @@ defmodule Reckon.Sky.Span do
 
   # `sunrise and sunset in Berlin`, which has two answers.
   defp together(tokens, locale, read) do
-    words = Map.fetch!(@words, Locales.language(locale))
+    words = Language.fetch!(:span_words, Locales.language(locale))
 
     1..(length(tokens) - 2)//1
     |> Enum.filter(&(source(Enum.at(tokens, &1)) in @both))
@@ -179,7 +159,9 @@ defmodule Reckon.Sky.Span do
   # `sunset in Berlin and Paris`, `東京とパリの日の入り`
   # `difference between sunset in Berlin and Paris` asks for no two times.
   defp in_two_places(before, rest, locale, read) do
-    alone? = Locales.language(locale) == :ja or Side.begins?(without_articles(before), locale)
+    alone? =
+      trait?(Locales.language(locale), :particles) or
+        Side.begins?(without_articles(before), locale)
 
     case alone? && each_place(before, rest) do
       {first, second} -> of_one_event(read.(first), read.(second), locale)
@@ -217,7 +199,8 @@ defmodule Reckon.Sky.Span do
   # `Berlin and Atlantis` names a place that is not known, and `Berlin and dinner` has a
   # remark. A German noun is written as a name is.
   defp name?({:unknown, name}, locale) do
-    Locales.language(locale) not in [:de, :ja] and name =~ ~r/^\p{Lu}/u
+    not trait?(Locales.language(locale), :capital_nouns) and
+      not trait?(Locales.language(locale), :unspaced) and name =~ ~r/^\p{Lu}/u
   end
 
   defp name?(_place, _locale) do
@@ -311,7 +294,7 @@ defmodule Reckon.Sky.Span do
   end
 
   defp from_one_to_another(tokens, locale, read) do
-    words = Map.fetch!(@words, Locales.language(locale))
+    words = Language.fetch!(:span_words, Locales.language(locale))
 
     1..(length(tokens) - 2)//1
     |> Enum.filter(&(source(Enum.at(tokens, &1)) in words.join))
@@ -410,7 +393,7 @@ defmodule Reckon.Sky.Span do
 
   # `東京の日の出から日の入りまで`
   defp placed([_ | _] = before, locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       {:length, before}
     end
   end
@@ -425,11 +408,11 @@ defmodule Reckon.Sky.Span do
 
   defp unit(opening, locale) do
     language = Locales.language(locale)
-    open = Map.fetch!(@words, language).open
+    open = Language.fetch!(:span_words, language).open
     {opener, asked} = List.pop_at(without_last_articles(opening), -1)
 
     if opener && source(opener) in open do
-      asked_unit(Enum.reject(asked, &(source(&1) in Map.fetch!(@asked, language))))
+      asked_unit(Enum.reject(asked, &(source(&1) in Language.fetch!(:span_asked, language))))
     end
   end
 

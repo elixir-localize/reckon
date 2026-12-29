@@ -125,6 +125,10 @@ for section <- Reckon.Grammar.sections(), locale <- Reckon.Grammar.languages() d
       assert GrammarCase.wrong_answers(@section, @locale) == []
     end
 
+    test "#{section} in #{locale}: a tree has the answer of its line" do
+      assert GrammarCase.wrong_evaluations(@section, @locale) == []
+    end
+
     test "#{section} in #{locale}: a phrase is read the same in a sentence" do
       assert GrammarCase.wrong_variants(@section, @locale) == []
     end

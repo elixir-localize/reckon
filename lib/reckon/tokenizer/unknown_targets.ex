@@ -11,7 +11,9 @@ defmodule Reckon.Tokenizer.UnknownTargets do
   # the line, which is how a conversion is asked for and hardly how a tip is
   # noted.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   # `dolars` is 0.95 from `dollars` and `celcius` 0.90 from `celsius`. Shorter
   # words are too near one another to tell, as `paint` is to `pint`.
@@ -19,10 +21,9 @@ defmodule Reckon.Tokenizer.UnknownTargets do
   @shortest_slip 6
 
   # The words that make a day a working one, on either side of it.
-  @working ~w(work working business ouvrables ouvrés ouvrable ouvré laborables laborable
-    hábiles hábil)
+  @working Language.words(:unknown_targets_working)
 
-  @working_days ~w(Arbeitstagen Arbeitstage Werktagen Werktage workdays weekdays 営業日 平日)
+  @working_days Language.words(:unknown_targets_working_days)
 
   @code ~r/(?:^|[^\p{L}])\p{Lu}{3}(?:$|[^\p{L}])/u
 
@@ -125,7 +126,7 @@ defmodule Reckon.Tokenizer.UnknownTargets do
   end
 
   defp name?(word, locale) do
-    Locales.language(locale) != :de and Regex.match?(~r/^\p{Lu}/u, word)
+    not trait?(Locales.language(locale), :capital_nouns) and Regex.match?(~r/^\p{Lu}/u, word)
   end
 
   defp coded?(%Token{kind: :money, source: source}) do

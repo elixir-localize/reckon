@@ -33,9 +33,11 @@ defmodule Reckon.Temporal.Scanner do
 
   """
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.{CalendarNames, Weekdays}
   alias Calendrical.Japanese
-  alias Reckon.{Currency, Lexicon, Locales, Units}
+  alias Reckon.{Currency, Language, Lexicon, Locales, Units}
   alias Reckon.Temporal.{PointedTime, TimeRange, Zones}
 
   # `14:30Uhr`, which the parser reads with a space and not without one.
@@ -164,18 +166,13 @@ defmodule Reckon.Temporal.Scanner do
   @opening ~r/^["'“”‘’«„「『\[{¿¡]+/u
   @closing ~r/["'“”‘’»」』\]},;:!?…，、。；：！？]+$/u
 
-  # `June 15 a workday`, whose article is no era of the year 15.
-  # A word for `is` that is a time zone in capitals.
-  @is %{fr: "est", de: "ist"}
   @closing_article ~r/^\D+\s(?:\d{1,2}(?:st|nd|rd|th)?|\d{4})\s+[ab]$/u
 
   # The 3 of `June 5 3 tickets`, which is no year. `8年7月3日` has one.
   @one_digit_last ~r/\s\d$/u
 
-  # An era that a language writes after the year in more words than one, or with no
-  # space in it where CLDR has one, and English's that stands before the year.
+  # An era that a language writes after the year in more words than one, and English's that stands before the year.
   @era_next ~r/^[ad]\.\s?C\./u
-  @era_unspaced ~r/(?<=\d\s)([ad]\.)C\.$/u
   @month_before_era ~r/^(\p{L}+\.?)\s(\d{1,2})(?:st|nd|rd|th)?,?\s(\d{1,4}\s(?:AD|CE|BCE?))$/u
   @era_first ~r/\b(AD|A\.D\.|CE)\s(\d{1,4})$/u
 
@@ -479,7 +476,7 @@ defmodule Reckon.Temporal.Scanner do
   # is half past two in the morning. What says so is left to the time's own
   # window.
   defp whole_half({:ok, %{hour: _hour}, _source, window} = match, text, words, language)
-       when language in [:en, :es] do
+       when trait?(language, :half_day_clock) do
     next =
       words
       |> Enum.drop(window)
@@ -659,7 +656,7 @@ defmodule Reckon.Temporal.Scanner do
       |> String.split()
       |> List.last()
 
-    [last] in Lexicon.at(locale) or last == Map.get(@is, Locales.language(locale)) or
+    [last] in Lexicon.at(locale) or last == Language.get(:scanner_is, Locales.language(locale)) or
       Regex.match?(@closing_article, source)
   end
 
@@ -751,7 +748,7 @@ defmodule Reckon.Temporal.Scanner do
   # deciding which year it means is a policy question for the evaluator, not
   # something to have guessed here.
   defp parse(written, options) do
-    source = era_last(written)
+    source = era_last(written, Locales.language(options[:locale]))
 
     case Calendrical.parse(source, options) do
       {:ok, fields} -> {:ok, fields}
@@ -764,11 +761,17 @@ defmodule Reckon.Temporal.Scanner do
   end
 
   # `June 5, AD 325` as `5 June 325 AD`, which every English sheet reads.
-  defp era_last(source) do
-    source
-    |> String.replace(@era_first, "\\2 AD")
-    |> String.replace(@month_before_era, "\\2 \\1 \\3")
-    |> String.replace(@era_unspaced, "\\1 C.")
+  defp era_last(source, language) do
+    english =
+      source
+      |> String.replace(@era_first, "\\2 AD")
+      |> String.replace(@month_before_era, "\\2 \\1 \\3")
+
+    # `44 a.C.` and `44 a. C.`, where CLDR has the other.
+    case Language.get(:scanner_era, language) do
+      {written, as_in_cldr} -> String.replace(english, written, as_in_cldr)
+      nil -> english
+    end
   end
 
   # `令和8年7月3日` is Reiwa 8, and the Gregorian calendar has no idea what that

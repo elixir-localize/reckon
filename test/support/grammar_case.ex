@@ -32,9 +32,11 @@ defmodule Reckon.GrammarCase do
     "Preis" => {:number, 12},
     "prix" => {:number, 12},
     "precio" => {:number, 12},
+    "prezzo" => {:number, 12},
     "価格" => {:number, 12},
     "total" => {:money, :EUR, 80},
     "Summe" => {:money, :EUR, 80},
+    "totale" => {:money, :EUR, 80},
     "合計" => {:money, :EUR, 80},
     "budget" => {:money, :EUR, 80},
     "Budget" => {:money, :EUR, 80},
@@ -44,16 +46,19 @@ defmodule Reckon.GrammarCase do
     "Start" => {:date, 2027, 6, 5},
     "départ" => {:date, 2027, 6, 5},
     "salida" => {:date, 2027, 6, 5},
+    "partenza" => {:date, 2027, 6, 5},
     "開始" => {:date, 2027, 6, 5},
     "meeting" => {:clock, 64_800},
     "Treffen" => {:clock, 64_800},
     "réunion" => {:clock, 64_800},
     "reunión" => {:clock, 64_800},
+    "riunione" => {:clock, 64_800},
     "会議" => {:clock, 64_800},
     "arrival" => :now,
     "Ankunft" => :now,
     "arrivée" => :now,
     "llegada" => :now,
+    "arrivo" => :now,
     "到着" => :now,
     "VAT" => {:percent, 20},
     "MwSt" => {:percent, 20},
@@ -85,6 +90,7 @@ defmodule Reckon.GrammarCase do
     de: {"jeden Montag im *", "Tage bis *"},
     fr: {"tous les lundis de *", "jours jusqu'à *"},
     es: {"todos los lunes de *", "días hasta *"},
+    it: {"tutti i lunedì di *", "giorni fino a *"},
     ja: {"*の毎週月曜日", "*まで何日"}
   }
 
@@ -106,6 +112,10 @@ defmodule Reckon.GrammarCase do
       {"primer lunes de *",
        ["días laborables en *", "días en *", "último día de *", "* + 1 semana"] ++
          ["cuántos lunes en *", "3 días después de *", "días desde *"]},
+    it:
+      {"primo lunedì di *",
+       ["giorni lavorativi in *", "giorni in *", "ultimo giorno di *", "* + 1 settimana"] ++
+         ["quanti lunedì in *", "3 giorni dopo *", "giorni da *"]},
     ja: {"*の最初の月曜日", ["*の営業日", "*の日数", "*の最終日", "* + 1週間", "*の月曜日は何回", "*の3日後", "*から何日"]}
   }
 
@@ -133,6 +143,12 @@ defmodule Reckon.GrammarCase do
        ["días hasta *", "días desde *", "3 días después de *", "2 semanas antes de *"] ++
          ["* + 1 mes", "todos los lunes hasta *", "todos los días desde *"] ++
          ["qué día de la semana es *", "20 € al día hasta *", "es * un día laborable"]},
+    it:
+      {"primo lunedì dopo il *",
+       ["giorni fino al *", "giorni dal *", "3 giorni dopo il *", "2 settimane prima del *"] ++
+         ["* + 1 mese", "tutti i lunedì fino al *", "tutti i giorni a partire dal *"] ++
+         ["che giorno della settimana è il *", "20 € al giorno fino al *"] ++
+         ["il * è un giorno lavorativo"]},
     ja:
       {"*以降の最初の月曜日",
        ["*まで何日", "*から何日", "*の3日後", "*の2週間前", "* + 1か月", "*まで毎週月曜日"] ++
@@ -147,6 +163,7 @@ defmodule Reckon.GrammarCase do
     de: ["* jeden Montag", "jeden Montag *"],
     fr: ["* tous les lundis", "tous les lundis *"],
     es: ["* cada lunes", "cada lunes *"],
+    it: ["* ogni lunedì", "ogni lunedì *"],
     ja: ["*毎週月曜日", "毎週月曜日*"]
   }
 
@@ -157,16 +174,18 @@ defmodule Reckon.GrammarCase do
     de: ~r/^(?:am|bis|der|zum|Miete)\b/iu,
     fr: ~r/^(?:au|avant|loyer|d'ici)\b/iu,
     es: ~r/^(?:al|antes|alquiler|para)\b/iu,
+    it: ~r/^(?:al|alle|entro|affitto|prima|il|a)\b/iu,
     ja: ~r/(?:に|まで|から)$/u
   }
 
-  # `im um 1955` is no German.
-  @time_in_german ~r/^um \d/
+  # `im um 1955` is no German, and neither `in l'anno prossimo` nor `in verso il 1955`
+  # Italian.
+  @joined_already ~r/^(?:um \d|verso il |l'anno )/
 
-  @in_already ~r/^(?:in|im|en|au)\s|に$/u
+  @in_already ~r/^(?:in|im|en|au|a|nel|verso il)\s|に$/u
 
   # What takes a day that has been.
-  @not_ahead ~r/since|seit|depuis|desde \*|から何日/u
+  @not_ahead ~r/since|seit|depuis|desde \*|giorni dal? |から何日/u
 
   # A rate in a period is not one for all of it.
   @with_a_rate ~r/€|ユーロ/u
@@ -208,6 +227,23 @@ defmodule Reckon.GrammarCase do
         line = line(phrase, locale, now),
         not right?(rule.name, slots, tree, line, %{now: now, locale: locale}) do
       {rule.name, phrase, now, line.formatted || line.error}
+    end
+  end
+
+  @doc """
+  The phrases whose tree has another answer than their line.
+
+  """
+  @spec wrong_evaluations(atom(), atom()) :: [tuple()]
+  def wrong_evaluations(section, locale) do
+    for {rule, _slots, [phrase | _others]} <- cells(section, locale),
+        not String.contains?(phrase, "\n"),
+        now <- Enum.take(@clocks, 2),
+        line = line(phrase, locale, now),
+        not is_nil(line.tree),
+        answer = Reckon.evaluate(line.tree, locale: locale, reference_datetime: now),
+        answer != {:ok, line.formatted} do
+      {rule.name, phrase, line: line.formatted, tree: answer}
     end
   end
 
@@ -299,7 +335,14 @@ defmodule Reckon.GrammarCase do
 
   defp plus_five(locale) do
     Map.fetch!(
-      %{en: [" plus 5"], de: [" plus 5"], fr: [" plus 5"], es: [" más 5"], ja: []},
+      %{
+        en: [" plus 5"],
+        de: [" plus 5"],
+        fr: [" plus 5"],
+        es: [" más 5"],
+        it: [" più 5"],
+        ja: []
+      },
       locale
     )
   end
@@ -375,7 +418,7 @@ defmodule Reckon.GrammarCase do
         period?(tree),
         {:days, first, last} <- [Reference.value(tree, %{now: now, locale: locale})],
         first != last,
-        not (phrase =~ @time_in_german),
+        not (phrase =~ @joined_already),
         {frame, law} <- [{repeat, :through}, {ordinal, :first}, {countdown, :until} | holding],
         said = String.replace(frame, "*", phrase),
         line = line(said, locale, now),
@@ -800,6 +843,10 @@ defmodule Reckon.GrammarCase do
     ~r/(?<![\d:])\d{1,2}:\d\d(?![\d:])/
   end
 
+  defp time(:it) do
+    time(:es)
+  end
+
   defp time(:ja) do
     ~r/(?<![\d:午前後])\d{1,2}時(?!間|半|\d|\p{Han}+分)(?!.*分前)/u
   end
@@ -820,6 +867,10 @@ defmodule Reckon.GrammarCase do
     ~r/(?<![\d:.,])\d+ (?:horas?|minutos|días?|semanas?)\b/u
   end
 
+  defp length_of_time(:it) do
+    ~r/(?<![\d:.,])\d+ (?:or[ae]|minuti|giorn[oi]|settiman[ae])\b/u
+  end
+
   defp length_of_time(:ja) do
     ~r/(?<![\d:.,])\d+(?:時間|分間|日間|週間)(?!半)/u
   end
@@ -838,6 +889,10 @@ defmodule Reckon.GrammarCase do
 
   defp date(:es) do
     ~r/(?<!\d)\d{1,2} de (?:enero|marzo|mayo|junio|diciembre) de \d{4}/u
+  end
+
+  defp date(:it) do
+    ~r/(?<!\d)\d{1,2} (?:gennaio|marzo|maggio|giugno|dicembre) \d{4}/u
   end
 
   defp date(:ja) do

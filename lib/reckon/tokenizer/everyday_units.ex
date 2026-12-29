@@ -8,16 +8,18 @@ defmodule Reckon.Tokenizer.EverydayUnits do
   # And the words between a unit and an amount of time, which make a speed of a
   # distance and a distance of a speed: `100 km in 2 hours`, `60 mph for 2 hours`.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Units
   alias Localize.Unit
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
 
   @squares ~w(sq sq.)
   @cubes ~w(cu cu.)
   @powers %{"2" => "square-", "3" => "cubic-"}
 
   # What converts and says nothing of how long.
-  @converting ~w(to as into until till nach zu als bis à a comme jusqu'à como hasta へ に まで は)
+  @converting Language.words(:everyday_units_converting)
 
   @lengths ~w(
     meter kilometer centimeter millimeter decimeter inch foot yard mile nautical-mile
@@ -38,40 +40,10 @@ defmodule Reckon.Tokenizer.EverydayUnits do
   @times ~w(second minute hour day week month year)
   @clock_times ~w(second minute hour day)
 
-  @for %{
-    en: ~w(for over during),
-    de: ~w(für über während lang),
-    fr: ~w(pendant durant),
-    es: ~w(durante por para),
-    ja: ~w(で)
-  }
-
   @power_units ~w(watt kilowatt megawatt horsepower metric-horsepower)
-
-  # `5 km = ? miles`, `5 km sind wie viele Meilen`.
-  @asking %{
-    en: [
-      ["is", "how", "many"],
-      ["equals", "how", "many"],
-      ["are", "how", "many"],
-      ["=", "how", "many"],
-      ["=", "?"],
-      ["is", "what", "in"],
-      ["into"]
-    ],
-    de: [["sind", "wie", "viele"], ["sind", "wieviele"], ["=", "?"], ["ist", "wie", "viel"]],
-    fr: [["font", "combien", "de"], ["fait", "combien", "de"], ["=", "?"]],
-    es: [["son", "cuántas"], ["son", "cuántos"], ["=", "?"]],
-    ja: [["=", "?"]]
-  }
 
   # Before its number: `大さじ2`.
   @spoons ~w(大さじ 小さじ)
-
-  # Units whose size is not one, which a line that converts to or from them is
-  # refused for: the fiscal `CV`, and the mat of a Japanese room, which differs by
-  # region.
-  @unknown %{en: [], de: [], fr: ~w(cv), es: [], ja: ~w(畳)}
 
   # CLDR 48 gives the Japanese foot as 4/121 of a metre where it is 10/33, and all
   # of these are worked out from it.
@@ -91,13 +63,13 @@ defmodule Reckon.Tokenizer.EverydayUnits do
     context = %{
       language: language,
       locale: locale,
-      for: Map.fetch!(@for, language),
-      asking: Map.fetch!(@asking, language),
+      for: Language.fetch!(:everyday_units_for, language),
+      asking: Language.fetch!(:everyday_units_asking, language),
       electric?: Enum.any?(tokens, &electric?/1)
     }
 
     tokens
-    |> unknown(Map.fetch!(@unknown, language), language)
+    |> unknown(Language.fetch!(:everyday_units_unknown, language), language)
     |> joined(nil, context)
   end
 
@@ -124,7 +96,7 @@ defmodule Reckon.Tokenizer.EverydayUnits do
   end
 
   defp refused(%Token{kind: :word, source: @power_symbol} = token, _names, language)
-       when language in [:en, :ja] do
+       when trait?(language, :metric_horsepower) do
     unit("metric-horsepower", [token])
   end
 
@@ -182,7 +154,7 @@ defmodule Reckon.Tokenizer.EverydayUnits do
          _before,
          %{language: language}
        )
-       when language != :en and source not in ["hp", "HP"] do
+       when not trait?(language, :english_units) and source not in ["hp", "HP"] do
     {:ok, [unit("metric-horsepower", [unit])], rest}
   end
 

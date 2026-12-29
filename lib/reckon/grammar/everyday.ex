@@ -28,6 +28,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["[at] half past (3|three)"],
           de: ["[um] halb (4|vier)"],
           fr: ["à (3|trois) heures et demie"],
+          it: ["[al]le (3|tre) e (mezza|mezzo)"],
           es: ["[a] las (3|tres) y media"],
           ja: ["3時半"]
         },
@@ -41,6 +42,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["[at] [a] quarter past (5|five)"],
           de: ["[um] Viertel nach (5|fünf)"],
           fr: ["[à] (5|cinq) heures et quart"],
+          it: ["[al]le (5|cinque) e un quarto"],
           es: ["[a] las (5|cinco) y cuarto"],
           ja: ["5時15分"]
         },
@@ -54,6 +56,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["[at] [a] quarter to (5|five)"],
           de: ["[um] Viertel vor (5|fünf)"],
           fr: ["[à] (5|cinq) heures moins le quart"],
+          it: ["[al]le (5|cinque) meno un quarto"],
           es: ["[a] las (5|cinco) menos cuarto"],
           ja: ["5時15分前"]
         },
@@ -67,6 +70,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["[at] (10|ten) [minutes] past (3|three)"],
           de: ["[um] (10|zehn) [Minuten] nach (3|drei)"],
           fr: ["à (3|trois) heures dix"],
+          it: ["[al]le (3|tre) e (10|dieci)"],
           es: ["[a] las (3|tres) y (10|diez)"],
           ja: ["3時10分"]
         },
@@ -80,6 +84,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["(10|ten) minutes to (5|five)"],
           de: ["[um] (10|zehn) [Minuten] vor (5|fünf)"],
           fr: ["[à] (5|cinq) heures moins dix"],
+          it: ["[al]le (5|cinque) meno (10|dieci)"],
           es: ["[a] las (5|cinco) menos (10|diez)"],
           ja: ["5時10分前"]
         },
@@ -93,6 +98,7 @@ defmodule Reckon.Grammar.Everyday do
           en: {:not_said, "minutes are counted to and from the hour alone"},
           de: ["[um] (5|fünf) vor halb (3|drei)"],
           fr: {:not_said, "minutes are counted to and from the hour alone"},
+          it: {:not_said, "minutes are counted to and from the hour alone"},
           es: {:not_said, "minutes are counted to and from the hour alone"},
           ja: {:not_said, "minutes are counted to and from the hour alone"}
         },
@@ -111,6 +117,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["9 [o'clock] in the morning", "9:00 in the morning"],
           de: ["9 Uhr (morgens|vormittags|früh)"],
           fr: ["9 (heures|h) du matin"],
+          it: ["[al]le 9 (di mattina|del mattino)"],
           es: ["[a] las 9 de la mañana"],
           ja: ["朝[の]9時", "午前9時"]
         },
@@ -124,6 +131,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["3 [o'clock] in the afternoon", "3:00 in the afternoon"],
           de: ["3 Uhr nachmittags"],
           fr: ["3 (heures|h) de l'après-midi"],
+          it: ["[al]le 3 (del|di) pomeriggio"],
           es: ["[a] las 3 de la tarde"],
           ja: ["午後3時"]
         },
@@ -137,6 +145,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["9 [o'clock] in the evening", "9 at night"],
           de: ["9 Uhr abends"],
           fr: ["9 (heures|h) du soir"],
+          it: ["[al]le 9 (di|della) sera"],
           es: ["[a] las 9 de la noche"],
           ja: ["夜[の]9時", "午後9時"]
         },
@@ -155,6 +164,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["(Sep|Sept|Sept.|Sep.) 5, 2027", "5 (Sep|Sept) 2027"],
           de: ["5. (Sep|Sep.|Sept|Sept.) 2027"],
           fr: ["5 (sept|sept.|sep) 2027"],
+          it: ["5 (set|sett|set.) 2027"],
           es: ["5 (sep|sept|sept.) 2027", "5 de sept. de 2027"],
           ja: {:not_said, "a month is a number"}
         },
@@ -168,6 +178,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["Jun 5", "5 Jun"],
           de: ["5. Jun[.]", "[am] 5.6.", "[am] 05.06."],
           fr: {:not_said, "June is short already"},
+          it: ["5 giu"],
           es: ["5 jun"],
           ja: {:not_said, "a month is a number"}
         },
@@ -181,6 +192,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["Mon, Jun 7, 2027", "Mon Jun 7, 2027"],
           de: ["Mo, 7. Juni 2027", "Mo., 7. Juni 2027", "Mo 7. Juni 2027"],
           fr: ["lun. 7 juin 2027", "lun 7 juin 2027"],
+          it: ["lun 7 giugno 2027", "lun, 7 giugno 2027"],
           es: ["lun 7 de junio de 2027", "lun, 7 de junio de 2027"],
           ja: ["2027年6月7日\\(月\\)"]
         },
@@ -194,6 +206,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["6/5/2027", "06/05/2027", "2027-06-05"],
           de: ["5.6.2027", "05.06.2027"],
           fr: ["5/6/2027", "05/06/2027"],
+          it: ["5/6/2027", "05/06/2027"],
           es: ["5/6/2027", "05/06/2027"],
           ja: ["2027/6/5", "2027/06/05"]
         },
@@ -212,6 +225,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["between {from.main} and {to.main}"],
           de: ["zwischen {from.main} und {to.main}"],
           fr: ["entre {from.main} et {to.main}"],
+          it: ["tra {from.le} e {to.le}"],
           es: ["entre las {from.main} y las {to.main}"],
           ja: ["{from.main}(から|と){to.main}の間"]
         },
@@ -225,6 +239,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["between {from.main} and {to.main}"],
           de: ["zwischen [dem] {from.main} und [dem] {to.main}"],
           fr: ["entre le {from.main} et le {to.main}"],
+          it: ["tra {from.il} e {to.il}"],
           es: ["entre el {from.main} y el {to.main}"],
           ja: ["{from.main}(から|と){to.main}の間"]
         },
@@ -243,6 +258,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["1 month [and] 10 days"],
           de: ["1 Monat [und] 10 Tage"],
           fr: ["1 mois [et] 10 jours"],
+          it: ["1 mese [e] 10 giorni"],
           es: ["1 mes [y] 10 días"],
           ja: ["1か月[と]10日"]
         },
@@ -256,6 +272,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["{date.main} + 1 month 10 days"],
           de: ["{date.main} + 1 Monat 10 Tage"],
           fr: ["{date.main} + 1 mois 10 jours"],
+          it: ["{date.main} + 1 mese 10 giorni"],
           es: ["{date.main} + 1 mes 10 días"],
           ja: ["{date.main} + 1か月10日"]
         },
@@ -269,6 +286,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["1h 15m", "1 hr 15 min", "1h15m"],
           de: ["1 Std. 15 Min.", "1 h 15 min"],
           fr: ["1 h 15 min"],
+          it: ["1 h 15 min"],
           es: ["1 h 15 min"],
           ja: ["1時間15分"]
         },
@@ -287,6 +305,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["10 m (x|×|by) 12 m"],
           de: ["10 m (x|×|mal) 12 m"],
           fr: ["10 m (x|×|sur|par) 12 m"],
+          it: ["10 m (x|×|per) 12 m"],
           es: ["10 m (x|×|por) 12 m"],
           ja: ["10 m (x|×) 12 m"]
         },
@@ -300,6 +319,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["15% of 80 kg"],
           de: ["15 % von 80 kg"],
           fr: ["15 % de 80 kg"],
+          it: ["[il] 15% di 80 kg"],
           es: ["[el] 15 % de 80 kg"],
           ja: ["80 kgの15%"]
         },
@@ -327,6 +347,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["20 degrees (Celsius|C)", "20°C"],
           de: ["20 Grad (Celsius|C)", "20 °C"],
           fr: ["20 degrés (Celsius|C)", "20 °C"],
+          it: ["20 gradi (Celsius|C)", "20 °C"],
           es: ["20 grados (Celsius|C)", "20 °C"],
           ja: ["摂氏20度", "20°C"]
         },
@@ -340,6 +361,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["20 degrees [C] (in|to) Fahrenheit", "20 degrees Celsius (in|to) Fahrenheit"],
           de: ["20 Grad [Celsius ]in Fahrenheit"],
           fr: ["20 degrés [Celsius ]en Fahrenheit"],
+          it: ["20 gradi [Celsius ]in Fahrenheit"],
           es: ["20 grados [Celsius ]en Fahrenheit"],
           ja: ["[摂氏]20度を華氏[に]"]
         },
@@ -353,6 +375,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["hotel €200 June 5", "hotel €200 late June", "€200 end of March"],
           de: ["Hotel 200 € 5. Juni", "Hotel 200 € Ende März"],
           fr: ["hôtel 200 € 5 juin", "hôtel 200 € fin mars"],
+          it: ["hotel 200 € 5 giugno", "hotel 200 € fine mese"],
           es: ["hotel 200 € 5 de junio", "hotel 200 € fin de mes"],
           ja: ["ホテル €200 6月5日"]
         },
@@ -366,6 +389,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["180 (C|°C) (to|in) (F|°F)"],
           de: ["180 °C in °F"],
           fr: ["180 °C en °F"],
+          it: ["180 °C in °F"],
           es: ["180 °C (en|a) °F"],
           ja: ["180 °Cを°Fで"]
         },
@@ -386,6 +410,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["60 km/h (in|to) m/s"],
           de: ["60 km/h in m/s"],
           fr: ["60 km/h en m/s"],
+          it: ["60 km/h in m/s"],
           es: ["60 km/h (en|a) m/s"],
           ja: ["60 km/hをm/sで"]
         },
@@ -399,6 +424,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["€30/day (in|to) €/week"],
           de: ["30 €/Tag in €/Woche"],
           fr: ["30 €/jour en €/semaine"],
+          it: ["30 €/giorno in €/settimana"],
           es: ["30 €/día en €/semana"],
           ja: ["€30/日を€/週で"]
         },
@@ -414,6 +440,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["€20 * 3 #food"],
           de: ["20 € * 3 #essen"],
           fr: ["20 € * 3 #repas"],
+          it: ["20 € * 3 #cibo"],
           es: ["20 € * 3 #comida"],
           ja: ["€20 * 3 #食費"]
         },
@@ -441,6 +468,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["€30/day is (what|how much) per year"],
           de: ["30 €/Tag (ist|sind) wie viel pro Jahr"],
           fr: ["30 €/jour est combien par an"],
+          it: ["30 €/giorno è quanto all'anno"],
           es: ["30 €/día es cuánto por año"],
           ja: ["€30/日は年にいくら"]
         },
@@ -454,6 +482,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["9:00-17:00 (and|∩) 12:00-20:00"],
           de: ["9:00-17:00 und 12:00-20:00"],
           fr: ["9:00-17:00 et 12:00-20:00"],
+          it: ["9:00-17:00 (e|∩) 12:00-20:00"],
           es: ["9:00-17:00 y 12:00-20:00"],
           ja: ["9:00-17:00と12:00-20:00"]
         },
@@ -476,6 +505,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["9am EST (in|to) Tokyo"],
           de: ["9 Uhr EST in Tokio"],
           fr: ["9 h EST à Tokyo"],
+          it: ["9:00 EST a Tokyo"],
           es: ["9:00 EST en Tokio"],
           ja: {:not_said, "a time is of a place, as in the rule time_elsewhere"}
         },
@@ -494,6 +524,7 @@ defmodule Reckon.Grammar.Everyday do
           ],
           de: ["(heute|diesen Monat) 200 €", "Miete Juni 200 €"],
           fr: ["(aujourd'hui|cette année) 200 €", "loyer juin 200 €"],
+          it: ["(oggi|quest'anno) 200 €", "affitto giugno 200 €"],
           es: ["(hoy|este año) 200 €", "alquiler junio 200 €"],
           ja: ["(今日|今月|来年)200ユーロ"]
         },
@@ -507,6 +538,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["11 stone 4 in kg"],
           de: {:not_said, "not weighed so"},
           fr: {:not_said, "not weighed so"},
+          it: {:not_said, "not weighed so"},
           es: {:not_said, "not weighed so"},
           ja: {:not_said, "not weighed so"}
         },
@@ -520,6 +552,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["(-|*|•|1.|2\\)|- \\[ \\]|- \\[x\\]) milk €4"],
           de: ["(-|*|•|2\\)) Milch 4 €"],
           fr: ["(-|*|•|1.|2\\)) lait 4 €"],
+          it: ["(-|*|•|1.|2\\)) latte 4 €"],
           es: ["(-|*|•|1.|2\\)) leche 4 €"],
           ja: ["(-|*|•|・) 牛乳 4ユーロ"]
         },
@@ -533,6 +566,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["lunch(-| - | – )€4"],
           de: ["Essen(-| - | – )€4"],
           fr: ["repas(-| - | – )€4"],
+          it: ["pranzo(-| - | – )4 €"],
           es: ["comida(-| - | – )€4"],
           ja: ["昼食( - | – )€4"]
         },
@@ -546,6 +580,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["[at] half past (noon|midday)"],
           de: {:not_said, "said as an hour of the clock, `halb eins`"},
           fr: ["[à] midi et (demi|demie)"],
+          it: ["mezzogiorno e mezza"],
           es: {:not_said, "said with the figures of a clock, `las doce y media`"},
           ja: {:not_said, "said as an hour of the clock, `12時半`"}
         },
@@ -559,6 +594,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["[a] quarter past midnight"],
           de: ["Viertel nach Mitternacht"],
           fr: ["minuit et quart"],
+          it: {:not_said, "said with the figures of a clock"},
           es: {:not_said, "said with the figures of a clock, `las doce y media`"},
           ja: {:not_said, "said as an hour of the clock, `12時半`"}
         },
@@ -572,6 +608,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["[a] quarter to noon"],
           de: {:not_said, "said as an hour of the clock, `halb eins`"},
           fr: ["midi moins le quart"],
+          it: {:not_said, "said with the figures of a clock"},
           es: {:not_said, "said with the figures of a clock, `las doce y media`"},
           ja: {:not_said, "said as an hour of the clock, `12時半`"}
         },
@@ -585,6 +622,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["(10|ten) [minutes] to midnight"],
           de: ["(10|zehn) [Minuten] vor Mitternacht"],
           fr: ["minuit moins dix"],
+          it: {:not_said, "said with the figures of a clock"},
           es: {:not_said, "said with the figures of a clock, `las doce y media`"},
           ja: {:not_said, "said as an hour of the clock, `12時半`"}
         },
@@ -598,6 +636,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["(10|ten) [minutes] past noon"],
           de: {:not_said, "said as an hour of the clock, `halb eins`"},
           fr: ["midi dix"],
+          it: {:not_said, "said with the figures of a clock"},
           es: {:not_said, "said with the figures of a clock, `las doce y media`"},
           ja: {:not_said, "said as an hour of the clock, `12時半`"}
         },
@@ -611,6 +650,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["[at|it's] ten to seven"],
           de: ["[um|es ist] zehn vor sieben"],
           fr: ["[à] sept heures moins dix"],
+          it: ["[al]le sette meno dieci"],
           es: ["[a] las siete menos diez"],
           ja: ["7時10分前"]
         },
@@ -620,6 +660,6 @@ defmodule Reckon.Grammar.Everyday do
   end
 
   defp everywhere(phrases) do
-    Map.new([:en, :de, :fr, :es, :ja], &{&1, phrases})
+    Map.new([:en, :de, :fr, :es, :it, :ja], &{&1, phrases})
   end
 end

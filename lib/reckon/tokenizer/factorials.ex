@@ -7,24 +7,16 @@ defmodule Reckon.Tokenizer.Factorials do
   # `Dinner for 3!`, so it is a factorial only on a line that has nothing else but
   # a sum in it.
 
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
 
-  @names %{
-    en: "factorial",
-    de: "fakultät",
-    fr: "factorielle",
-    es: "factorial",
-    ja: "階乗"
-  }
-
-  @articles ~w(the la el die le)
+  @articles Language.words(:factorials_articles)
 
   @sums [:number, :operator, :line_ref]
 
   @doc false
   @spec arrange([Token.t()], MapSet.t(String.t()), Locales.tag()) :: [Token.t()]
   def arrange(tokens, variables, locale) do
-    name = Map.fetch!(@names, Locales.language(locale))
+    name = Language.fetch!(:factorials_names, Locales.language(locale))
     tokens = in_one_word(tokens)
 
     cond do

@@ -14,6 +14,8 @@ defmodule Reckon.Sky.Place do
   # country beside it says which: `Portland, Oregon`, `Cambridge, MA`, `スペインのグラナダ`.
   # The clock of a city is read here as well, by `Reckon.Tokenizer.CityNames`.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.{Cities, Places}
   alias Localize.SupplementalData
   alias Localize.Territory
@@ -98,7 +100,7 @@ defmodule Reckon.Sky.Place do
   def read(tokens, locale) do
     runs = Token.runs(tokens, longest(locale))
 
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       Enum.find_value(runs, &region_first(&1, tokens, locale))
     else
       Enum.find_value(runs, &city_first(&1, tokens, locale))

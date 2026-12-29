@@ -70,6 +70,7 @@ defmodule Reckon.Line do
   }
 
   alias Reckon.Temporal.Recurrence.Unread
+  alias Reckon.Tree.{Evaluation, Lowering}
 
   @type kind ::
           :blank
@@ -671,20 +672,47 @@ defmodule Reckon.Line do
       ] ++ clock
 
     with {:ok, ast} <- Parser.parse(tokens, options),
-         {:ok, resolved} <- resolve_line_references(ast, answers),
-         {:ok, value} <-
-           Evaluator.eval(whole_stretch(resolved), variables, [{:locale, locale} | clock]) do
+         {:ok, resolved} <- resolve_line_references(from_tree(ast, context), answers),
+         {:ok, value} <- Evaluator.eval(resolved, variables, [{:locale, locale} | clock]) do
       {:ok, value, ast}
     end
   end
 
-  # `early June` is June where nothing is done to it.
-  defp whole_stretch({:temporal, {:stretch, _part, period}}) do
-    {:temporal, period}
+  # What is worked out is the tree of the line and nothing that the tree leaves out, so
+  # that the answer is the one `Reckon.evaluate/2` gives. A line that has no tree has no
+  # answer, and what was read of it says why. Nor has a tree the reader's clock, which the
+  # value of `start = now + 2 hours` is on: that line has the name in its tree.
+  defp from_tree(ast, context) do
+    today = today(context)
+    tree = Tree.from_ast(ast, today)
+
+    if Tree.valid?(tree) and not of_now?(ast) do
+      tree
+      |> Evaluation.whole()
+      |> Lowering.to_ast(%{locale: Map.fetch!(context, :locale), today: today})
+    else
+      ast
+    end
   end
 
-  defp whole_stretch(ast) do
-    ast
+  defp of_now?(%{of_now: true}) do
+    true
+  end
+
+  defp of_now?(node) when is_tuple(node) do
+    node
+    |> Tuple.to_list()
+    |> Enum.any?(&of_now?/1)
+  end
+
+  defp of_now?(%{} = slots) when not is_struct(slots) do
+    slots
+    |> Map.values()
+    |> Enum.any?(&of_now?/1)
+  end
+
+  defp of_now?(_leaf) do
+    false
   end
 
   defp format(value, locale, prefer_local) do
@@ -692,6 +720,13 @@ defmodule Reckon.Line do
       {:ok, formatted} -> formatted
       {:error, _reason} -> nil
     end
+  end
+
+  @doc false
+  # A value as a line has it for its answer.
+  @spec answer_of(Evaluator.value(), Parser.ast(), map()) :: {:ok, String.t()} | {:error, term()}
+  def answer_of(value, ast, %{locale: locale} = context) do
+    Value.format(value, locale: locale, prefer_local: prefer_local(context, ast))
   end
 
   # The always-in-my-units setting yields to a line that named its own unit.

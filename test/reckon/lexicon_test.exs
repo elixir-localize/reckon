@@ -41,7 +41,7 @@ defmodule Reckon.LexiconTest do
     # As every other table of the lexicon does. It used to be built from CLDR
     # on every call, with English's written words and the language's own.
     test "reads as English" do
-      for name <- ["it", "pt-BR"] do
+      for name <- ["nl", "pt-BR"] do
         {:ok, locale} = Localize.validate_locale(name)
 
         assert Lexicon.recurrence(locale) == Lexicon.recurrence(tag(:en))
@@ -155,7 +155,7 @@ defmodule Reckon.LexiconTest do
   end
 
   describe "the bare currency nouns" do
-    @languages [:en, :de, :fr, :es, :ja]
+    @languages Reckon.Language.codes()
 
     test "are each a word of CLDR's own name for that currency" do
       # The list is written by hand, so this is what says a noun is spelled as

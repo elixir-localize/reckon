@@ -8,7 +8,7 @@ defmodule Reckon.Currency.SymbolsTest do
 
   doctest Reckon.Currency.Symbols
 
-  @locales [:en, :"en-AU", :"en-GB", :de, :fr, :es, :ja]
+  @locales [:en, :"en-AU", :"en-GB", :de, :fr, :es, :it, :ja]
 
   # The Seychellois rupee shares its `Rs` with four others where it is nobody's
   # own, and `XXX` is no currency.

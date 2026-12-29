@@ -22,6 +22,27 @@ defmodule Reckon.TreeTest do
     end
   end
 
+  describe "changing a tree" do
+    test "what is put in place of a node is walked too, and what is in a repeat" do
+      sum = {:add, {:variable, "rent"}, {:mul, {:variable, "rent"}, {:number, 2}}}
+
+      replaced =
+        Tree.prewalk(sum, fn
+          {:variable, "rent"} -> {:money, :EUR, 900}
+          node -> node
+        end)
+
+      assert replaced == {:add, {:money, :EUR, 900}, {:mul, {:money, :EUR, 900}, {:number, 2}}}
+      assert Reckon.evaluate(replaced, locale: :en) == {:ok, "€2,700.00"}
+    end
+
+    test "a tree left as it is is the same tree" do
+      for %{tree: tree} <- Reckon.Grammar.rules(), Tree.valid?(tree) do
+        assert Tree.prewalk(tree, & &1) == tree
+      end
+    end
+  end
+
   test "each line of a sheet has its tree" do
     sheet = Reckon.Sheet.new("rent = €900\nrent / 3\ncall Sam", locale: :en)
 

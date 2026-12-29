@@ -13,15 +13,17 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
   # A bare weekday is of the weeks of the one before it: `every other Monday and Friday`
   # has both of them every other week, and `every other Monday and every Friday` has not.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Weekdays
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.Lasting
   alias Reckon.Tokenizer.WeekdayOnDay
 
-  @links ~w(and & or und oder et ou y o e u , と や か 、)
-  @before_a_day ~w(on the am an dem den der im le la les el los)
+  @links Language.words(:link_any) ++ ~w(& , 、)
+  @before_a_day Language.words(:kinds_before_a_day)
   @german_articles ~w(der den dem)
-  @of ~w(of the des im du de del le)
+  @of Language.words(:kinds_of)
   @period ["month", "week", "year"]
 
   @periods %{"month" => :month, "week" => :week, "year" => :year}
@@ -64,7 +66,7 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
   # `毎日、1月1日を除く`, whose last day is what is left out, and is said before that.
   defp before_left_out(tokens, locale) do
     words = Enum.map(tokens, &word/1)
-    japanese? = Locales.language(locale) == :ja
+    japanese? = trait?(Locales.language(locale), :particles)
     comma = Enum.find_index(Enum.reverse(tokens), &(&1.source == "、"))
 
     if japanese? and is_integer(comma) and left_out?(Enum.take(words, -comma), locale) do
@@ -567,7 +569,7 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
 
   # What a kind says of its own is kept, and else it has the `every` of the line.
   defp line({kind, [%{every: own} = first | _more] = items}, every, locale) do
-    japanese? = Locales.language(locale) == :ja
+    japanese? = trait?(Locales.language(locale), :particles)
     link = Token.new(:operator, :comma, if_japanese(japanese?, "と", ","))
 
     days =

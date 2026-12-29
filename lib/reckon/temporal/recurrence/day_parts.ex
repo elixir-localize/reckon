@@ -13,61 +13,14 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
   # A part is one of the repeat only beside its days. `Morning standup every
   # Monday` begins with a word of prose.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Weekdays
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.Lasting
 
-  # Each part with the name CLDR has for its hours and the words for it, of which
-  # the first is what an answer says. `午前` and `午後` are the halves of a day, whose
-  # hours CLDR does not give.
-  @parts %{
-    en: [
-      {:morning, :morning1, ~w(morning mornings)},
-      {:afternoon, :afternoon1, ~w(afternoon afternoons)},
-      {:evening, :evening1, ~w(evening evenings)},
-      {:night, :night1, ~w(night nights)}
-    ],
-    de: [
-      {:morning, :morning1, ~w(Morgen morgens früh)},
-      {:forenoon, :morning2, ~w(Vormittag vormittags)},
-      {:midday, :afternoon1, ~w(Mittag mittags)},
-      {:afternoon, :afternoon2, ~w(Nachmittag nachmittags)},
-      {:evening, :evening1, ~w(Abend abends)},
-      {:night, :night1, ~w(Nacht nachts)}
-    ],
-    fr: [
-      {:morning, :morning1, ~w(matin matins)},
-      {:afternoon, :afternoon1, ~w(après-midi après-midis)},
-      {:evening, :evening1, ~w(soir soirs)},
-      {:night, :night1, ~w(nuit nuits)}
-    ],
-    es: [
-      {:small_hours, :morning1, ~w(madrugada madrugadas)},
-      {:morning, :morning2, ~w(mañana mañanas)},
-      {:afternoon, :evening1, ~w(tarde tardes)},
-      {:night, :night1, ~w(noche noches)}
-    ],
-    ja: [
-      {:morning, :morning1, ~w(朝)},
-      {:forenoon, {0, 720}, ~w(午前)},
-      {:midday, :afternoon1, ~w(昼)},
-      {:afternoon, {720, 1440}, ~w(午後)},
-      {:evening, :evening1, ~w(夕方 夕)},
-      {:night, :night1, ~w(夜 晩)},
-      {:late_night, :night2, ~w(深夜 夜中)}
-    ]
-  }
-
-  # What may stand between the days and the part, longest first.
-  @before %{
-    en: [~w(in the), ~w(at)],
-    de: [~w(in der), ~w(am)],
-    fr: [~w(dans la), ~w(le), ~w(au), ~w(la)],
-    es: [~w(por la), ~w(en la), ~w(de la), ~w(de)],
-    ja: [~w(の)]
-  }
-
-  @links ~w(and or und oder et ou y o e , & と)
+  @every_before_article Language.words(:day_parts_every_before_article)
+  @links Language.words(:day_parts_links) ++ ~w(, &)
 
   # Seven at night is before midnight, and four is after it.
   @night_from 6
@@ -89,26 +42,17 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
     late_night: 21..29
   }
 
-  @day %{en: "day", de: "Tag", fr: "jour", es: "día", ja: "日"}
-
-  # `Monday mornings` and `montagabends` are every one of them.
-  @plural %{
-    en: ~w(mornings afternoons evenings nights),
-    de: ~w(morgens vormittags mittags nachmittags abends nachts)
-  }
-  @every %{en: "every", de: "jeden"}
-  @between_days ~w(and und or oder , &)
+  @between_days Language.words(:day_parts_between_days) ++ ~w(, &)
 
   # What a part of the day may come after, besides the name of a day.
   # `毎週末` is cut after the `週`.
-  @whole_days ~w(weekend weekends wochenende week-end 週末 末 毎日
-    weekdays werktags wochentags 平日)
+  @whole_days Language.words(:day_parts_whole_days)
 
   # `en semaine`, `entre semana`
-  @working_week ~w(semaine semana)
+  @working_week Language.words(:day_parts_working_week)
 
   # What may come after those, where a word of prose may not.
-  @bounding ~w(at from until till between except starting in on um von ab bis zwischen außer im am)
+  @bounding Language.words(:day_parts_bounding)
 
   @minutes_in_a_day 1440
 
@@ -126,13 +70,16 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
   # Every part of the day a tree may have.
   @spec parts() :: [part()]
   def parts do
-    for {_language, parts} <- @parts, {part, _name, _words} <- parts, uniq: true, do: part
+    for {_language, parts} <- Language.table(:day_parts_parts),
+        {part, _name, _words} <- parts,
+        uniq: true,
+        do: part
   end
 
   @doc false
   @spec name(part(), Locales.tag()) :: String.t()
   def name(part, locale) do
-    parts = Map.fetch!(@parts, Locales.language(locale))
+    parts = Language.fetch!(:day_parts_parts, Locales.language(locale))
 
     case List.keyfind(parts, part, 0) do
       {_part, _name, [word | _others]} -> word
@@ -155,7 +102,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
   end
 
   defp clock_minutes(part, locale) do
-    parts = Map.fetch!(@parts, Locales.language(locale))
+    parts = Language.fetch!(:day_parts_parts, Locales.language(locale))
     rules = Localize.SupplementalData.day_period_rules(locale)
 
     case List.keyfind(parts, part, 0) do
@@ -247,7 +194,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
   def habit?(day, [%Token{source: part} | rest], locale) do
     language = Locales.language(locale)
 
-    String.downcase(part) in Map.get(@plural, language, []) and
+    String.downcase(part) in Language.get(:day_parts_plural, language, []) and
       (one_weekday?(day, %{locale: locale}) or spoken(day) == "weekday") and
       bounded?(rest, %{locale: locale})
   end
@@ -260,7 +207,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
     %{language: language, locale: locale} = context
 
     if habit?(day, after_day, locale) do
-      every = Map.fetch!(@every, language)
+      every = Language.fetch!(:day_parts_every, language)
 
       [Token.new(:word, every, every), %{day | value: without_side(day.value)}, part | rest]
     else
@@ -357,7 +304,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
   end
 
   defp before_part(tokens, context) do
-    Enum.find(Map.fetch!(@before, context.language), [], &starts?(tokens, &1))
+    Enum.find(Language.fetch!(:day_parts_before, context.language), [], &starts?(tokens, &1))
   end
 
   @doc false
@@ -427,7 +374,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
   end
 
   defp day(%{language: language}) do
-    [Token.new(:unit, "day", Map.fetch!(@day, language))]
+    [Token.new(:unit, "day", Language.fetch!(:day_parts_day, language))]
   end
 
   defp part_at(tokens, last, context) do
@@ -473,7 +420,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
 
   # `cada mañana a las 7`, whose morning is written as tomorrow is.
   defp read(%Token{value: {:at, {:deictic, :tomorrow}, time}} = token, %{language: language})
-       when language in [:de, :es] do
+       when trait?(language, :morning_is_tomorrow) do
     {:morning, [%{token | value: time}]}
   end
 
@@ -497,7 +444,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
   defp named(source, context) do
     said = String.downcase(source)
 
-    Enum.find_value(Map.fetch!(@parts, context.language), fn {part, _name, words} ->
+    Enum.find_value(Language.fetch!(:day_parts_parts, context.language), fn {part, _name, words} ->
       if Enum.any?(words, &(String.downcase(&1) == said)) do
         part
       end
@@ -509,7 +456,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
     said = spoken(token)
 
     Lexicon.every?(said, context.locale) or
-      Enum.any?(~w(tous toutes todos todas), &Lexicon.every?("#{&1} #{said}", context.locale))
+      Enum.any?(@every_before_article, &Lexicon.every?("#{&1} #{said}", context.locale))
   end
 
   # The month of `first Monday of June in the morning` ends what says the day.

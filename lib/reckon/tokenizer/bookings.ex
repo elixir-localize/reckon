@@ -5,10 +5,7 @@ defmodule Reckon.Tokenizer.Bookings do
   # Uhr`, and the number that is a name, `room 5 at 6pm`. The time is what the line
   # says, and the number is a remark.
 
-  alias Reckon.{Lexicon, Locales, Token}
-
-  @for %{en: "for", de: "für", fr: "pour", es: "para"}
-  @on %{en: ["on"], de: ["am"], fr: ["le"], es: ["el"]}
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -19,8 +16,9 @@ defmodule Reckon.Tokenizer.Bookings do
       language = Locales.language(locale)
 
       booked(tokens, %{
-        for: Map.get(@for, language),
-        openings: [[] | Lexicon.at(locale)] ++ Enum.map(Map.get(@on, language, []), &[&1])
+        for: Language.get(:bookings_for, language),
+        openings:
+          [[] | Lexicon.at(locale)] ++ Enum.map(Language.get(:bookings_on, language, []), &[&1])
       })
     end
   end
@@ -29,14 +27,14 @@ defmodule Reckon.Tokenizer.Bookings do
   # Once the line has its money.
   @spec beside_prices([Token.t()], Locales.tag()) :: [Token.t()]
   def beside_prices(tokens, locale) do
-    priced(tokens, Map.get(@for, Locales.language(locale)))
+    priced(tokens, Language.get(:bookings_for, Locales.language(locale)))
   end
 
   # `dinner for 2 €50` cost fifty, and `room 5 €80` may be a price or a number of
   # them.
   # `item #3 €20` and `article n° 3 20 €` have the number of a thing.
   defp priced([%Token{source: sign} = mark, %Token{kind: :number} = number, next | rest], _for)
-       when next.kind == :money and sign in ["#", "°", "º", "№", "n°", "n.º", "nº"] do
+       when next.kind == :money and sign in ["#", "°", "º", "№", "n°", "n.º", "nº", "n."] do
     [mark, word(number), next | rest]
   end
 

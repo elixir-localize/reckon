@@ -7,7 +7,7 @@ defmodule Reckon.Tokenizer.FromDay do
   #
   # `in` at the head of a line, `in March`, is no conversion and no inch.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @next_to_last [["second", "to", "last"], ["next", "to", "last"]]
 
@@ -22,14 +22,6 @@ defmodule Reckon.Tokenizer.FromDay do
   @maximum_words 3
 
   @years 1900..2199
-
-  # What stands between a length of time and `now` where the word for `after` does
-  # not: `2 Stunden ab jetzt`.
-  @from_now %{
-    de: [["ab"], ["von"]],
-    fr: [["à", "partir", "de"]],
-    es: [["a", "partir", "de"], ["desde"]]
-  }
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -55,6 +47,16 @@ defmodule Reckon.Tokenizer.FromDay do
     end
   end
 
+  # `nel 1999`
+  def join([%Token{kind: :word} = word, %Token{kind: :number, value: year} = number], locale)
+      when year in @years do
+    if in_year?(word, locale) do
+      [%{number | kind: :temporal, value: %{calendar: Calendar.ISO, year: year}}]
+    else
+      [word, number]
+    end
+  end
+
   def join(tokens, locale) do
     language = Locales.language(locale)
 
@@ -62,6 +64,10 @@ defmodule Reckon.Tokenizer.FromDay do
     |> week_apart(language)
     |> from_now(language)
     |> from_today(locale)
+  end
+
+  defp in_year?(%Token{source: source}, locale) do
+    String.downcase(source) in Language.get(:from_day_in_year, Locales.language(locale), [])
   end
 
   # `the Monday after next` and `übernächster Montag` are a week after the next
@@ -137,7 +143,7 @@ defmodule Reckon.Tokenizer.FromDay do
 
   defp from_now(tokens, language) do
     {before, last} = Enum.split(tokens, -1)
-    phrase = Enum.find(Map.get(@from_now, language, []), &ends_with?(before, &1))
+    phrase = Enum.find(Language.get(:from_day_from_now, language, []), &ends_with?(before, &1))
 
     if match?([%Token{value: {:deictic, :now}}], last) and not is_nil(phrase) do
       {length, words} = Enum.split(before, -length(phrase))
@@ -298,6 +304,16 @@ defmodule Reckon.Tokenizer.FromDay do
   # `3日` after a sign is three days, and the 3rd nowhere there.
   defp counted(tokens, :ja, _locale) do
     lengths_after_signs(tokens)
+  end
+
+  # `venerdì tra 2 settimane`
+  defp counted([%Token{} = day, %Token{} = within, count, unit] = tokens, language, locale) do
+    if String.downcase(within.source) in Language.get(:from_day_in, language, []) and
+         day?(day) and count?(count, locale) and unit.kind == :unit and unit.value in @lengths do
+      [day | later(count, unit)]
+    else
+      tokens
+    end
   end
 
   defp counted(tokens, _language, _locale) do

@@ -34,7 +34,7 @@ defmodule Reckon.JoinedDays do
   }
 
   # Between the first two of three.
-  @commas %{en: ", ", de: ", ", fr: ", ", es: ", ", ja: "と"}
+  @commas %{en: ", ", de: ", ", fr: ", ", es: ", ", it: ", ", ja: "と"}
 
   # The days of the week that a kind has.
   @weekdays %{
@@ -104,6 +104,20 @@ defmodule Reckon.JoinedDays do
       holiday: {"cada Navidad", "Navidad"},
       named_day: {"cada viernes 13", "viernes 13"}
     ],
+    it: [
+      weekday: {"ogni lunedì", "lunedì"},
+      two_weekdays: {"ogni martedì e venerdì", "martedì e venerdì"},
+      workdays: {"ogni giorno lavorativo", nil},
+      weekend: {"ogni fine settimana", nil},
+      other_weekday: {"un mercoledì su due", nil},
+      every_day: {"ogni giorno", nil},
+      month_day: {"ogni 15", "il 15"},
+      last_day: {"l'ultimo giorno di ogni mese", nil},
+      first_weekday: {"il primo lunedì di ogni mese", nil},
+      date: {"ogni 5 giugno", "il 5 giugno"},
+      holiday: {"ogni Natale", "Natale"},
+      named_day: {"ogni venerdì 13", "venerdì 13"}
+    ],
     ja: [
       weekday: {"毎週月曜日", "月曜日"},
       two_weekdays: {"毎週火曜日と金曜日", "火曜日と金曜日"},
@@ -120,7 +134,7 @@ defmodule Reckon.JoinedDays do
     ]
   }
 
-  @ands %{en: " and ", de: " und ", fr: " et ", es: " y ", ja: "と"}
+  @ands %{en: " and ", de: " und ", fr: " et ", es: " y ", it: " e ", ja: "と"}
 
   @said_of_repeats %{
     en: [
@@ -162,6 +176,16 @@ defmodule Reckon.JoinedDays do
       two_months: "* durante 2 meses",
       two_days: "* durante 2 días",
       before: "3 días antes de *"
+    ],
+    it: [
+      alone: "*",
+      at: "* alle 9",
+      times: "* 3 volte",
+      until: "* fino al 1º marzo 2030",
+      two_weeks: "* per 2 settimane",
+      two_months: "* per 2 mesi",
+      two_days: "* per 2 giorni",
+      before: "3 giorni prima di *"
     ],
     ja: [
       alone: "*",
@@ -245,6 +269,19 @@ defmodule Reckon.JoinedDays do
       named_day: "viernes 13",
       month_day: "el 13"
     ],
+    it: [
+      christmas: "Natale",
+      easter: "Pasqua",
+      date: "5 giugno",
+      date_of_year: "10 luglio 2030",
+      weekday: "lunedì",
+      next_weekday: "venerdì prossimo",
+      last_weekday: "mercoledì scorso",
+      weekday_next_week: "giovedì della prossima settimana",
+      tomorrow: "domani",
+      named_day: "venerdì 13",
+      month_day: "il 13"
+    ],
     ja: [
       christmas: "クリスマス",
       easter: "イースター",
@@ -292,6 +329,14 @@ defmodule Reckon.JoinedDays do
       workdays: "2 días laborables después de *",
       until: "días hasta *",
       how_long: "cuánto falta para *"
+    ],
+    it: [
+      alone: "*",
+      at: "* alle 9",
+      before: "3 giorni prima di *",
+      workdays: "2 giorni lavorativi dopo *",
+      until: "giorni fino a *",
+      how_long: "quanto manca a *"
     ],
     ja: [
       alone: "*",
@@ -354,7 +399,7 @@ defmodule Reckon.JoinedDays do
         {frame, said} <- Map.fetch!(@said_of_repeats, locale),
         # Three days before every day there is a day as well, and nobody says so.
         frame != :before or :every_day not in [one, another] do
-      phrase = String.replace(said, "*", first <> Map.fetch!(@ands, locale) <> second)
+      phrase = said_of(said, first <> Map.fetch!(@ands, locale) <> second)
 
       {phrase, one, another, form, frame}
     end
@@ -474,7 +519,7 @@ defmodule Reckon.JoinedDays do
   # `jeden 15. und am 5. Juni` has two days of June, which English and Japanese do not
   # say in that order.
   defp days_of_both(:month_day, :date, :bare, frame, %{locale: locale} = context)
-       when locale in [:de, :fr, :es] do
+       when locale in [:de, :fr, :es, :it] do
     found(frame, [fn day, _begins -> day.month == 6 and day.day in [5, 15] end], 365, context)
   end
 
@@ -637,7 +682,7 @@ defmodule Reckon.JoinedDays do
         {another, second} <- said,
         one != another,
         {frame, words} <- Map.fetch!(@said_of_days, locale),
-        phrase = String.replace(words, "*", first <> Map.fetch!(@ands, locale) <> second),
+        phrase = said_of(words, first <> Map.fetch!(@ands, locale) <> second),
         context = context(now, locale),
         trees = Enum.map(both(one, another, locale), &framed(frame, &1)),
         expected = Enum.map(trees, &Reference.value(GrammarCase.next(&1), context)),
@@ -682,12 +727,12 @@ defmodule Reckon.JoinedDays do
   end
 
   # That of `le 13 et 5 juin` is too, and `the 13th and June 5` has the month first.
-  defp shared(:month_day, :date, _first, second, locale) when locale in [:de, :fr, :es] do
+  defp shared(:month_day, :date, _first, second, locale) when locale in [:de, :fr, :es, :it] do
     [{:date, :nearest, 6, 13}, second]
   end
 
   defp shared(:month_day, :date_of_year, _first, second, locale)
-       when locale in [:de, :fr, :es] do
+       when locale in [:de, :fr, :es, :it] do
     [{:date, 2030, 7, 13}, second]
   end
 
@@ -755,6 +800,12 @@ defmodule Reckon.JoinedDays do
 
   defp framed(:how_long, day) do
     {:until, :length, day}
+  end
+
+  defp said_of(words, days) do
+    words
+    |> String.replace("*", days)
+    |> Reckon.JoinedTimes.italian()
   end
 
   defp context(now, locale) do

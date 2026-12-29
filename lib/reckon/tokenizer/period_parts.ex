@@ -11,23 +11,16 @@ defmodule Reckon.Tokenizer.PeriodParts do
   # Which week is a month's first is the reader's own: see
   # `Reckon.Temporal.Week.within/4`.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Months
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Tokenizer.PeriodDays
 
   @periods %{"month" => :month, "year" => :year, "quarter" => :quarter}
 
   # How many of each a year has.
   @parts %{month: 12, quarter: 4}
-
-  # What stands between the week and its period. Any other word makes it a remark.
-  @bridges %{
-    en: ~w(of in the),
-    de: ~w(im in des der vom von),
-    fr: ~w(de du des en le la d' d’ l' l’),
-    es: ~w(de del el la en),
-    ja: ~w(の)
-  }
 
   @maximum_bridge 2
 
@@ -39,8 +32,6 @@ defmodule Reckon.Tokenizer.PeriodParts do
 
   # `KW 10`, a calendar week.
   @german_weeks ~w(kw kalenderwoche)
-
-  @quarters %{en: ["Q"], de: ["Q"], fr: ["Q", "T"], es: ["Q", "T"], ja: ["Q"]}
 
   @japanese_halves %{
     "年上半期" => 1,
@@ -92,7 +83,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
   # Whether a word can stand between a position and the period it is in.
   @spec bridge?(String.t(), Locales.tag()) :: boolean()
   def bridge?(word, locale) do
-    String.downcase(word) in Map.fetch!(@bridges, Locales.language(locale))
+    String.downcase(word) in Language.fetch!(:period_parts_bridges, Locales.language(locale))
   end
 
   # The one stretch that a repeat is in: `every Monday in the first half of 2028`
@@ -114,7 +105,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
         ]
 
       :error ->
-        [token | bounding(rest, beside(token, before), locale)]
+        [token | bounding(rest, beside(token, before, locale), locale)]
     end
   end
 
@@ -129,12 +120,12 @@ defmodule Reckon.Tokenizer.PeriodParts do
   end
 
   # `tous les` and `todos los` have an article.
-  defp beside(%Token{source: article}, before) when article in ["les", "los", "las"] do
-    before
-  end
-
-  defp beside(token, _before) do
-    token
+  defp beside(token, before, locale) do
+    if Language.word?(:plural_articles_after_every, token.source, locale) do
+      before
+    else
+      token
+    end
   end
 
   defp repeats?(nil, _locale) do
@@ -359,7 +350,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
   end
 
   defp numbered([%Token{kind: :number, value: year} | rest], locale) when year in @years do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       japanese_half(year, rest)
     else
       :error
@@ -415,7 +406,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
   # may have: `Q2 to Q3`, `Q2 + 1 month`.
   defp quarter?(%Token{source: source} = letter, digits, rest, locale) do
     digits.value in 1..4 and Token.flush?(letter, digits) and
-      source in Map.fetch!(@quarters, Locales.language(locale)) and
+      source in Language.fetch!(:period_parts_quarters, Locales.language(locale)) and
       dated_next?(rest)
   end
 
@@ -781,7 +772,9 @@ defmodule Reckon.Tokenizer.PeriodParts do
     {:ok, position}
   end
 
-  defp position(%Token{kind: kind, source: source}, locale) when kind in [:word, :unit] do
+  # `prima settimana`, whose `prima` is also `before`.
+  defp position(%Token{kind: kind, source: source}, locale)
+       when kind in [:word, :unit, :keyword] do
     source
     |> String.downcase()
     |> Lexicon.ordinal(locale)

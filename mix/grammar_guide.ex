@@ -10,7 +10,14 @@ defmodule Reckon.GrammarGuide do
   alias Reckon.Grammar
   alias Reckon.Grammar.Words
 
-  @languages %{en: "English", de: "German", fr: "French", es: "Spanish", ja: "Japanese"}
+  @languages %{
+    en: "English",
+    de: "German",
+    fr: "French",
+    es: "Spanish",
+    it: "Italian",
+    ja: "Japanese"
+  }
 
   @sections %{
     amounts: "Numbers, units, percentages and money.",

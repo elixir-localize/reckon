@@ -8,46 +8,20 @@ defmodule Reckon.Tokenizer.SmallChange do
   # with the currencies that have one of that name. The first is the one meant
   # where the reader's own is not among them.
 
-  alias Reckon.{Currency, Locales, Token}
-
-  @dollars ~w(USD EUR AUD CAD NZD SGD HKD)a
-
-  @hundredths %{
-    en: %{
-      "cent" => @dollars,
-      "cents" => @dollars,
-      "penny" => [:GBP],
-      "pennies" => [:GBP],
-      "pence" => [:GBP],
-      "p" => [:GBP]
-    },
-    de: %{
-      "cent" => [:EUR | @dollars],
-      "cents" => [:EUR | @dollars],
-      "rappen" => [:CHF]
-    },
-    fr: %{"centime" => [:EUR, :CHF], "centimes" => [:EUR, :CHF]},
-    es: %{
-      "céntimo" => [:EUR],
-      "céntimos" => [:EUR],
-      "centavo" => [:MXN],
-      "centavos" => [:MXN]
-    },
-    ja: %{"セント" => [:USD]}
-  }
+  alias Reckon.{Currency, Language, Locales, Token}
 
   # `c` is the speed of light elsewhere.
   @letters ["c", "¢"]
 
   @everyday %{
-    "buck" => @dollars -- [:EUR],
-    "bucks" => @dollars -- [:EUR],
+    "buck" => ~w(USD EUR AUD CAD NZD SGD HKD)a -- [:EUR],
+    "bucks" => ~w(USD EUR AUD CAD NZD SGD HKD)a -- [:EUR],
     "quid" => [:GBP]
   }
 
   @thousands ~w(grand)
 
-  @joining ~w(and und et y con)
+  @joining Language.words(:small_change_joining)
   @additive [:plus, :minus]
 
   @leading_digit ~r/^\d/
@@ -59,7 +33,8 @@ defmodule Reckon.Tokenizer.SmallChange do
 
     context = %{
       language: language,
-      hundredths: Map.fetch!(@hundredths, language),
+      hundredths: Language.fetch!(:small_change_hundredths, language),
+      bare: Language.get(:small_change_bare, language, []),
       own: Currency.own(locale)
     }
 
@@ -87,12 +62,13 @@ defmodule Reckon.Tokenizer.SmallChange do
     end
   end
 
-  # The Spanish `5 euros con 50`.
+  # `5 euros con 50`, `5 euro e 50`
   defp joined(
-         [%Token{kind: :money} = money, %Token{source: "con"} = joining, number | rest] = tokens,
+         [%Token{kind: :money} = money, %Token{} = joining, number | rest] = tokens,
          context
        ) do
-    if number.kind == :number and two_digits?(number) and ends_term?(rest) do
+    if String.downcase(joining.source) in context.bare and number.kind == :number and
+         two_digits?(number) and ends_term?(rest) do
       [with_change(money, number, [money, joining, number]) | joined(rest, context)]
     else
       beside(tokens, context)
@@ -158,7 +134,7 @@ defmodule Reckon.Tokenizer.SmallChange do
 
       name in @letters and is_integer(amount) and Token.flush?(number, word) and
           not to_unit?(rest) ->
-        money(amount, 100, @dollars, context)
+        money(amount, 100, ~w(USD EUR AUD CAD NZD SGD HKD)a, context)
 
       true ->
         everyday_money(amount, name, rest, context)
@@ -175,7 +151,7 @@ defmodule Reckon.Tokenizer.SmallChange do
         money(amount, 1, @everyday[name], context)
 
       name in @thousands and ends_term?(rest) ->
-        money(amount * 1000, 1, @dollars ++ [:GBP], context)
+        money(amount * 1000, 1, ~w(USD EUR AUD CAD NZD SGD HKD)a ++ [:GBP], context)
 
       true ->
         :error
@@ -208,7 +184,8 @@ defmodule Reckon.Tokenizer.SmallChange do
   defp belongs?(%Token{source: source}, %Token{value: %{currency: code}}, context) do
     word = String.downcase(source)
 
-    code in Map.get(context.hundredths, word, []) or (word in @letters and code in @dollars)
+    code in Map.get(context.hundredths, word, []) or
+      (word in @letters and code in ~w(USD EUR AUD CAD NZD SGD HKD)a)
   end
 
   defp two_digits?(%Token{source: source, value: value}) do

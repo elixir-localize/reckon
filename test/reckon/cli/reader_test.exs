@@ -16,7 +16,7 @@ defmodule Reckon.CLI.ReaderTest do
   end
 
   test "an environment with no language that is read is English" do
-    for environment <- [%{}, %{"LANG" => "C"}, %{"LANG" => "POSIX"}, %{"LANG" => "it_IT.UTF-8"}] do
+    for environment <- [%{}, %{"LANG" => "C"}, %{"LANG" => "POSIX"}, %{"LANG" => "nl_NL.UTF-8"}] do
       assert "en" <> _territory = locale(environment)
     end
   end

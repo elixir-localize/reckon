@@ -7,7 +7,7 @@ defmodule Reckon.Temporal.NestedWeekday do
   # taken for the day that is asked about, so the words for it are made the one
   # day that they say.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence
   alias Reckon.Temporal.Recurrence.WeekdayList
   alias Reckon.Tokenizer.PeriodParts
@@ -17,8 +17,8 @@ defmodule Reckon.Temporal.NestedWeekday do
 
   @sides [:before, :after]
   @between ["の", "最初", "最後"]
-  @articles ~w(the der die das den dem le la el de del du)
-  @contracted ~w(de del du dem den)
+  @articles Language.words(:nested_weekday_articles)
+  @contracted Language.words(:nested_weekday_contracted)
   @japanese_ends ["以降", "以前", "から", "まで", "何", "曜日", "何曜日"]
 
   @doc false
@@ -208,11 +208,21 @@ defmodule Reckon.Temporal.NestedWeekday do
     rest = Enum.drop_while(rest, &(String.downcase(&1.source) in articles))
 
     weekday?(weekday) and side.value in @sides and date?(List.first(rest)) and
+      not between?(side, rest) and
       (phrase?(List.first(rest)) or Enum.any?(before, &(phrase?(&1) or bound?(&1, locale))) or
          Enum.any?(Enum.drop(rest, 1), &(phrase?(&1) or bound?(&1, locale))))
   end
 
   defp beside_a_date?(_tokens, _before, _language, _locale) do
+    false
+  end
+
+  # `quanti lunedì tra il 1 giugno e il 31 agosto`
+  defp between?(%Token{kind: :word}, [_date, %Token{value: :to} | _rest]) do
+    true
+  end
+
+  defp between?(_side, _rest) do
     false
   end
 

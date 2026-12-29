@@ -9,20 +9,16 @@ defmodule Reckon.Tokenizer.Moments do
   # `jusqu'à`, `hasta` and `から` here and a word anywhere else. The days of a repeat are left
   # as they are said.
 
-  alias Reckon.{Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Locales, Token}
   alias Reckon.Tokenizer.SeveralDays
 
-  # Between a day and its time.
-  @at %{en: ~w(at), de: ~w(um), fr: ~w(à), es: ~w(a al), ja: ~w(の)}
-
-  # Between a time and its day.
-  @on %{en: ~w(on), de: ~w(an am), fr: ~w(le à), es: ~w(de del el), ja: []}
-
   # Between two moments, and before the first of them.
-  @until ~w(to until till bis jusqu'à jusqu’à jusqu'au jusqu’au hasta から à a al)
-  @only_until ~w(until till bis jusqu'à jusqu’à hasta)
-  @from ~w(from von vom de du des desde del)
-  @articles ~w(the der die das dem den le la les el las los)
+  @until Language.words(:moments_until)
+  @only_until Language.words(:moments_only_until)
+  @from Language.words(:moments_from)
+  @articles Language.words(:moments_articles)
   @last ~w(まで)
 
   @doc false
@@ -46,6 +42,23 @@ defmodule Reckon.Tokenizer.Moments do
         |> on_days(language)
         |> spans_of(language)
     end
+  end
+
+  @doc false
+  # `dalle 9:00 alle 17:00`, whose `alle` is `at` before any other time.
+  @spec hours_apart([Token.t()]) :: [Token.t()]
+  def hours_apart([%Token{} = from, %Token{} = first, %Token{} = until, %Token{} = last | rest]) do
+    span? = word(from) in @from and time?(first) and word(until) in @until and time?(last)
+
+    if span? and until.kind == :word do
+      [from, first, %{until | kind: :keyword, value: :to, alternatives: []}, last | rest]
+    else
+      [from | hours_apart([first, until, last | rest])]
+    end
+  end
+
+  def hours_apart(tokens) do
+    tokens
   end
 
   # `las 9 del lunes`, whose 9 is a number.
@@ -165,9 +178,9 @@ defmodule Reckon.Tokenizer.Moments do
   defp on_day([%Token{} = first, %Token{} = link | rest], language) do
     cond do
       SeveralDays.day?(first) and at?(link, language) ->
-        timed(first, link, rest)
+        timed(first, link, rest, language)
 
-      time?(first) and word(link) in Map.fetch!(@on, language) ->
+      time?(first) and word(link) in Language.fetch!(:moments_on, language) ->
         dated(first, [link], rest)
 
       language == :es and word(first) == "las" ->
@@ -184,16 +197,18 @@ defmodule Reckon.Tokenizer.Moments do
 
   # `tomorrow until 5pm` is tomorrow at five, as `until 5pm` is five.
   defp at?(link, language) do
-    word(link) in Map.fetch!(@at, language) or word(link) in @only_until
+    word(link) in Language.fetch!(:moments_at, language) or word(link) in @only_until
   end
 
   # `now at 3pm`, where three days from now are counted first.
-  defp timed(%Token{source: "now"}, _link, _rest) do
+  defp timed(%Token{source: "now"}, _link, _rest, _language) do
     :error
   end
 
-  defp timed(day, link, rest) do
-    case Enum.split_while(rest, &(word(&1) in ~w(las la))) do
+  defp timed(day, link, rest, language) do
+    hour_articles = Language.get(:moments_hour_articles, language, [])
+
+    case Enum.split_while(rest, &(word(&1) in hour_articles)) do
       {articles, [%Token{} = time | rest]} ->
         if time?(time) do
           {:ok, moment(day, time, [day, link] ++ articles ++ [time]), rest}
@@ -249,7 +264,7 @@ defmodule Reckon.Tokenizer.Moments do
 
   # `から` and `まで` are what a wage in Japanese runs between.
   defp spans_of(tokens, language) do
-    if language == :ja and Enum.any?(tokens, &(&1.kind == :money)) do
+    if trait?(language, :particles) and Enum.any?(tokens, &(&1.kind == :money)) do
       tokens
     else
       spans(tokens, [])
@@ -279,7 +294,7 @@ defmodule Reckon.Tokenizer.Moments do
   end
 
   defp beside?(token) do
-    word(token) in @at.ja or SeveralDays.day?(token)
+    word(token) in Language.fetch!(:moments_at, :ja) or SeveralDays.day?(token)
   end
 
   defp far_end(tokens) do

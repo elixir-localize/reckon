@@ -8,23 +8,14 @@ defmodule Reckon.Tokenizer.Places do
   # The words asked with are read here only before a place, so that `time` stays
   # the prose it is everywhere else.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Cities
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Zones
 
-  # Every word that may be in the question, and those that have to be.
-  @questions %{
-    en: {~w(what what's what’s whats is the current local time it now right), ~w(time)},
-    de: {~w(wie viel spät uhr aktuelle uhrzeit zeit ist es jetzt die), ~w(spät uhr uhrzeit zeit)},
-    fr:
-      {~w(quelle quel est est-il il l'heure l’heure heure actuelle maintenant),
-       ~w(heure l'heure l’heure)},
-    es: {~w(qué que cuál es son la hora actual ahora), ~w(hora)},
-    ja: {[], []}
-  }
-
   @into ~w(au aux)
-  @articles ~w(la el los las le les den der the)
+  @articles Language.words(:places_articles)
 
   @now ~w(何 何時 今 現在 時刻 時間 現在時刻 現在の時刻 今何時)
   @asking ~w(は 今 現在 何 何時 時 です か ですか ? ？)
@@ -46,7 +37,7 @@ defmodule Reckon.Tokenizer.Places do
     {words, rest} = Enum.split_while(tokens, &(&1.value != :to))
 
     match?([_ | _], rest) and
-      asking?(words, Map.fetch!(@questions, Locales.language(locale)))
+      asking?(words, Language.fetch!(:places_questions, Locales.language(locale)))
   end
 
   # `heure au Japon`, `hora en la India`.
@@ -55,7 +46,7 @@ defmodule Reckon.Tokenizer.Places do
     {before, places} = Enum.split(tokens, index)
     {words, last} = Enum.split_while(before, &(&1.value != :to and &1.source not in @into))
 
-    if match?([_ | _], last) and asking?(words, Map.fetch!(@questions, language)) and
+    if match?([_ | _], last) and asking?(words, Language.fetch!(:places_questions, language)) and
          articles?(last) do
       words ++ [%{hd(last) | kind: :keyword, value: :to} | places]
     else
@@ -71,7 +62,7 @@ defmodule Reckon.Tokenizer.Places do
   # the question.
   defp city(tokens, locale) do
     {words, rest} = Enum.split_while(tokens, &(&1.value != :to))
-    known = Map.fetch!(@questions, Locales.language(locale))
+    known = Language.fetch!(:places_questions, Locales.language(locale))
 
     if match?([_to, %Token{kind: :word} | _more], rest) and asking?(words, known) do
       words ++ named(rest, locale)
@@ -153,8 +144,9 @@ defmodule Reckon.Tokenizer.Places do
            %Token{value: :of},
            %Token{kind: :zone} = from | rest
          ],
-         :fr
-       ) do
+         language
+       )
+       when trait?(language, :hour_of_a_place) do
     [time, from | rest]
   end
 
@@ -176,13 +168,37 @@ defmodule Reckon.Tokenizer.Places do
   end
 
   defp placed(tokens, language) do
+    tokens = hour_of(tokens, language)
     {words, rest} = Enum.split_while(tokens, &(&1.value != :to))
 
-    if question?(words, rest, Map.get(@questions, language, @questions.en)) do
+    if question?(
+         words,
+         rest,
+         Language.fetch!(:places_questions, language)
+       ) do
       [now(words) | rest]
     else
       tokens
     end
+  end
+
+  # `heure de Londres`, which is `heure à Londres`
+  defp hour_of(tokens, language) when trait?(language, :hour_of_a_place) do
+    case Enum.split(tokens, -2) do
+      {[_ | _] = words, [%Token{value: :of} = of, %Token{kind: :zone} = place]} ->
+        if asking?(words, Language.fetch!(:places_questions, language)) do
+          words ++ [%{of | value: :to}, place]
+        else
+          tokens
+        end
+
+      _no_place ->
+        tokens
+    end
+  end
+
+  defp hour_of(tokens, _language) do
+    tokens
   end
 
   defp asked(place, [%Token{source: source} = word | rest], tokens) do

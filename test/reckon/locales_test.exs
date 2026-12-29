@@ -51,7 +51,7 @@ defmodule Reckon.LocalesTest do
       # `Localize.validate_locale/1` accepts both of these and then reads them
       # with the default locale's rules, which answers `1.234,5` as though it
       # were English. So both are refused.
-      assert Locales.resolve("it") == {:error, {:unsupported, "it"}}
+      assert Locales.resolve("nl") == {:error, {:unsupported, "nl"}}
       assert Locales.resolve("pt-BR") == {:error, {:unsupported, "pt"}}
     end
 
@@ -79,7 +79,7 @@ defmodule Reckon.LocalesTest do
 
       assert "en-AU" in tags
       assert "en-GB" in tags
-      refute "it" in tags
+      refute "nl" in tags
     end
 
     test "every suggestion resolves" do
@@ -115,18 +115,18 @@ defmodule Reckon.LocalesTest do
   # of raised on every line, `2 + 3` too, where the host had its data (2026-12-29).
   describe "a language that Reckon does not read" do
     test "leaves a line to be read in the current locale" do
-      {:ok, italian} = Localize.validate_locale("it")
+      {:ok, dutch} = Localize.validate_locale("nl")
 
-      for locale <- ["it", :pt, "it-CH", italian] do
+      for locale <- ["nl", :pt, "nl-BE", dutch] do
         assert {:error, {:unsupported, _language}} = Locales.resolve(locale)
         assert Reckon.calculate("2 + 3", locale: locale) == {:ok, "5"}
       end
     end
 
     test "leaves a line to be read in English where it is the current locale" do
-      {:ok, italian} = Localize.validate_locale("it")
+      {:ok, dutch} = Localize.validate_locale("nl")
 
-      Localize.with_locale(italian, fn ->
+      Localize.with_locale(dutch, fn ->
         assert to_string(Locales.from([])) == "en"
         assert Reckon.calculate("20% of 700") == {:ok, "140"}
         assert Enum.map(Reckon.Sheet.new("2 + 3").lines, & &1.formatted) == ["5"]

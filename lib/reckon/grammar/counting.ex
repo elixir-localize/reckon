@@ -21,6 +21,7 @@ defmodule Reckon.Grammar.Counting do
           en: ["[from] {from} to {to.main}", "{from}[ ]–[ ]{to.main}"],
           de: ["[vom] {from} bis [zum] {to.main}", "{from}[ ]–[ ]{to.main}"],
           fr: ["du {from} au {to.main}", "{from}[ ]–[ ]{to.main}"],
+          it: ["{from.dal} {to.al}", "{from}[ ]–[ ]{to.main}"],
           es: ["del {from} al {to.main}", "{from}[ ]–[ ]{to.main}"],
           ja: ["{from}から{to.main}[まで]", "{from}(〜|–){to.main}"]
         },
@@ -34,7 +35,7 @@ defmodule Reckon.Grammar.Counting do
           to: {:date, [{2027, 6, 5}, {2027, 9, 12}]}
         ],
         said:
-          Map.new([:en, :de, :fr, :es, :ja], fn locale ->
+          Map.new([:en, :de, :fr, :es, :it, :ja], fn locale ->
             {locale, ["{from} - {to.main}"]}
           end),
         tree: {:sub, {:slot, :from}, {:slot, :to}}
@@ -55,6 +56,7 @@ defmodule Reckon.Grammar.Counting do
           fr: [
             "[combien de] {unit.many} (du {from.main} au|entre le {from.main} et le) {to.main}"
           ],
+          it: ["[quanti] {unit.many} ({from.dal} {to.al}|tra {from.il} e {to.il})"],
           es: [
             "[cuántos] {unit.many} (del {from.main} al|entre el {from.main} y el) {to.main}"
           ],
@@ -81,6 +83,7 @@ defmodule Reckon.Grammar.Counting do
             "[combien de] {unit.many} jusqu'au {date.main}",
             "{unit.many} avant le {date.main}"
           ],
+          it: ["[quanti] {unit.many} fino {date.al}", "quanti {unit.many} mancano {date.al}"],
           es: ["[cuántos] {unit.many} hasta el {date.main}", "{unit.many} para el {date.main}"],
           ja: [
             {[unit: :day], ["{date.main}まで(何日|あと何日)", "{date.main}までの日数"]},
@@ -98,6 +101,7 @@ defmodule Reckon.Grammar.Counting do
           en: ["[how many] days until {day}"],
           de: ["[wie viele] Tage bis {day}"],
           fr: ["[combien de] jours jusqu'à {day}"],
+          it: ["[quanti] giorni fino a {day}"],
           es: ["[cuántos] días hasta el {day}"],
           ja: ["{day}まで何日"]
         },
@@ -111,6 +115,7 @@ defmodule Reckon.Grammar.Counting do
           en: ["[how many] {unit.many} since {date.main}"],
           de: ["[wie viele] {unit.many} seit [dem] {date.main}"],
           fr: ["[combien de] {unit.many} depuis le {date.main}"],
+          it: ["[quanti] {unit.many} {date.dal}"],
           es: ["[cuántos] {unit.many} desde el {date.main}"],
           ja: [
             {[unit: :day], ["{date.main}から何日"]},
@@ -164,6 +169,13 @@ defmodule Reckon.Grammar.Counting do
             {[sign: -1, count: [3, 10]],
              ["{count} jours (ouvrables|ouvrés) avant le {date.main}"]}
           ],
+          it: [
+            {[sign: 1, count: 1], ["{count.digits} giorno (lavorativo|feriale) dopo {date.il}"]},
+            {[sign: -1, count: 1],
+             ["{count.digits} giorno (lavorativo|feriale) prima {date.del}"]},
+            {[sign: 1, count: [3, 10]], ["{count} giorni (lavorativi|feriali) dopo {date.il}"]},
+            {[sign: -1, count: [3, 10]], ["{count} giorni (lavorativi|feriali) prima {date.del}"]}
+          ],
           es: [
             {[sign: 1, count: 1],
              ["{count.digits} día (laborable|hábil) después del {date.main}"]},
@@ -206,6 +218,10 @@ defmodule Reckon.Grammar.Counting do
             {[count: 5], ["dans (5|cinq) jours (ouvrables|ouvrés)"]},
             {[count: -5], ["il y a (5|cinq) jours (ouvrables|ouvrés)"]}
           ],
+          it: [
+            {[count: 5], ["(tra|fra) (5|cinque) giorni (lavorativi|feriali)"]},
+            {[count: -5], ["(5|cinque) giorni (lavorativi|feriali) fa"]}
+          ],
           es: [
             {[count: 5], ["(en|dentro de) (5|cinco) días (laborables|hábiles)"]},
             {[count: -5], ["hace (5|cinco) días (laborables|hábiles)"]}
@@ -228,6 +244,9 @@ defmodule Reckon.Grammar.Counting do
           fr: [
             "[combien de] jours (ouvrables|ouvrés) (du {from.main} au|entre le {from.main} et le) {to.main}"
           ],
+          it: [
+            "[quanti] giorni (lavorativi|feriali) ({from.dal} {to.al}|tra {from.il} e {to.il})"
+          ],
           es: [
             "[cuántos] días (laborables|hábiles) (del {from.main} al|entre el {from.main} y el) {to.main}"
           ],
@@ -243,6 +262,7 @@ defmodule Reckon.Grammar.Counting do
           en: ["[how many] (workdays|working days|business days) in {month} {year}"],
           de: ["[wie viele] (Werktage|Arbeitstage) im {month} {year}"],
           fr: ["[combien de] jours (ouvrables|ouvrés) en {month} {year}"],
+          it: ["[quanti] giorni (lavorativi|feriali) (a|in) {month} {year}"],
           es: ["[cuántos] días (laborables|hábiles) en {month} de {year}"],
           ja: ["{year}年{month}の営業日[数]"]
         },
@@ -263,6 +283,7 @@ defmodule Reckon.Grammar.Counting do
           en: ["is {date.main} a (workday|working day|business day)[?]"],
           de: ["ist der {date.main} ein (Werktag|Arbeitstag)[?]"],
           fr: ["le {date.main} est-il un jour (ouvrable|ouvré)[?]"],
+          it: ["{date.il} è un giorno (lavorativo|feriale)[?]"],
           es: ["es el {date.main} un día (laborable|hábil)[?]"],
           ja: ["{date.main}は(平日|営業日)[?]"]
         },
@@ -276,6 +297,7 @@ defmodule Reckon.Grammar.Counting do
           en: ["[what] day of the week (is|on|was) {date.main}[?]"],
           de: ["(welcher Wochentag ist|Wochentag am) [der] {date.main}[?]"],
           fr: ["(quel jour de la semaine est|jour de la semaine) le {date.main}[?]"],
+          it: ["(che giorno della settimana è|giorno della settimana) {date.il}[?]"],
           es: ["(qué día de la semana es|día de la semana) el {date.main}[?]"],
           ja: ["{date.main}は何曜日[?]"]
         },
@@ -298,6 +320,7 @@ defmodule Reckon.Grammar.Counting do
             "zwischen [dem ]1. und [dem ]5. Juni 2027"
           ],
           fr: ["du 1er au 5 juin 2027", "1(-|–)5 juin 2027", "entre le 1er et le 5 juin 2027"],
+          it: ["dal 1 al 5 giugno 2027", "1(-|–)5 giugno 2027", "tra il 1 e il 5 giugno 2027"],
           es: [
             "del 1 al 5 de junio de 2027",
             "1(-|–)5 de junio de 2027",
@@ -324,6 +347,7 @@ defmodule Reckon.Grammar.Counting do
             "combien de nuits du 1er au 5 juin 2027",
             "nuits entre le 1er juin et le 5 juin 2027"
           ],
+          it: ["quante notti dal 1 al 5 giugno 2027", "notti tra il 1 giugno e il 5 giugno 2027"],
           es: [
             "cuántas noches del 1 al 5 de junio de 2027",
             "noches entre el 1 de junio y el 5 de junio de 2027"
@@ -340,6 +364,7 @@ defmodule Reckon.Grammar.Counting do
           en: ["3 weeks ago today"],
           de: ["heute vor (3|drei) Wochen"],
           fr: ["il y a 3 semaines"],
+          it: ["3 settimane fa"],
           es: ["hace 3 semanas"],
           ja: ["3週間前の今日"]
         },

@@ -61,10 +61,10 @@ defmodule Reckon.Trip do
     backend: Reckon.Gettext,
     sigils: [domain: "answers"]
 
-  alias Reckon.{Lexicon, Line, Locales, Temporal, Tokenizer}
+  alias Reckon.{Language, Lexicon, Line, Locales, Temporal, Tokenizer}
 
   # `90 jours à compter du 1er juin`, which is no place.
-  @counted_from ~w(compter partir)
+  @counted_from Language.words(:trip_counted_from)
 
   @times ~w(second minute hour day week month quarter year)
 

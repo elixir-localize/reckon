@@ -19,6 +19,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["(every|each) {day}"],
           de: ["jeden {day}"],
           fr: ["chaque {day}", "tous les {day.many}"],
+          it: ["ogni {day}", "{day.many}"],
           es: ["cada {day}", "todos los {day.many}"],
           ja: ["毎週{day}"]
         },
@@ -32,6 +33,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every {first} and {second}"],
           de: ["jeden {first} und {second}"],
           fr: ["chaque {first} et {second}", "tous les {first.many} et {second.many}"],
+          it: ["ogni {first} e {second}"],
           es: ["cada {first} y {second}", "todos los {first.many} y {second.many}"],
           ja: ["毎週{first}と{second}"]
         },
@@ -47,6 +49,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every {first} to {second}"],
           de: ["jeden {first} bis {second}"],
           fr: ["chaque {first} à {second}"],
+          it: ["ogni {first} a {second}"],
           es: ["cada {first} a {second}"],
           ja: ["毎週{first}から{second}[まで]"]
         },
@@ -62,6 +65,11 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every (workday|weekday|working day|business day)", "on weekdays"],
           de: ["jeden (Werktag|Arbeitstag)"],
           fr: ["chaque jour (ouvrable|ouvré)", "tous les jours (ouvrables|ouvrés)"],
+          it: [
+            "ogni giorno (lavorativo|feriale)",
+            "tutti i giorni (lavorativi|feriali)",
+            "nei giorni feriali"
+          ],
           es: ["cada día (laborable|hábil)", "todos los días (laborables|hábiles)"],
           ja: ["毎営業日", "平日毎日"]
         },
@@ -77,6 +85,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every (other|second|2nd) {day}", "every (two|2) weeks on {day}"],
           de: ["jeden (zweiten|2.) {day}", "alle (zwei|2) Wochen am {day}"],
           fr: ["toutes les (deux|2) semaines le {day}", "un {day} sur deux"],
+          it: ["ogni (due|2) settimane [il] {day}"],
           es: ["cada (dos|2) semanas el {day}"],
           ja: ["隔週{day}"]
         },
@@ -98,6 +107,7 @@ defmodule Reckon.Grammar.Repeats do
           ],
           de: ["{position.er} {day} im Monat", "jeden {position.en} {day} im Monat"],
           fr: ["[le] {position.m} {day} (du|de chaque) mois"],
+          it: ["{position.m} {day} (del|di ogni) mese"],
           es: ["[el] {position.m} {day} (del|de cada) mes"],
           ja: ["毎月{position}{day}"]
         },
@@ -111,6 +121,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["[every] (first|1st) and (third|3rd) {day} of the month"],
           de: ["(erster|1.) und (dritter|3.) {day} im Monat"],
           fr: ["(premier|1er) et (troisième|3e) {day} du mois"],
+          it: ["(primo|1º) e (terzo|3º) {day} del mese"],
           es: ["(primer|1.er) y (tercer|3.er) {day} del mes"],
           ja: ["毎月第1[(・|と)]第3{day}"]
         },
@@ -132,6 +143,10 @@ defmodule Reckon.Grammar.Repeats do
           fr: [
             {[day: 1], ["le 1er de chaque mois", "chaque mois le 1er"]},
             {[day: 15], ["le 15 de chaque mois", "chaque mois le 15"]}
+          ],
+          it: [
+            {[day: 1], ["il (1|1º|primo) di ogni mese", "ogni mese il 1"]},
+            {[day: 15], ["il 15 di ogni mese", "ogni mese il 15"]}
           ],
           es: [
             {[day: 1], ["el 1 de cada mes", "cada mes el 1"]},
@@ -163,6 +178,7 @@ defmodule Reckon.Grammar.Repeats do
             "fin du mois tous les mois",
             "chaque mois à la fin"
           ],
+          it: ["[l']ultimo giorno di ogni mese", "a fine mese ogni mese", "ogni mese alla fine"],
           es: ["[el] último día de cada mes", "a final de mes cada mes", "cada mes al final"],
           ja: ["毎月(末|最終日)"]
         },
@@ -190,12 +206,17 @@ defmodule Reckon.Grammar.Repeats do
           ],
           fr: [
             {[days: :one], ["les lundis"]},
-            {[days: :two], ["les lundis et jeudis"]},
+            {[days: :two], ["les lundis et jeudis", "les lundis et les jeudis"]},
             {[days: :weekends], ["les week-ends"]}
+          ],
+          it: [
+            {[days: :one], ["i lunedì"]},
+            {[days: :two], ["i lunedì e giovedì", "i lunedì e i giovedì"]},
+            {[days: :weekends], ["nei (fine settimana|weekend)"]}
           ],
           es: [
             {[days: :one], ["los lunes"]},
-            {[days: :two], ["los lunes y jueves"]},
+            {[days: :two], ["los lunes y jueves", "los lunes y los jueves"]},
             {[days: :weekends], ["los fines de semana"]}
           ],
           ja: {:not_said, "with 毎週, as in the rule every_weekday"}
@@ -214,6 +235,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["[on] Mondays in June 2028"],
           de: ["montags im Juni 2028"],
           fr: ["les lundis de juin 2028", "les lundis en juin 2028"],
+          it: ["tutti i lunedì di giugno 2028", "ogni lunedì di giugno 2028"],
           es: ["los lunes de junio de 2028", "los lunes en junio de 2028"],
           ja: {:not_said, "with 毎週, as in the rule every_weekday_in_month"}
         },
@@ -229,6 +251,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every day", "each day"],
           de: ["jeden Tag"],
           fr: ["chaque jour", "tous les jours"],
+          it: ["ogni giorno", "tutti i giorni"],
           es: ["cada día", "todos los días"],
           ja: ["毎日"]
         },
@@ -245,6 +268,7 @@ defmodule Reckon.Grammar.Repeats do
             {[length: {2, :week}], ["toutes les {length}"]},
             {[length: [{2, :day}, {3, :day}, {3, :month}]], ["tous les {length}"]}
           ],
+          it: ["ogni {length}"],
           es: ["cada {length}"],
           ja: ["{length}ごと[に]"]
         },
@@ -263,6 +287,7 @@ defmodule Reckon.Grammar.Repeats do
           en: {:not_said, "said as every so many days, in the rule every_few"},
           de: {:not_said, "said as every so many days, in the rule every_few"},
           fr: {:not_said, "said as every so many days, in the rule every_few"},
+          it: {:not_said, "said as every so many days, in the rule every_few"},
           es: {:not_said, "said as every so many days, in the rule every_few"},
           ja: ["{length}おき[に]"]
         },
@@ -279,6 +304,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every {date.main}", "every year on {date.main}"],
           de: ["jedes Jahr am {date.main}", "jeden {date.main}"],
           fr: ["chaque {date.main}", "chaque année le {date.main}", "tous les ans le {date.main}"],
+          it: ["ogni {date.main}", "ogni anno {date.il}"],
           es: ["cada {date.main}", "cada año el {date.main}"],
           ja: ["毎年{date.main}"]
         },
@@ -295,6 +321,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every day (except|but|except for|excluding) {day}"],
           de: ["jeden Tag (außer|ausgenommen) {day}"],
           fr: ["tous les jours (sauf|excepté) le {day}"],
+          it: ["(ogni giorno|tutti i giorni) (tranne|eccetto|salvo|escluso) [il ]{day}"],
           es: ["todos los días (excepto|salvo|menos) el {day}"],
           ja: ["{day}以外の毎日", "毎日\\({day}を除く\\)"]
         },
@@ -320,6 +347,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday (until|till) {date.main}"],
           de: ["jeden Montag bis [zum] {date.main}"],
           fr: ["chaque lundi jusqu'au {date.main}"],
+          it: ["ogni lunedì fino {date.al}"],
           es: ["cada lunes hasta el {date.main}"],
           ja: ["{date.main}まで毎週月曜日", "毎週月曜日 {date.main}まで"]
         },
@@ -333,6 +361,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday in {month} {year}"],
           de: ["jeden Montag im {month} {year}"],
           fr: ["chaque lundi en {month} {year}"],
+          it: ["ogni lunedì (a|di) {month} {year}"],
           es: ["cada lunes en {month} de {year}"],
           ja: ["{year}年{month}の毎週月曜日"]
         },
@@ -348,6 +377,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday (from|starting) {date.main}"],
           de: ["jeden Montag ab [dem] {date.main}"],
           fr: ["chaque lundi à partir du {date.main}"],
+          it: ["ogni lunedì ({date.dal}|a partire {date.dal})"],
           es: ["cada lunes (desde el|a partir del) {date.main}"],
           ja: ["{date.main}から毎週月曜日"]
         },
@@ -364,6 +394,7 @@ defmodule Reckon.Grammar.Repeats do
           ],
           de: ["jeden Montag ab in {length.dative}"],
           fr: ["chaque lundi à partir de dans {length}"],
+          it: ["ogni lunedì a partire da tra {length}"],
           es: ["cada lunes a partir de dentro de {length}"],
           ja: ["{length}後から毎週月曜日"]
         },
@@ -384,6 +415,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday (starting|from) 10 days after March 31, 2027"],
           de: ["jeden Montag ab 10 Tage nach dem 31. März 2027"],
           fr: ["chaque lundi à partir de 10 jours après le 31 mars 2027"],
+          it: ["ogni lunedì da 10 giorni dopo il 31 marzo 2027"],
           es: ["cada lunes desde 10 días después del 31 de marzo de 2027"],
           ja: ["2027年3月31日の10日後から毎週月曜日", "2027年3月末の10日後から毎週月曜日"]
         },
@@ -397,6 +429,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every day until 3 days before June 5, 2029"],
           de: ["jeden Tag bis 3 Tage vor dem 5. Juni 2029"],
           fr: ["chaque jour jusqu'à 3 jours avant le 5 juin 2029"],
+          it: ["ogni giorno fino a 3 giorni prima del 5 giugno 2029"],
           es: ["cada día hasta 3 días antes del 5 de junio de 2029"],
           ja: ["2029年6月5日の3日前まで毎日"]
         },
@@ -414,6 +447,7 @@ defmodule Reckon.Grammar.Repeats do
           ],
           de: ["jedes Jahr Ende März", "Ende März jedes Jahr"],
           fr: ["chaque année fin mars", "chaque année à la fin de mars"],
+          it: ["ogni anno a fine marzo", "ogni anno alla fine di marzo"],
           es: ["cada año a fin de marzo", "cada año al final de marzo"],
           ja: ["毎年3月末", "3月末毎年"]
         },
@@ -438,6 +472,10 @@ defmodule Reckon.Grammar.Repeats do
             "3 jours avant la fin de chaque mois",
             "3 jours avant le dernier jour de chaque mois"
           ],
+          it: [
+            "3 giorni prima della fine di ogni mese",
+            "3 giorni prima dell'ultimo giorno di ogni mese"
+          ],
           es: [
             "3 días antes del (fin|final) de cada mes",
             "3 días antes del último día de cada mes"
@@ -454,6 +492,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["2 days after the 15th of every month"],
           de: ["2 Tage nach dem 15. jedes Monats"],
           fr: ["2 jours après le 15 de chaque mois"],
+          it: ["2 giorni dopo il 15 di ogni mese"],
           es: ["2 días después del 15 de cada mes"],
           ja: ["毎月15日の2日後"]
         },
@@ -468,6 +507,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["3 days before the 1st of every month"],
           de: ["3 Tage vor dem 1. jedes Monats"],
           fr: ["3 jours avant le 1er de chaque mois"],
+          it: ["3 giorni prima del 1 di ogni mese"],
           es: ["3 días antes del 1 de cada mes"],
           ja: ["毎月1日の3日前"]
         },
@@ -481,6 +521,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["3 days before June 5 every year", "3 days before every June 5"],
           de: ["jedes Jahr 3 Tage vor dem 5. Juni"],
           fr: ["chaque année 3 jours avant le 5 juin"],
+          it: ["ogni anno 3 giorni prima del 5 giugno"],
           es: ["cada año 3 días antes del 5 de junio"],
           ja: ["毎年6月5日の3日前"]
         },
@@ -494,6 +535,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["3 days before every Monday"],
           de: ["3 Tage vor jedem Montag"],
           fr: ["3 jours avant chaque lundi"],
+          it: ["3 giorni prima di ogni lunedì"],
           es: ["3 días antes de cada lunes"],
           ja: ["毎週月曜日の3日前"]
         },
@@ -507,6 +549,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["3 days before the last Friday of every month"],
           de: ["3 Tage vor dem letzten Freitag jedes Monats"],
           fr: ["3 jours avant le dernier vendredi de chaque mois"],
+          it: ["3 giorni prima dell'ultimo venerdì di ogni mese"],
           es: ["3 días antes del último viernes de cada mes"],
           ja: ["毎月最後の金曜日の3日前"]
         },
@@ -524,6 +567,7 @@ defmodule Reckon.Grammar.Repeats do
           ],
           de: ["3 Tage vor jedem Weihnachten", "jedes Jahr 3 Tage vor Weihnachten"],
           fr: ["3 jours avant chaque Noël", "chaque année 3 jours avant Noël"],
+          it: ["3 giorni prima di ogni Natale", "ogni anno 3 giorni prima di Natale"],
           es: ["3 días antes de cada Navidad", "cada año 3 días antes de Navidad"],
           ja: ["毎年[の]クリスマスの3日前"]
         },
@@ -537,6 +581,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["3 days after every Easter"],
           de: ["3 Tage nach jedem Ostern"],
           fr: ["chaque année 3 jours après Pâques"],
+          it: ["ogni anno 3 giorni dopo Pasqua", "3 giorni dopo ogni Pasqua"],
           es: ["cada año 3 días después de Pascua"],
           ja: ["毎年復活祭の3日後"]
         },
@@ -550,6 +595,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["30 days before the end of every month"],
           de: ["30 Tage vor dem Ende jedes Monats"],
           fr: ["30 jours avant la fin de chaque mois"],
+          it: ["30 giorni prima della fine di ogni mese"],
           es: ["30 días antes del fin de cada mes"],
           ja: ["毎月末の30日前"]
         },
@@ -563,6 +609,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["[the] end of every (other|second) month", "[the] end of every 2 months"],
           de: ["Ende jedes zweiten Monats", "am Ende alle zwei Monate"],
           fr: ["la fin de tous les (deux|2) mois"],
+          it: ["la fine di ogni (due|2) mesi"],
           es: ["el (fin|final) de cada (dos|2) meses"],
           ja: ["隔月末", "隔月の末日", "2ヶ月(ごと|毎)の(末日|月末)"]
         },
@@ -576,6 +623,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["3 days before the end of every other month"],
           de: ["3 Tage vor dem Ende jedes zweiten Monats"],
           fr: ["3 jours avant la fin de tous les deux mois"],
+          it: ["3 giorni prima della fine di ogni due mesi"],
           es: ["3 días antes del fin de cada dos meses"],
           ja: ["隔月末の3日前"]
         },
@@ -594,6 +642,7 @@ defmodule Reckon.Grammar.Repeats do
           ],
           de: ["5. Juni jeden Montag", "jeden Montag 5. Juni", "Ende März jeden Montag"],
           fr: ["5 juin chaque lundi", "chaque lundi 5 juin", "fin mars chaque lundi"],
+          it: ["5 giugno ogni lunedì", "ogni lunedì 5 giugno", "fine marzo ogni lunedì"],
           es: ["5 de junio cada lunes", "cada lunes 5 de junio", "fin de marzo cada lunes"],
           ja: ["3月末の10日後毎週月曜日9時から17時", "10日後毎週月曜日", "5日毎週月曜日", "3月末毎週月曜日", "来週の金曜日毎週月曜日"]
         },
@@ -615,6 +664,10 @@ defmodule Reckon.Grammar.Repeats do
           fr: [
             {[side: :after], ["[le] premier lundi après le {date.main}"]},
             {[side: :before], ["[le] dernier lundi avant le {date.main}"]}
+          ],
+          it: [
+            {[side: :after], ["[il] primo lunedì dopo {date.il}"]},
+            {[side: :before], ["[l']ultimo lunedì prima {date.del}"]}
           ],
           es: [
             {[side: :after], ["[el] primer lunes después del {date.main}"]},
@@ -638,6 +691,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["quarterly from June 1, 2027"],
           de: ["vierteljährlich ab 1. Juni 2027"],
           fr: ["trimestriellement à partir du 1er juin 2027"],
+          it: ["trimestralmente dal 1 giugno 2027"],
           es: ["trimestralmente desde el 1 de junio de 2027"],
           ja: {:not_said, "said with `ごと`, `6月1日から3か月ごと`"}
         },
@@ -651,6 +705,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["monthly on the 15th"],
           de: ["monatlich am 15."],
           fr: ["mensuellement le 15"],
+          it: ["mensilmente il 15"],
           es: ["mensualmente el 15"],
           ja: {:not_said, "said with `毎月`, `毎月15日`"}
         },
@@ -664,6 +719,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["weekly on Monday"],
           de: ["wöchentlich am Montag"],
           fr: ["hebdomadairement le lundi"],
+          it: ["settimanalmente il lunedì"],
           es: ["semanalmente el lunes"],
           ja: {:not_said, "said with `毎週`, `毎週月曜日`"}
         },
@@ -677,6 +733,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["(annually|yearly) on June 1"],
           de: ["jährlich am 1. Juni"],
           fr: ["annuellement le 1er juin"],
+          it: ["annualmente il 1 giugno"],
           es: ["anualmente el 1 de junio"],
           ja: {:not_said, "said with `毎年`, `毎年6月1日`"}
         },
@@ -690,6 +747,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every 3 days from June 1, 2027"],
           de: ["alle 3 Tage ab 1. Juni 2027"],
           fr: ["tous les 3 jours à partir du 1er juin 2027"],
+          it: ["ogni 3 giorni dal 1 giugno 2027"],
           es: ["cada 3 días desde el 1 de junio de 2027"],
           ja: ["2027年6月1日から3日ごと"]
         },
@@ -712,6 +770,7 @@ defmodule Reckon.Grammar.Repeats do
             "montags für 3 Wochen"
           ],
           fr: ["tous les lundis pendant (3|trois) semaines", "chaque lundi pendant 3 semaines"],
+          it: ["(ogni lunedì|tutti i lunedì) per (3|tre) settimane"],
           es: ["(cada lunes|todos los lunes) durante (3|tres) semanas"],
           ja: ["(3|三)週間毎週月曜日", "毎週月曜日を3週間"]
         },
@@ -725,6 +784,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every day for 3 days from June 1, 2027", "every day from June 1, 2027 for 3 days"],
           de: ["jeden Tag für 3 Tage ab 1. Juni 2027", "jeden Tag ab 1. Juni 2027 für 3 Tage"],
           fr: ["tous les jours pendant 3 jours à partir du 1er juin 2027"],
+          it: ["ogni giorno per 3 giorni dal 1 giugno 2027"],
           es: ["cada día durante 3 días desde el 1 de junio de 2027"],
           ja: ["2027年6月1日から3日間毎日"]
         },
@@ -738,6 +798,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday for (a|one|1) month"],
           de: ["jeden Montag für einen Monat", "jeden Montag einen Monat lang"],
           fr: ["tous les lundis pendant un mois"],
+          it: ["ogni lunedì per un mese"],
           es: ["cada lunes durante un mes"],
           ja: ["毎週月曜日を1か月間"]
         },
@@ -751,6 +812,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday[,] 4 times", "every Monday for 4 times"],
           de: ["jeden Montag 4 Mal", "jeden Montag viermal"],
           fr: ["tous les lundis[,] 4 fois"],
+          it: ["ogni lunedì[,] 4 volte"],
           es: ["cada lunes[,] 4 veces"],
           ja: ["毎週月曜日(4|四)回"]
         },
@@ -764,6 +826,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday (once|1 time)"],
           de: ["jeden Montag (einmal|1 Mal)"],
           fr: ["chaque lundi (une|1) fois"],
+          it: ["ogni lunedì (una|1) volta"],
           es: ["cada lunes (una|1) vez"],
           ja: ["毎週月曜日(1|一)回"]
         },
@@ -777,6 +840,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday twice"],
           de: ["jeden Montag zweimal"],
           fr: ["chaque lundi deux fois"],
+          it: ["ogni lunedì due volte"],
           es: ["cada lunes dos veces"],
           ja: ["毎週月曜日(2|二)回"]
         },
@@ -790,6 +854,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["once every Monday"],
           de: ["einmal jeden Montag"],
           fr: ["une fois chaque lundi"],
+          it: ["una volta ogni lunedì"],
           es: ["una vez cada lunes"],
           ja: {:not_said, "as every Monday, `毎週月曜日`"}
         },
@@ -803,6 +868,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["[the ]next (3|three) Mondays"],
           de: ["[die ]nächsten (3|drei) Montage"],
           fr: ["[les ](3|trois) prochains lundis"],
+          it: ["[i ]prossimi (3|tre) lunedì"],
           es: ["[los ]próximos (3|tres) lunes"],
           ja: ["次の3回の月曜日"]
         },
@@ -816,6 +882,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["next 3 Mondays from June 1, 2027"],
           de: ["die nächsten 3 Montage ab 1. Juni 2027"],
           fr: ["les 3 prochains lundis à partir du 1er juin 2027"],
+          it: ["i prossimi 3 lunedì dal 1 giugno 2027"],
           es: ["los próximos 3 lunes desde el 1 de junio de 2027"],
           ja: {:not_said, "said with 毎週, `2027年6月1日から毎週月曜日3回`"}
         },
@@ -829,6 +896,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["weekdays at (8|8am)"],
           de: ["werktags um 8[ Uhr]", "wochentags um 8[ Uhr]"],
           fr: ["en semaine à 8h", "les jours ouvrés à 8h"],
+          it: ["nei giorni feriali alle 8", "giorni feriali alle 8"],
           es: ["entre semana a las 8"],
           ja: ["平日8時"]
         },
@@ -844,6 +912,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every 14 days on Monday"],
           de: ["alle 14 Tage (montags|am Montag)"],
           fr: ["tous les (14|15) jours le lundi"],
+          it: ["ogni (14|15) giorni il lunedì"],
           es: ["cada (14|15) días los lunes"],
           ja: {:not_said, "said in weeks, `2週間ごとに月曜日`"}
         },
@@ -857,6 +926,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["(second to last|next to last|penultimate) Friday of June 2027"],
           de: ["vorletzter Freitag im Juni 2027"],
           fr: ["avant-dernier vendredi de juin 2027"],
+          it: ["penultimo venerdì di giugno 2027"],
           es: ["penúltimo viernes de junio de 2027"],
           ja: {:not_said, "counted from the start, `第3金曜日`"}
         },
@@ -872,6 +942,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["the 15th day of every month"],
           de: ["am 15. Tag jeden Monats"],
           fr: ["le 15e jour de chaque mois"],
+          it: ["il giorno 15 di ogni mese"],
           es: ["el día 15 de cada mes"],
           ja: ["毎月15日"]
         },
@@ -885,6 +956,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday in (the first half of|H1) 2028"],
           de: ["jeden Montag im (ersten|1.) Halbjahr 2028"],
           fr: ["tous les lundis (du|au) premier semestre 2028"],
+          it: ["tutti i lunedì (del|nel) primo semestre del 2028"],
           es: ["todos los lunes (del|en el) primer semestre de 2028"],
           ja: ["2028年上半期の毎週月曜日"]
         },
@@ -900,6 +972,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday in (the second quarter of|Q2) 2028"],
           de: ["jeden Montag im (zweiten|2.) Quartal 2028"],
           fr: ["tous les lundis du deuxième trimestre 2028"],
+          it: ["tutti i lunedì del secondo trimestre del 2028"],
           es: ["todos los lunes del segundo trimestre de 2028"],
           ja: {:not_said, "with the quarter in digits, which is `Q2 2028の毎週月曜日`"}
         },
@@ -915,6 +988,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday until (the second half of|H2) 2028"],
           de: ["jeden Montag bis zum zweiten Halbjahr 2028"],
           fr: ["tous les lundis jusqu'au deuxième semestre 2028"],
+          it: ["tutti i lunedì fino al secondo semestre del 2028"],
           es: ["todos los lunes hasta el segundo semestre de 2028"],
           ja: {:not_said, "まで has all of what it names"}
         },
@@ -928,6 +1002,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every (second|other) quarter of 2028"],
           de: ["jedes zweite Quartal 2028"],
           fr: ["un trimestre sur deux en 2028"],
+          it: ["un trimestre su due nel 2028"],
           es: ["un trimestre de cada dos en 2028"],
           ja: {:not_said, "written as months, `6か月ごと`"}
         },
@@ -941,6 +1016,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["days until the first Monday after June 2, 2027"],
           de: ["Tage bis zum ersten Montag nach dem 2. Juni 2027"],
           fr: ["jours jusqu'au premier lundi après le 2 juin 2027"],
+          it: ["giorni fino al primo lunedì dopo il 2 giugno 2027"],
           es: ["días hasta el primer lunes después del 2 de junio de 2027"],
           ja: ["2027年6月2日の後の最初の月曜日まで何日"]
         },
@@ -954,6 +1030,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["workdays until the first Monday after June 2, 2027"],
           de: ["Arbeitstage bis zum ersten Montag nach dem 2. Juni 2027"],
           fr: ["jours ouvrables jusqu'au premier lundi après le 2 juin 2027"],
+          it: ["giorni lavorativi fino al primo lunedì dopo il 2 giugno 2027"],
           es: ["días laborables hasta el primer lunes después del 2 de junio de 2027"],
           ja: ["2027年6月2日の後の最初の月曜日までの営業日数"]
         },
@@ -967,6 +1044,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["3 days after the first Monday after June 2, 2027"],
           de: ["3 Tage nach dem ersten Montag nach dem 2. Juni 2027"],
           fr: ["3 jours après le premier lundi après le 2 juin 2027"],
+          it: ["3 giorni dopo il primo lunedì dopo il 2 giugno 2027"],
           es: ["3 días después del primer lunes después del 2 de junio de 2027"],
           ja: ["2027年6月2日の後の最初の月曜日の3日後"]
         },
@@ -983,6 +1061,10 @@ defmodule Reckon.Grammar.Repeats do
           ],
           de: ["9 Uhr am ersten Montag nach dem 2. Juni 2027"],
           fr: ["le premier lundi après le 2 juin 2027 à 9 h"],
+          it: [
+            "9:00 il primo lunedì dopo il 2 giugno 2027",
+            "il primo lunedì dopo il 2 giugno 2027 alle 9:00"
+          ],
           es: [
             "9:00 el primer lunes después del 2 de junio de 2027",
             "el primer lunes después del 2 de junio de 2027 a las 9:00"
@@ -999,6 +1081,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every month from the 1st to the 5th"],
           de: ["jeden Monat vom 1. bis [zum] 5."],
           fr: ["(tous les mois|chaque mois) du 1er au 5"],
+          it: ["(ogni mese|tutti i mesi) dal 1 al 5"],
           es: ["(cada mes|todos los meses) del 1 al 5"],
           ja: ["毎月1日から5日まで"]
         },
@@ -1012,6 +1095,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Friday [the] 13th"],
           de: ["jeden Freitag, den 13.", "jeder Freitag, der 13."],
           fr: ["chaque vendredi 13", "tous les vendredis 13"],
+          it: ["ogni venerdì 13", "tutti i venerdì 13"],
           es: ["cada viernes 13", "todos los viernes 13"],
           ja: ["毎月13日の金曜日"]
         },
@@ -1025,6 +1109,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["[every] Friday the 13th in 2027"],
           de: ["jeden Freitag, den 13. in 2027"],
           fr: ["chaque vendredi 13 en 2027"],
+          it: ["ogni venerdì 13 nel 2027"],
           es: ["cada viernes 13 en 2027"],
           ja: ["2027年の13日の金曜日"]
         },
@@ -1040,6 +1125,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every (other|second) June 5"],
           de: ["jeden zweiten 5. Juni"],
           fr: ["un 5 juin sur deux"],
+          it: ["ogni due anni il 5 giugno"],
           es: ["cada dos años el 5 de junio"],
           ja: ["隔年6月5日"]
         },
@@ -1053,6 +1139,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every June 5 until 2030"],
           de: ["jeden 5. Juni bis 2030"],
           fr: ["chaque 5 juin jusqu'en 2030"],
+          it: ["ogni 5 giugno fino al 2030"],
           es: ["cada 5 de junio hasta 2030"],
           ja: {:not_said, "`2030年まで` takes in the year itself"}
         },
@@ -1075,6 +1162,10 @@ defmodule Reckon.Grammar.Repeats do
             "chaque lundi du 1er juin au 25 décembre 2027",
             "chaque lundi entre le 1er juin et le 25 décembre 2027"
           ],
+          it: [
+            "ogni lunedì dal 1 giugno al 25 dicembre 2027",
+            "ogni lunedì tra il 1 giugno e il 25 dicembre 2027"
+          ],
           es: [
             "cada lunes del 1 de junio al 25 de diciembre de 2027",
             "cada lunes entre el 1 de junio y el 25 de diciembre de 2027"
@@ -1093,6 +1184,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every (other|second) Christmas"],
           de: ["jedes zweite Weihnachten"],
           fr: ["un Noël sur deux"],
+          it: ["ogni due anni a Natale"],
           es: ["cada dos años en Navidad"],
           ja: ["隔年クリスマス"]
         },
@@ -1106,6 +1198,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Easter until 2030"],
           de: ["jedes Ostern bis 2030"],
           fr: ["chaque Pâques jusqu'en 2030"],
+          it: ["ogni Pasqua fino al 2030"],
           es: ["cada Pascua hasta 2030"],
           ja: {:not_said, "`2030年まで` takes in the year itself"}
         },
@@ -1126,12 +1219,13 @@ defmodule Reckon.Grammar.Repeats do
           en: ["[the] (end|last day) of every week"],
           de: ["Ende jeder Woche", "der letzte Tag jeder Woche"],
           fr: ["la fin de chaque semaine", "le dernier jour de chaque semaine"],
+          it: ["la fine di ogni settimana", "l'ultimo giorno di ogni settimana"],
           es: ["el final de cada semana", "el último día de cada semana"],
           ja: ["毎週の(最終日|終わり)"]
         },
         tree: [
           {[language: [:en, :ja]], {:repeat, {1, "week"}, [weekdays: [{nil, 6}]], []}},
-          {[language: [:de, :fr, :es]], {:repeat, {1, "week"}, [weekdays: [{nil, 7}]], []}}
+          {[language: [:de, :fr, :es, :it]], {:repeat, {1, "week"}, [weekdays: [{nil, 7}]], []}}
         ]
       },
       %{
@@ -1142,12 +1236,13 @@ defmodule Reckon.Grammar.Repeats do
           en: ["[the] (start|beginning|first day) of every week"],
           de: ["Anfang jeder Woche", "der erste Tag jeder Woche"],
           fr: ["le début de chaque semaine", "le premier jour de chaque semaine"],
+          it: ["l'inizio di ogni settimana", "il primo giorno di ogni settimana"],
           es: ["el inicio de cada semana", "el primer día de cada semana"],
           ja: ["毎週の初日"]
         },
         tree: [
           {[language: [:en, :ja]], {:repeat, {1, "week"}, [weekdays: [{nil, 7}]], []}},
-          {[language: [:de, :fr, :es]], {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], []}}
+          {[language: [:de, :fr, :es, :it]], {:repeat, {1, "week"}, [weekdays: [{nil, 1}]], []}}
         ]
       },
       %{
@@ -1159,6 +1254,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["(3|three) hours before every Christmas", "3 hours before Christmas every year"],
           de: ["3 Stunden vor jedem Weihnachten"],
           fr: ["3 heures avant chaque Noël"],
+          it: ["3 ore prima di ogni Natale"],
           es: ["3 horas antes de cada Navidad"],
           ja: ["毎年クリスマスの3時間前"]
         },
@@ -1173,6 +1269,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["(half a day|a half day) before every Monday"],
           de: ["(einen halben Tag|ein halber Tag) vor jedem Montag"],
           fr: ["une demi-journée avant chaque lundi"],
+          it: ["mezza giornata prima di ogni lunedì"],
           es: ["medio día antes de cada lunes"],
           ja: ["毎週月曜日の半日前"]
         },
@@ -1186,6 +1283,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["(2.5 days|two and a half days) before every Monday"],
           de: ["(2,5|zweieinhalb) Tage vor jedem Montag"],
           fr: ["2,5 jours avant chaque lundi"],
+          it: ["2,5 giorni prima di ogni lunedì"],
           es: ["2,5 días antes de cada lunes"],
           ja: ["毎週月曜日の2.5日前"]
         },
@@ -1199,6 +1297,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["(1.5 hours|one and a half hours|an hour and a half) before every Monday"],
           de: ["(1,5|anderthalb|eineinhalb) Stunden vor jedem Montag"],
           fr: ["(1,5 heure|une heure et demie) avant chaque lundi"],
+          it: ["(1,5 ore|un'ora e mezza) prima di ogni lunedì"],
           es: ["(1,5 horas|una hora y media) antes de cada lunes"],
           ja: ["毎週月曜日の(1時間半|1.5時間)前"]
         },
@@ -1212,6 +1311,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every June 5 and Monday", "every June 5 and every Monday"],
           de: ["jeden 5. Juni und Montag"],
           fr: ["chaque 5 juin et lundi"],
+          it: ["ogni 5 giugno e lunedì"],
           es: ["cada 5 de junio y lunes"],
           ja: ["毎年6月5日と毎週月曜日"]
         },
@@ -1232,6 +1332,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday and the 15th"],
           de: ["jeden Montag und (jeden|am) 15."],
           fr: ["chaque lundi et le 15"],
+          it: ["ogni lunedì e il 15"],
           es: ["cada lunes y el 15"],
           ja: ["毎週月曜日と毎月15日"]
         },
@@ -1252,6 +1353,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday and Christmas"],
           de: ["jeden Montag und Weihnachten"],
           fr: ["chaque lundi et Noël"],
+          it: ["ogni lunedì e Natale"],
           es: ["cada lunes y Navidad"],
           ja: ["毎週月曜日とクリスマス"]
         },
@@ -1273,6 +1375,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Friday the 13th and Christmas"],
           de: ["jeden Freitag, den 13. und Weihnachten"],
           fr: ["chaque vendredi 13 et Noël"],
+          it: ["ogni venerdì 13 e Natale"],
           es: ["cada viernes 13 y Navidad"],
           ja: ["毎月13日の金曜日とクリスマス"]
         },
@@ -1293,6 +1396,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday and Friday the 13th", "every Monday and every Friday the 13th"],
           de: ["jeden Montag und Freitag, den 13."],
           fr: ["chaque lundi et chaque vendredi 13"],
+          it: ["ogni lunedì e ogni venerdì 13"],
           es: ["cada lunes y cada viernes 13"],
           ja: ["毎週月曜日と毎月13日の金曜日"]
         },
@@ -1313,6 +1417,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Friday the 13th and 20th"],
           de: ["jeden Freitag, den 13. und 20."],
           fr: ["chaque vendredi 13 et 20"],
+          it: ["ogni venerdì 13 e 20"],
           es: ["cada viernes 13 y 20"],
           ja: {:not_said, "said as two days, each with its weekday"}
         },
@@ -1326,6 +1431,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every other Monday and Christmas"],
           de: ["jeden zweiten Montag und Weihnachten"],
           fr: ["un lundi sur deux et Noël", "chaque lundi sur deux et Noël"],
+          it: ["ogni due lunedì e Natale", "un lunedì su due e Natale"],
           es: ["cada dos lunes y Navidad", "un lunes de cada dos y Navidad"],
           ja: ["隔週月曜日とクリスマス"]
         },
@@ -1346,6 +1452,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every day and Christmas"],
           de: ["jeden Tag und Weihnachten"],
           fr: ["chaque jour et Noël"],
+          it: ["ogni giorno e Natale"],
           es: ["cada día y Navidad"],
           ja: ["毎日とクリスマス"]
         },
@@ -1361,6 +1468,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday, June 5 and July 10"],
           de: ["jeden Montag, 5. Juni und 10. Juli"],
           fr: ["chaque lundi, 5 juin et 10 juillet"],
+          it: ["ogni lunedì, 5 giugno e 10 luglio"],
           es: ["cada lunes, 5 de junio y 10 de julio"],
           ja: ["毎週月曜日と6月5日と7月10日"]
         },
@@ -1382,6 +1490,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday and the 15th for (2|two) weeks"],
           de: ["jeden Montag und den 15. für 2 Wochen"],
           fr: ["chaque lundi et le 15 pendant 2 semaines"],
+          it: ["ogni lunedì e il 15 per 2 settimane"],
           es: ["cada lunes y el 15 durante 2 semanas"],
           ja: ["毎週月曜日と毎月15日を2週間"]
         },
@@ -1398,6 +1507,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday and June 5 until March 1, 2030"],
           de: ["jeden Montag und am 5. Juni bis 1. März 2030"],
           fr: ["chaque lundi et le 5 juin jusqu'au 1er mars 2030"],
+          it: ["ogni lunedì e il 5 giugno fino al 1 marzo 2030"],
           es: ["cada lunes y el 5 de junio hasta el 1 de marzo de 2030"],
           ja: ["2030年3月1日まで毎週月曜日と6月5日"]
         },
@@ -1415,6 +1525,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every 15th"],
           de: ["jeden 15."],
           fr: ["chaque 15", "tous les 15", "chaque 15 du mois"],
+          it: ["ogni 15", "tutti i 15", "ogni 15 del mese"],
           es: ["cada 15", "todos los 15", "cada 15 del mes"],
           ja: ["毎月15日"]
         },
@@ -1428,6 +1539,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every 15th at 9am"],
           de: ["jeden 15. um 9 Uhr"],
           fr: ["chaque 15 à 9h"],
+          it: ["ogni 15 alle 9"],
           es: ["cada 15 a las 9"],
           ja: ["毎月15日の9時"]
         },
@@ -1442,6 +1554,7 @@ defmodule Reckon.Grammar.Repeats do
           de:
             {:not_said, "refused, as `alle 15`, which is the 15th where a sentence ends with it"},
           fr: ["chaque 40"],
+          it: ["ogni 40"],
           es: ["cada 40"],
           ja: ["毎15"]
         },
@@ -1455,6 +1568,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every 5 June and July"],
           de: ["jeden 5. Juni und Juli"],
           fr: ["chaque 5 juin et juillet"],
+          it: ["ogni 5 giugno e luglio"],
           es: ["cada 5 de junio y julio"],
           ja: ["毎年6月と7月の5日"]
         },
@@ -1469,6 +1583,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every June 5 for (3|three) days"],
           de: ["jeden 5. Juni drei Tage lang", "jeden 5. Juni für 3 Tage"],
           fr: ["chaque 5 juin pendant 3 jours"],
+          it: ["ogni 5 giugno per 3 giorni"],
           es: ["cada 5 de junio durante 3 días"],
           ja: ["毎年6月5日(から|に)3日間"]
         },
@@ -1483,6 +1598,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday for 3 days"],
           de: ["jeden Montag für 3 Tage"],
           fr: ["chaque lundi pendant 3 jours"],
+          it: ["ogni lunedì per 3 giorni"],
           es: ["cada lunes durante 3 días"],
           ja: ["毎週月曜日(から|に)3日間"]
         },
@@ -1496,6 +1612,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every 15th for a week"],
           de: ["jeden 15. für eine Woche"],
           fr: ["le 15 de chaque mois pendant une semaine"],
+          it: ["il 15 di ogni mese per una settimana"],
           es: ["el 15 de cada mes durante una semana"],
           ja: ["毎月15日から1週間"]
         },
@@ -1510,6 +1627,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["(30 minutes|half an hour) before every Monday"],
           de: ["30 Minuten vor jedem Montag"],
           fr: ["30 minutes avant chaque lundi"],
+          it: ["30 minuti prima di ogni lunedì"],
           es: ["30 minutos antes de cada lunes"],
           ja: ["毎週月曜日の30分前"]
         },
@@ -1523,6 +1641,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["2 hours before every Monday at 9am"],
           de: ["2 Stunden vor jedem Montag um 9 Uhr"],
           fr: ["2 heures avant chaque lundi à 9h"],
+          it: ["2 ore prima di ogni lunedì alle 9:00"],
           es: ["2 horas antes de cada lunes a las 9:00"],
           ja: ["毎週月曜日午前9時の2時間前"]
         },
@@ -1536,6 +1655,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["(2|two) months before every Christmas"],
           de: ["2 Monate vor jedem Weihnachten"],
           fr: ["2 mois avant chaque Noël"],
+          it: ["2 mesi prima di ogni Natale"],
           es: ["2 meses antes de cada Navidad"],
           ja: ["毎年クリスマスの2ヶ月前"]
         },
@@ -1550,6 +1670,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["2 months before the end of every month"],
           de: ["2 Monate vor dem Ende jedes Monats"],
           fr: ["2 mois avant la fin de chaque mois"],
+          it: ["2 mesi prima della fine di ogni mese"],
           es: ["2 meses antes del fin de cada mes"],
           ja: ["毎月末の2ヶ月前"]
         },
@@ -1563,6 +1684,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["2 (workdays|working days|business days) before every Christmas"],
           de: ["2 (Werktage|Arbeitstage) vor jedem Weihnachten"],
           fr: ["2 jours (ouvrés|ouvrables) avant chaque Noël"],
+          it: ["2 giorni (lavorativi|feriali) prima di ogni Natale"],
           es: ["2 días (laborables|hábiles) antes de cada Navidad"],
           ja: ["毎年クリスマスの2営業日前"]
         },
@@ -1576,6 +1698,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["the day before every Christmas", "the day before Christmas every year"],
           de: ["der Tag vor jedem Weihnachten"],
           fr: ["(la veille de|le jour avant) chaque Noël"],
+          it: ["(la vigilia di|il giorno prima di) ogni Natale"],
           es: ["(la víspera de|el día antes de) cada Navidad"],
           ja: ["毎年クリスマスの前日"]
         },
@@ -1589,6 +1712,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["the day after every Easter"],
           de: ["der Tag nach jedem Ostern"],
           fr: ["le (lendemain de|jour après) chaque Pâques"],
+          it: ["il giorno dopo ogni Pasqua"],
           es: ["el día después de cada Pascua"],
           ja: ["毎年復活祭の翌日"]
         },
@@ -1602,6 +1726,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["3 days before every weekend"],
           de: ["3 Tage vor jedem Wochenende"],
           fr: ["3 jours avant chaque week-end"],
+          it: ["3 giorni prima di ogni fine settimana"],
           es: ["3 días antes de cada fin de semana"],
           ja: ["毎週末の3日前"]
         },
@@ -1615,6 +1740,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["2 days after every weekend"],
           de: ["2 Tage nach jedem Wochenende"],
           fr: ["2 jours après chaque week-end"],
+          it: ["2 giorni dopo ogni fine settimana"],
           es: ["2 días después de cada fin de semana"],
           ja: ["毎週末の2日後"]
         },
@@ -1628,6 +1754,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["the (last day|end) of every June"],
           de: ["der letzte Tag jedes Juni", "Ende jedes Juni"],
           fr: ["le dernier jour de chaque mois de juin"],
+          it: ["l'ultimo giorno di ogni giugno"],
           es: ["el último día de cada junio"],
           ja: ["毎年6月の末日"]
         },
@@ -1641,6 +1768,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every June 5 (-|minus) 3 days"],
           de: ["jeden 5. Juni (-|minus) 3 Tage"],
           fr: ["chaque 5 juin (-|moins) 3 jours"],
+          it: ["ogni 5 giugno (-|meno) 3 giorni"],
           es: ["cada 5 de junio (-|menos) 3 días"],
           ja: ["毎年6月5日 - 3日"]
         },
@@ -1654,6 +1782,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["the end of every other quarter"],
           de: ["Ende jedes zweiten Quartals"],
           fr: {:not_said, "said as every six months"},
+          it: {:not_said, "said as every six months"},
           es: {:not_said, "said as every six months"},
           ja: {:not_said, "said as every six months"}
         },
@@ -1667,6 +1796,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every June 5 and July 10", "every year on June 5 and July 10"],
           de: ["jeden 5. Juni und 10. Juli", "jedes Jahr am 5. Juni und 10. Juli"],
           fr: ["chaque 5 juin et 10 juillet", "chaque année le 5 juin et le 10 juillet"],
+          it: ["ogni 5 giugno e 10 luglio", "ogni anno il 5 giugno e il 10 luglio"],
           es: ["cada 5 de junio y 10 de julio", "cada año el 5 de junio y el 10 de julio"],
           ja: ["毎年6月5日と7月10日"]
         },
@@ -1681,6 +1811,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every June 5 and 10"],
           de: ["jeden 5. und 10. Juni"],
           fr: ["chaque 5 et 10 juin"],
+          it: ["ogni 5 e 10 giugno"],
           es: ["cada 5 y 10 de junio"],
           ja: ["毎年6月5日と10日"]
         },
@@ -1695,6 +1826,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Christmas and Easter"],
           de: ["jedes Weihnachten und Ostern"],
           fr: ["chaque Noël et Pâques"],
+          it: ["ogni Natale e Pasqua"],
           es: ["cada Navidad y Pascua"],
           ja: ["毎年クリスマスと復活祭"]
         },
@@ -1710,6 +1842,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every June 5 and July 10 at 9am"],
           de: ["jeden 5. Juni und 10. Juli um 9 Uhr"],
           fr: ["chaque 5 juin et 10 juillet à 9h"],
+          it: ["ogni 5 giugno e 10 luglio alle 9:00"],
           es: ["cada 5 de junio y 10 de julio a las 9:00"],
           ja: ["毎年6月5日と7月10日9時"]
         },
@@ -1725,6 +1858,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every June 5 and July 10 except 2028"],
           de: ["jeden 5. Juni und 10. Juli außer 2028"],
           fr: ["chaque 5 juin et 10 juillet sauf 2028"],
+          it: ["ogni 5 giugno e 10 luglio tranne il 2028"],
           es: ["cada 5 de junio y 10 de julio excepto 2028"],
           ja: ["2028年を除く毎年6月5日と7月10日"]
         },
@@ -1740,6 +1874,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every June 5 (to|through) July 10", "every year from June 5 to July 10"],
           de: ["jeden 5. Juni bis 10. Juli", "jedes Jahr vom 5. Juni bis 10. Juli"],
           fr: ["chaque 5 juin au 10 juillet", "chaque année du 5 juin au 10 juillet"],
+          it: ["ogni 5 giugno al 10 luglio", "ogni anno dal 5 giugno al 10 luglio"],
           es: ["cada 5 de junio al 10 de julio", "cada año del 5 de junio al 10 de julio"],
           ja: ["毎年6月5日から7月10日[まで]"]
         },
@@ -1754,6 +1889,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Christmas to New Year's Eve"],
           de: ["jedes Weihnachten bis Silvester"],
           fr: ["chaque Noël à la Saint-Sylvestre"],
+          it: ["ogni Natale a San Silvestro"],
           es: ["cada Navidad a Nochevieja"],
           ja: ["毎年クリスマスから大晦日まで"]
         },
@@ -1769,6 +1905,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every June 5 before December 30, 2028"],
           de: ["jeden 5. Juni vor dem 30. Dezember 2028"],
           fr: ["chaque 5 juin avant le 30 décembre 2028"],
+          it: ["ogni 5 giugno prima del 30 dicembre 2028"],
           es: ["cada 5 de junio antes del 30 de diciembre de 2028"],
           ja: ["2028年12月30日より前の毎年6月5日"]
         },
@@ -1782,6 +1919,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday except 3 days before Christmas"],
           de: ["jeden Montag außer 3 Tage vor Weihnachten"],
           fr: ["tous les lundis sauf 3 jours avant Noël"],
+          it: ["ogni lunedì tranne 3 giorni prima di Natale"],
           es: ["cada lunes excepto 3 días antes de Navidad"],
           ja: ["毎週月曜日クリスマスの3日前を除く"]
         },
@@ -1797,6 +1935,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every day except Christmas and the day before Easter"],
           de: ["jeden Tag außer Weihnachten und dem Tag vor Ostern"],
           fr: ["chaque jour sauf Noël et la veille de Pâques"],
+          it: ["ogni giorno tranne Natale e la vigilia di Pasqua"],
           es: ["cada día excepto Navidad y la víspera de Pascua"],
           ja: ["クリスマスと復活祭の1日前を除く毎日"]
         },
@@ -1817,6 +1956,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday at sunset", "sunset every day", "every Monday 1 hour before sunset"],
           de: ["jeden Montag bei Sonnenuntergang"],
           fr: ["chaque lundi au coucher du soleil"],
+          it: ["ogni lunedì al tramonto"],
           es: ["cada lunes al atardecer"],
           ja: ["毎週月曜日の日没"]
         },
@@ -1830,6 +1970,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every month 2 times"],
           de: ["jeden Monat 2 Mal"],
           fr: ["chaque mois 2 fois"],
+          it: ["ogni mese 2 volte"],
           es: ["cada mes 2 veces"],
           ja: ["毎月2回"]
         },
@@ -1843,6 +1984,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["the middle of every month"],
           de: ["Mitte jedes Monats"],
           fr: ["le milieu de chaque mois"],
+          it: ["metà di ogni mese"],
           es: ["mediados de cada mes"],
           ja: ["毎月中旬"]
         },
@@ -1861,6 +2003,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["(every|each) {day} at (6pm|18:00)"],
           de: ["jeden {day} um 18[:00] Uhr"],
           fr: ["chaque {day} à (18h|18:00)", "tous les {day.many} à 18h"],
+          it: ["ogni {day} alle 18:00", "{day.many} alle 18:00"],
           es: ["cada {day} a las 18:00", "todos los {day.many} a las 18:00"],
           ja: ["毎週{day}(18時|18:00)"]
         },
@@ -1874,6 +2017,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every day at (9am|9)", "daily at 9am"],
           de: ["(jeden Tag|täglich) um 9[ Uhr]"],
           fr: ["(chaque jour|tous les jours) à 9h"],
+          it: ["(ogni giorno|tutti i giorni) alle 9:00"],
           es: ["(cada día|todos los días) a las 9:00"],
           ja: ["毎日(9時|9:00)"]
         },
@@ -1891,6 +2035,7 @@ defmodule Reckon.Grammar.Repeats do
           ],
           de: ["jeden {day} [von ]9 bis 17 Uhr", "jeden {day} zwischen 9 und 17 Uhr"],
           fr: ["chaque {day} de 9h à 17h", "chaque {day} entre 9h et 17h"],
+          it: ["ogni {day} dalle 9:00 alle 17:00", "ogni {day} tra le 9:00 e le 17:00"],
           es: ["cada {day} de 9:00 a 17:00", "cada {day} entre las 9:00 y las 17:00"],
           ja: ["毎週{day}9時から17時[まで]"]
         },
@@ -1906,6 +2051,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every {day} at 9am for (8|eight) hours"],
           de: ["jeden {day} um 9 Uhr (für 8 Stunden|acht Stunden lang)"],
           fr: ["chaque {day} à 9h pendant 8 heures"],
+          it: ["ogni {day} alle 9:00 per 8 ore"],
           es: ["cada {day} a las 9:00 durante 8 horas"],
           ja: ["毎週{day}9時(から|に)8時間"]
         },
@@ -1921,6 +2067,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every {day} from 10pm to 2am"],
           de: ["jeden {day} von 22 bis 2 Uhr"],
           fr: ["chaque {day} de 22h à 2h"],
+          it: ["ogni {day} dalle 22:00 alle 2:00"],
           es: ["cada {day} de 22:00 a 2:00"],
           ja: ["毎週{day}22時から2時まで"]
         },
@@ -1939,6 +2086,7 @@ defmodule Reckon.Grammar.Repeats do
           ],
           de: ["jeden {day} um 18 Uhr bis 15. Dezember 2028"],
           fr: ["chaque {day} à 18h jusqu'au 15 décembre 2028"],
+          it: ["ogni {day} alle 18:00 fino al 15 dicembre 2028"],
           es: ["cada {day} a las 18:00 hasta el 15 de diciembre de 2028"],
           ja: ["2028年12月15日まで毎週{day}18時"]
         },
@@ -1954,6 +2102,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every {day} at 9am 3 times", "every {day} 3 times at 9am"],
           de: ["jeden {day} um 9 Uhr dreimal", "jeden {day} dreimal um 9 Uhr"],
           fr: ["chaque {day} à 9h 3 fois"],
+          it: ["ogni {day} alle 9:00 3 volte"],
           es: ["cada {day} a las 9:00 3 veces"],
           ja: ["毎週{day}9時3回"]
         },
@@ -1969,6 +2118,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Christmas [Day] at 6pm"],
           de: ["jedes Weihnachten um 18 Uhr"],
           fr: ["chaque Noël à 18h"],
+          it: ["ogni Natale alle 18:00"],
           es: ["cada Navidad a las 18:00"],
           ja: ["毎年クリスマス18時"]
         },
@@ -1996,6 +2146,10 @@ defmodule Reckon.Grammar.Repeats do
             {[second: 7], ["(les lundis|chaque lundi) de juin et juillet"]},
             {[second: 8], ["(les lundis|chaque lundi) de juin et août"]}
           ],
+          it: [
+            {[second: 7], ["(tutti i lunedì|ogni lunedì) di giugno e luglio"]},
+            {[second: 8], ["(tutti i lunedì|ogni lunedì) di giugno e agosto"]}
+          ],
           es: [
             {[second: 7], ["(los lunes|cada lunes) de junio y julio"]},
             {[second: 8], ["(los lunes|cada lunes) de junio y agosto"]}
@@ -2021,6 +2175,7 @@ defmodule Reckon.Grammar.Repeats do
           ],
           de: ["jeden {day} außer [am] 4. Januar"],
           fr: ["chaque {day} sauf le 4 janvier"],
+          it: ["ogni {day} (tranne|eccetto) il 4 gennaio"],
           es: ["cada {day} (excepto|salvo) el 4 de enero"],
           ja: ["1月4日(以外の|を除く)毎週{day}"]
         },
@@ -2036,6 +2191,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday except January 4 and January 18"],
           de: ["jeden Montag außer am 4. Januar und 18. Januar"],
           fr: ["chaque lundi sauf le 4 janvier et le 18 janvier"],
+          it: ["ogni lunedì tranne il 4 gennaio e il 18 gennaio"],
           es: ["cada lunes excepto el 4 de enero y el 18 de enero"],
           ja: ["1月4日と1月18日を除く毎週月曜日"]
         },
@@ -2054,6 +2210,7 @@ defmodule Reckon.Grammar.Repeats do
           ],
           de: ["jeden Montag außer am 4. und 11. Januar"],
           fr: ["chaque lundi sauf les 4 et 11 janvier"],
+          it: ["ogni lunedì tranne il 4 e l'11 gennaio"],
           es: ["cada lunes excepto el 4 y el 11 de enero"],
           ja: ["1月4日と11日を除く毎週月曜日"]
         },
@@ -2069,6 +2226,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every June 5 except [in ]2028"],
           de: ["jeden 5. Juni außer 2028"],
           fr: ["chaque 5 juin sauf [en ]2028"],
+          it: ["ogni 5 giugno tranne (il|nel) 2028"],
           es: ["cada 5 de junio excepto [en ]2028"],
           ja: ["2028年を除く毎年6月5日"]
         },
@@ -2082,6 +2240,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Christmas except [in ]2028"],
           de: ["jedes Weihnachten außer 2028"],
           fr: ["chaque Noël sauf [en ]2028"],
+          it: ["ogni Natale tranne (il|nel) 2028"],
           es: ["cada Navidad excepto [en ]2028"],
           ja: ["2028年を除く毎年クリスマス"]
         },
@@ -2095,6 +2254,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday except January 4, 2027"],
           de: ["jeden Montag außer am 4. Januar 2027"],
           fr: ["chaque lundi sauf le 4 janvier 2027"],
+          it: ["ogni lunedì tranne il 4 gennaio 2027"],
           es: ["cada lunes excepto el 4 de enero de 2027"],
           ja: ["2027年1月4日を除く毎週月曜日"]
         },
@@ -2108,6 +2268,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every {day} except [in] January"],
           de: ["jeden {day} außer im Januar"],
           fr: ["chaque {day} sauf en janvier"],
+          it: ["ogni {day} tranne a gennaio"],
           es: ["cada {day} excepto en enero"],
           ja: ["1月(以外の|を除く)毎週{day}"]
         },
@@ -2123,6 +2284,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every (weekday|workday) except Christmas"],
           de: ["jeden Werktag außer Weihnachten"],
           fr: ["chaque jour ouvré sauf Noël"],
+          it: ["ogni giorno lavorativo tranne Natale"],
           es: ["cada día laborable excepto Navidad"],
           ja: ["クリスマス以外の毎営業日"]
         },
@@ -2138,6 +2300,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every day except Sunday and January 1"],
           de: ["jeden Tag außer Sonntag und 1. Januar"],
           fr: ["tous les jours sauf le dimanche et le 1er janvier"],
+          it: ["tutti i giorni tranne la domenica e il 1 gennaio"],
           es: ["todos los días excepto el domingo y el 1 de enero"],
           ja: ["日曜日と1月1日を除く毎日"]
         },
@@ -2151,6 +2314,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday 3 times except January 4"],
           de: ["jeden Montag dreimal außer am 4. Januar"],
           fr: ["chaque lundi 3 fois sauf le 4 janvier"],
+          it: ["ogni lunedì 3 volte tranne il 4 gennaio"],
           es: ["cada lunes 3 veces excepto el 4 de enero"],
           ja: {:not_said, "said with the count last"}
         },
@@ -2166,6 +2330,7 @@ defmodule Reckon.Grammar.Repeats do
           en: ["every Monday at 6pm except January 4", "every Monday except January 4 at 6pm"],
           de: ["jeden Montag um 18 Uhr außer am 4. Januar"],
           fr: ["chaque lundi à 18h sauf le 4 janvier"],
+          it: ["ogni lunedì alle 18:00 tranne il 4 gennaio"],
           es: ["cada lunes a las 18:00 excepto el 4 de enero"],
           ja: ["1月4日を除く毎週月曜日18時"]
         },

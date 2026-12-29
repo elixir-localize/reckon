@@ -14,34 +14,32 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   # month, as `every first Monday` is.
 
   alias Almanac.Weekdays
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Holidays
   alias Reckon.Temporal.Recurrence.{Bounds, Distance, Lasting, Moved, SharedMonth, TimesOfDay}
 
   # What may stand before a date or a month that is left out.
-  @opening ~w(on in the during am den dem der die das im vom von zum zur le la les en au
-    du de l' el los las del from between zwischen entre desde for für pour para)
 
   # The words before a number that is a day of the month and no other.
-  @articles ~w(the den dem am le les el)
+  @articles Language.words(:left_out_articles)
 
   # What a number is a year of, where it is left out: `every June 5 except 2028`.
   @years 1000..2999
 
-  @links ~w(and or und oder et ou y o e , と や 、)
-  @to ~w(to through thru bis au à al a - – — から ~ 〜 ～)
+  @links Language.words(:left_out_links) ++ ~w(, 、)
+  @to Language.words(:span_to) ++ ~w(- – — ~ 〜 ～)
   # These may be the end of the repeat, unless `from` is before the first day.
-  @until ~w(until till hasta jusqu'au jusqu'à jusqu'en)
-  @from ~w(from desde du de del vom von)
-  @between ~w(between zwischen entre)
+  @until Language.words(:left_out_until)
+  @from Language.words(:left_out_from)
+  @between Language.words(:link_between)
   @made ~w(まで)
 
   # Between a place and the month it is in.
-  @of ~w(of the each every in im des jedes eines du de chaque del cada el mes)
+  @of Language.words(:left_out_of)
 
   # `except the first two`
-  @several ~w(two three four few couple zwei drei vier deux trois quatre dos tres cuatro)
-  @times ~w(times mal fois veces)
+  @several Language.words(:left_out_several)
+  @times Language.words(:left_out_times)
 
   @every_day 1..7
 
@@ -235,7 +233,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
 
   # A day, or all from one to another.
   defp item(tokens, locale) do
-    {opening, rest} = Enum.split_while(tokens, &opening?/1)
+    {opening, rest} = Enum.split_while(tokens, &opening?(&1, locale))
 
     with :error <- away(rest, locale),
          {:ok, day, rest} <- one(rest, opening, locale),
@@ -269,7 +267,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
 
   defp beside(distance, rest, locale) do
     with {:ok, sign, taken} <- Bounds.side(rest, locale) do
-      {opening, day} = rest |> Enum.drop(taken) |> Enum.split_while(&opening?/1)
+      {opening, day} = rest |> Enum.drop(taken) |> Enum.split_while(&opening?(&1, locale))
       {skipped, _day} = rest |> Enum.drop(1) |> Enum.split(taken - 1)
 
       with {:ok, day, rest} <- one(day, opening ++ skipped, locale) do
@@ -328,7 +326,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   end
 
   defp reaching(day, tokens, locale) do
-    {opening, tokens} = Enum.split_while(tokens, &opening?/1)
+    {opening, tokens} = Enum.split_while(tokens, &opening?(&1, locale))
 
     with {:ok, last, rest} <- one(tokens, opening, locale),
          {:ok, through} <- from_to(day, last) do
@@ -340,8 +338,8 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
     Enum.any?(tokens, &(spoken(&1) in words))
   end
 
-  defp opening?(%Token{kind: kind} = token) do
-    kind != :temporal and spoken(token) in @opening
+  defp opening?(%Token{kind: kind} = token, locale) do
+    kind != :temporal and Language.word?(:left_out_opening, spoken(token), locale)
   end
 
   # ── From one day to another ──

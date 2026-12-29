@@ -15,6 +15,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["10 (mod|modulo) 3", "[the] remainder of 10 (divided by|/|÷) 3"],
           de: ["10 (mod|modulo) 3", "[der] Rest von 10 (geteilt durch|durch|÷) 3"],
           fr: ["10 (mod|modulo) 3", "[le] reste de 10 (divisé par|÷) 3"],
+          it: ["10 (mod|modulo) 3", "[il] resto di 10 (diviso|diviso per|÷) 3"],
           es: ["10 (mod|módulo) 3", "[el] resto de 10 (dividido por|entre|÷) 3"],
           ja: ["10 mod 3", "10÷3の余り"]
         },
@@ -28,6 +29,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["-7 mod 3"],
           de: ["-7 mod 3"],
           fr: ["-7 mod 3"],
+          it: ["-7 mod 3"],
           es: ["-7 mod 3"],
           ja: ["-7 mod 3"]
         },
@@ -41,6 +43,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["20 + 10 mod 3"],
           de: ["20 + 10 mod 3"],
           fr: ["20 + 10 mod 3"],
+          it: ["20 + 10 mod 3"],
           es: ["20 + 10 mod 3"],
           ja: ["20 + 10 mod 3"]
         },
@@ -54,6 +57,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["5!", "5 factorial", "[the] factorial of 5"],
           de: ["5!", "5 Fakultät", "[die] Fakultät von 5"],
           fr: ["5!", "[la] factorielle de 5", "factorielle 5"],
+          it: ["5!", "5 fattoriale", "[il] fattoriale di 5"],
           es: ["5!", "5 factorial", "[el] factorial de 5"],
           ja: ["5!", "5の階乗"]
         },
@@ -67,6 +71,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["5! / 3!", "5!/3!"],
           de: ["5! / 3!", "5!/3!"],
           fr: ["5! / 3!", "5!/3!"],
+          it: ["5! / 3!", "5!/3!"],
           es: ["5! / 3!", "5!/3!"],
           ja: ["5! / 3!", "5!/3!"]
         },
@@ -80,6 +85,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["\\(2 + 1\\)!"],
           de: ["\\(2 + 1\\)!"],
           fr: ["\\(2 + 1\\)!"],
+          it: ["\\(2 + 1\\)!"],
           es: ["\\(2 + 1\\)!"],
           ja: ["\\(2 + 1\\)!"]
         },
@@ -93,6 +99,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["2^3!"],
           de: ["2^3!"],
           fr: ["2^3!"],
+          it: ["2^3!"],
           es: ["2^3!"],
           ja: ["2^3!"]
         },
@@ -106,6 +113,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["-3!"],
           de: ["-3!"],
           fr: ["-3!"],
+          it: ["-3!"],
           es: ["-3!"],
           ja: ["-3!"]
         },
@@ -119,6 +127,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["2\\(3 + 4\\)", "2 \\(3 + 4\\)"],
           de: ["2\\(3 + 4\\)", "2 \\(3 + 4\\)"],
           fr: ["2\\(3 + 4\\)", "2 \\(3 + 4\\)"],
+          it: ["2\\(3 + 4\\)", "2 \\(3 + 4\\)"],
           es: ["2\\(3 + 4\\)", "2 \\(3 + 4\\)"],
           ja: ["2\\(3 + 4\\)", "2（3＋4）"]
         },
@@ -132,6 +141,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["\\(2 + 3\\)\\(4 + 5\\)", "\\(2 + 3\\) \\(4 + 5\\)"],
           de: ["\\(2 + 3\\)\\(4 + 5\\)", "\\(2 + 3\\) \\(4 + 5\\)"],
           fr: ["\\(2 + 3\\)\\(4 + 5\\)", "\\(2 + 3\\) \\(4 + 5\\)"],
+          it: ["\\(2 + 3\\)\\(4 + 5\\)", "\\(2 + 3\\) \\(4 + 5\\)"],
           es: ["\\(2 + 3\\)\\(4 + 5\\)", "\\(2 + 3\\) \\(4 + 5\\)"],
           ja: ["\\(2 + 3\\)\\(4 + 5\\)", "\\(2 + 3\\) \\(4 + 5\\)"]
         },
@@ -145,6 +155,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["30 (out of|of) 120", "30 out of 120 people", "score 30 out of 120"],
           de: ["30 von 120 [Personen]"],
           fr: ["30 sur 120 [personnes]"],
+          it: ["30 su 120 [persone]"],
           es: ["30 de 120 [personas]"],
           ja: ["120(のうち|中)30", "120人(のうち|中)30人"]
         },
@@ -158,6 +169,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["€30 out of €120"],
           de: ["30 € von 120 €"],
           fr: ["30 € sur 120 €"],
+          it: ["30 € su 120 €"],
           es: ["30 € de 120 €"],
           ja: ["120ユーロ(のうち|中)30ユーロ"]
         },
@@ -175,6 +187,7 @@ defmodule Reckon.Grammar.Arithmetic do
           ],
           de: ["[die] Summe von 1 bis 10", "Summe der Zahlen von 1 bis 10"],
           fr: ["[la] somme de 1 à 10", "somme des [nombres] entiers de 1 à 10"],
+          it: ["[la] somma da 1 a 10", "somma dei numeri [interi] da 1 a 10"],
           es: ["[la] suma de 1 a 10", "suma de los números [enteros] del 1 al 10"],
           ja: ["1から10[まで]の合計"]
         },
@@ -188,6 +201,7 @@ defmodule Reckon.Grammar.Arithmetic do
           en: ["average of 1 to 10"],
           de: ["Durchschnitt von 1 bis 10"],
           fr: ["moyenne de 1 à 10"],
+          it: ["media da 1 a 10"],
           es: ["promedio de 1 a 10"],
           ja: ["1から10[まで]の平均"]
         },

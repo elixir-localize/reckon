@@ -5,13 +5,15 @@ defmodule Reckon.Tokenizer.FromUntil do
   # `9時から今まで`, `今から東京の18時まで`. The words after each end say what it is, and
   # `から` is made the word that joins two ends in every language.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Locales, Token}
   alias Reckon.Tokenizer.TimesThere
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       {from, rest} = Enum.split_while(tokens, &(&1.source != "から"))
       from_to(from, rest, tokens, locale)
     else

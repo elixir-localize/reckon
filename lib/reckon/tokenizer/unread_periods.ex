@@ -7,14 +7,11 @@ defmodule Reckon.Tokenizer.UnreadPeriods do
   # week alone.
 
   alias Almanac.Weekdays
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.{DayParts, PeriodEnds}
 
   # The words of a repeat that name no day. `daily in June` is every day of it.
-  @yearly ~w(yearly annually quarterly monthly fortnightly biweekly weekly
-    jährlich vierteljährlich monatlich wöchentlich
-    annuellement trimestriellement mensuellement hebdomadairement
-    anualmente trimestralmente mensualmente quincenalmente semanalmente 毎年)
+  @yearly Language.words(:unread_periods_yearly)
   @every_day ["毎日"]
   @day_fields [:day, :day_of_week, :holiday, :hour]
   @periods [:week, :month, :quarter, :year]

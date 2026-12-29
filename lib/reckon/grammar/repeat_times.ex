@@ -25,6 +25,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every {day} at (9am and 5pm|9 and 5pm|9am & 5pm)"],
           de: ["jeden {day} um 9 [Uhr ]und [um ]17 Uhr"],
           fr: ["chaque {day} à 9h et [à ]17h"],
+          it: ["ogni {day} alle 9:00 e [al]le 17:00"],
           es: ["cada {day} a las 9:00 y [a ]las 17:00"],
           ja: ["毎週{day}[の](午前9時と午後5時|9時と17時)"]
         },
@@ -40,6 +41,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every day at (9am, 1pm and 5pm|9, 1 and 5pm)"],
           de: ["jeden Tag um 9, 13 und 17 Uhr"],
           fr: ["chaque jour à 9h, 13h et 17h"],
+          it: ["ogni giorno alle 9:00, 13:00 e 17:00"],
           es: ["cada día a las 9:00, 13:00 y 17:00"],
           ja: ["毎日9時、13時と17時"]
         },
@@ -55,6 +57,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every Monday from 9am to 12pm and [from ]2pm to 5pm"],
           de: ["jeden Montag [von ]9 bis 12 und [von ]14 bis 17 Uhr"],
           fr: ["chaque lundi de 9h à 12h et de 14h à 17h"],
+          it: ["ogni lunedì dalle 9:00 alle 12:00 e dalle 14:00 alle 17:00"],
           es: ["cada lunes de 9:00 a 12:00 y de 14:00 a 17:00"],
           ja: ["毎週月曜日9時から12時と14時から17時"]
         },
@@ -74,6 +77,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every Monday at 9am and 5pm 3 times"],
           de: ["jeden Montag um 9 und 17 Uhr dreimal"],
           fr: ["chaque lundi à 9h et 17h 3 fois"],
+          it: ["ogni lunedì alle 9:00 e alle 17:00 3 volte"],
           es: ["cada lunes a las 9:00 y las 17:00 3 veces"],
           ja: ["毎週月曜日9時と17時3回"]
         },
@@ -96,6 +100,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           ],
           de: ["jeden {day} um 18 Uhr [in] Sydney"],
           fr: ["chaque {day} à 18h [à] Sydney", "chaque {day} à 18h heure de Sydney"],
+          it: ["ogni {day} alle 18:00 [a] Sydney"],
           es: ["cada {day} a las 18:00 [en] Sydney"],
           ja: ["毎週{day}シドニー時間午後6時", "シドニーの毎週{day}午後6時"]
         },
@@ -111,6 +116,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every day from 9am to 5pm [in] Honolulu"],
           de: ["jeden Tag von 9 bis 17 Uhr [in] Honolulu"],
           fr: ["chaque jour de 9h à 17h [à] Honolulu"],
+          it: ["ogni giorno dalle 9:00 alle 17:00 [a] Honolulu"],
           es: ["cada día de 9:00 a 17:00 [en] Honolulu"],
           ja: ["毎日ホノルル時間9時から17時"]
         },
@@ -140,6 +146,10 @@ defmodule Reckon.Grammar.RepeatTimes do
             {[part: :morning], ["chaque {day} matin", "tous les {day.many} matin"]},
             {[part: :evening], ["chaque {day} soir", "tous les {day.many} soir"]}
           ],
+          it: [
+            {[part: :morning], ["ogni {day} mattina", "{day.many} mattina"]},
+            {[part: :evening], ["ogni {day} sera"]}
+          ],
           es: [
             {[part: :morning],
              ["cada {day} por la mañana", "todos los {day.many} por la mañana"]},
@@ -160,6 +170,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every Friday (night|at night)"],
           de: ["jeden Freitag nachts"],
           fr: ["chaque vendredi (nuit|dans la nuit)"],
+          it: ["ogni venerdì notte"],
           es: ["cada viernes por la noche"],
           ja: ["毎週金曜日[の]夜"]
         },
@@ -173,6 +184,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["(every|each) afternoon"],
           de: ["jeden Nachmittag"],
           fr: ["(chaque|tous les) après-midi"],
+          it: ["(ogni pomeriggio|tutti i pomeriggi)"],
           es: ["(cada tarde|todas las tardes)"],
           ja: {:not_said, "`毎昼` is not a word, and `昼` is the middle of the day"}
         },
@@ -186,6 +198,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every evening at (7|7pm)", "every night at 7"],
           de: ["jeden Abend um (7|19) Uhr"],
           fr: ["(chaque soir|tous les soirs) à (7h|19h)"],
+          it: ["(ogni sera|tutte le sere) alle (7|19:00)"],
           es: ["(cada noche|todas las noches) a las (7|19:00)"],
           ja: ["毎晩7時"]
         },
@@ -199,6 +212,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every morning at (7|7am)", "daily at 7"],
           de: ["jeden Morgen um 7[ Uhr]", "täglich um 7"],
           fr: ["(chaque matin|tous les matins) à 7h"],
+          it: ["(ogni mattina|tutte le mattine) alle 7[:00]"],
           es: ["cada mañana a las 7[:00]", "a diario a las 7"],
           ja: ["毎朝7時"]
         },
@@ -217,6 +231,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["(every|each) hour", "hourly"],
           de: ["jede Stunde", "stündlich"],
           fr: ["chaque heure", "toutes les heures"],
+          it: ["ogni ora"],
           es: ["cada hora"],
           ja: ["毎時[間]", "1時間ごと"]
         },
@@ -230,6 +245,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every 2 hours"],
           de: ["alle 2 Stunden"],
           fr: ["toutes les 2 heures"],
+          it: ["ogni 2 ore"],
           es: ["cada 2 horas"],
           ja: ["2時間(ごと|おき)"]
         },
@@ -243,6 +259,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every (half hour|half an hour|30 minutes)"],
           de: ["jede halbe Stunde", "alle 30 Minuten"],
           fr: ["toutes les (demi-heures|30 minutes)"],
+          it: ["ogni (mezz'ora|30 minuti)"],
           es: ["cada (media hora|30 minutos)"],
           ja: ["30分(ごと|おき)"]
         },
@@ -256,6 +273,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every 2 hours (from 9am to 5pm|between 9am and 5pm)"],
           de: ["alle 2 Stunden von 9 bis 17 Uhr"],
           fr: ["toutes les 2 heures de 9h à 17h"],
+          it: ["ogni 2 ore dalle 9:00 alle 17:00"],
           es: ["cada 2 horas de 9:00 a 17:00"],
           ja: ["2時間ごと9時から17時[まで]"]
         },
@@ -269,6 +287,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every 2 hours from 9am to 5pm [in] Sydney"],
           de: ["alle 2 Stunden von 9 bis 17 Uhr [in] Sydney"],
           fr: ["toutes les 2 heures de 9h à 17h [à] Sydney"],
+          it: ["ogni 2 ore dalle 9:00 alle 17:00 [a] Sydney"],
           es: ["cada 2 horas de 9:00 a 17:00 [en] Sydney"],
           ja: ["2時間ごとシドニー時間9時から17時[まで]"]
         },
@@ -284,6 +303,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every hour (from|starting at) 9am"],
           de: ["jede Stunde ab 9 Uhr"],
           fr: ["toutes les heures à partir de 9h"],
+          it: ["ogni ora (dalle|a partire dalle) 9:00"],
           es: ["cada hora (desde|a partir de) las 9:00"],
           ja: ["1時間ごと9時から"]
         },
@@ -297,6 +317,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every hour until 11:30pm"],
           de: ["jede Stunde bis 23:30 Uhr"],
           fr: ["toutes les heures jusqu'à 23h30"],
+          it: ["ogni ora fino alle 23:30"],
           es: ["cada hora hasta las 23:30"],
           ja: ["1時間ごと23:30まで"]
         },
@@ -310,6 +331,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every 2 hours for 3 days"],
           de: ["alle 2 Stunden für 3 Tage"],
           fr: ["toutes les 2 heures pendant 3 jours"],
+          it: ["ogni 2 ore per 3 giorni"],
           es: ["cada 2 horas durante 3 días"],
           ja: ["2時間ごと3日間"]
         },
@@ -323,6 +345,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every 2 hours 4 times"],
           de: ["alle 2 Stunden 4 Mal"],
           fr: ["toutes les 2 heures 4 fois"],
+          it: ["ogni 2 ore 4 volte"],
           es: ["cada 2 horas 4 veces"],
           ja: ["2時間ごと4回"]
         },
@@ -350,6 +373,10 @@ defmodule Reckon.Grammar.RepeatTimes do
             {[place: 1], ["chaque lundi sauf le premier[ lundi][ du mois]"]},
             {[place: -1], ["chaque lundi sauf le dernier[ lundi][ du mois]"]}
           ],
+          it: [
+            {[place: 1], ["ogni lunedì tranne il primo[ lunedì][ del mese]"]},
+            {[place: -1], ["ogni lunedì tranne l'ultimo[ lunedì][ del mese]"]}
+          ],
           es: [
             {[place: 1], ["cada lunes excepto el (primero|primer lunes)[ del mes]"]},
             {[place: -1], ["cada lunes excepto el último[ lunes][ del mes]"]}
@@ -369,6 +396,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every Monday except the first and third[ Monday]"],
           de: ["jeden Montag außer dem ersten und dritten[ Montag]"],
           fr: ["chaque lundi sauf le premier et le troisième"],
+          it: ["ogni lunedì tranne il primo e il terzo"],
           es: ["cada lunes excepto el primero y el tercero"],
           ja: ["第1月曜日と第3月曜日を除く毎週月曜日"]
         },
@@ -391,6 +419,10 @@ defmodule Reckon.Grammar.RepeatTimes do
             {[place: 1], ["chaque lundi jusqu'au 15 décembre 2028 sauf le premier"]},
             {[place: -1], ["chaque lundi jusqu'au 15 décembre 2028 sauf le dernier"]}
           ],
+          it: [
+            {[place: 1], ["ogni lunedì fino al 15 dicembre 2028 tranne il primo"]},
+            {[place: -1], ["ogni lunedì fino al 15 dicembre 2028 tranne l'ultimo"]}
+          ],
           es: [
             {[place: 1], ["cada lunes hasta el 15 de diciembre de 2028 excepto el primero"]},
             {[place: -1], ["cada lunes hasta el 15 de diciembre de 2028 excepto el último"]}
@@ -407,6 +439,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every Friday except the 13th"],
           de: ["jeden Freitag außer (am|dem) 13."],
           fr: ["chaque vendredi sauf le 13"],
+          it: ["ogni venerdì tranne il 13"],
           es: ["cada viernes excepto el 13"],
           ja: ["13日を除く毎週金曜日"]
         },
@@ -421,6 +454,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every day except the last day of the month"],
           de: ["jeden Tag außer dem letzten Tag des Monats"],
           fr: ["chaque jour sauf le dernier jour du mois"],
+          it: ["ogni giorno tranne l'ultimo giorno del mese"],
           es: ["cada día excepto el último día del mes"],
           ja: ["最終日を除く毎日"]
         },
@@ -446,6 +480,7 @@ defmodule Reckon.Grammar.RepeatTimes do
             "jeden Montag außer 7. bis 21. Juni"
           ],
           fr: ["chaque lundi sauf du 7 au 21 juin"],
+          it: ["ogni lunedì tranne dal 7 al 21 giugno"],
           es: ["cada lunes excepto del 7 al 21 de junio"],
           ja: ["6月7日から[6月]21日[まで]を除く毎週月曜日"]
         },
@@ -459,6 +494,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every Monday except December 20 to January 5"],
           de: ["jeden Montag außer vom 20. Dezember bis 5. Januar"],
           fr: ["chaque lundi sauf du 20 décembre au 5 janvier"],
+          it: ["ogni lunedì tranne dal 20 dicembre al 5 gennaio"],
           es: ["cada lunes excepto del 20 de diciembre al 5 de enero"],
           ja: ["12月20日から1月5日を除く毎週月曜日"]
         },
@@ -472,6 +508,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every Monday except [from ]June to August"],
           de: ["jeden Montag außer [von ]Juni bis August"],
           fr: ["chaque lundi sauf de juin à août"],
+          it: ["ogni lunedì tranne da giugno ad agosto"],
           es: ["cada lunes excepto de junio a agosto"],
           ja: ["6月から8月を除く毎週月曜日"]
         },
@@ -485,6 +522,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every Monday except June 7 to June 21, 2027"],
           de: ["jeden Montag außer vom 7. Juni bis 21. Juni 2027"],
           fr: ["chaque lundi sauf du 7 juin au 21 juin 2027"],
+          it: ["ogni lunedì tranne dal 7 giugno al 21 giugno 2027"],
           es: ["cada lunes excepto del 7 de junio al 21 de junio de 2027"],
           ja: ["2027年6月7日から2027年6月21日を除く毎週月曜日"]
         },
@@ -498,6 +536,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every Monday except June 7 [and ]3 times"],
           de: ["jeden Montag außer am 7. Juni [und ]3 Mal"],
           fr: ["chaque lundi sauf le 7 juin [et ]3 fois"],
+          it: ["ogni lunedì tranne il 7 giugno [e ]3 volte"],
           es: ["cada lunes excepto el 7 de junio [y ]3 veces"],
           ja: ["6月7日を除く毎週月曜日3回"]
         },
@@ -516,6 +555,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every year except [in ]2028"],
           de: ["jedes Jahr außer 2028"],
           fr: ["chaque année sauf [en ]2028", "tous les ans sauf [en ]2028"],
+          it: ["ogni anno tranne (il|nel) 2028"],
           es: ["cada año excepto [en ]2028"],
           ja: ["2028年を除く毎年"]
         },
@@ -529,6 +569,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           en: ["every June 5 except [from ]2028 to 2030"],
           de: ["jeden 5. Juni außer [von ]2028 bis 2030"],
           fr: ["chaque 5 juin sauf de 2028 à 2030"],
+          it: ["ogni 5 giugno tranne dal 2028 al 2030"],
           es: ["cada 5 de junio excepto de 2028 a 2030"],
           ja: ["2028年から2030年を除く毎年6月5日"]
         },

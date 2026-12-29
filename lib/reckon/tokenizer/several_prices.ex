@@ -10,79 +10,12 @@ defmodule Reckon.Tokenizer.SeveralPrices do
   # says that a part is no more of the same, `was €100, now €80`, `salary €3000,
   # rent €1200`, nothing is read here and the line is refused.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
 
-  @languages [:en, :de, :fr, :es, :ja]
-
-  # Before the price that so many have together.
-  @together %{en: "for", de: "für", fr: "pour", es: "por", ja: "で"}
-
-  @each %{
-    en: ~w(each apiece),
-    de: ~w(jeweils je stück),
-    fr: ~w(chacun chacune pièce),
-    es: ~w(cada),
-    ja: ~w(ずつ)
-  }
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   # What Japanese counts things with.
   @counters ~w(個 杯 本 枚 冊 つ 皿 缶 袋 箱 匹 台 切れ 人 泊 パック 点 玉 丁)
-
-  # Prices with one of these in the line are not added up.
-  @apart %{
-    en: ~w(
-      between difference or versus vs each apiece per was were now instead before after not
-      change refund refunded credit budget limit balance deposit salary income wage wages pay
-      earn earned earnings savings saved save spent paid owe owed owes left reduced down up
-      from cheaper dearer minus less except without of off worth
-    ),
-    de: ~w(
-      zwischen unterschied differenz oder je jeweils pro war waren jetzt nun statt vorher nachher
-      nicht rückgeld erstattung gutschrift budget limit saldo anzahlung gehalt lohn einkommen
-      verdient gespart ausgegeben bezahlt gezahlt schulde übrig reduziert von ab ohne außer
-      weniger
-    ),
-    fr: ~w(
-      entre différence ou chacun chacune par était étaient maintenant avant après pas monnaie
-      remboursement avoir budget limite solde acompte salaire revenu gagné économisé dépensé payé
-      dois reste réduit sans sauf moins
-    ),
-    es: ~w(
-      entre diferencia o u cada por era eran ahora antes después no cambio reembolso crédito
-      presupuesto límite saldo anticipo salario sueldo ingreso ingresos ganado ahorrado gastado
-      pagado debo queda rebajado sin salvo menos
-    ),
-    ja: ~w(
-      または あるいは か ずつ それぞれ 今 元 前 後 予算 おつり お釣り 返金 残高 給料 収入 割引
-      差 違い
-    )
-  }
-
-  # A portion of all that is before it, and whether it is more or less.
-  @more %{
-    en: ~w(tip gratuity service surcharge markup),
-    de: ~w(trinkgeld aufschlag zuschlag),
-    fr: ~w(pourboire supplément majoration),
-    es: ~w(propina recargo),
-    ja: ~w(チップ サービス料)
-  }
-
-  @less %{
-    en: ~w(discount reduction rebate),
-    de: ~w(rabatt nachlass skonto ermäßigung),
-    fr: ~w(remise réduction rabais),
-    es: ~w(descuento rebaja reducción),
-    ja: ~w(割引 値引き)
-  }
-
-  # Before such a portion, with a comma, a plus sign and the word for `and`.
-  @with %{
-    en: ~w(with plus),
-    de: ~w(mit plus zuzüglich),
-    fr: ~w(avec plus),
-    es: ~w(con más),
-    ja: ~w(に)
-  }
 
   @commas ["、", "，", ","]
 
@@ -97,7 +30,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
     language = Locales.language(locale)
     context = %{variables: variables, language: language, locale: locale}
 
-    if language in @languages and Enum.any?(tokens, &(&1.kind == :money)) do
+    if Enum.any?(tokens, &(&1.kind == :money)) do
       {sum, portion} = portion_apart(tokens, context)
 
       prices(sum, context) ++ portion
@@ -136,7 +69,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
 
   defp before_portion?(%Token{value: value} = token, context) do
     value in [:comma, :plus, :intersect] or token.source in @commas or
-      lower(token) in Map.fetch!(@with, context.language)
+      lower(token) in Language.fetch!(:several_prices_with, context.language)
   end
 
   # `tip 18%`, `18% tip`, `a tip of 18%`
@@ -147,10 +80,17 @@ defmodule Reckon.Tokenizer.SeveralPrices do
     case portions do
       [%Token{}] ->
         cond do
-          not Enum.all?(words, &words_or_article?/1) -> :error
-          Enum.any?(said, &(&1 in @more[context.language])) -> {:ok, :plus, said_only(tokens)}
-          Enum.any?(said, &(&1 in @less[context.language])) -> {:ok, :minus, said_only(tokens)}
-          true -> :error
+          not Enum.all?(words, &words_or_article?/1) ->
+            :error
+
+          Enum.any?(said, &(&1 in Language.get(:several_prices_more, context.language))) ->
+            {:ok, :plus, said_only(tokens)}
+
+          Enum.any?(said, &(&1 in Language.get(:several_prices_less, context.language))) ->
+            {:ok, :minus, said_only(tokens)}
+
+          true ->
+            :error
         end
 
       _several ->
@@ -223,7 +163,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
   end
 
   defp apart?(tokens, context) do
-    apart = Map.fetch!(@apart, context.language)
+    apart = Language.fetch!(:several_prices_apart, context.language)
 
     Enum.any?(tokens, fn token ->
       token.kind == :word and
@@ -264,14 +204,19 @@ defmodule Reckon.Tokenizer.SeveralPrices do
   end
 
   defp remark?([%Token{} = first | rest], context) do
-    (first.kind == :word or first.value in @on_words) and
+    # `45 € per Sam` in Italian, whose `per` is `for` as well.
+    for? =
+      first.value == :per and trait?(context.language, :for_is_times) and
+        lower(first) == Language.fetch!(:several_prices_together, context.language)
+
+    (first.kind == :word or first.value in @on_words or for?) and
       (match?([_ | _], rest) or first.kind == :word) and
       words?(without_article(rest, first, context))
   end
 
   # `for a coffee`
   defp without_article([%Token{value: :per} | rest], before, context) do
-    if lower(before) == Map.fetch!(@together, context.language) do
+    if lower(before) == Language.fetch!(:several_prices_together, context.language) do
       rest
     else
       [before | rest]
@@ -318,7 +263,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
       not things?(thing) or not (each? or words?(after_price)) ->
         :error
 
-      lower(joining) != Map.fetch!(@together, context.language) ->
+      lower(joining) != Language.fetch!(:several_prices_together, context.language) ->
         at_price(before ++ [count | thing] ++ [joining, money | after_price], joining, context)
 
       told?({before, thing}, joining, each?, context) ->
@@ -338,7 +283,8 @@ defmodule Reckon.Tokenizer.SeveralPrices do
     true
   end
 
-  defp told?({before, thing}, _joining, each?, %{language: :es}) do
+  defp told?({before, thing}, _joining, each?, %{language: language})
+       when trait?(language, :for_is_times) do
     match?([_ | _], before) or (Enum.empty?(thing) and not each?)
   end
 
@@ -348,7 +294,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
 
   # `each`, `pro Stück`
   defp each?(tokens, context) do
-    each = Map.fetch!(@each, context.language)
+    each = Language.fetch!(:several_prices_each, context.language)
 
     Enum.any?(tokens, &(lower(&1) in each)) and
       Enum.all?(tokens, &(&1.kind == :word or &1.value == :per))
@@ -441,7 +387,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
 
   defp remarks(before, sum, rest) do
     if Enum.all?(rest, &(&1.kind in [:word, :number] or &1.source == "の")) and
-         not Enum.any?(rest, &(lower(&1) in @each.ja)) do
+         not Enum.any?(rest, &(lower(&1) in Language.fetch!(:several_prices_each, :ja))) do
       {:ok, Enum.map(before, &word/1) ++ sum ++ Enum.map(rest, &word/1)}
     else
       :error

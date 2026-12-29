@@ -61,9 +61,9 @@ defmodule Reckon.Tokenizer.UnknownTargetsTest do
   test "the refusal is said in each language" do
     for reason <- [{:unknown_target, "xyz", nil}, {:unknown_target, "metrs", "meter"}] do
       messages =
-        for locale <- [:en, :de, :fr, :es, :ja], do: Refusal.message(reason, locale: locale)
+        for locale <- [:en, :de, :fr, :es, :it, :ja], do: Refusal.message(reason, locale: locale)
 
-      assert length(Enum.uniq(messages)) == 5
+      assert length(Enum.uniq(messages)) == 6
       assert Enum.all?(messages, &(&1 =~ elem(reason, 1)))
     end
   end

@@ -5,7 +5,7 @@ import Config
 # README has the ones that matter.
 config :localize,
   default_locale: :en,
-  supported_locales: [:en, :"en-AU", :"en-GB", :de, :fr, :es, :ja],
+  supported_locales: [:en, :"en-AU", :"en-GB", :de, :fr, :es, :it, :ja],
   allow_runtime_locale_download: true
 
 config :ex_money,

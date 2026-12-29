@@ -271,6 +271,7 @@ defmodule Reckon.Parser do
           | {:countdown, :between, map()}
           | {:occasions, 1..7, map()}
           | {:uncertain, Uncertain.units()}
+          | {:sky, atom(), map()}
           | {:inversion, atom(), map()}
 
   @doc """

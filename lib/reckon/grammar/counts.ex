@@ -35,6 +35,12 @@ defmodule Reckon.Grammar.Counts do
             {[period: :year], ["(combien|nombre) de lundis [y a-t-il] en 2027"]},
             {[period: :this_year], ["combien de lundis cette année"]}
           ],
+          it: [
+            {[period: :month], ["(quanti|numero di) lunedì [ci sono] a giugno 2027"]},
+            {[period: :quarter], ["quanti lunedì ci sono nel T2 2027"]},
+            {[period: :year], ["(quanti|numero di) lunedì [ci sono] nel 2027"]},
+            {[period: :this_year], ["quanti lunedì ci sono quest'anno"]}
+          ],
           es: [
             {[period: :month], ["(cuántos|número de) lunes [hay] en junio de 2027"]},
             {[period: :quarter], ["cuántos lunes hay en el T2 2027"]},
@@ -64,6 +70,7 @@ defmodule Reckon.Grammar.Counts do
           en: ["how many Mondays [are there] until June"],
           de: ["wie viele Montage [gibt es] bis Juni"],
           fr: ["combien de lundis [y a-t-il] jusqu'en juin"],
+          it: ["quanti lunedì [ci sono] fino a giugno"],
           es: ["cuántos lunes [hay] hasta junio"],
           ja: {:not_said, "まで has the month in it"}
         },
@@ -83,6 +90,7 @@ defmodule Reckon.Grammar.Counts do
           fr: [
             "combien de lundis (du 1er juin 2027 au|entre le 1er juin 2027 et le) 31 août 2027"
           ],
+          it: ["quanti lunedì (dal 1 giugno 2027 al|tra il 1 giugno 2027 e il) 31 agosto 2027"],
           es: [
             "cuántos lunes (del 1 de junio de 2027 al|entre el 1 de junio de 2027 y el) 31 de agosto de 2027"
           ],
@@ -98,6 +106,7 @@ defmodule Reckon.Grammar.Counts do
           en: ["how many Mondays [are] left (this year|in the year)"],
           de: ["wie viele Montage noch dieses Jahr"],
           fr: ["combien de lundis reste-t-il cette année"],
+          it: ["quanti lunedì restano quest'anno"],
           es: ["cuántos lunes quedan este año"],
           ja: ["今年の残りの月曜日の数"]
         },
@@ -119,6 +128,11 @@ defmodule Reckon.Grammar.Counts do
           fr: [
             {[period: :month], ["(combien|nombre) de week-ends [y a-t-il] en juin 2027"]},
             {[period: :this_year], ["combien de week-ends cette année"]}
+          ],
+          it: [
+            {[period: :month],
+             ["(quanti|numero di) (fine settimana|weekend) [ci sono] a giugno 2027"]},
+            {[period: :this_year], ["quanti (fine settimana|weekend) ci sono quest'anno"]}
           ],
           es: [
             {[period: :month], ["(cuántos|número de) fines de semana [hay] en junio de 2027"]},
@@ -163,6 +177,12 @@ defmodule Reckon.Grammar.Counts do
             {[period: :this_month], ["[combien de] jours ouvrés ce mois[-ci]"]},
             {[period: :next_week], ["jours ouvrés la semaine prochaine"]}
           ],
+          it: [
+            {[period: :quarter], ["[quanti] giorni lavorativi nel T2 2027"]},
+            {[period: :half], ["giorni lavorativi nel primo semestre del 2027"]},
+            {[period: :this_month], ["[quanti] giorni lavorativi questo mese"]},
+            {[period: :next_week], ["giorni lavorativi la prossima settimana"]}
+          ],
           es: [
             {[period: :quarter], ["[cuántos] días laborables en el T2 2027"]},
             {[period: :half], ["días laborables en el primer semestre de 2027"]},
@@ -203,6 +223,11 @@ defmodule Reckon.Grammar.Counts do
             {[end: :month], ["[combien de] jours ouvrés jusqu'en juin"]},
             {[end: :end_of_month], ["[combien de] jours ouvrés jusqu'à la fin du mois"]}
           ],
+          it: [
+            {[end: :month], ["[quanti] giorni lavorativi fino a giugno"]},
+            {[end: :end_of_month],
+             ["[quanti] giorni lavorativi fino (a fine mese|alla fine del mese)"]}
+          ],
           es: [
             {[end: :month], ["[cuántos] días laborables hasta junio"]},
             {[end: :end_of_month],
@@ -229,6 +254,7 @@ defmodule Reckon.Grammar.Counts do
           en: ["[how many] workdays [are] left this month", "workdays left in the month"],
           de: ["[wie viele] Arbeitstage noch diesen Monat"],
           fr: ["jours ouvrés restants ce mois[-ci]", "combien de jours ouvrés reste-t-il ce mois"],
+          it: ["quanti giorni lavorativi restano questo mese"],
           es: ["cuántos días laborables quedan este mes"],
           ja: ["今月の残りの営業日[数]"]
         },
@@ -258,6 +284,11 @@ defmodule Reckon.Grammar.Counts do
             {[period: :year],
              ["combien de jours reste-t-il cette année", "jours restants cette année"]}
           ],
+          it: [
+            {[period: :month],
+             ["quanti giorni (restano|mancano) questo mese", "giorni rimanenti questo mese"]},
+            {[period: :year], ["quanti giorni restano quest'anno", "giorni rimanenti quest'anno"]}
+          ],
           es: [
             {[period: :month], ["cuántos días quedan este mes", "días que quedan este mes"]},
             {[period: :year], ["cuántos días quedan este año", "días restantes este año"]}
@@ -280,6 +311,7 @@ defmodule Reckon.Grammar.Counts do
           en: ["[how many] hours [are] left today"],
           de: ["wie viele Stunden noch heute", "Stunden übrig heute"],
           fr: ["combien d'heures reste-t-il aujourd'hui", "heures restantes aujourd'hui"],
+          it: ["quante ore restano oggi"],
           es: ["cuántas horas quedan hoy"],
           ja: ["今日(はあと何時間|の残り時間)"]
         },
@@ -293,6 +325,7 @@ defmodule Reckon.Grammar.Counts do
           en: ["[how many] days [are] left until June 5"],
           de: ["wie viele Tage noch bis [zum] 5. Juni"],
           fr: ["(combien de jours reste-t-il|jours restants) jusqu'au 5 juin"],
+          it: ["(quanti giorni restano|giorni che restano) fino al 5 giugno"],
           es: ["(cuántos días quedan|días que quedan) hasta el 5 de junio"],
           ja: ["6月5日まであと何日"]
         },
@@ -314,6 +347,10 @@ defmodule Reckon.Grammar.Counts do
           fr: [
             {[period: :month], ["nombre de jours en juin"]},
             {[period: :year], ["nombre de jours en 2028"]}
+          ],
+          it: [
+            {[period: :month], ["numero di giorni (a|in) giugno"]},
+            {[period: :year], ["numero di giorni nel 2028"]}
           ],
           es: [
             {[period: :month], ["número de días en junio"]},

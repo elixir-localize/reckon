@@ -6,6 +6,8 @@ defmodule Reckon.Tokenizer.PeriodDays do
   #
   # The other order, `last day of June`, is the tokenizer's own.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Lexicon, Locales, Token}
 
   @periods [:month, :quarter, :year]
@@ -27,7 +29,7 @@ defmodule Reckon.Tokenizer.PeriodDays do
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
-    if Locales.language(locale) == :ja and not recurring?(tokens, locale) do
+    if trait?(Locales.language(locale), :particles) and not recurring?(tokens, locale) do
       dated(tokens, locale)
     else
       tokens

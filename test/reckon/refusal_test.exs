@@ -37,7 +37,7 @@ defmodule Reckon.RefusalTest do
     # Every locale, because rewording the msgid orphaned four translations and
     # a fuzzy match would have left them saying the old thing.
     test "in each locale, without the years clause" do
-      for locale <- [:de, :fr, :es, :ja] do
+      for locale <- [:de, :fr, :es, :it, :ja] do
         message = Refusal.message({:interval, :order}, locale: locale)
 
         refute is_nil(message)
@@ -66,7 +66,7 @@ defmodule Reckon.RefusalTest do
     test "every reason has a message, so no interval refusal is ever blank" do
       reasons = [:order, :calendars, :zones, :open, :duration, :empty, :not_values]
 
-      for reason <- reasons, locale <- [:en, :de, :es, :fr, :ja] do
+      for reason <- reasons, locale <- [:en, :de, :es, :fr, :it, :ja] do
         message = Refusal.message({:interval, reason}, locale: locale)
 
         assert is_binary(message), "#{locale} has nothing for #{reason}"
@@ -86,22 +86,23 @@ defmodule Reckon.RefusalTest do
     test "in each language" do
       for reason <- [:out_of_range, :too_many_days, {:too_long, 500}] do
         messages =
-          for locale <- [:en, :de, :es, :fr, :ja], do: Refusal.message(reason, locale: locale)
+          for locale <- [:en, :de, :es, :fr, :it, :ja],
+              do: Refusal.message(reason, locale: locale)
 
         assert Enum.all?(messages, &is_binary/1)
-        assert length(Enum.uniq(messages)) == 5
+        assert length(Enum.uniq(messages)) == 6
       end
     end
   end
 
   describe "the message is the reader's own language" do
-    test "German, Spanish, French and Japanese each have their own words" do
+    test "each language has their own words" do
       messages =
-        for locale <- [:en, :de, :es, :fr, :ja] do
+        for locale <- [:en, :de, :es, :fr, :it, :ja] do
           Refusal.message({:interval, :order}, locale: locale)
         end
 
-      assert length(Enum.uniq(messages)) == 5
+      assert length(Enum.uniq(messages)) == 6
       assert Refusal.message({:interval, :order}, locale: :de) =~ "endet vor dem Anfang"
       assert Refusal.message({:interval, :order}, locale: :fr) =~ "se termine avant de commencer"
     end
@@ -141,7 +142,7 @@ defmodule Reckon.RefusalTest do
   test "a day that is in no month says so in each locale" do
     assert Refusal.message({:no_such_day, 31}, locale: :en) =~ "31"
 
-    for locale <- [:de, :fr, :es, :ja] do
+    for locale <- [:de, :fr, :es, :it, :ja] do
       message = Refusal.message({:no_such_day, 31}, locale: locale)
 
       assert message =~ "31"

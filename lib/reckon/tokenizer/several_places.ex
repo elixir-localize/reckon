@@ -9,22 +9,14 @@ defmodule Reckon.Tokenizer.SeveralPlaces do
   # A line that says more than that, `the difference between 9am in Berlin and 5pm in
   # Tokyo`, is not split.
 
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Zones
   alias Reckon.Tokenizer.SeveralDays
 
   @links [:intersect, :comma]
 
   # What may be beside a time and its place.
-  @beside ~w(the on am an at um à a en der die das dem den le la las el de del il の に を 、) ++ [""]
-
-  # What asks for the time there, and needs none.
-  @asks_time %{
-    en: ~r/^(?:what time is it|what(?:'s| is) the time|(?:current |local )?time|now) in$/iu,
-    de: ~r/^(?:wie spät ist es|wie viel uhr ist es|uhrzeit|jetzt) in$/iu,
-    fr: ~r/^(?:quelle heure est-il|quelle heure est il|heure|maintenant) à$/iu,
-    es: ~r/^¿? ?(?:qué hora es|hora|ahora) en$/iu
-  }
+  @beside Language.words(:several_places_beside) ++ ~w(、) ++ [""]
 
   @doc false
   @spec split([Token.t()], Locales.tag()) :: {:ok, [[Token.t()]]} | :error
@@ -230,7 +222,8 @@ defmodule Reckon.Tokenizer.SeveralPlaces do
   defp asks_time?(before, _rest, language) do
     question = Enum.map_join(before, " ", & &1.source)
 
-    is_map_key(@asks_time, language) and question =~ Map.fetch!(@asks_time, language)
+    Language.has?(:several_places_asks_time, language) and
+      question =~ Language.fetch!(:several_places_asks_time, language)
   end
 
   # ── What the words are ──

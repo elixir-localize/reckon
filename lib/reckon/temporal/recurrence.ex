@@ -31,7 +31,7 @@ defmodule Reckon.Temporal.Recurrence do
   `Reckon.Lexicon.interval/2`, and all but one of its forms come from
   CLDR too — the locale's spelling of the number and of the position, with
   German's cases and Spanish's genders included. Only an idiom with no
-  number in it has to be authored, which in these five locales is English's
+  number in it has to be authored, which in these languages is English's
   `other` alone.
 
   A word the lexicon cannot read stops the line rather than being stepped
@@ -1344,15 +1344,25 @@ defmodule Reckon.Temporal.Recurrence do
     :error
   end
 
-  defp rule(:quarter, interval, parts) do
+  @doc false
+  # How many days a repeat with no end is answered with.
+  @spec default_count() :: unquote(@default_count)
+  def default_count do
+    @default_count
+  end
+
+  @doc false
+  # The rule of what comes round, with no end yet.
+  @spec rule(atom(), pos_integer(), map()) :: map()
+  def rule(:quarter, interval, parts) do
     rule(:month, 3 * interval, parts)
   end
 
-  defp rule(frequency, 1, parts) do
+  def rule(frequency, 1, parts) do
     Map.put(parts, :freq, frequency)
   end
 
-  defp rule(frequency, interval, parts) do
+  def rule(frequency, interval, parts) do
     Map.merge(parts, %{freq: frequency, interval: interval})
   end
 
@@ -1362,15 +1372,17 @@ defmodule Reckon.Temporal.Recurrence do
   #
   # `Occurrences` finds the first of the days that are so many months or working days
   # from another.
-  defp anchor(from, _frequency, _interval, _parts, away) when is_tuple(away) do
+  @doc false
+  @spec anchor(Date.t(), atom(), pos_integer(), map(), integer() | tuple() | nil) :: Date.t()
+  def anchor(from, _frequency, _interval, _parts, away) when is_tuple(away) do
     from
   end
 
-  defp anchor(from, frequency, interval, parts, nil) do
+  def anchor(from, frequency, interval, parts, nil) do
     anchor(from, frequency, interval, parts)
   end
 
-  defp anchor(from, frequency, interval, parts, away) do
+  def anchor(from, frequency, interval, parts, away) do
     from
     |> Date.add(-away)
     |> anchor(frequency, interval, parts)
@@ -1720,6 +1732,7 @@ defmodule Reckon.Temporal.Recurrence do
       not is_nil(finish) and finish.year > @last_year -> {:error, :too_many_days}
       not is_nil(finish) -> {:ok, {:until, finish}}
       is_nil(year) -> {:ok, {:count, @default_count}}
+      year > @last_year -> {:error, :too_many_days}
       true -> {:ok, {:until, %Date{year: year, month: 12, day: 31}}}
     end
   end

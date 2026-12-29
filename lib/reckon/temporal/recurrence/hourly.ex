@@ -8,7 +8,9 @@ defmodule Reckon.Temporal.Recurrence.Hourly do
   # now, as `every 3 days` begins today, or at the time the line has for it. With
   # the hours from one time to another they are those of each day.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.{Lasting, TimesOfDay}
 
   @seconds %{"second" => 1, "minute" => 60, "hour" => 3600}
@@ -23,25 +25,14 @@ defmodule Reckon.Temporal.Recurrence.Hourly do
     "year" => :year
   }
 
-  # One word for the whole of it, with how often it is.
-  @in_a_word %{
-    en: %{"hourly" => {1, "hour"}, "half-hourly" => {30, "minute"}},
-    de: %{"stündlich" => {1, "hour"}, "halbstündlich" => {30, "minute"}},
-    fr: %{},
-    es: %{},
-    ja: %{"毎時" => {1, "hour"}, "毎分" => {1, "minute"}}
-  }
-
-  # Half an hour, before the unit or in one word with it.
-  @half ~w(half halbe demi demie media)
-  @half_hours ~w(half-hour demi-heure demi-heures)
-  @articles ~w(a an)
+  # Half an hour in one word.
+  @half_hours Language.words(:hourly_half_hours)
+  @articles Language.words(:hourly_articles)
 
   @apart ~w(ごと ごとに 毎 毎に おき おきに)
   @particle ~w(に)
 
   # The words that only join a time to the one before them.
-  @at ~w(at um à a las la)
 
   @most_moments 10_000
   @default_count 5
@@ -99,11 +90,11 @@ defmodule Reckon.Temporal.Recurrence.Hourly do
   end
 
   defp every([%Token{} = first | rest] = tokens, context) do
-    in_a_word = get_in(@in_a_word, [context.language, spoken(first)])
+    in_a_word = Map.get(Language.get(:hourly_in_a_word, context.language, %{}), spoken(first))
 
     cond do
       not is_nil(in_a_word) -> {:ok, in_a_word, Enum.drop_while(rest, &(&1.source == "間"))}
-      context.language == :ja -> apart(tokens)
+      trait?(context.language, :particles) -> apart(tokens)
       true -> tokens |> marked(context) |> length_of(context)
     end
   end
@@ -128,9 +119,14 @@ defmodule Reckon.Temporal.Recurrence.Hourly do
 
   defp length_of([%Token{} = first | rest], context) do
     cond do
-      spoken(first) in @half_hours -> {:ok, {30, "minute"}, rest}
-      spoken(first) in @half -> half(Enum.drop_while(rest, &(spoken(&1) in @articles)))
-      true -> several(count(first, context), rest)
+      spoken(first) in @half_hours ->
+        {:ok, {30, "minute"}, rest}
+
+      Lexicon.half?(spoken(first), context.locale) ->
+        half(Enum.drop_while(rest, &(spoken(&1) in @articles)))
+
+      true ->
+        several(count(first, context), rest)
     end
   end
 
@@ -351,7 +347,13 @@ defmodule Reckon.Temporal.Recurrence.Hourly do
   # What the words beside a time say of it, `starting at`, `à partir de`, `bis`.
   defp kind(tokens, context) do
     words = Enum.flat_map(tokens, &String.split(spoken(&1)))
-    without_at = Enum.reverse(Enum.drop_while(Enum.reverse(words), &(&1 in @at)))
+
+    without_at =
+      words
+      |> Enum.reverse()
+      |> Enum.drop_while(&Language.word?(:hourly_at, &1, context.locale))
+      |> Enum.reverse()
+
     phrases = Lexicon.bounds(context.locale).words
 
     Enum.find_value(phrases, fn {phrase, kind} ->

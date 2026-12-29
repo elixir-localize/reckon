@@ -8,53 +8,17 @@ defmodule Reckon.Tokenizer.BareDays do
   # `the 2nd attempt` and `le 15 euros` count something. `every month on the 15th`
   # is a repeat, which reads its days itself.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.Habits
 
-  # What a day follows. One of `:after` follows anything, and one of `:opens` has
-  # to begin the line or come after one of `:leads`: `Henry the 8th` is no day.
-  @articles %{
-    en: %{
-      after: [],
-      opens: ["the"],
-      leads: ~w(on by until till from to since before after between due is and -)
-    },
-    de: %{
-      after: ~w(am zum vom),
-      opens: ~w(der den dem),
-      leads: ~w(von zwischen bis ab seit vor nach auf ist war und oder)
-    },
-    fr: %{after: ~w(le au du jusqu'au jusqu’au), opens: [], leads: []},
-    es: %{after: ~w(el al del día), opens: [], leads: []}
-  }
-
-  # `le dernier 13`, where a month has the word after it.
-  @sides %{fr: %{"dernier" => :last, "prochain" => :next}}
-
   @going_on [:plus, :minus, :to, :rparen]
-  # What joins two of them, `du 15 au 20`, `vom 15. bis 20.`
-  @joins %{en: ~w(and), de: ~w(bis und), fr: ~w(au et), es: ~w(al y)}
 
   # What joins one to a day of another kind, `the 13th and Christmas`.
-  @links ~w(and & or und oder et ou y o)
+  @links Language.words(:link_and_or) ++ ~w(&)
   @japanese_links ~w(と 、 または か)
-  @another_article ~w(the am dem den der le la el every each jeden jede jedes chaque cada)
-
-  # What may be between a day and its hours, `the 13th from 9am to 5pm`.
-  @hours %{
-    en: ~w(at from between until till),
-    de: ~w(um von zwischen bis),
-    fr: ~w(à de entre jusqu'à jusqu’à),
-    es: ~w(a al de del desde entre hasta las la el)
-  }
-  # `is the 15th a workday`
-  @asked %{en: ["a"], de: ["ein"], fr: ["un", "est-il"], es: ["un"]}
-  @workdays %{
-    en: ~w(workday weekday working business),
-    de: ~w(arbeitstag werktag),
-    fr: ~w(ouvrable ouvré),
-    es: ~w(laborable hábil)
-  }
+  @another_article Language.words(:bare_days_another_article)
 
   @before [:word, :keyword, :operator, :unit]
   @days 1..31
@@ -65,10 +29,17 @@ defmodule Reckon.Tokenizer.BareDays do
     language = Locales.language(locale)
 
     cond do
-      language == :ja and not repeats?(tokens, locale) -> days(linked(tokens, nil), nil, :ja)
-      language == :ja -> tokens
-      repeats?(tokens, locale) -> on_a_side(tokens, locale)
-      true -> days(coming(on_a_side(tokens, locale)), nil, language)
+      trait?(language, :particles) and not repeats?(tokens, locale) ->
+        days(linked(tokens, nil), nil, :ja)
+
+      trait?(language, :particles) ->
+        tokens
+
+      repeats?(tokens, locale) ->
+        on_a_side(tokens, locale)
+
+      true ->
+        days(coming(on_a_side(tokens, locale)), nil, language)
     end
   end
 
@@ -76,7 +47,7 @@ defmodule Reckon.Tokenizer.BareDays do
   # `the next 13th`, which the end of a repeat may be, and which is no day of one.
   @spec on_a_side([Token.t()], Locales.tag()) :: [Token.t()]
   def on_a_side(tokens, locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       tokens
     else
       sided(tokens, nil, locale)
@@ -122,7 +93,7 @@ defmodule Reckon.Tokenizer.BareDays do
     language = Locales.language(locale)
 
     day =
-      with true <- opens_side?(before, Map.fetch!(@articles, language)),
+      with true <- opens_side?(before, Language.fetch!(:bare_days_articles, language)),
            {:ok, side} <- side(word, :before, locale),
            {:ok, day, taken, rest} <- numbered(rest, language) do
         {[on_side(day, side, [word | taken])], rest}
@@ -135,7 +106,7 @@ defmodule Reckon.Tokenizer.BareDays do
     language = Locales.language(locale)
 
     day =
-      with true <- word(article) in Map.fetch!(@articles, language).after,
+      with true <- word(article) in Language.fetch!(:bare_days_articles, language).after,
            {:ok, day, taken, [word | rest]} <- day(rest, language),
            {:ok, side} <- side(word, :after, locale) do
         {[article, on_side(day, side, taken ++ [word])], rest}
@@ -153,7 +124,7 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   defp side(token, position, locale) do
-    named = @sides[Locales.language(locale)][word(token)]
+    named = Language.get(:bare_days_sides, Locales.language(locale))[word(token)]
 
     if position == :before and not is_nil(named) do
       {:ok, named}
@@ -327,8 +298,8 @@ defmodule Reckon.Tokenizer.BareDays do
 
   # `bis 20.` of `vom 15. bis 20.`
   defp days([%Token{} = join | rest], %Token{kind: :temporal} = first, language)
-       when language != :ja do
-    joins = Map.fetch!(@joins, language)
+       when not trait?(language, :particles) do
+    joins = Language.fetch!(:bare_days_joins, language)
 
     case String.downcase(join.source) in joins and day(rest, language) do
       {:ok, day, taken, rest} ->
@@ -341,7 +312,8 @@ defmodule Reckon.Tokenizer.BareDays do
     end
   end
 
-  defp days([%Token{} | _rest] = tokens, before, language) when language != :ja do
+  defp days([%Token{} | _rest] = tokens, before, language)
+       when not trait?(language, :particles) do
     article(tokens, before, language)
   end
 
@@ -402,7 +374,11 @@ defmodule Reckon.Tokenizer.BareDays do
 
   defp day_after(article, before, rest, language) do
     with :ok <-
-           opens(article, before_day(before, rest, language), Map.fetch!(@articles, language)) do
+           opens(
+             article,
+             before_day(before, rest, language),
+             Language.fetch!(:bare_days_articles, language)
+           ) do
       numbered(rest, language)
     end
   end
@@ -450,7 +426,7 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   defp day([%Token{kind: :ordinal, value: day} = ordinal | rest], language)
-       when day in @days and language in [:en, :fr, :de] do
+       when day in @days and trait?(language, :ordinal_days) do
     {:ok, day, [ordinal], rest}
   end
 
@@ -465,7 +441,7 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   defp day([%Token{kind: :number, value: day, length: length} = number | rest], language)
-       when day in @days and length <= 2 and language in [:fr, :es] do
+       when day in @days and length <= 2 and trait?(language, :bare_day_numbers) do
     {:ok, day, [number], rest}
   end
 
@@ -503,14 +479,16 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   defp workday_asked?([%Token{source: asked} | rest], language) do
-    asked in Map.fetch!(@asked, language) and
+    asked in Language.fetch!(:bare_days_asked, language) and
       rest
       |> Enum.take(3)
-      |> Enum.any?(&(String.downcase(&1.source) in Map.fetch!(@workdays, language)))
+      |> Enum.any?(
+        &(String.downcase(&1.source) in Language.fetch!(:bare_days_workdays, language))
+      )
   end
 
   defp joins?([%Token{source: join}, article | rest], language) do
-    join in Map.fetch!(@joins, language) and
+    join in Language.fetch!(:bare_days_joins, language) and
       (match?({:ok, _day, _taken, _rest}, day([article | rest], language)) or
          match?({:ok, _day, _taken, _rest}, day(rest, language)))
   end
@@ -541,7 +519,7 @@ defmodule Reckon.Tokenizer.BareDays do
 
   # `the 15th at 3pm`, `the 15th 14:45`, `the 15th between 9am and 5pm`
   defp hours_after?(tokens, language) do
-    case Enum.drop_while(tokens, &(word(&1) in Map.fetch!(@hours, language))) do
+    case Enum.drop_while(tokens, &(word(&1) in Language.fetch!(:bare_days_hours, language))) do
       [%Token{kind: :temporal, value: %{hour: _hour} = time} | _rest] ->
         not is_map_key(time, :day) and not is_map_key(time, :day_of_week)
 

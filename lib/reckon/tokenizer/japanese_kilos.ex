@@ -8,6 +8,8 @@ defmodule Reckon.Tokenizer.JapaneseKilos do
   # is refused with the two to choose from, since `5キロ` as a plain 5 would
   # lose what was written.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Localize.Unit
   alias Reckon.{Lexicon, Locales, Token}
 
@@ -16,7 +18,7 @@ defmodule Reckon.Tokenizer.JapaneseKilos do
   @doc false
   @spec mark([Token.t()], Locales.tag()) :: [Token.t()]
   def mark(tokens, locale) do
-    if Locales.language(locale) == :ja and Enum.any?(tokens, &kilo?/1) do
+    if trait?(Locales.language(locale), :kanji) and Enum.any?(tokens, &kilo?/1) do
       tokens
       |> kinds(locale)
       |> as_unit(tokens)

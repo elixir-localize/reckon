@@ -9,23 +9,21 @@ defmodule Reckon.Tokenizer.SeveralDays do
   # said once, `Monday and Friday at 9am`. A year after the last of them is that of all,
   # `June 5 and July 10, 2027`.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Countdown
   alias Reckon.Temporal.Recurrence.{Distance, SharedMonth}
   alias Reckon.Tokenizer.BesideDays
 
-  @links ~w(and & or und oder et ou y o e u , と や か 、)
-  @said_links ~w(and & or und oder et ou y o ,)
-  @articles ~w(the am an dem den der le la les el los)
+  @links Language.words(:link_any) ++ ~w(& , 、)
+  @said_links Language.words(:link_and_or) ++ ~w(& ,)
+  @articles Language.words(:several_days_articles)
   @weekdays ~w(月 火 水 木 金 土 日)
   @another_weekday ~r/(と|や|か)([月火水木金土日])曜日?/u
   @more_weekdays ~r/^(?:(?:と|や|か)[月火水木金土日]曜日?)+$/u
   # `June 5th, 10th`, which is no year.
   @two_ordinals ~r/\d, \d{1,2}(?:st|nd|rd|th)$|(?:st|nd|rd|th), \d{1,2}(?:st|nd|rd|th)$/u
-  @plurals ~w(les los)
-  # Where `last` and `next` are of each weekday after them. The `prochain` of `vendredi prochain
-  # et lundi` is after the one, and is of that alone.
-  @side_first [:en, :de]
   @time [:hour, :minute, :second, :time_zone]
   # `9am on Monday`, and neither `Monday at 9am` nor `5 juin à 9h`.
   @time_first ~r/^(?:(?:at|um|à|a las?)\s+\d|\d{1,2}(?::\d\d|\s*(?:[ap]\.?m|uhr|h\b|時)))/iu
@@ -152,14 +150,16 @@ defmodule Reckon.Tokenizer.SeveralDays do
   # Whether the days are those of every week.
   @spec repeats?([Token.t()], Locales.tag()) :: boolean()
   def repeats?(tokens, locale) do
-    Enum.any?(tokens, &Lexicon.every?(word(&1), locale)) or plural?(tokens)
+    Enum.any?(tokens, &Lexicon.every?(word(&1), locale)) or plural?(tokens, locale)
   end
 
   # `los lunes y jueves` are those of every week.
-  defp plural?(tokens) do
+  defp plural?(tokens, locale) do
     tokens
     |> Enum.zip(Enum.drop(tokens, 1))
-    |> Enum.any?(fn {article, day} -> word(article) in @plurals and weekday?(day) end)
+    |> Enum.any?(fn {article, day} ->
+      Language.word?(:plural_articles, word(article), locale) and weekday?(day)
+    end)
   end
 
   # `days until`, `how long since`. The words before the days ask it of one.
@@ -445,13 +445,13 @@ defmodule Reckon.Tokenizer.SeveralDays do
 
   # `last Monday and Friday`
   defp on_one_side([%Token{value: %{day_of_week: _, relative: side}} = first | rest], language)
-       when side in [:next, :last] and language in @side_first do
+       when side in [:next, :last] and trait?(language, :side_before_day) do
     [first | Enum.map(rest, &on_side(&1, side))]
   end
 
   # `the last 13th and 15th`, where `and the 15th` is the coming one.
   defp on_one_side([%Token{value: %{day: _, relative: :last}} = first | rest], language)
-       when language in @side_first do
+       when trait?(language, :side_before_day) do
     [first | Enum.map(rest, &last_day/1)]
   end
 

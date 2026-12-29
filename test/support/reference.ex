@@ -91,6 +91,7 @@ defmodule Reckon.Reference do
     de: {1, 4},
     fr: {1, 4},
     es: {1, 4},
+    it: {1, 4},
     ja: {7, 1}
   }
 
@@ -119,6 +120,12 @@ defmodule Reckon.Reference do
       morning: {{:time, 6, 0, 0}, {:time, 12, 0, 0}},
       afternoon: {{:time, 12, 0, 0}, {:time, 20, 0, 0}},
       night: {{:time, 20, 0, 0}, {:time, 24, 0, 0}}
+    },
+    it: %{
+      morning: {{:time, 6, 0, 0}, {:time, 12, 0, 0}},
+      afternoon: {{:time, 12, 0, 0}, {:time, 18, 0, 0}},
+      evening: {{:time, 18, 0, 0}, {:time, 24, 0, 0}},
+      night: {{:time, 24, 0, 0}, {:time, 30, 0, 0}}
     },
     ja: %{
       morning: {{:time, 4, 0, 0}, {:time, 12, 0, 0}},

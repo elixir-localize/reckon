@@ -223,9 +223,9 @@ defmodule Reckon.Temporal.Recurrence.BoundsTest do
   test "the refusals are said in each language" do
     for reason <- [:no_dates, {:interval, :past}] do
       messages =
-        for locale <- [:en, :de, :fr, :es, :ja], do: Refusal.message(reason, locale: locale)
+        for locale <- [:en, :de, :fr, :es, :it, :ja], do: Refusal.message(reason, locale: locale)
 
-      assert length(Enum.uniq(messages)) == 5
+      assert length(Enum.uniq(messages)) == 6
     end
   end
 

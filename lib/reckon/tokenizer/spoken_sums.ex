@@ -10,236 +10,7 @@ defmodule Reckon.Tokenizer.SpokenSums do
   #
   # An operator that nobody wrote has an empty source and no place.
 
-  alias Reckon.{Lexicon, Locales, Token}
-
-  # Before a value: how many times it is wanted, its root or a power of it.
-  @before %{
-    en: %{
-      "double" => 2,
-      "twice" => 2,
-      "twice as much as" => 2,
-      "triple" => 3,
-      "treble" => 3,
-      "thrice" => 3,
-      "quadruple" => 4,
-      "square root of" => :root,
-      "root of" => :root,
-      "square of" => {:power, 2},
-      "cube of" => {:power, 3},
-      "sqrt" => :root,
-      "√" => :root
-    },
-    de: %{
-      "doppelt" => 2,
-      "zweimal" => 2,
-      "dreimal" => 3,
-      "viermal" => 4,
-      "fünfmal" => 5,
-      "zehnmal" => 10,
-      "das doppelte von" => 2,
-      "doppelt so viel wie" => 2,
-      "dreimal so viel wie" => 3,
-      "verdopple" => 2,
-      "das dreifache von" => 3,
-      "verdreifache" => 3,
-      "quadratwurzel aus" => :root,
-      "quadratwurzel von" => :root,
-      "wurzel aus" => :root,
-      "quadrat von" => {:power, 2},
-      "sqrt" => :root,
-      "√" => :root
-    },
-    fr: %{
-      "le double de" => 2,
-      "double de" => 2,
-      "le triple de" => 3,
-      "triple de" => 3,
-      "racine carrée de" => :root,
-      "racine de" => :root,
-      "carré de" => {:power, 2},
-      "cube de" => {:power, 3},
-      "sqrt" => :root,
-      "√" => :root
-    },
-    es: %{
-      "el doble de" => 2,
-      "doble de" => 2,
-      "el triple de" => 3,
-      "triple de" => 3,
-      "raíz cuadrada de" => :root,
-      "raíz de" => :root,
-      "cuadrado de" => {:power, 2},
-      "cubo de" => {:power, 3},
-      "sqrt" => :root,
-      "√" => :root
-    },
-    ja: %{"sqrt" => :root, "√" => :root}
-  }
-
-  # After a number: the power it is raised to, or how many times it is wanted.
-  @after_number %{
-    en: %{"squared" => {:power, 2}, "cubed" => {:power, 3}},
-    de: %{
-      "zum quadrat" => {:power, 2},
-      "im quadrat" => {:power, 2},
-      "quadriert" => {:power, 2}
-    },
-    fr: %{"au carré" => {:power, 2}, "au cube" => {:power, 3}},
-    es: %{"al cuadrado" => {:power, 2}, "al cubo" => {:power, 3}},
-    ja: %{"の平方根" => {:power, 0.5}, "の倍" => {:times, 2}}
-  }
-
-  # A verb, and the word further on that says what is done.
-  @verbs %{
-    en: [
-      {~w(split divide share splitting divided cut), ~w(between among by into in), :divide},
-      {~w(increase raise), ~w(by), :plus},
-      {~w(decrease reduce lower), ~w(by), :minus}
-    ],
-    de: [
-      {~w(teile teilen aufteilen verteile), ~w(durch auf unter zwischen), :divide},
-      {~w(erhöhe erhöhen), ~w(um), :plus},
-      {~w(verringere reduziere senke), ~w(um), :minus}
-    ],
-    fr: [
-      {~w(partager partage diviser divise), ~w(entre par en), :divide},
-      {~w(augmenter augmente), ~w(de), :plus},
-      {~w(réduire réduis diminuer), ~w(de), :minus}
-    ],
-    es: [
-      {~w(dividir divide repartir reparte), ~w(entre por), :divide},
-      {~w(aumentar aumenta), ~w(un en), :plus},
-      {~w(reducir reduce), ~w(un en), :minus}
-    ],
-    ja: []
-  }
-
-  @unanswered %{
-    en: [
-      "what day of the year",
-      "which day of the year",
-      "day of year",
-      "week number",
-      "what week number",
-      "leap year",
-      "plus or minus",
-      "sin",
-      "cos",
-      "tan",
-      "sine",
-      "cosine",
-      "tangent",
-      "absolute value",
-      "ln",
-      "choose",
-      "cube root",
-      "logarithm",
-      "log",
-      "as a decimal",
-      "as decimal",
-      "as a fraction"
-    ],
-    de: [
-      "welcher tag des jahres",
-      "kalenderwoche am",
-      "kw am",
-      "schaltjahr",
-      "plus oder minus",
-      "sin",
-      "cos",
-      "tan",
-      "sinus",
-      "kosinus",
-      "tangens",
-      "betrag von",
-      "ln",
-      "kubikwurzel",
-      "logarithmus",
-      "log",
-      "als dezimalzahl",
-      "als bruch"
-    ],
-    fr: [
-      "quel jour de l'année",
-      "numéro de semaine",
-      "bissextile",
-      "sin",
-      "cos",
-      "tan",
-      "sinus",
-      "cosinus",
-      "tangente",
-      "valeur absolue",
-      "ln",
-      "racine cubique",
-      "logarithme",
-      "log",
-      "en décimal",
-      "en décimale",
-      "en fraction"
-    ],
-    es: [
-      "qué día del año",
-      "número de semana",
-      "bisiesto",
-      "sin",
-      "cos",
-      "tan",
-      "seno",
-      "coseno",
-      "tangente",
-      "valor absoluto",
-      "ln",
-      "raíz cúbica",
-      "logaritmo",
-      "log",
-      "en decimal",
-      "como decimal",
-      "como fracción"
-    ],
-    ja: [
-      "うるう年",
-      "閏年",
-      "何日目",
-      "何週目",
-      "週番号",
-      "sin",
-      "cos",
-      "tan",
-      "立方根",
-      "対数",
-      "絶対値",
-      "小数",
-      "分数"
-    ]
-  }
-
-  # Questions for the number of a week, which is not worked out here: the day in
-  # them is no answer.
-  @unasked %{
-    en: ["what week", "which week"],
-    de: ["welche kalenderwoche", "welche woche"],
-    fr: ["quelle semaine"],
-    es: ["qué semana"],
-    ja: []
-  }
-
-  # A holiday and its year are a day that is not worked out here, and the year is
-  # no answer.
-  @holidays %{
-    en: ~w(christmas easter thanksgiving halloween hanukkah ramadan diwali passover),
-    de: ~w(weihnachten ostern pfingsten silvester ramadan),
-    fr: ~w(noël pâques pentecôte toussaint ramadan),
-    es: ~w(navidad nochebuena pascua ramadán),
-    ja: ~w(クリスマス 復活祭 正月 お盆)
-  }
-
-  @left_over %{
-    en: ~w(left remaining),
-    de: ~w(übrig),
-    fr: ~w(reste restants restant restantes restent),
-    es: ~w(restantes)
-  }
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @base ~r/^[xob]/iu
 
@@ -255,8 +26,8 @@ defmodule Reckon.Tokenizer.SpokenSums do
   @degrees %{"c" => "celsius", "f" => "fahrenheit", "k" => "kelvin"}
 
   # What puts no two points in time together.
-  @until ~w(hasta jusqu'à jusqu’à until till)
-  @no_span ~w(in as before by als vor zu en avant como antes を は 前 後)
+  @until Language.words(:spoken_sums_until)
+  @no_span Language.words(:spoken_sums_no_span)
 
   @several_days ~w(mondays tuesdays wednesdays thursdays fridays saturdays sundays)
 
@@ -267,14 +38,15 @@ defmodule Reckon.Tokenizer.SpokenSums do
 
     tokens
     |> unasked(language)
-    |> holidays(Map.get(@holidays, language, []))
+    |> holidays(Language.get(:spoken_sums_holidays, language, []))
+    |> plus_minus(language)
     |> often(language)
     |> based()
-    |> unanswered(Map.get(@unanswered, language, []), language)
-    |> verbs(Map.get(@verbs, language, []))
+    |> unanswered(Language.get(:spoken_sums_unanswered, language, []), language)
+    |> verbs(Language.get(:spoken_sums_verbs, language, []))
     |> joined(%{
-      before: Map.get(@before, language, %{}),
-      after: Map.get(@after_number, language, %{}),
+      before: Language.get(:spoken_sums_before, language, %{}),
+      after: Language.get(:spoken_sums_after_number, language, %{}),
       language: language
     })
     |> clock_minutes()
@@ -291,8 +63,8 @@ defmodule Reckon.Tokenizer.SpokenSums do
     line = Enum.join(before, " ")
 
     List.last(before) in verb_names(language) or
-      @before
-      |> Map.get(language, %{})
+      :spoken_sums_before
+      |> Language.get(language, %{})
       |> Map.keys()
       |> Enum.any?(&(line == &1 or String.ends_with?(line, " " <> &1)))
   end
@@ -304,26 +76,26 @@ defmodule Reckon.Tokenizer.SpokenSums do
     line = Enum.join(rest, " ") <> " "
 
     (List.last(before) in verb_names(language) and List.first(rest) in joiners(language)) or
-      @after_number
-      |> Map.get(language, %{})
+      :spoken_sums_after_number
+      |> Language.get(language, %{})
       |> Map.keys()
       |> Enum.any?(&String.starts_with?(line, &1 <> " "))
   end
 
   defp verb_names(language) do
-    @verbs
-    |> Map.get(language, [])
+    :spoken_sums_verbs
+    |> Language.get(language, [])
     |> Enum.flat_map(fn {names, _joiners, _role} -> names end)
   end
 
   defp joiners(language) do
-    @verbs
-    |> Map.get(language, [])
+    :spoken_sums_verbs
+    |> Language.get(language, [])
     |> Enum.flat_map(fn {_names, joiners, _role} -> joiners end)
   end
 
   defp unasked(tokens, language) do
-    names = Map.get(@unasked, language, [])
+    names = Language.get(:spoken_sums_unasked, language, [])
     words = named(tokens, language)
 
     if Enum.any?(names, &holds?(words, &1, language)) do
@@ -347,16 +119,25 @@ defmodule Reckon.Tokenizer.SpokenSums do
     kind == :number and is_integer(value) and value in 1000..2999
   end
 
+  # `plus minus 5` is two numbers, and `8 plus minus 5` one.
+  defp plus_minus([%Token{} = first, %Token{} = second | rest] = tokens, language) do
+    {plus, minus} = Language.get(:spoken_sums_plus_minus, language, {[], []})
+
+    if String.downcase(first.source) in plus and String.downcase(second.source) in minus do
+      [first, %{second | kind: :malformed} | rest]
+    else
+      tokens
+    end
+  end
+
+  defp plus_minus(tokens, _language) do
+    tokens
+  end
+
   # `週に2回` is how often, and not two.
   defp often([%Token{source: each} = length, %Token{source: "に"} = particle, count, times], :ja)
        when each in ["日", "週", "月", "年"] and times.source == "回" do
     [length, particle, count, %{times | kind: :malformed}]
-  end
-
-  # `plus minus 5` is two numbers, and `8 plus minus 5` one.
-  defp often([%Token{source: plus} = first, %Token{source: minus} = second | rest], _language)
-       when plus in ["plus", "Plus", "más", "Más"] and minus in ["minus", "menos", "moins"] do
-    [first, %{second | kind: :malformed} | rest]
   end
 
   # `the 80s`, which are no seconds.
@@ -378,7 +159,7 @@ defmodule Reckon.Tokenizer.SpokenSums do
   # `5 days left until June` says that it is five, and asks nothing.
   defp often([number, unit | rest] = tokens, language) when unit.kind == :unit do
     words = Enum.map(rest, &String.downcase(&1.source))
-    left = Enum.any?(Map.get(@left_over, language, []), &(&1 in words))
+    left = Enum.any?(Language.get(:spoken_sums_left_over, language, []), &(&1 in words))
 
     if number.kind == :number and left and Enum.any?(rest, &(&1.kind == :temporal)) do
       [number, %{unit | kind: :malformed} | rest]

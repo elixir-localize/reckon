@@ -7,48 +7,13 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
   #
   # And the weekend, which is its two days: `every weekend`.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.{Bounds, Lasting, WeekdayList}
   alias Reckon.Tokenizer.PeriodParts
 
   @a_monday ~D[2024-01-01]
-
-  @first_and_last %{
-    en: %{1 => "first", -1 => "last"},
-    de: %{1 => "erster", -1 => "letzter"},
-    fr: %{1 => "premier", -1 => "dernier"},
-    es: %{1 => "primer", -1 => "último"},
-    ja: %{1 => "最初", -1 => "最後"}
-  }
-
-  @day %{en: "day", de: "Tag", fr: "jour", es: "día"}
-
-  @edges %{
-    en: %{"start" => 1, "beginning" => 1, "end" => -1, "ends" => -1},
-    de: %{"anfang" => 1, "beginn" => 1, "ende" => -1},
-    fr: %{"début" => 1, "débuts" => 1, "fin" => -1, "fins" => -1},
-    es: %{
-      "inicio" => 1,
-      "comienzo" => 1,
-      "principio" => 1,
-      "fin" => -1,
-      "final" => -1,
-      "fines" => -1,
-      "finales" => -1
-    }
-  }
-
-  # A stretch of a period is no one day of it.
-  @stretches %{
-    en: ~w(middle mid),
-    de: ~w(mitte),
-    fr: ~w(milieu mi),
-    es: ~w(principios comienzos mediados),
-    ja: ~w(初め 始め はじめ 上旬 中旬 半ば 下旬)
-  }
-
-  # The words for the first and the last day of a period that is named.
-  @of %{en: "of", de: "von", fr: "de", es: "de"}
 
   @one_word %{
     "monatsanfang" => {"month", "Monat", 1},
@@ -63,6 +28,7 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
   }
 
   @periods ~w(month quarter year)
+  @contracted Language.words(:period_ends_contracted)
 
   @japanese_edges %{
     "week" => [
@@ -100,16 +66,6 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
     "隔年" => "year"
   }
 
-  @bridges %{en: ~w(of the in), de: ~w(von), fr: ~w(de), es: ~w(de), ja: ~w(の)}
-
-  @weekend_days %{
-    en: ["Saturday", "and", "Sunday"],
-    de: ["Samstag", "und", "Sonntag"],
-    fr: ["samedi", "et", "dimanche"],
-    es: ["sábado", "y", "domingo"],
-    ja: ["土曜日", "と", "日曜日"]
-  }
-
   @doc false
   @spec arrange([Token.t()], Locales.tag()) :: [Token.t()]
   def arrange(tokens, locale) do
@@ -130,8 +86,8 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
   @doc false
   @spec saturday(Locales.tag()) :: Token.t()
   def saturday(locale) do
-    @weekend_days
-    |> Map.fetch!(Locales.language(locale))
+    :period_ends_weekend_days
+    |> Language.fetch!(Locales.language(locale))
     |> hd()
     |> word()
   end
@@ -143,8 +99,8 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
   def from_edge(tokens, side, locale) do
     context = %{language: Locales.language(locale), locale: locale}
 
-    if context.language != :ja and whole_period?(tokens, context) do
-      day(-side, context) ++ [word(Map.fetch!(@of, context.language)) | tokens]
+    if not trait?(context.language, :particles) and whole_period?(tokens, context) do
+      day(-side, context) ++ [word(Language.fetch!(:period_ends_of, context.language)) | tokens]
     else
       tokens
     end
@@ -232,7 +188,7 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
 
   # `Ende des Monats`, `fin du mois`
   defp contracted?(%Token{source: source}) do
-    String.downcase(source) in ~w(des du del)
+    String.downcase(source) in @contracted
   end
 
   @doc false
@@ -243,7 +199,7 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
     language = Locales.language(locale)
     context = %{language: language, locale: locale}
 
-    language != :ja and
+    not trait?(language, :particles) and
       Enum.any?(0..length(tokens), fn index ->
         case lone_edge(Enum.drop(tokens, index), context) do
           {:ok, _day, unit, _rest} -> is_binary(unit)
@@ -307,7 +263,7 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
   end
 
   defp month_edge([%Token{} = edge | rest], %{language: language} = context)
-       when language != :ja do
+       when not trait?(language, :particles) do
     with {:ok, position} <- position(edge, context) do
       {_bridge, month} =
         Enum.split_while(
@@ -361,7 +317,7 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
   # `毎週末` and `隔週末` are cut after the `週`.
   defp edge([%Token{source: source} = every, %Token{source: "末"} | rest], %{language: :ja})
        when source in ["毎週", "隔週"] do
-    {:ok, [every | Enum.map(@weekend_days.ja, &word/1)], rest}
+    {:ok, [every | Enum.map(Language.fetch!(:period_ends_weekend_days, :ja), &word/1)], rest}
   end
 
   # `毎月の初日`, `隔月の初日` and, put in order before this, `2ヶ月ごとの初日`.
@@ -444,7 +400,11 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
 
   defp after_every(every, tokens, context) do
     # `tous les` and `todos los` have an article.
-    {article, tokens} = Enum.split_while(tokens, &(&1.source in ["les", "los"]))
+    {article, tokens} =
+      Enum.split_while(
+        tokens,
+        &Language.word?(:plural_articles_after_every, &1.source, context.locale)
+      )
 
     with {:ok, position} <- position(List.first(tokens), context),
          {:ok, period, rest} <- period(Enum.drop(tokens, 1), context) do
@@ -515,7 +475,7 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
 
   # The `other` of `every other month`, and the `les deux` of `tous les deux mois`.
   defp spacing?(%Token{kind: kind, source: source}, locale) do
-    kind in [:number, :ordinal] or source in ["les", "los"] or
+    kind in [:number, :ordinal] or Language.word?(:plural_articles_after_every, source, locale) or
       match?({:ok, _interval}, Lexicon.interval(String.downcase(source), locale))
   end
 
@@ -562,7 +522,7 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
 
   # The line is refused, since no day is meant.
   defp no_day(%Token{source: source} = token, rest, context) do
-    if String.downcase(source) in Map.fetch!(@stretches, context.language) do
+    if String.downcase(source) in Language.fetch!(:period_ends_stretches, context.language) do
       {:ok, [%{token | kind: :malformed}], rest}
     else
       :error
@@ -581,17 +541,19 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
   end
 
   defp position(%Token{source: source}, context) do
-    @edges |> Map.get(context.language, %{}) |> Map.fetch(String.downcase(source))
+    :period_ends_edges
+    |> Language.get(context.language, %{})
+    |> Map.fetch(String.downcase(source))
   end
 
   defp bridge?(%Token{source: source}, context) do
-    String.downcase(source) in Map.fetch!(@bridges, context.language)
+    String.downcase(source) in Language.fetch!(:period_ends_bridges, context.language)
   end
 
   defp day(position, %{language: language}) do
     [
-      word(@first_and_last[language][position]),
-      Token.new(:unit, "day", Map.fetch!(@day, language))
+      word(Language.get(:period_ends_first_and_last, language)[position]),
+      Token.new(:unit, "day", Language.fetch!(:period_ends_day, language))
     ]
   end
 
@@ -614,8 +576,8 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
     if Enum.any?(before ++ rest, &day?(&1, context.locale)) do
       [weekend | weekends(rest, [weekend | before], context)]
     else
-      [saturday | _more] = Map.fetch!(@weekend_days, context.language)
-      last = Map.fetch!(@first_and_last, context.language)[-1]
+      [saturday | _more] = Language.fetch!(:period_ends_weekend_days, context.language)
+      last = Language.fetch!(:period_ends_first_and_last, context.language)[-1]
 
       [word(last), word(saturday) | weekends(rest, [], context)]
     end
@@ -649,7 +611,7 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
   # first Sunday of a month may be the day before its first Saturday's week. `every
   # second weekend` is one in two.
   defp days_of_weekend(before, context) do
-    days = Map.fetch!(@weekend_days, context.language)
+    days = Language.fetch!(:period_ends_weekend_days, context.language)
 
     if placed?(before, context.locale) do
       Enum.take(days, 1)

@@ -25,6 +25,7 @@ defmodule Reckon.Temporal do
 
   """
 
+  alias Reckon.Sky
   alias Reckon.Temporal.{Holidays, Moment, Uncertain, Week, Window, Zones}
   alias Reckon.Temporal.Recurrence.DayParts
 
@@ -330,6 +331,15 @@ defmodule Reckon.Temporal do
   end
 
   # `Friday`, `next Friday`. See `Reckon.Tokenizer.NamedDays`.
+  # `June 1 to sunset on June 3`
+  def resolve({:sky, event, asked}, options) do
+    case Sky.evaluate(event, asked, options) do
+      {:ok, %module{} = moment} when module in [DateTime, Moment] -> {:ok, moment}
+      {:ok, _no_moment} -> {:error, :not_a_day}
+      {:error, _reason} = refusal -> refusal
+    end
+  end
+
   def resolve(%{day_of_week: weekday, relative: side} = fields, options)
       when not is_map_key(fields, :day) do
     reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
@@ -522,15 +532,19 @@ defmodule Reckon.Temporal do
   @spec next_year(fields, keyword()) :: fields when fields: term()
   def next_year(%{month: _month, day: _day} = fields, options)
       when not is_map_key(fields, :year) and not is_map_key(fields, :relative) do
+    coming(fields, options)
+  end
+
+  def next_year(fields, _options) do
+    fields
+  end
+
+  defp coming(fields, options) do
     today = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
 
     today.year..(today.year + @years_to_a_leap_day)
     |> Enum.map(&Map.put(fields, :year, &1))
     |> Enum.find(fields, &(not over?(&1, today, options)))
-  end
-
-  def next_year(fields, _options) do
-    fields
   end
 
   defp over?(fields, today, options) do

@@ -38,6 +38,7 @@ defmodule Reckon.OwnUnits do
         de: %{long: %{one: "{0} PS", other: "{0} PS"}},
         fr: %{long: %{one: "{0} ch", other: "{0} ch"}},
         es: %{long: %{one: "{0} CV", other: "{0} CV"}},
+        it: %{long: %{one: "{0} CV", other: "{0} CV"}},
         ja: %{long: %{other: "{0} PS"}}
       }
     },

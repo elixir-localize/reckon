@@ -18,8 +18,8 @@ defmodule Reckon.GettextTest do
   end
 
   test "a language with no messages is in English" do
-    {:ok, italian} = Localize.validate_locale("it")
+    {:ok, dutch} = Localize.validate_locale("nl")
 
-    assert yes(italian) == "yes"
+    assert yes(dutch) == "yes"
   end
 end

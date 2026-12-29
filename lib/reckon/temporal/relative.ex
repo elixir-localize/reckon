@@ -24,7 +24,7 @@ defmodule Reckon.Temporal.Relative do
 
   """
 
-  alias Reckon.Lexicon
+  alias Reckon.{Language, Lexicon}
   alias Reckon.Token
 
   # Units that can be counted from today. A length or a mass in the same shape
@@ -38,10 +38,8 @@ defmodule Reckon.Temporal.Relative do
   @days_long ["day", "week", "month", "quarter", "year"]
 
   # Between a day and its time.
-  @at ~w(at um à a las la の)
 
   # `7pm in 5 days` is a time on a day, and `7pm until 5 days` is nothing.
-  @not_on_a_day ~w(to until till as before from zu bis à a avant antes desde は)
 
   @maximum_words 3
 
@@ -105,15 +103,15 @@ defmodule Reckon.Temporal.Relative do
     cond do
       Enum.empty?(rest) ->
         before
-        |> without_at()
+        |> without_at(locale)
         |> without_today()
         |> said(locale)
         |> day_at(time.value)
 
-      match?([_ | _], rest) and String.downcase(hd(rest).source) in @not_on_a_day ->
+      Language.word?(:relative_not_on_a_day, String.downcase(hd(rest).source), locale) ->
         nil
 
-      Enum.all?(before, &(&1.kind == :word or without_at([&1]) == [])) ->
+      Enum.all?(before, &(&1.kind == :word or without_at([&1], locale) == [])) ->
         rest
         |> said(locale)
         |> day_at(time.value)
@@ -150,10 +148,10 @@ defmodule Reckon.Temporal.Relative do
     false
   end
 
-  defp without_at(tokens) do
+  defp without_at(tokens, locale) do
     tokens
     |> Enum.reverse()
-    |> Enum.drop_while(&(String.downcase(&1.source) in @at))
+    |> Enum.drop_while(&Language.word?(:relative_at, String.downcase(&1.source), locale))
     |> Enum.reverse()
   end
 

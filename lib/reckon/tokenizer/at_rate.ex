@@ -16,6 +16,8 @@ defmodule Reckon.Tokenizer.AtRate do
   # A name the sheet has declared may hold a rate, which the tokenizer does not
   # know, so the parser and the highlighter ask for this themselves.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Lexicon, Locales, Token}
 
   # What a line holds that can be so much for each of something.
@@ -185,7 +187,7 @@ defmodule Reckon.Tokenizer.AtRate do
   # `10 à 20 €` is from one to the other, `3 à 4,50 €` three of them, and `7,5 à
   # 10 €` counts nothing.
   defp no_range([%Token{kind: :number, value: from}], _price, context) when is_float(from) do
-    if Locales.language(context.locale) in [:fr, :es] do
+    if trait?(Locales.language(context.locale), :one_word_for_to_and_at) do
       :error
     else
       :ok
@@ -194,7 +196,8 @@ defmodule Reckon.Tokenizer.AtRate do
 
   defp no_range([%Token{kind: :number, value: from}], %Token{value: price}, context)
        when is_integer(from) do
-    if Locales.language(context.locale) in [:fr, :es] and Decimal.integer?(price.amount) and
+    if trait?(Locales.language(context.locale), :one_word_for_to_and_at) and
+         Decimal.integer?(price.amount) and
          Decimal.gt?(price.amount, from) do
       :error
     else
@@ -250,7 +253,7 @@ defmodule Reckon.Tokenizer.AtRate do
 
   # Japanese has a word that counts after each of its numbers: `りんご3個`.
   defp counter?(noun, locale) do
-    is_struct(noun, Token) and Locales.language(locale) == :ja
+    is_struct(noun, Token) and trait?(Locales.language(locale), :particles)
   end
 
   # What says that the price is for one: `each`, `per person`, `/apple`. The

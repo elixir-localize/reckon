@@ -7,18 +7,9 @@ defmodule Reckon.Tokenizer.PerThing do
   #
   # `a` after a word is an article: `€10 for a taxi and 3 coffees`.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
-  # What stands between the thing and how many there are of it.
-  @joining %{
-    en: ~w(for times x × * ·),
-    de: ~w(für mal x × * ·),
-    fr: ~w(pour fois x × * ·),
-    es: ~w(para por x × * ·),
-    ja: []
-  }
-
-  @signs ~w(times mal fois por x × * ·)
+  @signs ~w(x × * ·)
 
   @amounts [:money, :unit, :number]
   @numbers [:number, :money, :percentage]
@@ -51,7 +42,7 @@ defmodule Reckon.Tokenizer.PerThing do
 
   def join(tokens, locale, names) do
     joined(tokens, [], %{
-      joining: Map.fetch!(@joining, Locales.language(locale)),
+      joining: Language.fetch!(:per_thing_joining, Locales.language(locale)),
       names: names,
       locale: locale
     })
@@ -125,11 +116,16 @@ defmodule Reckon.Tokenizer.PerThing do
     word = String.downcase(joining.source)
 
     amount.kind in [:money, :unit] and word in context.joining and
-      (same?(thing, List.first(rest)) or (word in @signs and not match?([%Token{} | _], rest)))
+      (same?(thing, List.first(rest)) or
+         (sign?(word, context) and not match?([%Token{} | _], rest)))
   end
 
   defp counted?(_thing, _rest, _before, _context) do
     false
+  end
+
+  defp sign?(word, context) do
+    word in @signs or Language.word?(:per_thing_signs, word, context.locale)
   end
 
   defp same?(thing, %Token{kind: :word, source: counted}) do

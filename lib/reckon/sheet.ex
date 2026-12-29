@@ -76,6 +76,7 @@ defmodule Reckon.Sheet do
 
   alias Almanac.Text
   alias Reckon.{Aggregate, Evaluator, Lexicon, Line, Locales, Options, RunningTotal, Trip, Value}
+  alias Reckon.Tree.Evaluation
 
   @options [:locale, :prefer_local, :zone, :reference_datetime]
 
@@ -215,6 +216,22 @@ defmodule Reckon.Sheet do
   # agrees. `today` is a different day either side of the dateline, and the
   # server's own is right for nobody in particular: until this existed a reader
   # in Sydney was told yesterday's date until eleven in the morning.
+  @doc false
+  # The answer to a tree, on the clock and in the language that a sheet is read in.
+  @spec tree_answer(term(), keyword()) :: {:ok, String.t()} | {:error, term()}
+  def tree_answer(tree, options) do
+    options = Options.take(options, @options)
+    locale = Locales.from(options)
+    clock = clock(Keyword.get(options, :zone), options)
+
+    with {:ok, value, ast} <- Evaluation.value(tree, locale, clock) do
+      Line.answer_of(value, ast, %{
+        locale: locale,
+        prefer_local: Keyword.get(options, :prefer_local) == true
+      })
+    end
+  end
+
   defp clock(zone, options) do
     options
     |> Options.take([:reference_datetime])

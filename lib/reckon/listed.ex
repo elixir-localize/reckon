@@ -7,36 +7,10 @@ defmodule Reckon.Listed do
   # The values are numbers, amounts of money and quantities. `Reckon.Aggregate`
   # works out the answer, as it does for the lines of a sheet.
 
-  alias Reckon.{Lexicon, Locales, Token}
-
-  # Before the word for what is wanted.
-  @openings %{
-    en: ~w(the what what's is calculate find),
-    de: ~w(der die das was ist wie hoch),
-    fr: ~w(la le quelle quel est calculer),
-    es: ~w(el la cuál cuánto es calcular),
-    ja: []
-  }
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   # Between the word and the values.
-  @of ~w(of from between von aus zwischen de des entre der)
-
-  # Before the first of the numbers from one to another.
-  @numbers %{
-    en: ~w(the all whole numbers integers from),
-    de: ~w(der den aller allen ganzen zahlen von),
-    fr: ~w(tous les des nombres entiers de),
-    es: ~w(todos los números enteros del de),
-    ja: []
-  }
-
-  @products %{
-    en: "product",
-    de: "produkt",
-    fr: "produit",
-    es: "producto",
-    ja: "積"
-  }
+  @of Language.words(:listed_of)
 
   # A comma, `and`, and what Japanese lists things with.
   @separators [:comma, :list, :intersect]
@@ -70,7 +44,7 @@ defmodule Reckon.Listed do
   end
 
   defp through(tokens, language) do
-    words = Map.fetch!(@numbers, language)
+    words = Language.fetch!(:listed_numbers, language)
 
     case Enum.drop_while(tokens, &(spoken(&1) in words)) do
       [%Token{} = from, %Token{value: :to}, %Token{} = to] -> whole_numbers(from, to)
@@ -117,7 +91,7 @@ defmodule Reckon.Listed do
   end
 
   defp wanted(tokens, language, locale) do
-    openings = Map.fetch!(@openings, language)
+    openings = Language.fetch!(:listed_openings, language)
 
     case Enum.drop_while(tokens, &(spoken(&1) in openings)) do
       [%Token{} = name, %Token{} = of | values] ->
@@ -139,7 +113,7 @@ defmodule Reckon.Listed do
   end
 
   defp named(name, language, locale) do
-    if name == Map.fetch!(@products, language) do
+    if name == Language.fetch!(:listed_products, language) do
       {:ok, :product}
     else
       case Lexicon.aggregate(name, locale) do

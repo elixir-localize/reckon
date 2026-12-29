@@ -33,6 +33,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["in {length}", "{length} from (today|now)"],
           de: ["in {length.dative}", "heute in {length.dative}"],
           fr: ["dans {length}"],
+          it: ["(tra|fra) {length}"],
           es: ["(en|dentro de) {length}"],
           ja: ["{length}後[に]", "今日から{length}後"]
         },
@@ -46,6 +47,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["{length} ago"],
           de: ["vor {length.dative}"],
           fr: ["il y a {length}"],
+          it: ["{length} fa"],
           es: ["hace {length}"],
           ja: ["{length}前[に]"]
         },
@@ -80,6 +82,12 @@ defmodule Reckon.Grammar.Dates do
             {[holiday: "Easter Sunday"], ["[quand est] Pâques[ ?]"]},
             {[holiday: "New Year’s Eve"], ["[quand est] la Saint-Sylvestre[ ?]"]},
             {[holiday: "Halloween"], ["[quand est] Halloween[ ?]"]}
+          ],
+          it: [
+            {[holiday: "Christmas Day"], ["[quando è] Natale[?]"]},
+            {[holiday: "Easter Sunday"], ["[quando è] Pasqua[?]"]},
+            {[holiday: "New Year’s Eve"], ["[quando è] San Silvestro[?]"]},
+            {[holiday: "Halloween"], ["[quando è] Halloween[?]"]}
           ],
           es: [
             {[holiday: "Christmas Day"], ["Navidad"]},
@@ -119,6 +127,11 @@ defmodule Reckon.Grammar.Dates do
             {[holiday: "Easter Sunday"], ["Pâques {year}"]},
             {[holiday: "Halloween"], ["Halloween {year}"]}
           ],
+          it: [
+            {[holiday: "Christmas Day"], ["Natale [del] {year}"]},
+            {[holiday: "Easter Sunday"], ["Pasqua [del] {year}"]},
+            {[holiday: "Halloween"], ["Halloween [del] {year}"]}
+          ],
           es: [
             {[holiday: "Christmas Day"], ["Navidad [de] {year}"]},
             {[holiday: "Easter Sunday"], ["Pascua [de] {year}"]},
@@ -151,6 +164,11 @@ defmodule Reckon.Grammar.Dates do
             {[holiday: "Christmas Day"], ["Noël l'année prochaine"]},
             {[holiday: "Easter Sunday"], ["Pâques l'année prochaine"]},
             {[holiday: "Halloween"], ["Halloween l'année prochaine"]}
+          ],
+          it: [
+            {[holiday: "Christmas Day"], ["Natale (dell'anno prossimo|del prossimo anno)"]},
+            {[holiday: "Easter Sunday"], ["Pasqua (dell'anno prossimo|del prossimo anno)"]},
+            {[holiday: "Halloween"], ["Halloween (dell'anno prossimo|del prossimo anno)"]}
           ],
           es: [
             {[holiday: "Christmas Day"], ["Navidad del próximo año"]},
@@ -185,6 +203,11 @@ defmodule Reckon.Grammar.Dates do
             {[holiday: "Easter Sunday"], ["Pâques dernier"]},
             {[holiday: "Halloween"], ["Halloween dernier"]}
           ],
+          it: [
+            {[holiday: "Christmas Day"], ["Natale scorso", "lo scorso Natale"]},
+            {[holiday: "Easter Sunday"], ["Pasqua scorsa", "la scorsa Pasqua"]},
+            {[holiday: "Halloween"], ["Halloween scorso", "lo scorso Halloween"]}
+          ],
           es: [
             {[holiday: "Christmas Day"], ["Navidad (pasado|pasada)"]},
             {[holiday: "Easter Sunday"], ["Pascua (pasado|pasada)"]},
@@ -217,6 +240,11 @@ defmodule Reckon.Grammar.Dates do
             {[holiday: "Christmas Day"], ["Noël prochain"]},
             {[holiday: "Easter Sunday"], ["Pâques prochain"]},
             {[holiday: "Halloween"], ["Halloween prochain"]}
+          ],
+          it: [
+            {[holiday: "Christmas Day"], ["[il ]prossimo Natale", "Natale prossimo"]},
+            {[holiday: "Easter Sunday"], ["[la ]prossima Pasqua", "Pasqua prossima"]},
+            {[holiday: "Halloween"], ["[il ]prossimo Halloween", "Halloween prossimo"]}
           ],
           es: [
             {[holiday: "Christmas Day"], ["(próximo|próxima) Navidad", "Navidad que viene"]},
@@ -257,6 +285,13 @@ defmodule Reckon.Grammar.Dates do
              ["[combien de] jours (avant|jusqu'à) la Saint-Sylvestre"]},
             {[holiday: "Halloween"], ["[combien de] jours (avant|jusqu'à) Halloween"]}
           ],
+          it: [
+            {[holiday: "Christmas Day"],
+             ["[quanti] giorni fino a Natale[?]", "quanti giorni mancano a Natale[?]"]},
+            {[holiday: "Easter Sunday"], ["[quanti] giorni fino a Pasqua[?]"]},
+            {[holiday: "New Year’s Eve"], ["[quanti] giorni fino a San Silvestro[?]"]},
+            {[holiday: "Halloween"], ["[quanti] giorni fino a Halloween[?]"]}
+          ],
           es: [
             {[holiday: "Christmas Day"], ["[cuántos] días hasta Navidad"]},
             {[holiday: "Easter Sunday"], ["[cuántos] días hasta Pascua"]},
@@ -295,6 +330,11 @@ defmodule Reckon.Grammar.Dates do
             {[holiday: "Easter Sunday"], ["{length} après Pâques"]},
             {[holiday: "Halloween"], ["{length} après Halloween"]}
           ],
+          it: [
+            {[holiday: "Christmas Day"], ["{length} dopo Natale"]},
+            {[holiday: "Easter Sunday"], ["{length} dopo Pasqua"]},
+            {[holiday: "Halloween"], ["{length} dopo Halloween"]}
+          ],
           es: [
             {[holiday: "Christmas Day"], ["{length} después de Navidad"]},
             {[holiday: "Easter Sunday"], ["{length} después de Pascua"]},
@@ -331,6 +371,11 @@ defmodule Reckon.Grammar.Dates do
             {[holiday: "Easter Sunday"], ["{length} avant Pâques"]},
             {[holiday: "Halloween"], ["{length} avant Halloween"]}
           ],
+          it: [
+            {[holiday: "Christmas Day"], ["{length} prima di Natale"]},
+            {[holiday: "Easter Sunday"], ["{length} prima di Pasqua"]},
+            {[holiday: "Halloween"], ["{length} prima di Halloween"]}
+          ],
           es: [
             {[holiday: "Christmas Day"], ["{length} antes de Navidad"]},
             {[holiday: "Easter Sunday"], ["{length} antes de Pascua"]},
@@ -364,6 +409,11 @@ defmodule Reckon.Grammar.Dates do
             {[holiday: "Easter Sunday"], ["chaque Pâques"]},
             {[holiday: "Halloween"], ["chaque Halloween"]}
           ],
+          it: [
+            {[holiday: "Christmas Day"], ["ogni Natale"]},
+            {[holiday: "Easter Sunday"], ["ogni Pasqua"]},
+            {[holiday: "Halloween"], ["ogni Halloween"]}
+          ],
           es: [
             {[holiday: "Christmas Day"], ["cada Navidad"]},
             {[holiday: "Easter Sunday"], ["cada Pascua"]},
@@ -385,6 +435,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["Mother's Day {year}"],
           de: ["Muttertag {year}"],
           fr: ["fête des mères {year}"],
+          it: ["Festa della mamma {year}"],
           es: ["Día de la Madre {year}"],
           ja: ["{year}年の母の日"]
         },
@@ -420,6 +471,13 @@ defmodule Reckon.Grammar.Dates do
             {[offset: 0], ["aujourd'hui"]},
             {[offset: 1], ["demain"]},
             {[offset: 2], ["après-demain"]}
+          ],
+          it: [
+            {[offset: -2], ["l'altro ieri", "avantieri"]},
+            {[offset: -1], ["ieri"]},
+            {[offset: 0], ["oggi"]},
+            {[offset: 1], ["domani"]},
+            {[offset: 2], ["dopodomani"]}
           ],
           es: [
             {[offset: -2], ["anteayer", "antes de ayer"]},
@@ -479,6 +537,18 @@ defmodule Reckon.Grammar.Dates do
             {[unit: :year, offset: 0], ["cette année"]},
             {[unit: :year, offset: 1], ["l'année prochaine", "l'an prochain"]}
           ],
+          it: [
+            {[offset: [-2, 2]], {:not_said, "counted from now, as in the rule after_now"}},
+            {[unit: :week, offset: -1], ["la settimana scorsa", "la scorsa settimana"]},
+            {[unit: :week, offset: 0], ["questa settimana"]},
+            {[unit: :week, offset: 1], ["la prossima settimana", "la settimana prossima"]},
+            {[unit: :month, offset: -1], ["il mese scorso", "lo scorso mese"]},
+            {[unit: :month, offset: 0], ["questo mese"]},
+            {[unit: :month, offset: 1], ["il prossimo mese", "il mese prossimo"]},
+            {[unit: :year, offset: -1], ["l'anno scorso", "lo scorso anno"]},
+            {[unit: :year, offset: 0], ["quest'anno"]},
+            {[unit: :year, offset: 1], ["il prossimo anno", "l'anno prossimo"]}
+          ],
           es: [
             {[offset: 2], {:not_said, "counted from now, as in the rule after_now"}},
             {[unit: :week, offset: -2], ["la semana antepasada"]},
@@ -534,6 +604,11 @@ defmodule Reckon.Grammar.Dates do
             {[offset: 0], ["ce trimestre"]},
             {[offset: 1], ["le trimestre prochain"]}
           ],
+          it: [
+            {[offset: -1], ["lo scorso trimestre"]},
+            {[offset: 0], ["questo trimestre"]},
+            {[offset: 1], ["il prossimo trimestre"]}
+          ],
           es: [
             {[offset: -1], ["el trimestre pasado"]},
             {[offset: 0], ["este trimestre"]},
@@ -572,6 +647,11 @@ defmodule Reckon.Grammar.Dates do
             {[side: :next], ["{day} prochain"]},
             {[side: :last], ["{day} dernier"]}
           ],
+          it: [
+            {[side: :coming], ["[questo] {day}"]},
+            {[side: :next], ["{day} prossimo", "[il] prossimo {day}"]},
+            {[side: :last], ["{day} scorso", "[lo] scorso {day}"]}
+          ],
           es: [
             {[side: :coming], ["[(el|este)] {day}"]},
             {[side: :next], ["el próximo {day}", "el {day} (próximo|que viene)"]},
@@ -599,6 +679,10 @@ defmodule Reckon.Grammar.Dates do
             {[offset: -1], ["{day} de la semaine dernière"]},
             {[offset: 1], ["{day} de la semaine prochaine"]}
           ],
+          it: [
+            {[offset: -1], ["{day} della settimana scorsa"]},
+            {[offset: 1], ["{day} della (prossima settimana|settimana prossima)"]}
+          ],
           es: [
             {[offset: -1], ["{day} de la semana pasada"]},
             {[offset: 1], ["{day} de la (próxima semana|semana que viene)"]}
@@ -618,6 +702,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["{weekday}[,] {date}"],
           de: ["{weekday}, [den] {date}"],
           fr: ["[le] {weekday} {date}"],
+          it: ["{weekday}[,] {date}"],
           es: ["[el] {weekday}[,] {date}"],
           ja: ["{date}{weekday}", "{date}\\({weekday.short}\\)"]
         },
@@ -642,6 +727,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[on] {date}"],
           de: ["[(am|der)] {date}"],
           fr: ["[le] {date}"],
+          it: ["{date}", "{date.il}"],
           es: ["[el] {date}"],
           ja: ["{date}[に]"]
         },
@@ -659,6 +745,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[on] {date}"],
           de: ["[am] {date}"],
           fr: ["[le] {date}"],
+          it: ["{date}", "{date.il}"],
           es: ["[el] {date}"],
           ja: ["{date}[に]"]
         },
@@ -676,6 +763,10 @@ defmodule Reckon.Grammar.Dates do
           ],
           de: [{[year: 325], ["5. Juni 325 n. Chr."]}, {[year: -43], ["5. Juni 44 v. Chr."]}],
           fr: [{[year: 325], ["5 juin 325 ap. J.-C."]}, {[year: -43], ["5 juin 44 av. J.-C."]}],
+          it: [
+            {[year: 325], ["5 giugno 325 (d.C.|d. C.)"]},
+            {[year: -43], ["5 giugno 44 (a.C.|a. C.)"]}
+          ],
           es: [
             {[year: 325], ["5 de junio de 325 (d. C.|d.C.)"]},
             {[year: -43], ["5 de junio de 44 (a. C.|a.C.)"]}
@@ -695,6 +786,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["March 44 (BC|BCE)"],
           de: ["März 44 v. Chr."],
           fr: ["mars 44 av. J.-C."],
+          it: ["marzo 44 (a.C.|a. C.)"],
           es: ["marzo de 44 (a. C.|a.C.)"],
           ja: ["紀元前44年3月"]
         },
@@ -712,7 +804,14 @@ defmodule Reckon.Grammar.Dates do
                do: {year, month, day}
              )}
         ],
-        said: %{en: ["{date}"], de: ["{date}"], fr: ["{date}"], es: ["{date}"], ja: ["{date}"]},
+        said: %{
+          en: ["{date}"],
+          de: ["{date}"],
+          fr: ["{date}"],
+          es: ["{date}"],
+          it: ["{date}"],
+          ja: ["{date}"]
+        },
         tree: :refused
       },
       %{
@@ -723,6 +822,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[in] {month}"],
           de: ["[im] {month}"],
           fr: ["[en] {month}", "au mois {month.of}"],
+          it: ["[a] {month}"],
           es: ["[en] {month}"],
           ja: ["{month}[に]"]
         },
@@ -736,6 +836,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[in] {month} {year}"],
           de: ["[im] {month} {year}"],
           fr: ["[en] {month} {year}"],
+          it: ["[a] {month} [del ]{year}"],
           es: ["[en] {month} de[l] {year}"],
           ja: ["{year}年{month}[に]"]
         },
@@ -752,6 +853,10 @@ defmodule Reckon.Grammar.Dates do
             {[side: :last], ["(letzten|letzter) {month}"]}
           ],
           fr: [{[side: :next], ["{month} prochain"]}, {[side: :last], ["{month} dernier"]}],
+          it: [
+            {[side: :next], ["{month} prossimo", "prossimo {month}"]},
+            {[side: :last], ["{month} scorso", "scorso {month}"]}
+          ],
           es: [
             {[side: :next], ["próximo {month}", "{month} próximo"]},
             {[side: :last], ["{month} pasado", "pasado {month}"]}
@@ -777,6 +882,10 @@ defmodule Reckon.Grammar.Dates do
             {[offset: -1], ["{date} [de] l'année dernière"]},
             {[offset: 1], ["{date} [de] l'année prochaine"]}
           ],
+          it: [
+            {[offset: -1], ["{date} dell'anno scorso"]},
+            {[offset: 1], ["{date} (dell'anno prossimo|del prossimo anno)"]}
+          ],
           es: [
             {[offset: -1], ["{date} del año pasado"]},
             {[offset: 1], ["{date} del (año que viene|próximo año)"]}
@@ -796,6 +905,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["in {year}"],
           de: ["in {year}", "im Jahr {year}"],
           fr: ["en {year}"],
+          it: ["nel {year}"],
           es: ["en {year}"],
           ja: ["{year}年[に]"]
         },
@@ -814,6 +924,7 @@ defmodule Reckon.Grammar.Dates do
             "Q{quarter.number}"
           ],
           fr: ["[(le|au)] {quarter.m} trimestre", "T{quarter.number}"],
+          it: ["[(il|nel)] {quarter.m} trimestre", "T{quarter.number}"],
           es: ["[(el|en el)] {quarter.m} trimestre", "T{quarter.number}"],
           ja: ["{quarter}四半期"]
         },
@@ -831,6 +942,7 @@ defmodule Reckon.Grammar.Dates do
             "{quarter.es} Quartal {year}"
           ],
           fr: ["T{quarter.number} {year}", "[au] {quarter.m} trimestre [de] {year}"],
+          it: ["T{quarter.number} {year}", "{quarter.m} trimestre (del|) {year}"],
           es: ["T{quarter.number} {year}", "{quarter.m} trimestre de {year}"],
           ja: ["{year}年第{quarter.number}四半期"]
         },
@@ -866,6 +978,12 @@ defmodule Reckon.Grammar.Dates do
             {[period: :this_year], ["[le] {position.m} vendredi de (l'|cette )année"]},
             {[period: :half], ["{position.m} vendredi du premier semestre 2027"]},
             {[period: :quarter], ["{position.m} vendredi du T2 2027"]}
+          ],
+          it: [
+            {[period: :year], ["[(il|l')] {position.m} venerdì del 2027"]},
+            {[period: :this_year], ["{position.m} venerdì (dell'anno|di quest'anno)"]},
+            {[period: :half], ["{position.m} venerdì del primo semestre del 2027"]},
+            {[period: :quarter], ["{position.m} venerdì del T2 2027"]}
           ],
           es: [
             {[period: :year], ["[el] {position.m} viernes de 2027"]},
@@ -904,6 +1022,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[in] [the] {position} week (of|in) {month}"],
           de: ["[die] {position.e} Woche im {month}", "in der {position.en} {month}woche"],
           fr: ["[(la|dans la)] {position.f} semaine {month.of}"],
+          it: ["[(la|nella)] {position.f} settimana di {month}"],
           es: ["[(la|en la)] {position.f} semana de {month}"],
           ja: ["{month}[の]{position}週[に]"]
         },
@@ -917,6 +1036,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[in the] {position} week of {month} {year}"],
           de: ["{position.e} Woche im {month} {year}"],
           fr: ["{position.f} semaine {month.of} {year}"],
+          it: ["{position.f} settimana di {month} {year}"],
           es: ["{position.f} semana de {month} de {year}"],
           ja: ["{year}年{month}[の]{position}週"]
         },
@@ -939,6 +1059,10 @@ defmodule Reckon.Grammar.Dates do
             {[offset: 0], ["la {position.f} semaine du mois"]},
             {[offset: 1], ["la {position.f} semaine du mois prochain"]}
           ],
+          it: [
+            {[offset: 0], ["la {position.f} settimana (del|di questo) mese"]},
+            {[offset: 1], ["la {position.f} settimana del (prossimo mese|mese prossimo)"]}
+          ],
           es: [
             {[offset: 0], ["la {position.f} semana (del|de este) mes"]},
             {[offset: 1], ["la {position.f} semana del (próximo mes|mes que viene)"]}
@@ -955,6 +1079,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[the] week of {date.main}"],
           de: ["[die] Woche vom {date.main}"],
           fr: ["[la] semaine du {date.main}"],
+          it: ["[la] settimana {date.del}"],
           es: ["[la] semana del {date.main}"],
           ja: ["{date.main}の週"]
         },
@@ -994,6 +1119,17 @@ defmodule Reckon.Grammar.Dates do
             {[unit: :year, offset: 0], ["[le] {position.m} jour de l'année"]},
             {[unit: :year, offset: 1], ["[le] {position.m} jour de l'année prochaine"]}
           ],
+          it: [
+            {[unit: :week, offset: 0], ["{position.m} giorno (della|di questa) settimana"]},
+            {[unit: :week, offset: 1],
+             ["{position.m} giorno della (prossima settimana|settimana prossima)"]},
+            {[unit: :month, offset: 0], ["{position.m} giorno (del|di questo) mese"]},
+            {[unit: :month, offset: 1],
+             ["{position.m} giorno del (prossimo mese|mese prossimo)"]},
+            {[unit: :year, offset: 0], ["{position.m} giorno (dell'anno|di quest'anno)"]},
+            {[unit: :year, offset: 1],
+             ["{position.m} giorno (del prossimo anno|dell'anno prossimo)"]}
+          ],
           es: [
             {[unit: :week, offset: 0], ["[el] {position.m} día de (la|esta) semana"]},
             {[unit: :week, offset: 1],
@@ -1029,6 +1165,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[the] first [day] of {month} {year}"],
           de: ["erster Tag im {month} {year}"],
           fr: ["[le] premier jour {month.of} {year}"],
+          it: ["[il] primo giorno di {month} {year}"],
           es: ["[el] primer día de {month} de {year}"],
           ja: ["{year}年{month}の(最初の日|初日)"]
         },
@@ -1042,6 +1179,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[the] last [day] of {month} {year}"],
           de: ["letzter Tag im {month} {year}"],
           fr: ["[le] dernier jour {month.of} {year}"],
+          it: ["[l']ultimo giorno di {month} {year}"],
           es: ["[el] último día de {month} de {year}"],
           ja: ["{year}年{month}(の最後の日|の最終日|末)"]
         },
@@ -1060,6 +1198,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[the] ({position}|{position.digits}) {day} (of|in) {month} {year}"],
           de: ["({position.er}|{position.digits}) {day} im {month} {year}"],
           fr: ["({position.m}|{position.digits}) {day} {month.of} {year}"],
+          it: ["({position.m}|{position.digits}) {day} di {month} [del ]{year}"],
           es: ["({position.m}|{position.digits}) {day} de {month} de {year}"],
           ja: ["{year}年{month}[の]{position}{day}"]
         },
@@ -1081,6 +1220,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["{length} (after|from) {date.main}"],
           de: ["{length} nach dem {date.main}"],
           fr: ["{length} après le {date.main}"],
+          it: ["{length} dopo {date.il}"],
           es: ["{length} después del {date.main}"],
           ja: ["{date.main}(の|から){length}後"]
         },
@@ -1094,6 +1234,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["the (third|3rd) day after June 5, 2027"],
           de: ["der (dritte|3.) Tag nach dem 5. Juni 2027"],
           fr: ["le (troisième|3e) jour après le 5 juin 2027"],
+          it: ["il (terzo|3º) giorno dopo il 5 giugno 2027"],
           es: ["el (tercer|3.er) día después del 5 de junio de 2027"],
           ja: {:not_said, "said as so many days after, in the rule after_date"}
         },
@@ -1107,6 +1248,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["{length} before {date.main}"],
           de: ["{length} vor dem {date.main}"],
           fr: ["{length} avant le {date.main}"],
+          it: ["{length} prima {date.del}"],
           es: ["{length} antes del {date.main}"],
           ja: ["{date.main}の{length}前"]
         },
@@ -1121,7 +1263,7 @@ defmodule Reckon.Grammar.Dates do
           length: {:length, @short_lengths}
         ],
         said:
-          Map.new([:en, :de, :fr, :es, :ja], fn locale ->
+          Map.new([:en, :de, :fr, :es, :it, :ja], fn locale ->
             {locale,
              [
                {[sign: :add], ["{date} + {length}"]},
@@ -1151,6 +1293,11 @@ defmodule Reckon.Grammar.Dates do
             {[unit: :quarter], ["5 juin 2027 + 1 trimestre"]},
             {[unit: :decade], ["5 juin 2027 + 1 décennie"]}
           ],
+          it: [
+            {[unit: :fortnight], {:not_said, "due settimane, as in the rule date_plus_length"}},
+            {[unit: :quarter], ["5 giugno 2027 + 1 trimestre"]},
+            {[unit: :decade], ["5 giugno 2027 + 1 decennio"]}
+          ],
           es: [
             {[unit: :fortnight], {:not_said, "dos semanas, as in the rule date_plus_length"}},
             {[unit: :quarter], ["5 de junio de 2027 + 1 trimestre"]},
@@ -1179,6 +1326,7 @@ defmodule Reckon.Grammar.Dates do
           ],
           de: {:not_said, "in zwei Wochen, as in the rule after_near_day"},
           fr: {:not_said, "en quinze, as in the rule after_near_day"},
+          it: {:not_said, "due settimane, as in the rule after_near_day"},
           es: {:not_said, "dos semanas, as in the rule after_near_day"},
           ja: {:not_said, "2週間, as in the rule after_near_day"}
         },
@@ -1214,6 +1362,10 @@ defmodule Reckon.Grammar.Dates do
             {[from: :tomorrow, length: {2, :week}], ["demain en quinze"]},
             {[from: :tomorrow], ["{length} après demain", "demain + {length}"]}
           ],
+          it: [
+            {[from: 5], ["{length} dopo venerdì", "venerdì + {length}"]},
+            {[from: :tomorrow], ["{length} dopo domani", "domani + {length}"]}
+          ],
           es: [
             {[from: 5], ["{length} después del viernes", "viernes + {length}"]},
             {[from: :tomorrow], ["{length} después de mañana", "mañana + {length}"]}
@@ -1236,6 +1388,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["2 weeks (on |from |)Friday", "Friday in 2 weeks"],
           de: ["Freitag in 2 Wochen"],
           fr: {:not_said, "written with the length first, `2 semaines après vendredi`"},
+          it: ["venerdì tra 2 settimane"],
           es: ["el viernes dentro de 2 semanas"],
           ja: ["金曜日の2週間後"]
         },
@@ -1249,6 +1402,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["1.5 years from now", "in 1.5 years", "in a year and a half"],
           de: ["in 1,5 Jahren", "in eineinhalb Jahren"],
           fr: ["dans 1,5 an", "dans un an et demi"],
+          it: ["tra 1,5 anni", "tra un anno e mezzo"],
           es: ["dentro de 1,5 años", "dentro de un año y medio"],
           ja: ["1年半後"]
         },
@@ -1262,6 +1416,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["a fortnight ago"],
           de: {:not_said, "zwei Wochen, as in the rule date_plus_length"},
           fr: {:not_said, "deux semaines, as in the rule date_plus_length"},
+          it: {:not_said, "due settimane, as in the rule date_plus_length"},
           es: {:not_said, "dos semanas, as in the rule date_plus_length"},
           ja: {:not_said, "2週間, as in the rule date_plus_length"}
         },
@@ -1275,6 +1430,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["due in 30 days", "invoice due in 30 days", "due 30 days from now"],
           de: ["fällig in 30 Tagen"],
           fr: ["échéance dans 30 jours"],
+          it: ["scade (tra|fra) 30 giorni"],
           es: ["vence (en|dentro de) 30 días"],
           ja: ["期限は30日後"]
         },
@@ -1288,6 +1444,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["paid 3 days ago"],
           de: ["bezahlt vor 3 Tagen"],
           fr: ["payé il y a 3 jours"],
+          it: ["pagato 3 giorni fa"],
           es: ["pagado hace 3 días"],
           ja: ["3日前に支払い"]
         },
@@ -1301,6 +1458,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["2027/(06/05|6/5)"],
           de: ["2027/(06/05|6/5)"],
           fr: ["2027/(06/05|6/5)"],
+          it: ["2027/(06/05|6/5)"],
           es: ["2027/(06/05|6/5)"],
           ja: ["2027/(06/05|6/5)"]
         },
@@ -1314,6 +1472,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[the ]Monday after next"],
           de: ["[am ]übernächsten Montag"],
           fr: {:not_said, "said with a length, `lundi en huit`"},
+          it: {:not_said, "said with a length, `lunedì tra due settimane`"},
           es: {:not_said, "said with a length, `el lunes en una semana`"},
           ja: {:not_said, "said with a week, `再来週の月曜日`"}
         },
@@ -1327,6 +1486,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[the ]Monday before last"],
           de: ["[am ]vorletzten Montag"],
           fr: {:not_said, "said with a week"},
+          it: {:not_said, "said with a week"},
           es: {:not_said, "said with a week"},
           ja: {:not_said, "said with a week, `先々週の月曜日`"}
         },
@@ -1340,6 +1500,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["in 3 days at 3pm", "3 days from now at 3pm"],
           de: ["in 3 Tagen um 15 Uhr"],
           fr: ["dans 3 jours à 15h"],
+          it: ["(tra|fra) 3 giorni alle 15:00"],
           es: ["(en|dentro de) 3 días a las 15:00"],
           ja: ["3日後の15時"]
         },
@@ -1353,6 +1514,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["call at 3pm in 2 days", "3pm in 2 days"],
           de: ["Anruf um 15 Uhr in 2 Tagen"],
           fr: ["appel à 15h dans 2 jours"],
+          it: ["alle 15:00 tra 2 giorni"],
           es: ["a las 15:00 en 2 días"],
           ja: {:not_said, "has the day first"}
         },
@@ -1366,6 +1528,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[rent due] (the|on the|by the) 15th"],
           de: ["(der|am|zum|bis zum) 15."],
           fr: ["[loyer dû] le 15"],
+          it: ["(il|il giorno) 15"],
           es: ["(el|el día) 15"],
           ja: ["15日[(に|まで)]"]
         },
@@ -1379,6 +1542,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["the 15th at 3pm"],
           de: ["am 15. um 15 Uhr"],
           fr: ["le 15 à 15h"],
+          it: ["il 15 alle 15:00"],
           es: ["el 15 a las 15:00"],
           ja: {:not_said, "a day and its time have a month too, `1月15日の15時`"}
         },
@@ -1392,6 +1556,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["the 15th + 3 days"],
           de: ["der 15. + 3 Tage"],
           fr: ["le 15 + 3 jours"],
+          it: ["il 15 + 3 giorni"],
           es: ["el 15 + 3 días"],
           ja: ["15日 + 3日間"]
         },
@@ -1405,6 +1570,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["the day following June 1, 2027"],
           de: ["der Folgetag des 1. Juni 2027"],
           fr: ["le lendemain du 1er juin 2027"],
+          it: ["il giorno (dopo il|successivo al) 1 giugno 2027"],
           es: ["el día siguiente al 1 de junio de 2027"],
           ja: ["2027年6月1日の翌日"]
         },
@@ -1418,6 +1584,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["the (day preceding|eve of) June 1, 2027"],
           de: ["der Vortag des 1. Juni 2027"],
           fr: ["la veille du 1er juin 2027"],
+          it: ["(la vigilia del|il giorno prima del) 1 giugno 2027"],
           es: ["(la víspera del|el día anterior al) 1 de junio de 2027"],
           ja: ["2027年6月1日の前日"]
         },
@@ -1431,6 +1598,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["90 days (from|starting|starting from|beginning) June 1, 2027"],
           de: ["90 Tage ab [dem] 1. Juni 2027"],
           fr: ["90 jours à (partir|compter) du 1er juin 2027"],
+          it: ["90 giorni (dal|a partire dal) 1 giugno 2027"],
           es: ["90 días (desde el|a partir del) 1 de junio de 2027"],
           ja: ["2027年6月1日から90日"]
         },
@@ -1444,6 +1612,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["[next] Friday [the] 13th"],
           de: ["Freitag, der 13.", "Freitag 13."],
           fr: ["vendredi [le] 13"],
+          it: ["venerdì 13"],
           es: ["[el] viernes 13"],
           ja: ["13日の金曜日", "13日金曜日", "13日\\(金\\)"]
         },
@@ -1457,6 +1626,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["last Friday [the] 13th"],
           de: ["letzter Freitag, der 13."],
           fr: ["vendredi 13 dernier", "vendredi dernier 13"],
+          it: ["venerdì 13 scorso"],
           es: ["[el] viernes 13 pasado"],
           ja: {:not_said, "says `前の` of a weekday and not of its day"}
         },
@@ -1470,6 +1640,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["days until Friday [the] 13th"],
           de: ["Tage bis Freitag, dem 13."],
           fr: ["jours jusqu'au vendredi 13"],
+          it: ["giorni fino a venerdì 13"],
           es: ["días hasta el viernes 13"],
           ja: ["13日の金曜日まで何日"]
         },
@@ -1483,6 +1654,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["Friday [the] 13th at 5pm"],
           de: ["Freitag, der 13. um 17 Uhr"],
           fr: ["vendredi le 13 à 17h"],
+          it: ["venerdì 13 alle 17:00"],
           es: ["[el] viernes 13 a las 17:00"],
           ja: ["13日\\(金\\)17時"]
         },
@@ -1496,6 +1668,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["3 days after Friday [the] 13th"],
           de: ["3 Tage nach Freitag, dem 13."],
           fr: ["3 jours après le vendredi 13"],
+          it: ["3 giorni dopo venerdì 13"],
           es: ["3 días después del viernes 13"],
           ja: ["13日の金曜日の3日後"]
         },
@@ -1509,6 +1682,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["Christmas (and|or) Easter"],
           de: ["Weihnachten (und|oder) Ostern"],
           fr: ["Noël (et|ou) Pâques"],
+          it: ["Natale (e|o) Pasqua"],
           es: ["Navidad (y|o) Pascua"],
           ja: ["クリスマス(と|か)イースター"]
         },
@@ -1524,6 +1698,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["June 5 and July 10"],
           de: ["5. Juni und 10. Juli"],
           fr: ["5 juin et 10 juillet"],
+          it: ["5 giugno e 10 luglio"],
           es: ["5 de junio y 10 de julio"],
           ja: ["6月5日と7月10日"]
         },
@@ -1537,6 +1712,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["June 5, 10 and 15"],
           de: ["5., 10. und 15. Juni"],
           fr: ["5, 10 et 15 juin"],
+          it: ["5, 10 e 15 giugno"],
           es: ["5, 10 y 15 de junio"],
           ja: ["6月5日、10日と15日"]
         },
@@ -1552,6 +1728,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["Monday and Friday"],
           de: ["Montag und Freitag"],
           fr: ["lundi et vendredi"],
+          it: ["lunedì e venerdì"],
           es: ["lunes y viernes"],
           ja: ["月曜日と金曜日"]
         },
@@ -1565,6 +1742,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["Monday and Friday next week"],
           de: ["Montag und Freitag nächste Woche"],
           fr: ["lundi et vendredi de la semaine prochaine"],
+          it: ["lunedì e venerdì della prossima settimana"],
           es: ["lunes y viernes de la próxima semana"],
           ja: ["来週の月曜日と金曜日"]
         },
@@ -1580,6 +1758,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["June 5 and July 10, 2028"],
           de: ["5. Juni und 10. Juli 2028"],
           fr: ["5 juin et 10 juillet 2028"],
+          it: ["5 giugno e 10 luglio 2028"],
           es: ["5 de junio y 10 de julio de 2028"],
           ja: {:not_said, "said with the year first, `2028年6月5日と7月10日`"}
         },
@@ -1593,6 +1772,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["Monday and Friday at 9am", "9am on Monday and Friday"],
           de: ["Montag und Freitag um 9 Uhr"],
           fr: ["lundi et vendredi à 9h"],
+          it: ["lunedì e venerdì alle 9"],
           es: ["lunes y viernes a las 9"],
           ja: ["月曜日と金曜日の9時"]
         },
@@ -1608,6 +1788,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["days until Christmas and Easter"],
           de: ["Tage bis Weihnachten und Ostern"],
           fr: ["jours jusqu'à Noël et Pâques"],
+          it: ["giorni fino a Natale e Pasqua"],
           es: ["días hasta Navidad y Pascua"],
           ja: ["クリスマスと復活祭まで何日"]
         },
@@ -1623,6 +1804,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["last 13th", "the last 13th"],
           de: ["letzten 13.", "am letzten 13."],
           fr: ["le 13 dernier", "le dernier 13"],
+          it: ["lo scorso 13", "il 13 scorso"],
           es: ["el pasado 13", "el 13 pasado"],
           ja: {:not_said, "a length, as the next 13 days are"}
         },
@@ -1636,6 +1818,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["next 13th", "the next 13th"],
           de: ["nächsten 13.", "am nächsten 13."],
           fr: ["le 13 prochain", "le prochain 13"],
+          it: ["il prossimo 13", "il 13 prossimo"],
           es: ["el próximo 13", "el 13 próximo"],
           ja: {:not_said, "a length, as the next 13 days are"}
         },
@@ -1649,6 +1832,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["Friday the 13th and Christmas", "Friday, the 13th and Christmas"],
           de: ["Freitag, der 13. und Weihnachten"],
           fr: ["vendredi 13 et Noël"],
+          it: ["venerdì 13 e Natale"],
           es: ["viernes 13 y Navidad"],
           ja: ["13日の金曜日とクリスマス"]
         },
@@ -1663,6 +1847,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["Friday the 13th and 20th"],
           de: ["Freitag, der 13. und 20."],
           fr: ["vendredi 13 et 20"],
+          it: ["venerdì 13 e 20"],
           es: ["viernes 13 y 20"],
           ja: ["13日の金曜日と20日の金曜日"]
         },
@@ -1677,6 +1862,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["the 13th and Christmas"],
           de: ["der 13. und Weihnachten"],
           fr: ["le 13 et Noël"],
+          it: ["il 13 e Natale"],
           es: ["el 13 y Navidad"],
           ja: ["13日とクリスマス"]
         },
@@ -1690,6 +1876,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["Friday the 13th and Christmas at 9am"],
           de: ["Freitag, der 13. und Weihnachten um 9 Uhr"],
           fr: ["vendredi 13 et Noël à 9h"],
+          it: ["venerdì 13 e Natale alle 9:00"],
           es: ["viernes 13 y Navidad a las 9:00"],
           ja: ["13日の金曜日とクリスマスの午前9時"]
         },
@@ -1705,6 +1892,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["Monday and Wednesday next week"],
           de: ["Montag und Mittwoch nächste Woche"],
           fr: ["lundi et mercredi de la semaine prochaine"],
+          it: ["lunedì e mercoledì della prossima settimana"],
           es: ["lunes y miércoles de la próxima semana"],
           ja: ["来週の月曜日と水曜日"]
         },
@@ -1720,6 +1908,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["3 days before Christmas (and|or) Easter"],
           de: ["3 Tage vor Weihnachten und Ostern"],
           fr: ["3 jours avant Noël et Pâques"],
+          it: ["3 giorni prima di Natale e Pasqua"],
           es: ["3 días antes de Navidad y Pascua"],
           ja: ["クリスマスとイースターの3日前"]
         },
@@ -1735,6 +1924,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["2 workdays before Christmas and Easter"],
           de: ["2 Werktage vor Weihnachten und Ostern"],
           fr: ["2 jours ouvrés avant Noël et Pâques"],
+          it: ["2 giorni lavorativi prima di Natale e Pasqua"],
           es: ["2 días laborables antes de Navidad y Pascua"],
           ja: ["クリスマスとイースターの2営業日前"]
         },
@@ -1750,6 +1940,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["half a day before Christmas"],
           de: ["einen halben Tag vor Weihnachten"],
           fr: ["une demi-journée avant Noël"],
+          it: ["mezza giornata prima di Natale"],
           es: ["medio día antes de Navidad"],
           ja: ["クリスマスの半日前"]
         },
@@ -1763,6 +1954,7 @@ defmodule Reckon.Grammar.Dates do
           en: ["2.5 days from now", "in 2.5 days"],
           de: ["in 2,5 Tagen"],
           fr: ["dans 2,5 jours"],
+          it: ["tra 2,5 giorni"],
           es: ["en 2,5 días"],
           ja: ["2.5日後"]
         },

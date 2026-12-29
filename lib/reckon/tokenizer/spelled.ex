@@ -14,8 +14,10 @@ defmodule Reckon.Tokenizer.Spelled do
   # A line that says `every` keeps its words, which `every two weeks` reads
   # itself.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Name
-  alias Reckon.{Currency, Lexicon, Locales, Plain, Units}
+  alias Reckon.{Currency, Language, Lexicon, Locales, Plain, Units}
   alias Reckon.Tokenizer.{KanjiNumerals, SpokenSums}
 
   @word ~r/\d+(?:[.,]\d+)?|[\p{L}\p{M}\x{00AD}]+/u
@@ -54,31 +56,6 @@ defmodule Reckon.Tokenizer.Spelled do
   # What is counted, up to the word before its price.
   @counted ~r/^((?:\s+[\p{L}'’-]+){1,4})\s+(?:\p{Sc}|\d)/u
 
-  # `€90 split into three`, `90 € partagés en quatre`
-  @shared_by %{
-    en:
-      ~r/(?:(?<!\p{L})(?:split|divided|shared|cut)\s+(?:\p{L}+\s+|\p{Sc}\d[\d.,]*\s+)?(?:into|in|by|between|among)|[\d€]\s*(?:between|among))\s+$/iu,
-    de: ~r/(?:(?<!\p{L})(?:auf|ver)?(?:ge)?teilt\s+(?:durch|auf|unter|in)|[\d€]\s*durch)\s+$/iu,
-    fr:
-      ~r/(?:(?<!\p{L})(?:divisé|partagé|réparti|coupé)e?s?\s+(?:en|entre|par)|[\d€]\s*entre)\s+$/iu,
-    es: ~r/(?<!\p{L})(?:dividid|repartid|compartid)[oa]s?\s+(?:en|entre|por)\s+$/iu
-  }
-
-  # `split four ways`, `auf vier aufteilen`
-  @ways_next %{
-    en: ~r/^\s+(?:ways|equal ways)(?!\p{L})/iu,
-    de: ~r/^\s+(?:aufteilen|verteilen|aufgeteilt|verteilt)(?!\p{L})/iu
-  }
-
-  # The words that stand between two values. `30 at twenty` and `twenty of 30` say
-  # what `30 at 20` and `20 of 30` do.
-  @between %{
-    en: ~w(of on off at for in to until after from before by with without over or and as),
-    de: ~w(von auf bei zu für in bis nach ab vor ohne seit gegen und oder),
-    fr: ~w(de sur à pour en après avant avec sans depuis dès et ou),
-    es: ~w(de sobre a en desde sin y o)
-  }
-
   # `twenty to 7pm` is a time.
   @half_day ~r/\d\s?[ap]\.?m/iu
 
@@ -96,7 +73,7 @@ defmodule Reckon.Tokenizer.Spelled do
   @spec digits(String.t(), Locales.tag(), MapSet.t(String.t()), :in_place | :everywhere) ::
           {String.t(), [Plain.replacement()]}
   def digits(text, locale, names, where \\ :in_place) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :kanji) do
       KanjiNumerals.digits(text, names)
     else
       words = words(text)
@@ -475,18 +452,15 @@ defmodule Reckon.Tokenizer.Spelled do
   end
 
   defp shared_by?(taken, %{locale: locale} = context) do
-    pattern = Map.fetch!(@shared_by, Locales.language(locale))
+    pattern = Language.fetch!(:spelled_shared_by, Locales.language(locale))
 
     Regex.match?(pattern, text_before(taken, context)) or ways?(taken, context)
   end
 
   defp ways?(taken, %{locale: locale} = context) do
-    language = Locales.language(locale)
+    ways = Language.get(:spelled_ways_next, Locales.language(locale))
 
-    case @ways_next do
-      %{^language => ways} -> Regex.match?(ways, text_after(taken, context))
-      _none -> false
-    end
+    not is_nil(ways) and Regex.match?(ways, text_after(taken, context))
   end
 
   # `five apples at $2`, `two €20 notes`.
@@ -554,7 +528,7 @@ defmodule Reckon.Tokenizer.Spelled do
   end
 
   defp between?(word, %{locale: locale}) do
-    word in Map.get(@between, Locales.language(locale), [])
+    word in Language.get(:spelled_between, Locales.language(locale), [])
   end
 
   # `45 € en deux` is half of it.
@@ -891,6 +865,8 @@ defmodule Reckon.Tokenizer.Spelled do
   end
 
   def written(replacements, text) do
+    replacements = apart(replacements, 0)
+
     {parts, position} =
       Enum.map_reduce(replacements, 0, fn {start, length, digits}, position ->
         {[binary_part(text, position, start - position), digits], start + length}
@@ -900,5 +876,19 @@ defmodule Reckon.Tokenizer.Spelled do
 
     {IO.iodata_to_binary([parts, rest]),
      Enum.map(replacements, fn {start, length, digits} -> {start, length, byte_size(digits)} end)}
+  end
+
+  # What two patterns have both found is written once: `fino a partire dalle 9` has a
+  # `fino a` and an `a partire dalle`.
+  defp apart([{start, _length, _digits} | rest], position) when start < position do
+    apart(rest, position)
+  end
+
+  defp apart([{start, length, _digits} = replacement | rest], _position) do
+    [replacement | apart(rest, start + length)]
+  end
+
+  defp apart([], _position) do
+    []
   end
 end

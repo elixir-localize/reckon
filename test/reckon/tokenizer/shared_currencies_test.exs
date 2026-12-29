@@ -50,9 +50,9 @@ defmodule Reckon.Tokenizer.SharedCurrenciesTest do
     reason = {:several_currencies, "francs", :CHF}
 
     messages =
-      for locale <- [:en, :de, :fr, :es, :ja], do: Refusal.message(reason, locale: locale)
+      for locale <- [:en, :de, :fr, :es, :it, :ja], do: Refusal.message(reason, locale: locale)
 
     assert Enum.all?(messages, &(&1 =~ "francs" and &1 =~ "CHF"))
-    assert length(Enum.uniq(messages)) == 5
+    assert length(Enum.uniq(messages)) == 6
   end
 end

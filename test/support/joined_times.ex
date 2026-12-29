@@ -66,6 +66,16 @@ defmodule Reckon.JoinedTimes do
       late: {"las 22:00", "a las 22:00"},
       midnight: {"medianoche", "a medianoche"}
     ],
+    it: [
+      hour: {"le 9:00", "alle 9:00"},
+      half: {"le 9 e mezza", "alle 9 e mezza"},
+      quarter: {"le 9 e un quarto", "alle 9 e un quarto"},
+      clock: {"le 14:45", "alle 14:45"},
+      noon: {"mezzogiorno", "a mezzogiorno"},
+      evening: {"le 6 di sera", "alle 6 di sera"},
+      late: {"le 22:00", "alle 22:00"},
+      midnight: {"mezzanotte", "a mezzanotte"}
+    ],
     ja: [
       hour: {"9時", "9時"},
       half: {"9時半", "9時半"},
@@ -124,6 +134,17 @@ defmodule Reckon.JoinedTimes do
       place: "$ en Tokio",
       lasting: "$ durante 2 horas"
     ],
+    it: [
+      alone: "$",
+      before: "3 ore prima di $",
+      after: "3 ore dopo $",
+      plus: "$ + 3 ore",
+      minus: "$ - 3 ore",
+      until: "ore fino a $",
+      how_long: "quanto manca a $",
+      place: "$ a Tokyo",
+      lasting: "$ per 2 ore"
+    ],
     ja: [
       alone: "$",
       before: "$の3時間前",
@@ -142,6 +163,7 @@ defmodule Reckon.JoinedTimes do
     de: ["* @", "* $"],
     fr: ["* @"],
     es: ["* @"],
+    it: ["* @"],
     ja: ["*の@", "*@"]
   }
 
@@ -150,7 +172,8 @@ defmodule Reckon.JoinedTimes do
     en: "@ %",
     de: "@ %",
     fr: "@ %",
-    es: "@ %"
+    es: "@ %",
+    it: "@ %"
   }
 
   @there %{
@@ -190,6 +213,15 @@ defmodule Reckon.JoinedTimes do
       month_day: "del 13",
       next_weekday: "del próximo viernes"
     ],
+    it: [
+      weekday: "di lunedì",
+      date: "del 5 giugno",
+      christmas: "di Natale",
+      tomorrow: "di domani",
+      named_day: "di venerdì 13",
+      month_day: "del 13",
+      next_weekday: "di venerdì prossimo"
+    ],
     ja: []
   }
 
@@ -199,6 +231,7 @@ defmodule Reckon.JoinedTimes do
     de: ["$1 und $2", "@1 und $2", "@1 und @2"],
     fr: ["$1 et $2", "@1 et $2", "@1 et @2"],
     es: ["$1 y $2", "@1 y $2", "@1 y @2"],
+    it: ["$1 e $2", "@1 e $2", "@1 e @2"],
     ja: ["$1と$2"]
   }
 
@@ -208,6 +241,7 @@ defmodule Reckon.JoinedTimes do
     de: "$ in Berlin und Tokio",
     fr: "$ à Berlin et Tokyo",
     es: "$ en Berlín y Tokio",
+    it: "$ a Berlino e Tokyo",
     ja: "ベルリンと東京の$"
   }
 
@@ -217,6 +251,7 @@ defmodule Reckon.JoinedTimes do
     de: "* bis $",
     fr: "* jusqu'à $",
     es: "* hasta $",
+    it: "* fino a $",
     ja: "*の$まで"
   }
 
@@ -226,6 +261,7 @@ defmodule Reckon.JoinedTimes do
     de: ["~ zu 20 $/Stunde", "20 $/Stunde ~"],
     fr: ["~ à 20 $/heure", "20 $/heure ~"],
     es: ["~ a 20 $/hora", "20 $/hora ~"],
+    it: ["~ a 20 $/ora", "20 $/ora ~"],
     ja: ["~まで時給20ドル", "時給20ドルで~まで"]
   }
 
@@ -237,6 +273,7 @@ defmodule Reckon.JoinedTimes do
     de: "$1 in Berlin und $2 in Tokio",
     fr: "$1 à Berlin et $2 à Tokyo",
     es: "$1 en Berlín y $2 en Tokio",
+    it: "$1 a Berlino e $2 a Tokyo",
     ja: "ベルリンの$1と東京の$2"
   }
 
@@ -245,6 +282,7 @@ defmodule Reckon.JoinedTimes do
     de: ["$1 bis $2", "von $1 bis $2", "zwischen $1 und $2"],
     fr: ["de $1 à $2", "de $1 jusqu'à $2", "entre $1 et $2"],
     es: ["de $1 a $2", "desde $1 hasta $2", "entre $1 y $2"],
+    it: ["da $1 a $2", "da $1 fino a $2", "tra $1 e $2"],
     ja: ["$1から$2", "$1から$2まで"]
   }
 
@@ -254,6 +292,7 @@ defmodule Reckon.JoinedTimes do
     de: [and: "$1 und $2", span: "$1 bis $2", span: "von $1 bis $2"],
     fr: [and: "$1 et $2", span: "de $1 à $2", span: "de $1 jusqu'à $2"],
     es: [and: "$1 y $2", span: "de $1 a $2", span: "desde $1 hasta $2"],
+    it: [and: "$1 e $2", span: "da $1 a $2", span: "da $1 fino a $2"],
     ja: [and: "$1と$2", span: "$1から$2", span: "$1から$2まで"]
   }
 
@@ -302,6 +341,17 @@ defmodule Reckon.JoinedTimes do
       lasting: "* @ durante 2 horas",
       before: "3 horas antes de * @",
       after: "3 horas después de * @"
+    ],
+    it: [
+      at: "* @",
+      at: "@ *",
+      times: "* @ 3 volte",
+      until: "* @ fino al 1º marzo 2030",
+      for: "* @ per 2 settimane",
+      place: "* @ a Tokyo",
+      lasting: "* @ per 2 ore",
+      before: "3 ore prima di * @",
+      after: "3 ore dopo * @"
     ],
     ja: [
       at: "*の@",
@@ -784,6 +834,22 @@ defmodule Reckon.JoinedTimes do
     |> String.replace(" a el ", " al ")
     |> String.replace("jusqu'à à ", "jusqu'à ")
     |> String.replace("jusqu'à le ", "jusqu'au ")
+    |> italian()
+  end
+
+  # `di le 9:00` is `delle 9:00`, and `a il 13` is `al 13`.
+  @doc false
+  @spec italian(String.t()) :: String.t()
+  def italian(words) do
+    Regex.replace(~r/(?<!\p{L})(da|di|a) (il|le|l') ?(?=\d)/u, words, fn _said, word, article ->
+      joined = %{"da" => "da", "di" => "de", "a" => "a"}[word]
+
+      case article do
+        "il" -> joined <> "l "
+        "le" -> joined <> "lle "
+        "l'" -> joined <> "ll'"
+      end
+    end)
   end
 
   defp context(now, locale) do

@@ -8,47 +8,14 @@ defmodule Reckon.Tokenizer.DayRanges do
   # The first day has to come before the second, and what follows the second may
   # not make another thing of it: `June 5 to 9 pm`, `6月1日から5日間`.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Months
-  alias Reckon.{Locales, Plain}
+  alias Reckon.{Language, Locales, Plain}
   alias Reckon.Tokenizer.Spelled
-
-  # `June 1-5`: a month, a day, what joins them and the other day.
-  @month_first %{
-    en:
-      ~r/(?<![\p{L}\p{N}])(?<month>\p{L}{3,9})\.? (?<first>\d{1,2})(?:st|nd|rd|th)?(?: ?[-–—] ?| (?:to|through|thru|until|till) (?:the )?)(?<last>\d{1,2})(?:st|nd|rd|th)?(?=\s*(?:$|[?!;)]|,(?!\d)|\.(?!\d)|\d{4}(?!\d)|(?:in(?! the (?:morning|afternoon|evening))|minus|plus|without|excluding)(?!\p{L})))/iu,
-    ja:
-      ~r/(?<month>\d{1,2}月)(?<first>\d{1,2})日(?:(?:から)(?=\d{1,2}日(?:まで|の|\s*$))|[-–—~〜～])(?<last>\d{1,2})(?=日(?!間|後|前|目))/u
-  }
-
-  # `between June 1 and 5`
-  @between_month_first %{
-    en:
-      ~r/(?<![\p{L}\p{N}])between (?<month>\p{L}{3,9})\.? (?<first>\d{1,2})(?:st|nd|rd|th)? and (?:the )?(?<last>\d{1,2})(?:st|nd|rd|th)?(?=\s*(?:$|[?!;)]|,(?!\d)|\.(?!\d)|\d{4}(?!\d)))/iu
-  }
-
-  # `1. bis 5. Juni`, where the month comes last.
-  @month_last %{
-    en: [
-      ~r/(?<![\p{L}\p{N}.,:\/-])(?<first>\d{1,2})(?:st|nd|rd|th)?(?: ?[-–—] ?| (?:to|through|until|till) (?:the )?)(?<last>\d{1,2})(?:st|nd|rd|th)? (?:of )?(?<month>\p{L}{3,9})(?!\p{L})/iu,
-      ~r/(?<![\p{L}\p{N}])between (?:the )?(?<first>\d{1,2})(?:st|nd|rd|th)? and (?:the )?(?<last>\d{1,2})(?:st|nd|rd|th)? (?:of )?(?<month>\p{L}{3,9})(?!\p{L})/iu
-    ],
-    de: [
-      ~r/(?<![\p{L}\p{N}.,:\/-])(?<first>\d{1,2})\.(?: ?[-–—] ?| bis (?:zum |einschließlich )?)(?<last>\d{1,2})\. (?<month>\p{L}{3,9})(?!\p{L})/iu,
-      ~r/(?<![\p{L}\p{N}])zwischen (?:dem )?(?<first>\d{1,2})\. und (?:dem )?(?<last>\d{1,2})\. (?<month>\p{L}{3,9})(?!\p{L})/iu
-    ],
-    fr: [
-      ~r/(?<![\p{L}\p{N}.,:\/-])(?<first>\d{1,2})(?:er)?(?: ?[-–—] ?| (?:au|jusqu['’]au) )(?<last>\d{1,2})(?:er)? (?<month>\p{L}{3,9})(?!\p{L})/iu,
-      ~r/(?<![\p{L}\p{N}])entre le (?<first>\d{1,2})(?:er)? et (?:le )?(?<last>\d{1,2})(?:er)? (?<month>\p{L}{3,9})(?!\p{L})/iu
-    ],
-    es: [
-      ~r/(?<![\p{L}\p{N}.,:\/-])(?<first>\d{1,2})(?: ?[-–—] ?| (?:al|hasta el|a) )(?<last>\d{1,2}) de (?<month>\p{L}{3,10})(?!\p{L})/iu,
-      ~r/(?<![\p{L}\p{N}])entre el (?<first>\d{1,2}) y (?:el )?(?<last>\d{1,2}) de (?<month>\p{L}{3,10})(?!\p{L})/iu
-    ]
-  }
 
   # What joins the days where it is no word for `to`, and the word that is.
   @unlike_to ~r/^\s*(?:[-–—~〜～]|(?:through|thru|until|till)(?!\p{L}).*|jusqu.*)\s*$/iu
-  @to %{en: " to ", de: " bis ", fr: " au ", es: " al ", ja: "から"}
 
   @doc false
   @spec digits(String.t(), Locales.tag()) :: {String.t(), [Plain.replacement()]}
@@ -56,14 +23,17 @@ defmodule Reckon.Tokenizer.DayRanges do
     language = Locales.language(locale)
 
     first =
-      [Map.get(@month_first, language), Map.get(@between_month_first, language)]
+      [
+        Language.get(:day_ranges_month_first, language),
+        Language.get(:day_ranges_between_month_first, language)
+      ]
       |> Enum.reject(&is_nil/1)
       |> Enum.flat_map(&found(&1, text, language, locale))
       |> Enum.flat_map(&said_again(&1, :last, text, language))
 
     last =
-      @month_last
-      |> Map.get(language, [])
+      :day_ranges_month_last
+      |> Language.get(language, [])
       |> Enum.flat_map(&found(&1, text, language, locale))
       |> Enum.flat_map(&said_again(&1, :first, text, language))
 
@@ -91,7 +61,7 @@ defmodule Reckon.Tokenizer.DayRanges do
 
   defp after_month?(text, {start, _length}, language, locale) do
     case Regex.run(~r/(\p{L}{3,9})\.? $/u, binary_part(text, 0, start)) do
-      [_all, word] -> language == :en and month?(word, language, locale)
+      [_all, word] -> trait?(language, :month_before_day) and month?(word, language, locale)
       nil -> false
     end
   end
@@ -108,7 +78,7 @@ defmodule Reckon.Tokenizer.DayRanges do
   # `1-5` and `1 through 5` are written as `1 to 5` is.
   defp joins(joined, {start, length}, language) do
     if Regex.match?(@unlike_to, joined) do
-      [{start, length, Map.fetch!(@to, language)}]
+      [{start, length, Language.fetch!(:day_ranges_to, language)}]
     else
       []
     end
@@ -131,7 +101,7 @@ defmodule Reckon.Tokenizer.DayRanges do
 
   # The day with its month, as its language writes the two.
   defp with_month(text, month, {_first, {start, length} = last}, :last, language) do
-    if language == :ja do
+    if trait?(language, :particles) do
       [{start, length, slice(text, month) <> slice(text, last)}]
     else
       [{start, length, "#{slice(text, month)} #{slice(text, last)}"}]

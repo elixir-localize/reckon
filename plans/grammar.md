@@ -6,7 +6,7 @@ Reckon was tested line by line, and each line tested was one that somebody had t
 
 ## The shape of it
 
-* **`Reckon.Grammar`** — the rules, as data. A rule is one thing that can be asked. It has the slots that vary in it, the ways each of the five languages says it, or the reason that a language does not, and the tree it makes.
+* **`Reckon.Grammar`** — the rules, as data. A rule is one thing that can be asked. It has the slots that vary in it, the ways each of the six languages says it, or the reason that a language does not, and the tree it makes.
 
 * **`Reckon.Tree`** — the tree of a line, which is public and the same whatever the language. `Reckon.parse/2` returns it and `Reckon.Line` holds it.
 

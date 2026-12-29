@@ -56,7 +56,7 @@ defmodule Reckon.Grammar do
     World
   }
 
-  @languages [:en, :de, :fr, :es, :ja]
+  @languages Reckon.Language.codes()
 
   @typedoc "The values of a rule's slots."
   @type slots :: %{atom() => term()}
@@ -160,10 +160,10 @@ defmodule Reckon.Grammar do
   ### Examples
 
       iex> Reckon.Grammar.languages()
-      [:en, :de, :fr, :es, :ja]
+      [:en, :de, :fr, :es, :it, :ja]
 
   """
-  @spec languages() :: [:de | :en | :es | :fr | :ja, ...]
+  @spec languages() :: [:de | :en | :es | :fr | :it | :ja, ...]
   def languages do
     @languages
   end

@@ -9,16 +9,16 @@ defmodule Reckon.Tokenizer.StatedTax do
   # tax in it already, `£120 inc VAT 20%`, is left to be refused, since the line
   # does not say which of three amounts is wanted.
 
-  alias Reckon.Token
+  alias Reckon.{Language, Token}
 
   @amounts [:number, :money, :variable, :line_ref]
   # `£100 plus VAT 20%`
-  @plus ~w(plus más zzgl zzgl. zuzüglich)
+  @plus Language.words(:stated_tax_plus)
 
   @adding [:plus, :minus, :on, :off, :of]
 
   # `€45 plus VAT of 21%`, `45 € más IVA del 21 %`
-  @linking ~w(of at von de del)
+  @linking Language.words(:stated_tax_linking)
 
   # `4500円に消費税10%を足す`
   @added ~w(足す 加える 加算 プラス)
@@ -49,7 +49,7 @@ defmodule Reckon.Tokenizer.StatedTax do
 
   # `VAT of 20% on £100`
   defp stated([%Token{kind: :tax} = tax, %Token{source: linking} = of, rate, on | rest], nil)
-       when linking in ["of", "von", "de", "del"] and rate.kind == :percentage do
+       when linking in @linking and rate.kind == :percentage do
     [first | rest] = stated([tax, rate, on | rest], nil)
 
     [first, word(of) | rest]

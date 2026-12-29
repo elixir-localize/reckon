@@ -6,7 +6,7 @@ defmodule Reckon.Grammar.Sheets do
 
   """
 
-  @every_locale [:en, :de, :fr, :es, :ja]
+  @every_locale [:en, :de, :fr, :es, :it, :ja]
 
   @doc false
   def rules do
@@ -41,6 +41,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["VAT = 20%\nVAT on {money.main}"],
           de: ["MwSt = 20 %\nMwSt auf {money.main}"],
           fr: ["TVA = 20 %\nTVA sur {money.main}"],
+          it: ["IVA = 20%\nIVA su {money.main}"],
           es: ["IVA = 20 %\nIVA sobre {money.main}"],
           ja: ["消費税 = 20%\n{money.main}の消費税"]
         },
@@ -74,6 +75,14 @@ defmodule Reckon.Grammar.Sheets do
             {[kind: :count], ["10\n20\n60\nnombre"]},
             {[kind: :minimum], ["10\n20\n60\nminimum"]},
             {[kind: :maximum], ["10\n20\n60\nmaximum"]}
+          ],
+          it: [
+            {[kind: :sum], ["10\n20\n60\n(totale|somma|subtotale)"]},
+            {[kind: :average], ["10\n20\n60\nmedia"]},
+            {[kind: :median], ["10\n20\n60\nmediana"]},
+            {[kind: :count], ["10\n20\n60\nconteggio"]},
+            {[kind: :minimum], ["10\n20\n60\nminimo"]},
+            {[kind: :maximum], ["10\n20\n60\nmassimo"]}
           ],
           es: [
             {[kind: :sum], ["10\n20\n60\n(total|suma|subtotal)"]},
@@ -125,6 +134,12 @@ defmodule Reckon.Grammar.Sheets do
             {[event: :moonrise], ["lever de [la] lune à Tokyo le {date.main}"]},
             {[event: :moonset], ["coucher de [la] lune à Tokyo le {date.main}"]}
           ],
+          it: [
+            {[event: :sunrise], ["(alba|sorgere del sole) a Tokyo {date.il}"]},
+            {[event: :sunset], ["(tramonto|tramonto del sole) a Tokyo {date.il}"]},
+            {[event: :moonrise], ["(sorgere|levata) della luna a Tokyo {date.il}"]},
+            {[event: :moonset], ["tramonto della luna a Tokyo {date.il}"]}
+          ],
           es: [
             {[event: :sunrise], ["(amanecer|salida del sol) en Tokio el {date.main}"]},
             {[event: :sunset], ["(atardecer|puesta del sol) en Tokio el {date.main}"]},
@@ -148,6 +163,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["(moon phase|phase of the moon) on {date.main}"],
           de: ["Mondphase am {date.main}"],
           fr: ["phase (de la lune|lunaire) le {date.main}"],
+          it: ["fase (lunare|della luna) {date.il}"],
           es: ["fase (lunar|de la luna) el {date.main}"],
           ja: ["{date.main}の月相"]
         },
@@ -166,6 +182,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["{date.main} in Hebrew"],
           de: ["{date.main} (→|in) hebräisch"],
           fr: ["{date.main} en hébreu"],
+          it: ["{date.main} nel calendario ebraico"],
           es: ["{date.main} en hebreo"],
           ja: ["{date.main}をユダヤ暦で"]
         },
@@ -179,6 +196,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["(circa|around|about) {year}"],
           de: ["(circa|ca.|etwa|um) {year}"],
           fr: ["(circa|vers|environ) {year}"],
+          it: ["(circa|verso il|intorno al) {year}"],
           es: ["(circa|hacia|alrededor de) {year}"],
           ja: ["{year}年(頃|ごろ)", "約{year}年"]
         },
@@ -192,6 +210,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["€50\n€30\n10% of (total|the total)", "€50\n€30\nwhat is 10% of the total"],
           de: ["50 €\n30 €\n10 % (von|der|von der) Summe"],
           fr: ["50 €\n30 €\n10 % (de|du) total"],
+          it: ["50 €\n30 €\n10% (di|del) totale"],
           es: ["50 €\n30 €\n10 % (de|del) total"],
           ja: ["€50\n€30\n合計の10%"]
         },
@@ -205,6 +224,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["€50\n€30\ntotal (+|plus) 10%"],
           de: ["50 €\n30 €\nSumme (+|plus) 10 %"],
           fr: ["50 €\n30 €\ntotal (+|plus) 10 %"],
+          it: ["50 €\n30 €\ntotale (+|più) 10%"],
           es: ["50 €\n30 €\ntotal (+|más) 10 %"],
           ja: ["€50\n€30\n合計+10%"]
         },
@@ -218,6 +238,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["€50\n€30\ntotal (/|divided by) 4"],
           de: ["50 €\n30 €\nSumme (/|geteilt durch) 4"],
           fr: ["50 €\n30 €\ntotal (/|divisé par) 4"],
+          it: ["50 €\n30 €\ntotale (/|diviso|diviso per) 4"],
           es: ["50 €\n30 €\ntotal (/|dividido entre|entre) 4"],
           ja: ["€50\n€30\n合計/4", "€50\n€30\n合計を4人で割る"]
         },
@@ -241,6 +262,7 @@ defmodule Reckon.Grammar.Sheets do
             "budget = 80 €\n(partager|diviser) budget entre 4 personnes",
             "budget = 80 €\nbudget partagé entre 4 personnes"
           ],
+          it: ["budget = 80 €\ndividere budget tra 4 persone", "budget = 80 €\nbudget diviso 4"],
           es: [
             "presupuesto = 80 €\nrepartir presupuesto entre 4 personas",
             "presupuesto = 80 €\npresupuesto dividido entre 4"
@@ -257,6 +279,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["launch = June 5, 2027\n(days until|how many days until) launch"],
           de: ["Start = 5. Juni 2027\n(Tage bis|wie viele Tage bis) Start"],
           fr: ["départ = 5 juin 2027\n(jours jusqu'à|combien de jours avant) départ"],
+          it: ["partenza = 5 giugno 2027\n(giorni fino a|quanti giorni fino a) partenza"],
           es: ["salida = 5 de junio de 2027\n(días hasta|cuántos días hasta) salida"],
           ja: ["開始 = 2027年6月5日\n開始まで何日", "開始 = 2027年6月5日\n開始まであと何日"]
         },
@@ -270,6 +293,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["meeting = 6pm\nmeeting (in |)Tokyo"],
           de: ["Treffen = 18 Uhr\nTreffen (in |)Tokio"],
           fr: ["réunion = 18:00\nréunion (à |)Tokyo"],
+          it: ["riunione = 18:00\nriunione (a |)Tokyo"],
           es: ["reunión = 18:00\nreunión (en |)Tokio"],
           ja: ["会議 = 18時\n東京の会議"]
         },
@@ -283,6 +307,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["meeting = 6pm\nmeeting to Tokyo", "meeting = tomorrow at 6pm\nmeeting to Tokyo"],
           de: [{:not_said, "`nach Tokio` is said of a journey"}],
           fr: [{:not_said, "the same word says where a time is"}],
+          it: {:not_said, "`a Tokyo` is where the time is"},
           es: [{:not_said, "`a Tokio` is said of a journey"}],
           ja: ["会議 = 18時\n会議を東京で"]
         },
@@ -296,6 +321,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["arrival = now\narrival (in|to) Tokyo"],
           de: ["Ankunft = jetzt\nAnkunft in Tokio"],
           fr: ["arrivée = maintenant\narrivée à Tokyo"],
+          it: ["arrivo = adesso\narrivo a Tokyo"],
           es: ["llegada = ahora\nllegada en Tokio"],
           ja: ["到着 = 今\n到着を東京で"]
         },
@@ -309,6 +335,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["hours = 6.5\n3 hours"],
           de: ["Stunden = 6,5\n3 Stunden"],
           fr: ["heures = 6,5\n3 heures"],
+          it: ["ore = 6,5\n3 ore"],
           es: ["horas = 6,5\n3 horas"],
           ja: {:not_said, "writes its units without a space, and a name needs one"}
         },
@@ -322,6 +349,7 @@ defmodule Reckon.Grammar.Sheets do
           en: ["budget + 5", "prev + 1"],
           de: ["Budget + 5"],
           fr: ["budget + 5"],
+          it: ["budget + 5"],
           es: ["presupuesto + 5"],
           ja: ["予算 + 5"]
         },

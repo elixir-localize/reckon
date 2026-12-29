@@ -4,19 +4,8 @@ defmodule Reckon.Sky.Side do
   # The `next` of `next sunset`, which may be tomorrow's, and the `last` of `last
   # sunrise`. `Reckon.Sky.Phases` reads its own, since a phase always has a side.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Sky.Phases
-
-  @sides %{
-    en: %{next: ~w(next), last: ~w(last previous)},
-    de: %{
-      next: ~w(nächster nächste nächsten),
-      last: ~w(letzter letzte letzten vorheriger vorherigen)
-    },
-    fr: %{next: ~w(prochain prochaine), last: ~w(dernier dernière précédent précédente)},
-    es: %{next: ~w(próximo próxima siguiente), last: ~w(último última anterior)},
-    ja: %{next: ~w(次 次回 今度), last: ~w(前回)}
-  }
 
   @type t :: :next | :last
 
@@ -60,7 +49,7 @@ defmodule Reckon.Sky.Side do
 
   defp side(%Token{source: source}, locale) do
     word = String.downcase(String.trim(source))
-    sides = Map.fetch!(@sides, Locales.language(locale))
+    sides = Language.fetch!(:side_sides, Locales.language(locale))
 
     Enum.find([:next, :last], &(word in Map.fetch!(sides, &1)))
   end

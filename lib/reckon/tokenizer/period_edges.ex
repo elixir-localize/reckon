@@ -11,76 +11,10 @@ defmodule Reckon.Tokenizer.PeriodEdges do
   # This runs after `Reckon.Tokenizer.PeriodParts`, which makes one token of
   # `the second quarter of 2027`.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Tokenizer.PeriodParts
 
-  @edges %{
-    en: %{"start" => 1, "beginning" => 1, "end" => -1},
-    de: %{"anfang" => 1, "beginn" => 1, "ende" => -1},
-    fr: %{"début" => 1, "fin" => -1},
-    es: %{
-      "inicio" => 1,
-      "comienzo" => 1,
-      "principio" => 1,
-      "fin" => -1,
-      "final" => -1
-    },
-    ja: %{"初日" => 1, "末日" => -1, "末" => -1}
-  }
-
-  @stretches %{
-    en: %{"early" => :early, "mid" => :middle, "middle" => :middle, "late" => :late},
-    de: %{"mitte" => :middle},
-    fr: %{"mi" => :middle, "milieu" => :middle},
-    es: %{
-      "principios" => :early,
-      "comienzos" => :early,
-      "inicios" => :early,
-      "mediados" => :middle,
-      "finales" => :late,
-      "fines" => :late
-    },
-    ja: %{
-      "初め" => :early,
-      "始め" => :early,
-      "はじめ" => :early,
-      "上旬" => :early,
-      "中旬" => :middle,
-      "半ば" => :middle,
-      "下旬" => :late
-    }
-  }
-
-  # One word with the period in it, which is the one the line is read in.
-  @one_word %{
-    en: %{
-      "month-end" => {:month, -1},
-      "quarter-end" => {:quarter, -1},
-      "year-end" => {:year, -1}
-    },
-    de: %{
-      "monatsanfang" => {:month, 1},
-      "monatsbeginn" => {:month, 1},
-      "monatsende" => {:month, -1},
-      "quartalsanfang" => {:quarter, 1},
-      "quartalsbeginn" => {:quarter, 1},
-      "quartalsende" => {:quarter, -1},
-      "jahresanfang" => {:year, 1},
-      "jahresbeginn" => {:year, 1},
-      "jahresende" => {:year, -1}
-    },
-    ja: %{
-      "月初" => {:month, 1},
-      "月末" => {:month, -1},
-      "年初" => {:year, 1},
-      "年末" => {:year, -1}
-    }
-  }
-
   @units %{"week" => :week, "month" => :month, "quarter" => :quarter, "year" => :year}
-
-  # `nach`, and not the `ab` that counts from the first day.
-  @after_words %{en: "after", de: "nach", fr: "après", es: "después"}
 
   @ranks %{
     "minute" => 1,
@@ -105,9 +39,9 @@ defmodule Reckon.Tokenizer.PeriodEdges do
     context = %{
       language: language,
       locale: locale,
-      edges: Map.fetch!(@edges, language),
-      stretches: Map.fetch!(@stretches, language),
-      one_word: Map.get(@one_word, language, %{})
+      edges: Language.fetch!(:period_edges_edges, language),
+      stretches: Language.fetch!(:period_edges_stretches, language),
+      one_word: Language.get(:period_edges_one_word, language, %{})
     }
 
     if Enum.any?(tokens, &Lexicon.every?(String.downcase(&1.source), locale)) do
@@ -211,10 +145,12 @@ defmodule Reckon.Tokenizer.PeriodEdges do
   end
 
   defp articled?(token, locale) do
-    [first | _more] =
+    # A token that another pass has made may be of no text.
+    first =
       token.source
       |> String.downcase()
       |> String.split()
+      |> List.first()
 
     first in Lexicon.counting(:article, locale) or first in ["das", "dem"]
   end
@@ -241,7 +177,8 @@ defmodule Reckon.Tokenizer.PeriodEdges do
     {between, named} = Enum.split_while(rest, &(&1.kind != :temporal))
 
     # `3 days after first of February` is after a day of it.
-    if String.downcase(joiner.source) == Map.get(@after_words, Locales.language(locale)) and
+    if String.downcase(joiner.source) ==
+         Language.get(:period_edges_after_words, Locales.language(locale)) and
          not Enum.any?(between, &position?(&1, locale)) do
       [length, joiner | between] ++ from_the_end(named, unit, length(between))
     else
@@ -346,7 +283,7 @@ defmodule Reckon.Tokenizer.PeriodEdges do
          language: :ja
        })
        when year in @years and source in ["年初", "年末"] do
-    {_year, position} = @one_word.ja[source]
+    {_year, position} = Language.fetch!(:period_edges_one_word, :ja)[source]
 
     {:ok, {:period_day, in_year(year), position}, 2}
   end

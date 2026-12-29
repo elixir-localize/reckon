@@ -8,6 +8,8 @@ defmodule Reckon.Tokenizer.PlacedWeekdays do
   # A month has a first Monday every time it comes round, so `first Monday of
   # June` is a repeat and `Reckon.Temporal.Recurrence` reads it.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Weekdays
   alias Reckon.{Lexicon, Locales, Token}
   alias Reckon.Tokenizer.PeriodParts
@@ -131,7 +133,7 @@ defmodule Reckon.Tokenizer.PlacedWeekdays do
 
   # A Japanese weekday is a word until it is found to be a day.
   defp weekday(%Token{kind: :word, source: source}, locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :unspaced) do
       Weekdays.resolve(source, locale)
     else
       :error

@@ -5,23 +5,10 @@ defmodule Reckon.Tokenizer.HalvedMonths do
   # of a month, and no value here is that. Read as prose the part would leave the
   # whole of June as the answer, so its word is one that refuses the line.
 
-  alias Reckon.{Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Locales, Token}
   alias Reckon.Tokenizer.PeriodParts
-
-  @parts %{
-    en: ~w(half third fortnight),
-    de: ~w(hälfte drittel),
-    fr: ~w(moitié tiers quinzaine),
-    es: ~w(mitad tercio quincena)
-  }
-
-  # What says which part it is. Spanish `a mitad de junio` is the middle of it.
-  @positions %{
-    en: ~w(first second last latter middle other),
-    de: ~w(erste ersten zweite zweiten letzte letzten 1. 2.),
-    fr: ~w(première premier deuxième seconde second dernière dernier 1ère 2e),
-    es: ~w(primera primer segunda segundo última último)
-  }
 
   @japanese ~w(前半 後半)
 
@@ -69,8 +56,9 @@ defmodule Reckon.Tokenizer.HalvedMonths do
   end
 
   defp marked([%Token{} = position, %Token{} = part | rest], language, locale)
-       when language != :ja do
-    if spoken(part) in @parts[language] and positioned?(position, language) and
+       when not trait?(language, :particles) do
+    if spoken(part) in Language.get(:halved_months_parts, language) and
+         positioned?(position, language) and
          of_a_month?(rest, locale) do
       [position, refused(part) | marked(rest, language, locale)]
     else
@@ -91,7 +79,7 @@ defmodule Reckon.Tokenizer.HalvedMonths do
   end
 
   defp positioned?(position, language) do
-    spoken(position) in @positions[language]
+    spoken(position) in Language.get(:halved_months_positions, language)
   end
 
   defp of_a_month?(rest, locale) do

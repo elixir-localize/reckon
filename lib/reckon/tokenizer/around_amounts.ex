@@ -9,298 +9,13 @@ defmodule Reckon.Tokenizer.AroundAmounts do
   # is a remark. Everything stays in the order it is written, since a highlighter
   # reads the tokens too.
 
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Language, Locales, Token}
 
-  # Between two values: the words there, what they do, what the second value is,
-  # and the words that have to follow it, or `:last` where nothing does.
-  @between %{
-    en: [
-      {["among", "between"], :divide, :number, ["people", "friends", "of us", "persons"]},
-      {["among", "between"], :divide, :number, :last},
-      {[""], :divide, :number, ["ways", "equal parts"]},
-      {["for"], :divide, :number, ["people per person", "people per head", "people a head"]},
-      {["with", "with a", "at", "at a", "less a", ""], :minus, :percentage,
-       ["off", "discount", "reduction"]},
-      {["with", "with a", "plus a", "and a", "and", ""], :plus, :percentage,
-       ["tip", "surcharge", "markup", "service charge", "service"]},
-      {["increased by", "raised by", "marked up by", "plus a tip of", "plus tip of", "up"], :plus,
-       :percentage, []},
-      {[
-         "decreased by",
-         "reduced by",
-         "lowered by",
-         "marked down by",
-         "discounted by",
-         "with a discount of",
-         "down"
-       ], :minus, :percentage, []},
-      {[
-         "each for",
-         "apiece for",
-         "per person for",
-         "a person for",
-         "per head for",
-         "a head for",
-         "pp for",
-         "each times",
-         "each x"
-       ], :times, :number, []}
-    ],
-    de: [
-      {["auf", "unter"], :divide, :number,
-       [
-         "personen",
-         "leute",
-         "leuten",
-         "freunde",
-         "aufteilen",
-         "verteilen",
-         "aufgeteilt",
-         "verteilt"
-       ]},
-      {["für"], :divide, :number,
-       ["personen pro person", "leute pro person", "personen pro kopf"]},
-      {["mit", "abzüglich", "bei", ""], :minus, :percentage,
-       ["rabatt", "nachlass", "ermäßigung", "skonto"]},
-      {["mit", "zuzüglich", "und", ""], :plus, :percentage,
-       ["trinkgeld", "aufschlag", "zuschlag"]},
-      {["zzgl.", "zzgl", "zuzüglich"], :plus, :percentage, ["mwst", "mwst.", "umsatzsteuer"]},
-      {["erhöht um", "gestiegen um", "steigt um"], :plus, :percentage, []},
-      {["reduziert um", "verringert um", "gesenkt um", "gefallen um", "sinkt um"], :minus,
-       :percentage, []},
-      {["um"], :plus, :percentage, ["erhöht", "erhöhen", "mehr", "teurer"]},
-      {["um"], :minus, :percentage,
-       ["reduziert", "reduzieren", "gesenkt", "verringert", "gekürzt", "billiger", "günstiger"]},
-      {["pro person für", "je person für", "pro kopf für", "jeweils für", "je für"], :times,
-       :number, []}
-    ],
-    fr: [
-      {["entre"], :divide, :number, :last},
-      {["entre", "à"], :divide, :number, ["personnes", "gens", "amis"]},
-      {["pour"], :divide, :number, ["personnes par personne", "personnes par tête"]},
-      {["avec", "avec une", ""], :minus, :percentage,
-       ["de réduction", "de remise", "de rabais", "de moins"]},
-      {["avec", "et", ""], :plus, :percentage,
-       ["de pourboire", "de supplément", "de majoration", "de plus"]},
-      {["ht plus", "ht +", "plus"], :plus, :percentage, ["de tva"]},
-      {["augmenté de", "augmentés de", "majoré de", "en hausse de"], :plus, :percentage, []},
-      {["réduit de", "réduits de", "diminué de", "diminués de", "en baisse de", "remisé de"],
-       :minus, :percentage, []},
-      {["par personne pour", "chacun pour", "chacune pour", "par tête pour", "pièce pour"],
-       :times, :number, []}
-    ],
-    es: [
-      {["para"], :divide, :number, ["personas por persona", "personas por cabeza"]},
-      {["con", "con un", "con una", ""], :minus, :percentage,
-       ["de descuento", "de rebaja", "de reducción", "menos"]},
-      {["con", "con un", "con una", "y", "más un", "más una", ""], :plus, :percentage,
-       ["de propina", "de recargo", "de aumento", "más"]},
-      {[
-         "aumentado un",
-         "aumentado en un",
-         "aumentados un",
-         "incrementado un",
-         "incrementado en un"
-       ], :plus, :percentage, []},
-      {[
-         "reducido un",
-         "reducido en un",
-         "reducidos un",
-         "rebajado un",
-         "rebajados un",
-         "disminuido un"
-       ], :minus, :percentage, []},
-      {["por persona para", "cada uno para", "cada una para", "por cabeza para"], :times, :number,
-       []}
-    ],
-    ja: [
-      {["を"], :divide, :number, ["人で割り勘", "人で分ける", "人で分けると", "人で割ると", "人で山分け", "等分", "等分する"]},
-      {["から", "より"], :minus, :percentage, ["割引", "引き", "オフ", "off", "値引き"]},
-      {["から", "に"], :plus, :percentage, ["増し", "増", "上乗せ"]}
-    ]
-  }
-
-  # What the whole of a sum before it is shared by: `$50 plus 20% tip split 4
-  # ways`. The words after the number are a remark, or are in `@between`.
-  @shared %{
-    en: [
-      "split",
-      "split in",
-      "split into",
-      "cut in",
-      "cut into",
-      "divided in",
-      "divided into",
-      "split between",
-      "split among",
-      "split by",
-      "split equally between",
-      "split equally among",
-      "split evenly between",
-      "split evenly among",
-      "shared",
-      "shared by",
-      "shared between",
-      "shared among",
-      "shared equally between",
-      "shared equally among",
-      "divided",
-      "divided between",
-      "divided among",
-      "divided equally between",
-      "divided equally among"
-    ],
-    de: ["aufgeteilt auf", "verteilt auf", "geteilt auf", "aufgeteilt unter", "geteilt unter"],
-    fr: [
-      "partagé entre",
-      "partagés entre",
-      "réparti entre",
-      "répartis entre",
-      "partagée entre",
-      "partagées entre",
-      "divisé entre",
-      "divisés entre",
-      "partagé en",
-      "partagés en",
-      "divisé en",
-      "divisés en",
-      "coupé en",
-      "coupés en"
-    ],
-    es: [
-      "repartido entre",
-      "repartidos entre",
-      "repartidas entre",
-      "compartido entre",
-      "compartidos entre",
-      "divididos entre",
-      "divididos en",
-      "dividido en",
-      "dividida en",
-      "divididas en",
-      "repartido en",
-      "repartidos en",
-      "repartidas en"
-    ],
-    ja: []
-  }
+  # Between a dozen and what it is a dozen of.
+  @of_things Language.words(:around_amounts_of_things)
 
   # `a tip of 20% on $50`
-  @linking ~w(of von de d'un del)
-
-  # Before an amount, and how much of it is left.
-  @before %{
-    en: %{
-      "half off" => {1, 2},
-      "half price" => {1, 2},
-      "half price on" => {1, 2},
-      "half the price of" => {1, 2},
-      "a third off" => {2, 3},
-      "one third off" => {2, 3},
-      "a quarter off" => {3, 4},
-      "one quarter off" => {3, 4},
-      "time and a half on" => {3, 2},
-      "time and a half at" => {3, 2},
-      "time and a half of" => {3, 2},
-      "double time on" => {2, 1},
-      "double time at" => {2, 1}
-    },
-    de: %{"halber preis" => {1, 2}, "halber preis für" => {1, 2}, "zum halben preis" => {1, 2}},
-    fr: %{"moitié prix" => {1, 2}, "demi-tarif" => {1, 2}, "à moitié prix" => {1, 2}},
-    es: %{"mitad de precio" => {1, 2}, "a mitad de precio" => {1, 2}},
-    ja: %{"半額" => {1, 2}}
-  }
-
-  # After an amount.
-  @after_amount %{
-    en: %{
-      "half off" => {1, 2},
-      "in half" => {1, 2},
-      "split in half" => {1, 2},
-      "cut in half" => {1, 2},
-      "half price" => {1, 2},
-      "at half price" => {1, 2},
-      "for half price" => {1, 2},
-      "a third off" => {2, 3},
-      "a quarter off" => {3, 4},
-      "halved" => {1, 2},
-      "doubled" => {2, 1},
-      "tripled" => {3, 1},
-      "trebled" => {3, 1},
-      "quadrupled" => {4, 1}
-    },
-    de: %{
-      "zum halben preis" => {1, 2},
-      "halber preis" => {1, 2},
-      "halbieren" => {1, 2},
-      "halbiert" => {1, 2},
-      "verdoppeln" => {2, 1},
-      "verdoppelt" => {2, 1},
-      "verdreifacht" => {3, 1},
-      "vervierfacht" => {4, 1}
-    },
-    fr: %{
-      "en deux" => {1, 2},
-      "doublé" => {2, 1},
-      "doublés" => {2, 1},
-      "doublée" => {2, 1},
-      "triplé" => {3, 1},
-      "triplés" => {3, 1},
-      "triplée" => {3, 1},
-      "quadruplé" => {4, 1},
-      "quadruplés" => {4, 1},
-      "à moitié prix" => {1, 2},
-      "moitié prix" => {1, 2},
-      "demi-tarif" => {1, 2}
-    },
-    es: %{
-      "a mitad de precio" => {1, 2},
-      "mitad de precio" => {1, 2},
-      "por la mitad" => {1, 2},
-      "duplicado" => {2, 1},
-      "duplicados" => {2, 1},
-      "doblado" => {2, 1},
-      "doblados" => {2, 1},
-      "triplicado" => {3, 1},
-      "triplicados" => {3, 1},
-      "cuadruplicado" => {4, 1},
-      "cuadruplicados" => {4, 1},
-      "a la mitad" => {1, 2}
-    },
-    ja: %{
-      "の半額" => {1, 2},
-      "半額" => {1, 2},
-      "を半分に" => {1, 2},
-      "を半分" => {1, 2},
-      "の倍" => {2, 1},
-      "を倍" => {2, 1},
-      "を倍に" => {2, 1}
-    }
-  }
-
-  # `tip 20% on $50` is the tip and not the two together.
-  @portions %{
-    en: ~w(
-      tip gratuity tax commission royalty fee interest deposit discount reduction rebate
-      surcharge markup
-    ),
-    de: ~w(
-      trinkgeld provision gebühr steuer zinsen anzahlung rabatt nachlass skonto aufschlag
-      zuschlag
-    ),
-    fr: ~w(
-      pourboire commission frais taxe intérêts intérêt acompte remise réduction rabais
-      supplément majoration
-    ),
-    es: ~w(
-      propina comisión impuesto tasa intereses interés anticipo descuento rebaja reducción
-      recargo
-    ),
-    ja: []
-  }
-
-  # `save 20% on $50` may ask for what is saved or for what is left to pay.
-  @unclear %{en: ["save"], de: ["spare"], fr: ["économisez"], es: ["ahorra"], ja: []}
+  @linking Language.words(:around_amounts_linking)
 
   @bare ["split", "shared", "divided"]
   @ways ["ways", "equal", "parts"]
@@ -315,15 +30,15 @@ defmodule Reckon.Tokenizer.AroundAmounts do
 
     context = %{
       language: language,
-      between: Map.fetch!(@between, language),
-      before: Map.fetch!(@before, language),
-      after: Map.fetch!(@after_amount, language)
+      between: Language.fetch!(:around_amounts_between, language),
+      before: Language.fetch!(:around_amounts_before, language),
+      after: Language.fetch!(:around_amounts_after_amount, language)
     }
 
     tokens
     |> each_for(language)
-    |> unclear(Map.fetch!(@unclear, language))
-    |> shared(Map.fetch!(@shared, language), context)
+    |> unclear(Language.fetch!(:around_amounts_unclear, language))
+    |> shared(Language.fetch!(:around_amounts_shared, language), context)
     |> joined(nil, context)
   end
 
@@ -399,7 +114,7 @@ defmodule Reckon.Tokenizer.AroundAmounts do
   # Once the words for a sum have been read, since `auf` is one of them.
   @spec portions([Token.t()], Locales.tag()) :: [Token.t()]
   def portions(tokens, locale) do
-    portion(tokens, Map.fetch!(@portions, Locales.language(locale)))
+    portion(tokens, Language.fetch!(:around_amounts_portions, Locales.language(locale)))
   end
 
   defp unclear([%Token{kind: :word, source: verb} = word | rest] = tokens, verbs) do
@@ -461,10 +176,15 @@ defmodule Reckon.Tokenizer.AroundAmounts do
 
   # `una docena de huevos`, `una veintena de huevos`
   defp portion(
-         [%Token{kind: :number, value: dozens} = number, %Token{source: "de"} = of, egg | rest],
+         [
+           %Token{kind: :number, value: dozens} = number,
+           %Token{source: linking} = of,
+           egg | rest
+         ],
          _names
        )
-       when is_integer(dozens) and (rem(dozens, 12) == 0 or rem(dozens, 10) == 0) do
+       when linking in @of_things and is_integer(dozens) and
+              (rem(dozens, 12) == 0 or rem(dozens, 10) == 0) do
     if egg.kind == :word do
       [number, word(of), egg | rest]
     else

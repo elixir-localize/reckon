@@ -4,6 +4,8 @@ defmodule Reckon.Temporal.Recurrence.MonthDays do
   # The days of a month a line repeats on: `last day of every month`, `every
   # month on the 15th`, `毎月15日`, `毎月末`, `every December 25`.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Lexicon, Locales, Token}
 
   @directions [:after, :before]
@@ -13,7 +15,7 @@ defmodule Reckon.Temporal.Recurrence.MonthDays do
   # `末` or `最終日`. `日` is Sunday as well, so it is emptied where it is a day.
   @spec mark([Token.t()], Locales.tag()) :: [Token.t()]
   def mark(tokens, locale) do
-    if Locales.language(locale) == :ja do
+    if trait?(Locales.language(locale), :particles) do
       japanese(tokens, locale)
     else
       if Enum.any?(tokens, &(&1.kind == :unit and &1.value == "month")) do
