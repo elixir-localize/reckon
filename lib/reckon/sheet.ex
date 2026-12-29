@@ -14,8 +14,8 @@ defmodule Reckon.Sheet do
 
   Every line records the lines it depends on, whether the dependency was
   written as `@3` or as a variable that line 3 declared. Recalculation still
-  re-runs the whole sheet, because at notepad scale that costs microseconds and
-  correctness beats cleverness. The graph exists for the things a full pass
+  re-runs the whole sheet, which takes some tens of milliseconds for ten lines
+  and cannot leave an answer out of date. The graph exists for the things a full pass
   cannot give: knowing which answers actually changed so the editor can
   re-render only those, finding what a rename must rewrite, and telling the
   user what a line would break if they deleted it.

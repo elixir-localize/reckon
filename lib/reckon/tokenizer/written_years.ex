@@ -3,7 +3,7 @@ defmodule Reckon.Tokenizer.WrittenYears do
 
   # Years that the date scanner leaves apart from what they are the year of:
   # `enero del 1984`, `sábado, 5 de junio de 2027`, whose words are more than it
-  # looks at, `im Jahr 1999` and the French `T1 1999`.
+  # looks at, `im Jahr 1999`, the French `T1 1999` and `600 BC`.
 
   alias Reckon.{Lexicon, Locales, Token}
 
@@ -11,6 +11,11 @@ defmodule Reckon.Tokenizer.WrittenYears do
 
   # A year that a rate is by is a length of time.
   @dividing [:divide, :per]
+
+  # `av. J.-C.` is four tokens.
+  @longest_era 4
+
+  @between_letters ~r/[\s.\-]/u
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -80,8 +85,46 @@ defmodule Reckon.Tokenizer.WrittenYears do
     end
   end
 
+  # `紀元前600年`, whose era is first.
+  defp dated(
+         [%Token{kind: :word} = era, %Token{kind: :number, value: year} | rest],
+         _before,
+         locale
+       )
+       when is_integer(year) and year > 0 do
+    if Locales.language(locale) == :ja and before_era?([era], locale) and
+         match?([%Token{kind: :unit, value: "year"} | _rest], rest) do
+      {long_ago(year), 3}
+    end
+  end
+
+  # `600 BC`, `600 v. Chr.`
+  defp dated([%Token{kind: :number, value: year} | rest], _before, locale)
+       when is_integer(year) and year > 0 do
+    count = Enum.find(@longest_era..1//-1, &before_era?(Enum.take(rest, &1), locale))
+
+    if not is_nil(count) do
+      {long_ago(year), 1 + min(count, length(rest))}
+    end
+  end
+
   defp dated(_tokens, _before, _locale) do
     nil
+  end
+
+  # There is no year nought, so 1 BC is the year 0 and 600 BC is -599.
+  defp long_ago(year) do
+    %{calendar: Calendar.ISO, year: 1 - year}
+  end
+
+  defp before_era?(tokens, locale) do
+    letters =
+      tokens
+      |> Enum.map_join(&String.downcase(&1.source))
+      |> String.replace(@between_letters, "")
+
+    letters in Lexicon.uncertainty(locale).before_era and
+      Enum.all?(tokens, &(&1.kind in [:word, :operator]))
   end
 
   # `les années 1990`, for `Reckon.Temporal.Uncertain`.

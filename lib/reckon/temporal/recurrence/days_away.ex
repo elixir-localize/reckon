@@ -24,8 +24,6 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   # `the` of `the day before`
   @the ~w(the der dem den am le la el)
 
-  @weekdays ~w(MO TU WE TH FR SA SU)
-
   # A year without a leap day and one with it.
   @years [2027, 2028]
 
@@ -392,13 +390,13 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   @doc false
   # The frequency and the parts of the rule whose days are so far on, `:moved` where no
   # rule says that, and an error where there is no day to count from.
-  @spec moved({String.t(), String.t()}, Moved.away() | {:clock, integer()} | nil, pos_integer()) ::
-          {:ok, {String.t(), String.t()}} | :moved | {:error, :not_a_day}
+  @spec moved({atom(), map()}, Moved.away() | {:clock, integer()} | nil, pos_integer()) ::
+          {:ok, {atom(), map()}} | :moved | {:error, :not_a_day}
   def moved(rule, away, _interval) when away in [nil, 0, {:clock, 0}] do
     {:ok, rule}
   end
 
-  def moved({"DAILY", ""} = rule, {:clock, _days}, 1) do
+  def moved({:day, parts} = rule, {:clock, _days}, 1) when parts == %{} do
     {:ok, rule}
   end
 
@@ -408,35 +406,32 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
   def moved({_frequency, parts} = rule, away, interval) do
     cond do
-      not String.contains?(parts, ["BYDAY=", "BYMONTHDAY="]) -> {:error, :not_a_day}
+      not (is_map_key(parts, :byday) or is_map_key(parts, :bymonthday)) -> {:error, :not_a_day}
       is_integer(away) -> in_a_rule(rule, away, interval)
       true -> :moved
     end
   end
 
-  defp in_a_rule({"WEEKLY", "BYDAY=" <> days}, away, 1) do
-    codes = String.split(days, ",")
-
-    {:ok, {"WEEKLY", "BYDAY=" <> Enum.map_join(codes, ",", &weekday(&1, away))}}
+  defp in_a_rule({:week, %{byday: days} = parts}, away, 1) when map_size(parts) == 1 do
+    {:ok, {:week, %{byday: Enum.map(days, &weekday(&1, away))}}}
   end
 
-  defp in_a_rule({frequency, parts}, away, interval) do
-    case Regex.run(~r/^(?:BYMONTH=([\d,]+);)?BYMONTHDAY=(-?\d+)$/, parts) do
-      [_all, "", day] ->
-        monthly(frequency, String.to_integer(day), away, interval)
-
-      [_all, months, day] ->
-        in_months(frequency, months, String.to_integer(day), away)
-
-      nil ->
-        :moved
-    end
+  defp in_a_rule({frequency, %{bymonth: months, bymonthday: [day]} = parts}, away, _interval)
+       when map_size(parts) == 2 do
+    in_months(frequency, months, day, away)
   end
 
-  defp weekday(code, away) do
-    index = Enum.find_index(@weekdays, &(&1 == code))
+  defp in_a_rule({frequency, %{bymonthday: [day]} = parts}, away, interval)
+       when map_size(parts) == 1 do
+    monthly(frequency, day, away, interval)
+  end
 
-    Enum.at(@weekdays, Integer.mod(index + away, 7))
+  defp in_a_rule(_rule, _away, _interval) do
+    :moved
+  end
+
+  defp weekday({nil, day}, away) do
+    {nil, Integer.mod(day - 1 + away, 7) + 1}
   end
 
   # Past either end of a month the days are counted from that end, in the month
@@ -445,7 +440,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
     {moved, crossed?} = month_day(day, away)
 
     if reached?(day, moved) and (not crossed? or interval == 1) do
-      {:ok, {frequency, "BYMONTHDAY=#{moved}"}}
+      {:ok, {frequency, %{bymonthday: [moved]}}}
     else
       :moved
     end
@@ -472,8 +467,8 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
     cond do
       not crossed? and reached?(day, moved) -> {:ok, {frequency, month_days(months, moved)}}
-      String.contains?(months, ",") -> :moved
-      true -> on_date(frequency, String.to_integer(months), day, away)
+      match?([_, _ | _], months) -> :moved
+      true -> on_date(frequency, hd(months), day, away)
     end
   end
 
@@ -487,7 +482,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
       end
 
     case dates do
-      [{month, day}, {month, day}] -> {:ok, {frequency, month_days(month, day)}}
+      [{month, day}, {month, day}] -> {:ok, {frequency, month_days([month], day)}}
       _different -> :moved
     end
   end
@@ -501,7 +496,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   end
 
   defp month_days(months, day) do
-    "BYMONTH=#{months};BYMONTHDAY=#{day}"
+    %{bymonth: months, bymonthday: [day]}
   end
 
   defp every?(token, locale) do

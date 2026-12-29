@@ -1,6 +1,6 @@
 # A grammar that proves the engine
 
-**Status:** in progress, 2026-12-28
+**Status:** in progress, 2026-12-29
 
 Reckon was tested line by line, and each line tested was one that somebody had thought of. The grammar turns that round: what the engine reads is written down as rules, every rule is said in every language, and the tests are made from the rules. A phrase nobody has written a rule for is not claimed to work.
 

@@ -182,7 +182,7 @@ defmodule Reckon.Grammar.Sheets do
           es: ["(circa|hacia|alrededor de) {year}"],
           ja: ["{year}年(頃|ごろ)", "約{year}年"]
         },
-        tree: {:approximate, "1955~"}
+        tree: {:approximate, {:year, 1955}}
       },
       %{
         name: :part_of_total,

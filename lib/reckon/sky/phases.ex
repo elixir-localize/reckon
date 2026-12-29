@@ -133,7 +133,13 @@ defmodule Reckon.Sky.Phases do
 
   # The phase, and the words of the line that are not its name.
   defp named(words, language) do
-    joiner = if language == :ja, do: "", else: " "
+    joiner =
+      if language == :ja do
+        ""
+      else
+        " "
+      end
+
     line = Enum.join(words, joiner)
 
     Enum.find_value(Map.fetch!(@names, language), :error, fn {phase, names} ->

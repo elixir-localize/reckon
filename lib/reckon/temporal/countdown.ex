@@ -368,7 +368,12 @@ defmodule Reckon.Temporal.Countdown do
 
   # A phase is on a day, on the reader's calendar.
   defp to_sky(from, to, _phase, unit) do
-    zone = if from.utc_offset == to.utc_offset, do: from.time_zone, else: to.time_zone
+    zone =
+      if from.utc_offset == to.utc_offset do
+        from.time_zone
+      else
+        to.time_zone
+      end
 
     with {:ok, from} <- DateTime.shift_zone(from, zone),
          {:ok, to} <- DateTime.shift_zone(to, zone),

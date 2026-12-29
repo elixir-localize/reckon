@@ -111,6 +111,29 @@ defmodule Reckon.LocalesTest do
     end
   end
 
+  # The host chooses which languages Localize has data for. One that Reckon has no words
+  # of raised on every line, `2 + 3` too, where the host had its data (2026-12-29).
+  describe "a language that Reckon does not read" do
+    test "leaves a line to be read in the current locale" do
+      {:ok, italian} = Localize.validate_locale("it")
+
+      for locale <- ["it", :pt, "it-CH", italian] do
+        assert {:error, {:unsupported, _language}} = Locales.resolve(locale)
+        assert Reckon.calculate("2 + 3", locale: locale) == {:ok, "5"}
+      end
+    end
+
+    test "leaves a line to be read in English where it is the current locale" do
+      {:ok, italian} = Localize.validate_locale("it")
+
+      Localize.with_locale(italian, fn ->
+        assert to_string(Locales.from([])) == "en"
+        assert Reckon.calculate("20% of 700") == {:ok, "140"}
+        assert Enum.map(Reckon.Sheet.new("2 + 3").lines, & &1.formatted) == ["5"]
+      end)
+    end
+  end
+
   describe "the territory changes the answer" do
     test "a slashed date is read in the order the territory writes it" do
       # The question behind all of this: which English? 3/4/2026 is two

@@ -15,8 +15,7 @@ defmodule Reckon.Lexicon do
 
   What CLDR does not supply is the vocabulary of *operators* a person types
   when writing a calculation in prose — `of`, `off`, `per`, `each`, `after`,
-  `ago`. Those are the entries in this file, and they are the reason a locale
-  can be added for roughly a hundred lines of data rather than thousands.
+  `ago`. Those are the entries in this file, about a hundred tables of them.
 
   ## Why not Gettext
 
@@ -27,17 +26,12 @@ defmodule Reckon.Lexicon do
 
   ## Scope
 
-  English, German, French, Spanish and Japanese. German is the proof that the thesis holds: everything
-  *except* this table — month names, weekday names, unit names, currency
-  symbols, number separators, date field order — comes from CLDR, so adding a
-  locale is a page of operator words rather than a translation project.
+  English, German, French, Spanish and Japanese. Month names, weekday names, unit
+  names, currency symbols, number separators and the order of a date come from CLDR.
 
-  It is also where the limit shows. `nach` is both "in" (conversion) and
-  "after" (relative date), and one word cannot carry both roles here; German
-  keeps `nach` for "after" and uses `in` for conversion. Word *order* is the
-  larger version of the same problem — `20 is 10% of what` has no word-for-word
-  German form — and phrase rules per locale, rather than vocabulary per locale,
-  are what that will eventually need.
+  The words here are not all that a language needs. Phrases differ in their order and
+  their shape as well as in their words, and the modules that read each phrase have
+  tables of their own for that.
 
   """
 
@@ -636,20 +630,31 @@ defmodule Reckon.Lexicon do
   # `circa 1955`. The qualifier that says a year is approximate, and the marker
   # that puts it before the common era.
   @uncertainty %{
-    en: %{approximate: ["circa", "about", "approximately", "around"], before_era: ["bce", "bc"]},
+    en: %{
+      within: ["in", "during"],
+      approximate: ["circa", "c.", "ca.", "about", "approximately", "around"],
+      before_era: ["bce", "bc"]
+    },
     de: %{
+      within: ["in", "während"],
       approximate: ["circa", "ca", "ca.", "etwa", "ungefähr", "gegen"],
       before_era: ["v.chr.", "vchr", "vuz", "bce", "bc"]
     },
     fr: %{
+      within: ["dans", "pendant"],
       approximate: ["circa", "environ", "vers", "approximativement"],
       before_era: ["av.j.-c.", "avjc", "bce", "bc"]
     },
     es: %{
+      within: ["en", "durante"],
       approximate: ["circa", "hacia", "aproximadamente", "alrededor"],
       before_era: ["a.c.", "ac", "bce", "bc"]
     },
-    ja: %{approximate: ["約", "頃", "ごろ", "年頃", "年ごろ", "circa"], before_era: ["紀元前", "bce", "bc"]}
+    ja: %{
+      within: [],
+      approximate: ["約", "頃", "ごろ", "年頃", "年ごろ", "circa"],
+      before_era: ["紀元前", "bce", "bc"]
+    }
   }
 
   # The financial phrases. Only the nouns and qualifiers are here, because only

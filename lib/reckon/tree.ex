@@ -29,8 +29,9 @@ defmodule Reckon.Tree do
   ## Days and times
 
   * `{:date, year, month, day}`, `{:month, year, month}`,
-    `{:quarter, year, quarter}` and `{:year, year}` are what they say. The year is
-    a `t:year/0`, since a reader seldom gives it.
+    `{:quarter, year, quarter}`, `{:half, year, half}` and `{:year, year}` are what
+    they say. The year is a `t:year/0`, since a reader seldom gives it, and 44 BC is
+    -43.
 
   * `{:holiday, year, name}` is a day that has a name, by its English one, in a
     year: `{:holiday, 2027, "Easter Sunday"}`.
@@ -70,7 +71,9 @@ defmodule Reckon.Tree do
   * `{:at, day, time}` is a time on a day, and `{:in_zone, value, zone}` a value in
     a time zone. `{:in_calendar, calendar, date}` is a date of another calendar.
 
-  * `{:approximate, date}` is a date that is not precise, in ISO 8601.
+  * `{:decade, year}` is some year of the ten from `year`: `the 1560s` is
+    `{:decade, 1560}`. `{:approximate, {:year, year}}` is about that year, `circa
+    1955`.
 
   ## Operations
 
@@ -172,9 +175,6 @@ defmodule Reckon.Tree do
   alias Reckon.Temporal.Recurrence.DayParts
   alias Reckon.Temporal.Zones
 
-  @weekdays %{"MO" => 1, "TU" => 2, "WE" => 3, "TH" => 4, "FR" => 5, "SA" => 6, "SU" => 7}
-  @frequencies %{"DAILY" => "day", "WEEKLY" => "week", "MONTHLY" => "month", "YEARLY" => "year"}
-
   @powers %{2 => "square-", 3 => "cubic-"}
 
   @arithmetic [:add, :sub, :mul, :div, :mod, :pow]
@@ -206,6 +206,7 @@ defmodule Reckon.Tree do
 
   @kinds [
            :now,
+           :day,
            :number,
            :percent,
            :quantity,
@@ -216,6 +217,7 @@ defmodule Reckon.Tree do
            :variable,
            :line,
            :approximate,
+           :decade,
            :nth,
            :weekday_in,
            :neg,
@@ -270,7 +272,8 @@ defmodule Reckon.Tree do
           | {:at, t(), t()}
           | {:in_zone, t(), String.t()}
           | {:in_calendar, module(), t()}
-          | {:approximate, String.t()}
+          | {:decade, integer()}
+          | {:approximate, {:year, integer()}}
 
   @typedoc "What a value can be converted to."
   @type target ::
@@ -549,8 +552,12 @@ defmodule Reckon.Tree do
     is_atom(calendar) and valid?(date)
   end
 
-  def valid?({:approximate, date}) do
-    is_binary(date)
+  def valid?({:approximate, {:year, year}}) do
+    is_integer(year)
+  end
+
+  def valid?({:decade, year}) do
+    is_integer(year) and rem(year, 10) == 0
   end
 
   def valid?({:convert, value, target}) do
@@ -925,8 +932,16 @@ defmodule Reckon.Tree do
     moment(value)
   end
 
-  defp node({:uncertain, date}, _today) do
-    {:approximate, date}
+  defp node({:uncertain, year: {:mask, digits}}, _today) do
+    {:decade, 10 * Integer.undigits(Enum.drop(digits, -1))}
+  end
+
+  defp node({:uncertain, year: year}, _today) do
+    {:year, year}
+  end
+
+  defp node({:uncertain, year: year, qualifications: _approximate}, _today) do
+    {:approximate, {:year, year}}
   end
 
   defp node({:countdown, :between, %{unit: unit, from: nil, to: to}}, _today) do
@@ -1473,7 +1488,7 @@ defmodule Reckon.Tree do
   defp repeat({:holiday, {name, _territory}, interval, bound}, stated) do
     until =
       case bound do
-        {:until, date} -> Date.to_iso8601(date)
+        {:until, date} -> date
         {:count, _count} -> nil
       end
 
@@ -1481,20 +1496,20 @@ defmodule Reckon.Tree do
   end
 
   defp repeat(rule, stated) do
-    parts =
-      rule
-      |> String.split(";")
-      |> Map.new(fn part -> List.to_tuple(String.split(part, "=", parts: 2)) end)
-
-    interval = String.to_integer(Map.get(parts, "INTERVAL", "1"))
-
     which =
-      Enum.flat_map(
-        [weekdays: "BYDAY", days: "BYMONTHDAY", months: "BYMONTH", position: "BYSETPOS"],
-        &which(&1, parts)
-      )
+      for {name, key} <- [
+            weekdays: :byday,
+            days: :bymonthday,
+            months: :bymonth,
+            position: :bysetpos
+          ],
+          is_map_key(rule, key) do
+        {name, Map.fetch!(rule, key)}
+      end
 
-    {:repeat, {interval, @frequencies[parts["FREQ"]]}, which, bounds(parts["UNTIL"], stated)}
+    every = {Map.get(rule, :interval, 1), Atom.to_string(rule.freq)}
+
+    {:repeat, every, which, bounds(rule[:until], stated)}
   end
 
   defp kinds({:repeat, :several, [any: kinds], _bounds}) do
@@ -1529,32 +1544,6 @@ defmodule Reckon.Tree do
     {:holiday, :every, name}
   end
 
-  defp which({name, key}, parts) do
-    case parts do
-      %{^key => values} -> [{name, listed(name, String.split(values, ","))}]
-      _absent -> []
-    end
-  end
-
-  defp listed(:weekdays, days) do
-    Enum.map(days, fn day ->
-      {position, name} = String.split_at(day, -2)
-      {position(position), @weekdays[name]}
-    end)
-  end
-
-  defp listed(_name, numbers) do
-    Enum.map(numbers, &String.to_integer/1)
-  end
-
-  defp position("") do
-    nil
-  end
-
-  defp position(position) do
-    String.to_integer(position)
-  end
-
   # The end that a named year has is in the rule alone. The one that a length has
   # follows from the length.
   defp bounds(until, stated) do
@@ -1563,7 +1552,7 @@ defmodule Reckon.Tree do
     if is_nil(until) or Keyword.has_key?(stated, :until) or Keyword.has_key?(stated, :for) do
       stated
     else
-      stated ++ [until: Date.from_iso8601!(until)]
+      stated ++ [until: until]
     end
   end
 

@@ -21,7 +21,7 @@ msgstr ""
 msgid "yes"
 msgstr ""
 
-#: lib/reckon/value.ex:494
+#: lib/reckon/value.ex:507
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -234,4 +234,9 @@ msgstr ""
 #: lib/reckon/refusal.ex:71
 #, elixir-autogen, icu-format
 msgid "which {$name}? — write {$example}"
+msgstr ""
+
+#: lib/reckon/temporal/uncertain.ex:337
+#, elixir-autogen, icu-format
+msgid "about {$year}"
 msgstr ""

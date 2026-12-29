@@ -619,6 +619,8 @@ defmodule Reckon.Line do
       case compute(demoted, context) do
         # A repeat without a day that it was refused for is another repeat.
         {:ok, _value, {:recurrence, _rule, _from, _stated}} -> {:error, reason}
+        # `erster Montag im circa 1955` is no year either.
+        {:ok, _value, {:uncertain, _units}} when reason == :not_a_day -> {:error, reason}
         {:ok, value, ast} -> unless_of_the_sky(value, ast, reason)
         {:error, _second_reason} -> {:error, reason}
       end

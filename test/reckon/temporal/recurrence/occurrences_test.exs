@@ -1,12 +1,14 @@
 defmodule Reckon.Temporal.Recurrence.OccurrencesTest do
   use ExUnit.Case, async: true
 
+  import Reckon.RuleText, only: [rule: 1]
+
   alias Reckon.Temporal.Recurrence.Occurrences
 
   @from ~D[2027-01-01]
 
   test "each day of a moved rule is so many days later" do
-    assert days({:moved, "FREQ=MONTHLY;BYDAY=-1FR;COUNT=2", -3}) ==
+    assert days({:moved, rule("FREQ=MONTHLY;BYDAY=-1FR;COUNT=2"), -3}) ==
              [~D[2027-01-26], ~D[2027-02-23]]
 
     assert days({:moved, {:holiday, {"Easter Sunday", :US}, 1, {:count, 1}}, 3}) ==
@@ -14,24 +16,24 @@ defmodule Reckon.Temporal.Recurrence.OccurrencesTest do
   end
 
   test "a moved rule ends with the last day it is moved to" do
-    assert days({:moved, "FREQ=MONTHLY;BYMONTHDAY=1;UNTIL=2027-02-26", -3}) ==
+    assert days({:moved, rule("FREQ=MONTHLY;BYMONTHDAY=1;UNTIL=2027-02-26"), -3}) ==
              [~D[2027-01-29], ~D[2027-02-26]]
   end
 
   test "days that are moved to one day are that day once" do
-    assert days({:moved, "FREQ=WEEKLY;BYDAY=SA,SU;COUNT=2", {:workday, -1, :US}}) ==
+    assert days({:moved, rule("FREQ=WEEKLY;BYDAY=SA,SU;COUNT=2"), {:workday, -1, :US}}) ==
              [~D[2027-01-01], ~D[2027-01-08]]
   end
 
   test "a day may last, and one that has begun is not over" do
     lasting =
-      {:stretch, "FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=30;COUNT=2", {:for, {3, "day"}, false}}
+      {:stretch, rule("FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=30;COUNT=2"), {:for, {3, "day"}, false}}
 
     assert {:ok, [{_, ~D[2026-12-30], ~D[2027-01-01]}, {_, ~D[2027-12-30], ~D[2028-01-01]}]} =
              Occurrences.list(lasting, @from)
 
-    assert Occurrences.shorter?({3, "day"}, "FREQ=WEEKLY;BYDAY=MO;COUNT=5")
-    refute Occurrences.shorter?({1, "week"}, "FREQ=WEEKLY;BYDAY=MO;COUNT=5")
+    assert Occurrences.shorter?({3, "day"}, rule("FREQ=WEEKLY;BYDAY=MO;COUNT=5"))
+    refute Occurrences.shorter?({1, "week"}, rule("FREQ=WEEKLY;BYDAY=MO;COUNT=5"))
   end
 
   test "several rules are the days of all of them, in order" do
@@ -54,7 +56,7 @@ defmodule Reckon.Temporal.Recurrence.OccurrencesTest do
   end
 
   test "a rule that has no days has none when moved" do
-    assert Occurrences.set({:moved, "FREQ=MONTHLY;BYMONTHDAY=1;UNTIL=2026-01-01", 1}, @from) ==
+    assert Occurrences.set({:moved, rule("FREQ=MONTHLY;BYMONTHDAY=1;UNTIL=2026-01-01"), 1}, @from) ==
              {:error, :no_dates}
   end
 
@@ -68,17 +70,18 @@ defmodule Reckon.Temporal.Recurrence.OccurrencesTest do
   end
 
   test "a year of five digits is a limit too" do
-    assert Occurrences.limit("FREQ=DAILY;UNTIL=17451-12-31") ==
-             {:until, Date.new!(17_451, 12, 31)}
+    last = Date.new!(17_451, 12, 31)
+
+    assert Occurrences.limit(%{freq: :day, until: last}) == {:until, last}
   end
 
   test "a rule is spaced where it leaves out some of the weeks" do
-    assert Occurrences.spaced?({:moved, "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;COUNT=5", 1})
-    refute Occurrences.spaced?({:moved, "FREQ=WEEKLY;BYDAY=MO;COUNT=5", 1})
+    assert Occurrences.spaced?({:moved, rule("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;COUNT=5"), 1})
+    refute Occurrences.spaced?({:moved, rule("FREQ=WEEKLY;BYDAY=MO;COUNT=5"), 1})
   end
 
   defp yearly(month, day, limit) do
-    "FREQ=YEARLY;BYMONTH=#{month};BYMONTHDAY=#{day};#{limit}"
+    rule("FREQ=YEARLY;BYMONTH=#{month};BYMONTHDAY=#{day};#{limit}")
   end
 
   defp days(rule) do

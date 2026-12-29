@@ -10,7 +10,7 @@ defmodule Reckon.Temporal.Recurrence.MonthDaysTest do
     {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(locale))
 
     case Recurrence.match(tokens, locale: tag(locale), reference_date: ~D[2026-12-27]) do
-      {:ok, {:recurrence, rule, _from, _begins}} -> rule
+      {:ok, {:recurrence, rule, _from, _begins}} -> Reckon.RuleText.text(rule)
       other -> other
     end
   end

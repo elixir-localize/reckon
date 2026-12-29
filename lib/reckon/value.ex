@@ -398,7 +398,7 @@ defmodule Reckon.Value do
   # A time on another clock is written as it is there.
   defp occurrence(%{metadata: %{through: last}} = interval, locale) do
     with {:ok, first} <- Tempo.to_date(Tempo.Interval.from(interval)) do
-      Localize.Interval.to_string(first, last, locale: locale, format: :medium)
+      Localize.Interval.to_string(first, last, locale: locale, format: medium(first))
     end
   end
 
@@ -414,10 +414,19 @@ defmodule Reckon.Value do
 
       {_a_day, part} ->
         with {:ok, date} <- day(interval, first),
-             {:ok, written} <- Localize.Date.to_string(date, locale: locale, format: :medium) do
+             {:ok, written} <- Localize.Date.to_string(date, locale: locale, format: medium(date)) do
           {:ok, in_part(written, part, locale)}
         end
     end
+  end
+
+  # `Jan 5, 600 BC`, which is not in the year 600.
+  defp medium(%{year: year}) when year < 1 do
+    :GyMMMd
+  end
+
+  defp medium(_date) do
+    :medium
   end
 
   # A night after midnight is that of the day before.
@@ -458,7 +467,11 @@ defmodule Reckon.Value do
         :medium
       end
 
-    Localize.DateTime.to_string(moment, locale: locale, date_format: :medium, time_format: format)
+    Localize.DateTime.to_string(moment,
+      locale: locale,
+      date_format: medium(moment),
+      time_format: format
+    )
   end
 
   # The time alone, on whichever day it is: `10:00 PM – 2:00 AM`.

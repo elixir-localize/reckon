@@ -103,13 +103,13 @@ defmodule Reckon.Temporal.Recurrence.DaysAwayTest do
   end
 
   test "a rule is moved past either end of its month" do
-    assert DaysAway.moved({"MONTHLY", "BYMONTHDAY=-1"}, -3, 1) ==
-             {:ok, {"MONTHLY", "BYMONTHDAY=-4"}}
+    assert DaysAway.moved({:month, %{bymonthday: [-1]}}, -3, 1) ==
+             {:ok, {:month, %{bymonthday: [-4]}}}
 
-    assert DaysAway.moved({"MONTHLY", "BYMONTHDAY=1"}, -1, 1) ==
-             {:ok, {"MONTHLY", "BYMONTHDAY=-1"}}
+    assert DaysAway.moved({:month, %{bymonthday: [1]}}, -1, 1) ==
+             {:ok, {:month, %{bymonthday: [-1]}}}
 
-    assert DaysAway.moved({"MONTHLY", "BYMONTHDAY=1"}, -1, 2) == :moved
-    assert DaysAway.moved({"DAILY", ""}, 1, 1) == {:error, :not_a_day}
+    assert DaysAway.moved({:month, %{bymonthday: [1]}}, -1, 2) == :moved
+    assert DaysAway.moved({:day, %{}}, 1, 1) == {:error, :not_a_day}
   end
 end

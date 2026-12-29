@@ -9,10 +9,10 @@ defmodule Reckon.Temporal.Recurrence do
   people genuinely ask that a notepad calculator has never answered. "When is
   the next Friday the 13th" is a lookup in a calendar app and a one-liner here.
 
-  ## Phrases in, RRULE out
+  ## Phrases in, a rule out
 
-  Every phrase compiles to an RFC 5545 rule string and is handed to
-  `Tempo.RRule.parse!/2`. Nothing about recurrence is implemented here — the
+  Every phrase becomes a rule in the vocabulary of RFC 5545, held as data and never
+  as text, and is handed to `Tempo.RRule.from_rule/2`. Nothing about recurrence is implemented here — the
   whole job is turning English into a rule the library already understands,
   which is why the module is mostly tables.
 
@@ -137,15 +137,13 @@ defmodule Reckon.Temporal.Recurrence do
   # The last year that a rule can end in.
   @last_year 9999
 
-  @weekday_codes %{1 => "MO", 2 => "TU", 3 => "WE", 4 => "TH", 5 => "FR", 6 => "SA", 7 => "SU"}
-
   # Monday to Friday. The working week is the reader's territory's business in
   # `Reckon.Temporal.Workdays`, which asks CLDR; a recurrence rule has to
   # name the days in the rule itself, and RFC 5545 has nowhere to say "the
   # working week" instead.
   @working_week [1, 2, 3, 4, 5]
 
-  # How often a period of time comes round, as RFC 5545 writes it.
+  # How often a period of time comes round, as RFC 5545 counts it.
   #
   # The key is CLDR's unit identifier, so the word a reader types is whatever
   # names that unit in their locale — `every month`, `jeden Monat`, `chaque
@@ -156,22 +154,34 @@ defmodule Reckon.Temporal.Recurrence do
   #
   # Nothing shorter than a day, which `Hourly` counts without a rule.
   @frequencies %{
-    "day" => {"DAILY", 1},
-    "week" => {"WEEKLY", 1},
-    "month" => {"MONTHLY", 1},
-    "year" => {"YEARLY", 1},
-    "quarter" => {"QUARTERLY", 1},
-    "decade" => {"YEARLY", 10},
-    "century" => {"YEARLY", 100}
+    "day" => {:day, 1},
+    "week" => {:week, 1},
+    "month" => {:month, 1},
+    "year" => {:year, 1},
+    "quarter" => {:quarter, 1},
+    "decade" => {:year, 10},
+    "century" => {:year, 100}
   }
 
   # The periods that hold more than one of each weekday, which are the ones a
   # weekday can be the second of.
   @holding_periods ["month", "quarter", "year", "decade", "century"]
 
-  @typedoc "An RFC 5545 rule, or a day with a name in each year or so many years."
+  @typedoc """
+  A rule of RFC 5545 with the names of `t:Tempo.RRule.rule/0`, or a day with a name in
+  each year or so many years. It has one of `:count` and `:until`.
+  """
   @type rule ::
-          String.t()
+          %{
+            required(:freq) => :day | :week | :month | :year,
+            optional(:interval) => pos_integer(),
+            optional(:bymonth) => [1..12],
+            optional(:bymonthday) => [integer()],
+            optional(:byday) => [{integer() | nil, 1..7}],
+            optional(:bysetpos) => [integer()],
+            optional(:count) => pos_integer(),
+            optional(:until) => Date.t()
+          }
           | {:holiday, {name :: String.t(), territory :: atom()}, pos_integer(),
              {:count, pos_integer()} | {:until, Date.t()}}
 
@@ -191,8 +201,8 @@ defmodule Reckon.Temporal.Recurrence do
 
   ### Returns
 
-  * `{:ok, {:recurrence, rule, from, stated}}` where `rule` is an RFC 5545 rule
-    string or the holiday that comes round, `from` is the date to start searching at and `stated` is a keyword
+  * `{:ok, {:recurrence, rule, from, stated}}` where `rule` is a `t:rule/0`, or
+    a tuple of those as `occurrences/2` takes, `from` is the date to start searching at and `stated` is a keyword
     list of what the line says of its bounds: the days it is `:from` and
     `:until`, the length it goes on `:for`, how many `:times` it comes, the time it
     is `:at` or the two it lasts `:during`, and the days it leaves out, `:except`.
@@ -212,11 +222,11 @@ defmodule Reckon.Temporal.Recurrence do
       iex> {:ok, {:recurrence, rule, _from, []}} =
       ...>   Reckon.Temporal.Recurrence.match(tokens, locale: english)
       iex> rule
-      "FREQ=MONTHLY;BYMONTHDAY=13;BYDAY=FR;COUNT=5"
+      %{freq: :month, bymonthday: [13], byday: [{nil, 5}], count: 5}
 
   """
   @spec match([Token.t()], keyword()) ::
-          {:ok, {:recurrence, String.t() | tuple(), Date.t(), keyword()} | {:temporal, map()}}
+          {:ok, {:recurrence, rule() | tuple(), Date.t(), keyword()} | {:temporal, map()}}
           | {:error, term()}
           | :error
   def match(tokens, options) when is_list(tokens) do
@@ -839,8 +849,7 @@ defmodule Reckon.Temporal.Recurrence do
     from = begins || reference
 
     with {:ok, interval} <- years_apart(spacing),
-         {:ok, bound} <- bound("INTERVAL=", bounds, from, tokens),
-         {:ok, bound} <- last_of(bound) do
+         {:ok, bound} <- bound(%{interval: interval}, bounds, from, tokens) do
       rule = moved({:holiday, holiday, interval, bound}, days_of(bounds.away))
 
       {:ok, {:recurrence, rule, from, stated(begins, bounds)}}
@@ -851,22 +860,12 @@ defmodule Reckon.Temporal.Recurrence do
     {:ok, 1}
   end
 
-  defp years_apart({"YEARLY", interval}) do
+  defp years_apart({:year, interval}) do
     {:ok, interval}
   end
 
   defp years_apart(_spacing) do
     {:error, :not_a_day}
-  end
-
-  defp last_of("COUNT=" <> count) do
-    {:ok, {:count, String.to_integer(count)}}
-  end
-
-  defp last_of("UNTIL=" <> date) do
-    with {:ok, date} <- Date.from_iso8601(date) do
-      {:ok, {:until, date}}
-    end
   end
 
   defp build(tokens, {spacing, spent}, bounds, locale, reference) do
@@ -876,10 +875,10 @@ defmodule Reckon.Temporal.Recurrence do
          {:ok, parts, frequency, away} <- days_away({frequency, parts}, interval, bounds) do
       begins = bounds.start || start_date(tokens)
       from = begins || reference
-      repeats = write(frequency, interval, parts)
+      repeats = rule(frequency, interval, parts)
 
-      with {:ok, bound} <- bound(repeats, bounds, from, tokens) do
-        rule = moved("#{repeats};#{bound}", away)
+      with {:ok, {kind, limit}} <- bound(repeats, bounds, from, tokens) do
+        rule = moved(Map.put(repeats, kind, limit), away)
         from = anchor(from, frequency, interval, parts, away)
 
         {:ok, {:recurrence, rule, from, stated(begins, bounds)}}
@@ -1071,7 +1070,7 @@ defmodule Reckon.Temporal.Recurrence do
     left(%{facts | working: working -- excluded}, :working)
   end
 
-  defp without(%{spacing: {"DAILY", 1}, ordinals: []} = facts, excluded, _dated?) do
+  defp without(%{spacing: {:day, 1}, ordinals: []} = facts, excluded, _dated?) do
     left(%{facts | days: Enum.to_list(1..7) -- excluded, spacing: nil}, :days)
   end
 
@@ -1105,7 +1104,7 @@ defmodule Reckon.Temporal.Recurrence do
   # `every Friday the 13th` — day 13 of each month, kept only when it is a
   # Friday. `BYDAY` filters rather than selects once `BYMONTHDAY` is present.
   defp compose(%{days: [weekday], ordinals: [_ | _] = month_days, trailing?: true}) do
-    {:ok, {"MONTHLY", "BYMONTHDAY=#{numbers(month_days)};BYDAY=#{by_day([weekday])}"}}
+    {:ok, {:month, %{bymonthday: month_days, byday: by_day([weekday])}}}
   end
 
   # `every Monday and Friday the 13th` may mean every Monday as well, which no
@@ -1125,7 +1124,7 @@ defmodule Reckon.Temporal.Recurrence do
   # left to the clauses below that read no ordinal.
   defp compose(%{days: [_ | _], ordinals: [_ | _] = ordinals} = facts) do
     if Enum.all?(ordinals, &(&1 in -5..-1 or &1 in 1..5)) do
-      positioned(facts, by_day(facts.days, ordinals))
+      positioned(facts, %{byday: by_day(facts.days, ordinals)})
     else
       :error
     end
@@ -1133,7 +1132,7 @@ defmodule Reckon.Temporal.Recurrence do
 
   # `last working day of June` — the working days of June, then the last.
   defp compose(%{working: [_ | _] = working, ordinals: [_ | _] = ordinals} = facts) do
-    positioned(facts, "#{by_day(working)};BYSETPOS=#{numbers(ordinals)}")
+    positioned(facts, %{byday: by_day(working), bysetpos: ordinals})
   end
 
   # Only a line that says `every` repeats on a day of the month: `last day of
@@ -1149,8 +1148,8 @@ defmodule Reckon.Temporal.Recurrence do
 
   # `every December 25`.
   defp compose(%{days: [], working: [], date: {month, day}, spacing: spacing}) do
-    if is_nil(spacing) or match?({"YEARLY", _interval}, spacing) do
-      {:ok, {"YEARLY", "BYMONTH=#{month};BYMONTHDAY=#{day}"}}
+    if is_nil(spacing) or match?({:year, _interval}, spacing) do
+      {:ok, {:year, %{bymonth: [month], bymonthday: [day]}}}
     else
       :error
     end
@@ -1161,11 +1160,11 @@ defmodule Reckon.Temporal.Recurrence do
   # weekly rule below and answered with the next five Mondays from today,
   # which is a plausible-looking answer to a question nobody asked.
   defp compose(%{days: [_ | _] = days, months: [_ | _] = months}) do
-    {:ok, {"YEARLY", "BYMONTH=#{numbers(months)};BYDAY=#{by_day(days)}"}}
+    {:ok, {:year, %{bymonth: months, byday: by_day(days)}}}
   end
 
   defp compose(%{days: [_ | _] = days}) do
-    {:ok, {"WEEKLY", "BYDAY=#{by_day(days)}"}}
+    {:ok, {:week, %{byday: by_day(days)}}}
   end
 
   # `every workday` — the working week, Monday to Friday. Two phrasings reach
@@ -1195,11 +1194,11 @@ defmodule Reckon.Temporal.Recurrence do
   # word either, because French and Spanish put the qualifier behind the noun
   # — `jour ouvrable`, `día laborable` — where English puts it in front.
   defp compose(%{working: [_ | _] = working, coarser_period?: false, months: [_ | _] = months}) do
-    {:ok, {"YEARLY", "BYMONTH=#{numbers(months)};BYDAY=#{by_day(working)}"}}
+    {:ok, {:year, %{bymonth: months, byday: by_day(working)}}}
   end
 
   defp compose(%{working: [_ | _] = working, coarser_period?: false}) do
-    {:ok, {"WEEKLY", "BYDAY=#{by_day(working)}"}}
+    {:ok, {:week, %{byday: by_day(working)}}}
   end
 
   # `every month` — a period with nothing else said about it repeats on its
@@ -1209,12 +1208,12 @@ defmodule Reckon.Temporal.Recurrence do
   # weekday of it rather than simply monthly.
   #
   # A day may be kept to a month, as `every day in June` is.
-  defp compose(%{spacing: {"DAILY", _interval}, months: [_ | _] = months, working: []}) do
-    {:ok, {"DAILY", "BYMONTH=#{numbers(months)}"}}
+  defp compose(%{spacing: {:day, _interval}, months: [_ | _] = months, working: []}) do
+    {:ok, {:day, %{bymonth: months}}}
   end
 
   defp compose(%{spacing: {frequency, _interval}, working: []}) do
-    {:ok, {frequency, ""}}
+    {:ok, {frequency, %{}}}
   end
 
   defp compose(_facts) do
@@ -1225,56 +1224,56 @@ defmodule Reckon.Temporal.Recurrence do
   # quarter is in its first month where the last is in its last. Anything else
   # comes round by the month.
   defp positioned(%{months: [_ | _] = months}, days) do
-    {:ok, {"YEARLY", "BYMONTH=#{numbers(months)};BYDAY=#{days}"}}
+    {:ok, {:year, Map.put(days, :bymonth, months)}}
   end
 
-  defp positioned(%{spacing: {"QUARTERLY", 1}, ordinals: ordinals}, days) do
+  defp positioned(%{spacing: {:quarter, 1}, ordinals: ordinals}, days) do
     with {:ok, months} <- quarter_months(ordinals) do
-      {:ok, {"MONTHLY", "BYMONTH=#{months};BYDAY=#{days}"}}
+      {:ok, {:month, Map.put(days, :bymonth, months)}}
     end
   end
 
   defp positioned(_facts, days) do
-    {:ok, {"MONTHLY", "BYDAY=#{days}"}}
+    {:ok, {:month, days}}
   end
 
   defp month_days(%{ordinals: ordinals} = facts) do
     if Enum.all?(ordinals, &(&1 == -1 or &1 in 1..31)) do
-      days_within(facts, "BYMONTHDAY=#{numbers(ordinals)}")
+      days_within(facts, %{bymonthday: ordinals})
     else
       :error
     end
   end
 
   defp days_within(%{months: [_ | _] = months}, days) do
-    {:ok, {"YEARLY", "BYMONTH=#{numbers(months)};#{days}"}}
+    {:ok, {:year, Map.put(days, :bymonth, months)}}
   end
 
-  defp days_within(%{spacing: {"QUARTERLY", _interval}, ordinals: ordinals}, days) do
+  defp days_within(%{spacing: {:quarter, _interval}, ordinals: ordinals}, days) do
     with {:ok, months} <- quarter_months(ordinals) do
-      {:ok, {"MONTHLY", "BYMONTH=#{months};#{days}"}}
+      {:ok, {:month, Map.put(days, :bymonth, months)}}
     end
   end
 
-  defp days_within(%{spacing: {"YEARLY", _interval}, ordinals: [1]}, _days) do
-    {:ok, {"YEARLY", "BYMONTH=1;BYMONTHDAY=1"}}
+  defp days_within(%{spacing: {:year, _interval}, ordinals: [1]}, _days) do
+    {:ok, {:year, %{bymonth: [1], bymonthday: [1]}}}
   end
 
-  defp days_within(%{spacing: {"YEARLY", _interval}, ordinals: [-1]}, _days) do
-    {:ok, {"YEARLY", "BYMONTH=12;BYMONTHDAY=31"}}
+  defp days_within(%{spacing: {:year, _interval}, ordinals: [-1]}, _days) do
+    {:ok, {:year, %{bymonth: [12], bymonthday: [31]}}}
   end
 
-  defp days_within(%{spacing: {"MONTHLY", _interval}}, days) do
-    {:ok, {"MONTHLY", days}}
+  defp days_within(%{spacing: {:month, _interval}}, days) do
+    {:ok, {:month, days}}
   end
 
   defp days_within(%{spacing: nil, names_a_month?: true}, days) do
-    {:ok, {"MONTHLY", days}}
+    {:ok, {:month, days}}
   end
 
   # `every 15th`
   defp days_within(%{spacing: nil, alone?: true}, days) do
-    {:ok, {"MONTHLY", days}}
+    {:ok, {:month, days}}
   end
 
   defp days_within(_facts, _days) do
@@ -1284,14 +1283,10 @@ defmodule Reckon.Temporal.Recurrence do
   # `first and last Monday of every quarter` is in two sets of months.
   defp quarter_months(ordinals) do
     cond do
-      Enum.all?(ordinals, &(&1 > 0)) -> {:ok, "1,4,7,10"}
-      Enum.all?(ordinals, &(&1 < 0)) -> {:ok, "3,6,9,12"}
+      Enum.all?(ordinals, &(&1 > 0)) -> {:ok, [1, 4, 7, 10]}
+      Enum.all?(ordinals, &(&1 < 0)) -> {:ok, [3, 6, 9, 12]}
       true -> :error
     end
-  end
-
-  defp numbers(numbers) do
-    Enum.join(numbers, ",")
   end
 
   # How often the rule comes round, from how often its days do and how far
@@ -1308,36 +1303,36 @@ defmodule Reckon.Temporal.Recurrence do
 
   # `first Monday of every year` is one in the year and not one in each month,
   # unless the line names the month as well.
-  defp space("MONTHLY", %{
-         spacing: {"YEARLY", interval},
+  defp space(:month, %{
+         spacing: {:year, interval},
          ordinals: [_ | _],
          trailing?: false,
          names_a_month?: false
        }) do
-    {:ok, "YEARLY", interval}
+    {:ok, :year, interval}
   end
 
   # `every other Monday in June` counts weeks and keeps to the month.
-  defp space("YEARLY", %{spacing: {"WEEKLY", interval}, ordinals: []}) when interval > 1 do
-    {:ok, "WEEKLY", interval}
+  defp space(:year, %{spacing: {:week, interval}, ordinals: []}) when interval > 1 do
+    {:ok, :week, interval}
   end
 
   # Composed with the months of the quarter in it, which is all it needs.
-  defp space("MONTHLY", %{spacing: {"QUARTERLY", 1}, ordinals: [_ | _], trailing?: false}) do
-    {:ok, "MONTHLY", 1}
+  defp space(:month, %{spacing: {:quarter, 1}, ordinals: [_ | _], trailing?: false}) do
+    {:ok, :month, 1}
   end
 
   # `the end of every other quarter` is six months from the next.
-  defp space("MONTHLY", %{
-         spacing: {"QUARTERLY", interval},
+  defp space(:month, %{
+         spacing: {:quarter, interval},
          days: [],
          working: [],
          ordinals: [_ | _]
        }) do
-    {:ok, "MONTHLY", 3 * interval}
+    {:ok, :month, 3 * interval}
   end
 
-  defp space(_frequency, %{spacing: {"QUARTERLY", _interval}}) do
+  defp space(_frequency, %{spacing: {:quarter, _interval}}) do
     :error
   end
 
@@ -1349,21 +1344,16 @@ defmodule Reckon.Temporal.Recurrence do
     :error
   end
 
-  defp write("QUARTERLY", interval, parts) do
-    write("MONTHLY", 3 * interval, parts)
+  defp rule(:quarter, interval, parts) do
+    rule(:month, 3 * interval, parts)
   end
 
-  defp write(frequency, interval, parts) do
-    spaced =
-      if interval > 1 do
-        "INTERVAL=#{interval}"
-      else
-        ""
-      end
+  defp rule(frequency, 1, parts) do
+    Map.put(parts, :freq, frequency)
+  end
 
-    ["FREQ=#{frequency}", spaced, parts]
-    |> Enum.reject(&(&1 == ""))
-    |> Enum.join(";")
+  defp rule(frequency, interval, parts) do
+    Map.merge(parts, %{freq: frequency, interval: interval})
   end
 
   # RFC 5545 counts an interval from the week or month the rule starts in, so
@@ -1387,8 +1377,8 @@ defmodule Reckon.Temporal.Recurrence do
     |> Date.add(away)
   end
 
-  defp anchor(from, frequency, interval, parts) when interval > 1 and parts != "" do
-    once = write(frequency, 1, parts) <> ";COUNT=1"
+  defp anchor(from, frequency, interval, parts) when interval > 1 and parts != %{} do
+    once = Map.put(rule(frequency, 1, parts), :count, 1)
 
     case occurrences(once, from) do
       {:ok, set} -> first_date(Tempo.IntervalSet.members(set), from)
@@ -1413,11 +1403,10 @@ defmodule Reckon.Temporal.Recurrence do
     from
   end
 
-  defp by_day(days, ordinals \\ [""]) do
-    codes =
-      for ordinal <- ordinals, day <- days, do: "#{ordinal}#{Map.fetch!(@weekday_codes, day)}"
-
-    Enum.join(codes, ",")
+  defp by_day(days, ordinals \\ [nil]) do
+    for ordinal <- ordinals, day <- days do
+      {ordinal, day}
+    end
   end
 
   # The frequency the line repeats at, read from the unit of time in it.
@@ -1437,7 +1426,7 @@ defmodule Reckon.Temporal.Recurrence do
     |> Enum.filter(&(&1.kind == :unit))
     |> Enum.map(&Map.get(@frequencies, &1.value))
     |> Enum.reject(&is_nil/1)
-    |> Enum.any?(&(elem(&1, 0) != "DAILY"))
+    |> Enum.any?(&(elem(&1, 0) != :day))
   end
 
   # How often the line repeats, and the token that says how far apart when one
@@ -1461,7 +1450,7 @@ defmodule Reckon.Temporal.Recurrence do
       if every?(every, locale) and match?(%{month: _month, day: _day}, date.value) do
         interval = interval(apart, locale)
 
-        interval && {{"YEARLY", interval}, index}
+        interval && {{:year, interval}, index}
       end
     end)
   end
@@ -1513,8 +1502,8 @@ defmodule Reckon.Temporal.Recurrence do
       |> List.first("")
 
     cond do
-      Lexicon.weekday?(word, locale) -> "DAILY"
-      WeekdayList.weekday?(String.trim_trailing(word, ","), locale) -> "WEEKLY"
+      Lexicon.weekday?(word, locale) -> :day
+      WeekdayList.weekday?(String.trim_trailing(word, ","), locale) -> :week
       true -> nil
     end
   end
@@ -1715,11 +1704,11 @@ defmodule Reckon.Temporal.Recurrence do
         {:error, :no_dates}
 
       # `every week 3 times` is how often in one, and `every day at 9am 3 times` is three days.
-      not bounds.timed? and not String.contains?(repeats, [";BY", "INTERVAL="]) ->
+      not bounds.timed? and plain?(repeats) ->
         {:error, {:unexpected, Integer.to_string(count)}}
 
       true ->
-        {:ok, "COUNT=#{count}"}
+        {:ok, {:count, count}}
     end
   end
 
@@ -1729,10 +1718,15 @@ defmodule Reckon.Temporal.Recurrence do
 
     cond do
       not is_nil(finish) and finish.year > @last_year -> {:error, :too_many_days}
-      not is_nil(finish) -> {:ok, "UNTIL=#{finish}"}
-      is_nil(year) -> {:ok, "COUNT=#{@default_count}"}
-      true -> {:ok, "UNTIL=#{%Date{year: year, month: 12, day: 31}}"}
+      not is_nil(finish) -> {:ok, {:until, finish}}
+      is_nil(year) -> {:ok, {:count, @default_count}}
+      true -> {:ok, {:until, %Date{year: year, month: 12, day: 31}}}
     end
+  end
+
+  # `every day`, and neither `every 2 days` nor `every Monday`.
+  defp plain?(repeats) do
+    Map.keys(repeats) == [:freq]
   end
 
   defp earliest(nil, date) do
@@ -1783,7 +1777,7 @@ defmodule Reckon.Temporal.Recurrence do
 
   ### Arguments
 
-  * `rule` is an RFC 5545 rule string, or `{:holiday, holiday, interval, bound}`
+  * `rule` is a `t:rule/0`: a map, or `{:holiday, holiday, interval, bound}`
     for a day with a name, whose date no such rule can give. `{:moved, rule, away}`
     has the days of either, each so many days later, `{:several, rules}` those of
     more than one, and `{:stretch, rule, last}` all from each to another day.
@@ -1803,7 +1797,7 @@ defmodule Reckon.Temporal.Recurrence do
   ### Example
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
-      iex> rule = "FREQ=WEEKLY;BYDAY=FR;COUNT=2"
+      iex> rule = %{freq: :week, byday: [{nil, 5}], count: 2}
       iex> {:ok, fridays} = Reckon.Temporal.Recurrence.occurrences(rule, ~D[2026-06-01])
       iex> Reckon.Value.format(fridays, locale: english)
       {:ok, "Jun 5, 2026, Jun 12, 2026"}
@@ -1820,15 +1814,23 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   def occurrences(rule, %Date{} = from) do
-    # Tempo 2 returns a tuple from every conversion that can fail, so the
-    # starting date is unwrapped before the rule is built. Passed through as a
-    # tuple it reached the rule as `{:ok, ~o"..."}` and was refused.
     with {:ok, start} <- Tempo.from_elixir(from),
-         {:ok, recurrence} <- Tempo.RRule.parse(rule, from: start) do
+         {:ok, rule} <- until(rule),
+         {:ok, recurrence} <- Tempo.RRule.from_rule(rule, from: start) do
       recurrence
       |> Tempo.to_interval()
       |> listed()
     end
+  end
+
+  defp until(%{until: date} = rule) do
+    with {:ok, until} <- Tempo.from_elixir(date) do
+      {:ok, %{rule | until: until}}
+    end
+  end
+
+  defp until(rule) do
+    {:ok, rule}
   end
 
   defp listed({:ok, %Tempo{form: {:all, []}}}) do

@@ -29,4 +29,28 @@ defmodule Reckon.TreeTest do
     assert share.tree == {:div, {:variable, "rent"}, {:number, 3}}
     assert is_nil(prose.tree)
   end
+
+  test "every kind of node is listed and explained" do
+    {:docs_v1, _, _, _, %{"en" => written}, _, _} = Code.fetch_docs(Tree)
+
+    assert Enum.reject(Tree.kinds(), &(written =~ ":#{&1}")) == []
+
+    for %{tree: tree} <- Reckon.Grammar.rules(),
+        kind = kind(tree),
+        is_atom(kind) and kind not in [:slot, :refused] do
+      assert kind in Tree.kinds()
+    end
+  end
+
+  defp kind(tree) when is_tuple(tree) do
+    elem(tree, 0)
+  end
+
+  defp kind(tree) when is_atom(tree) do
+    tree
+  end
+
+  defp kind(_several) do
+    :slot
+  end
 end

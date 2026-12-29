@@ -35,8 +35,7 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
 
   # A month in which a day is the shortest is less than one that lasts.
   @days %{"day" => 1, "week" => 7, "month" => 31, "quarter" => 92, "year" => 365}
-  @weekdays %{"MO" => 1, "TU" => 2, "WE" => 3, "TH" => 4, "FR" => 5, "SA" => 6, "SU" => 7}
-  @shortest %{"WEEKLY" => 7, "MONTHLY" => 28, "YEARLY" => 365}
+  @shortest %{week: 7, month: 28, year: 365}
 
   @doc false
   @spec set(tuple(), Date.t()) :: {:ok, Tempo.t()} | {:error, term()}
@@ -65,7 +64,7 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
   end
 
   @doc false
-  @spec list(String.t() | tuple(), Date.t()) :: {:ok, [occurrence()]} | {:error, term()}
+  @spec list(Recurrence.rule() | tuple(), Date.t()) :: {:ok, [occurrence()]} | {:error, term()}
   def list({:moved, rule, days}, from) when is_integer(days) do
     with {:ok, found} <- rule |> ending(days) |> list(Moved.begins(from, days)) do
       {:ok, moved(found, days)}
@@ -225,7 +224,7 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
 
   @doc false
   # Whether a length is less than what is between any day of a rule and the next.
-  @spec shorter?({pos_integer(), String.t()}, String.t() | tuple()) :: boolean()
+  @spec shorter?({pos_integer(), String.t()}, Recurrence.rule() | tuple()) :: boolean()
   def shorter?(length, rule) do
     days(length) < apart(rule)
   end
@@ -247,29 +246,23 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
   end
 
   defp apart(rule) do
-    parts = Map.new(String.split(rule, ";"), &List.to_tuple(String.split(&1, "=", parts: 2)))
-    interval = String.to_integer(Map.get(parts, "INTERVAL", "1"))
-    days = for key <- ["BYDAY", "BYMONTHDAY", "BYMONTH"], value = parts[key], do: value
+    days = Map.values(Map.take(rule, [:byday, :bymonthday, :bymonth]))
 
     cond do
-      not placed?(parts) -> 0
-      Enum.any?(days, &String.contains?(&1, ",")) -> closest(parts)
-      true -> interval * Map.get(@shortest, parts["FREQ"], 0)
+      not placed?(rule) -> 0
+      Enum.any?(days, &match?([_, _ | _], &1)) -> closest(rule)
+      true -> Map.get(rule, :interval, 1) * Map.get(@shortest, rule.freq, 0)
     end
   end
 
-  # The fewest days from one of `BYDAY=MO,FR` or `BYMONTHDAY=1,15` to the next.
-  defp closest(%{"FREQ" => "WEEKLY", "BYDAY" => days}) do
+  # The fewest days from one Monday or Friday, or one 1st or 15th, to the next.
+  defp closest(%{freq: :week, byday: days}) do
     days
-    |> String.split(",")
-    |> Enum.map(&Map.fetch!(@weekdays, &1))
+    |> Enum.map(fn {_position, day} -> day end)
     |> closest(7)
   end
 
-  defp closest(%{"FREQ" => "MONTHLY", "BYMONTHDAY" => days} = parts)
-       when not is_map_key(parts, "BYDAY") do
-    days = Enum.map(String.split(days, ","), &String.to_integer/1)
-
+  defp closest(%{freq: :month, bymonthday: days} = rule) when not is_map_key(rule, :byday) do
     if Enum.any?(days, &(&1 < 0)) do
       0
     else
@@ -277,7 +270,7 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
     end
   end
 
-  defp closest(_parts) do
+  defp closest(_rule) do
     0
   end
 
@@ -290,21 +283,27 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
   end
 
   # A weekday of a month or a year is one of it with its place there.
-  defp placed?(%{"FREQ" => "WEEKLY"} = parts) do
-    is_map_key(parts, "BYDAY")
+  defp placed?(%{freq: :week} = rule) do
+    is_map_key(rule, :byday)
   end
 
-  defp placed?(%{"BYMONTHDAY" => _day}) do
+  defp placed?(%{bymonthday: _days}) do
     true
   end
 
-  defp placed?(parts) do
-    is_map_key(parts, "BYSETPOS") or Map.get(parts, "BYDAY", "") =~ ~r/\d/
+  defp placed?(%{bysetpos: _positions}) do
+    true
+  end
+
+  defp placed?(rule) do
+    rule
+    |> Map.get(:byday, [])
+    |> Enum.any?(fn {position, _day} -> not is_nil(position) end)
   end
 
   @doc false
   # How many days a rule has, or the last there may be.
-  @spec limit(String.t() | tuple()) :: limit()
+  @spec limit(Recurrence.rule() | tuple()) :: limit()
   def limit({:holiday, _holiday, _interval, limit}) do
     limit
   end
@@ -317,23 +316,16 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
     limit(rule)
   end
 
-  def limit(rule) do
-    case Regex.run(~r/(COUNT|UNTIL)=([\d-]+)/, rule) do
-      [_all, "COUNT", count] -> {:count, String.to_integer(count)}
-      [_all, "UNTIL", last] -> {:until, date(last)}
-    end
+  def limit(%{count: count}) do
+    {:count, count}
   end
 
-  # A line may say a year of more digits than ISO 8601 has.
-  defp date(written) do
-    [_all | parts] = Regex.run(~r/^(-?\d+)-(\d+)-(\d+)$/, written)
-    [year, month, day] = Enum.map(parts, &String.to_integer/1)
-
-    Date.new!(year, month, day)
+  def limit(%{until: last}) do
+    {:until, last}
   end
 
   @doc false
-  @spec with_limit(String.t() | tuple(), limit()) :: String.t() | tuple()
+  @spec with_limit(Recurrence.rule() | tuple(), limit()) :: Recurrence.rule() | tuple()
   def with_limit({:holiday, holiday, interval, _limit}, limit) do
     {:holiday, holiday, interval, limit}
   end
@@ -347,14 +339,14 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
   end
 
   def with_limit(rule, {kind, value}) do
-    named = %{count: "COUNT", until: "UNTIL"}
-
-    Regex.replace(~r/(COUNT|UNTIL)=[\d-]+/, rule, "#{named[kind]}=#{value}")
+    rule
+    |> Map.drop([:count, :until])
+    |> Map.put(kind, value)
   end
 
   @doc false
   # Whether a rule leaves out some of the weeks, months or years.
-  @spec spaced?(String.t() | tuple()) :: boolean()
+  @spec spaced?(Recurrence.rule() | tuple()) :: boolean()
   def spaced?(rule) do
     every(rule) != rule
   end
@@ -373,6 +365,6 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
   end
 
   defp every(rule) do
-    String.replace(rule, ~r/INTERVAL=\d+;/, "")
+    Map.delete(rule, :interval)
   end
 end

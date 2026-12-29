@@ -172,7 +172,13 @@ defmodule Reckon.Compared do
       |> Enum.split_with(&value?/1)
 
     said = Enum.map(words, &String.downcase(&1.source))
-    joined = if language == :ja, do: [Enum.join(said)], else: Enum.flat_map(said, &elided/1)
+
+    joined =
+      if language == :ja do
+        [Enum.join(said)]
+      else
+        Enum.flat_map(said, &elided/1)
+      end
 
     kind =
       cond do

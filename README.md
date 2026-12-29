@@ -110,7 +110,13 @@ iex> Enum.map(sheet.lines, & &1.formatted)
 
 ## On the command line
 
-Reckon is also an escript, which holds everything it needs and has only to find Erlang where it is run. Build it from a checkout:
+Reckon is also an escript, which holds everything it needs and has only to find Erlang where it is run. Install it from hex:
+
+```bash
+mix escript.install hex reckon
+```
+
+Or build it from a checkout, which leaves `./reckon` there:
 
 ```bash
 MIX_ENV=prod mix escript.build
@@ -119,15 +125,15 @@ MIX_ENV=prod mix escript.build
 It answers a line, or a sheet from standard input:
 
 ```bash
-./reckon "1 hour before sunset in Munich"
+reckon "1 hour before sunset in Munich"
 ```
 
 ```bash
-./reckon --locale de "1.234,5 Meter in Kilometer"
+reckon --locale de "1.234,5 Meter in Kilometer"
 ```
 
 ```bash
-printf 'hotel = $120\nhotel * 3\n' | ./reckon
+printf 'hotel = $120\nhotel * 3\n' | reckon
 ```
 
 A line that converts a currency needs an [Open Exchange Rates](https://openexchangerates.org) app id in the environment variable `OPEN_EXCHANGE_RATES_APP_ID`. The rates are asked for the first time a line needs one, and no other line uses the network.

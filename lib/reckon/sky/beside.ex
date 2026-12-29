@@ -54,7 +54,12 @@ defmodule Reckon.Sky.Beside do
   end
 
   defp added_at({before, [%Token{value: sign} | rest]}, read) do
-    side = if sign == :plus, do: :add, else: :sub
+    side =
+      if sign == :plus do
+        :add
+      else
+        :sub
+      end
 
     case length_first(rest) do
       {length, left} -> beside(side, length, read.(before ++ left))

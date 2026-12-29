@@ -60,7 +60,7 @@ defmodule Reckon.Parser do
   * `{:finance, kind, slots}`, `{:workdays, kind, slots}`,
     `{:occasions, weekday, days}`,
     `{:countdown, :between, slots}`, `{:inversion, kind, slots}`,
-    `{:recurrence, rule, from, stated}` and `{:uncertain, iso}` — a phrase that is
+    `{:recurrence, rule, from, stated}` and `{:uncertain, units}` — a phrase that is
     recognised whole, with what it names.
 
   This is the engine's own. `Reckon.Tree` is what other code is given.
@@ -266,11 +266,11 @@ defmodule Reckon.Parser do
           | {:at_time, ast(), ast()}
           | {:finance, atom(), map()}
           | {:zone_difference, Reckon.Temporal.Zones.t(), Reckon.Temporal.Zones.t()}
-          | {:recurrence, String.t() | tuple(), Date.t(), keyword()}
+          | {:recurrence, Reckon.Temporal.Recurrence.rule() | tuple(), Date.t(), keyword()}
           | {:workdays, atom(), map()}
           | {:countdown, :between, map()}
           | {:occasions, 1..7, map()}
-          | {:uncertain, String.t()}
+          | {:uncertain, Uncertain.units()}
           | {:inversion, atom(), map()}
 
   @doc """
@@ -321,6 +321,14 @@ defmodule Reckon.Parser do
   """
   @spec parse([Token.t()], keyword()) :: {:ok, ast()} | {:error, atom()}
   def parse(tokens, options) when is_list(tokens) do
+    # A year that is not certain has no days to count, so that is asked first.
+    case Uncertain.match(tokens, Keyword.fetch!(options, :locale)) do
+      {:error, _reason} = refused -> refused
+      _not_refused -> parse_line(tokens, options)
+    end
+  end
+
+  defp parse_line(tokens, options) do
     locale = Keyword.fetch!(options, :locale)
 
     tokens =

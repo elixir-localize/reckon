@@ -21,7 +21,7 @@ msgstr "いいえ"
 msgid "yes"
 msgstr "はい"
 
-#: lib/reckon/value.ex:494
+#: lib/reckon/value.ex:507
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -236,3 +236,8 @@ msgstr "支払う回数がはっきりしません。掛け算にしてくださ
 #, elixir-autogen, icu-format
 msgid "which {$name}? — write {$example}"
 msgstr "どの{$name}ですか — {$example} のように書いてください"
+
+#: lib/reckon/temporal/uncertain.ex:337
+#, elixir-autogen, icu-format
+msgid "about {$year}"
+msgstr "{$year}頃"

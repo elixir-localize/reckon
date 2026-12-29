@@ -20,7 +20,8 @@ defmodule Reckon.Locales do
   default locale — so `1.234,5` in Italian would be read with English rules and
   answered confidently and wrongly.
 
-  So a tag is accepted here only when its *language* has data. Territory
+  So a tag is accepted here only when its *language* has data, and is one that
+  Reckon has the words of. A host may well support more languages than that. Territory
   variants inherit it, which is what makes `en-AU` and `de-AT` work while
   `it` is refused rather than silently answered in English.
 
@@ -46,14 +47,16 @@ defmodule Reckon.Locales do
   """
   @type locale :: tag() | String.t() | atom()
 
+  alias Reckon.Lexicon
+
   # Validated once, while compiling.
   @english Localize.LanguageTag.new!("en")
 
   @doc """
   The locale tags offered as suggestions, each with its display name.
 
-  These are exactly the configured `:supported_locales`, because those are the
-  ones whose conventions have been checked. Anything else the reader types
+  These are those of the configured `:supported_locales` whose language Reckon
+  reads, because those are the ones whose conventions have been checked. Anything else the reader types
   still resolves — through CLDR's own inheritance, which is usually right:
   `en-IE` inherits `en-GB` rather than `en`, so its dates come back in the
   order Ireland writes them.
@@ -74,6 +77,7 @@ defmodule Reckon.Locales do
   def suggestions do
     for locale <- Localize.supported_locales(),
         tag = to_string(locale),
+        {:ok, _language_tag} <- [resolve(tag)],
         {:ok, name} <- [display_name(tag)] do
       {name, tag}
     end
@@ -96,13 +100,14 @@ defmodule Reckon.Locales do
 
   ### Returns
 
-  * `{:ok, language_tag}` when the locale is valid and its language has data.
+  * `{:ok, language_tag}` when the locale is valid, its language has data and Reckon
+    reads it.
 
   * `{:error, :unknown}` when it is not a language tag at all.
 
   * `{:error, {:unsupported, language}}` when it parses but its language has
-    no data, and reading a sheet in it would silently fall back to another
-    language's rules.
+    no data or is not one that Reckon reads, and reading a sheet in it would
+    silently fall back to another language's rules.
 
   ### Examples
 
@@ -133,7 +138,7 @@ defmodule Reckon.Locales do
         # file CLDR resolved to, and for a language never downloaded it is the
         # default — `it` resolves to `:en`, so testing it would accept Italian
         # and then read the sheet in English.
-        if language_tag.language in Localize.supported_locales() do
+        if reads?(language_tag) and language_tag.language in Localize.supported_locales() do
           {:ok, language_tag}
         else
           {:error, {:unsupported, to_string(language_tag.language)}}
@@ -180,7 +185,8 @@ defmodule Reckon.Locales do
 
   * `:locale` is what `resolve/1` takes. The default is `Localize.get_locale/0`,
     which stands in as well for a locale that cannot be resolved, since a sheet
-    is read while a page is drawn.
+    is read while a page is drawn. Where Reckon does not read that one either, the
+    sheet is read in English.
 
   ### Returns
 
@@ -234,7 +240,19 @@ defmodule Reckon.Locales do
   end
 
   defp or_current({:error, _reason}) do
-    Localize.get_locale()
+    current = Localize.get_locale()
+
+    if reads?(current) do
+      current
+    else
+      @english
+    end
+  end
+
+  # The host decides which languages Localize has data for, and may have more than
+  # there are words for here.
+  defp reads?(%Localize.LanguageTag{language: language}) do
+    language in Lexicon.known_locales()
   end
 
   # An empty locale is told apart from an unknown one. The combobox produces

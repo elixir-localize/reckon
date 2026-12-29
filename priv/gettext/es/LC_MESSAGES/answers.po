@@ -21,7 +21,7 @@ msgstr "no"
 msgid "yes"
 msgstr "sí"
 
-#: lib/reckon/value.ex:494
+#: lib/reckon/value.ex:507
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -236,3 +236,8 @@ msgstr "no está claro cuánto se paga — multiplica en su lugar"
 #, elixir-autogen, icu-format
 msgid "which {$name}? — write {$example}"
 msgstr "¿qué {$name}? — escribe {$example}"
+
+#: lib/reckon/temporal/uncertain.ex:337
+#, elixir-autogen, icu-format
+msgid "about {$year}"
+msgstr "hacia {$year}"

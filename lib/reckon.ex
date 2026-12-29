@@ -23,8 +23,8 @@ defmodule Reckon do
 
   ## What the host supplies
 
-  Reckon starts no process and reads no configuration of its own. What it is
-  built on does, and the README says what to configure: the locale data, a time
+  Reckon starts only an empty supervisor and reads no configuration of its own. What
+  it is built on does, and the README says what to configure: the locale data, a time
   zone database, word-break dictionaries for Japanese, and exchange rates.
 
   """
@@ -46,7 +46,8 @@ defmodule Reckon do
 
   * `:locale` is the locale the line is read and answered in: a string, an atom
     or a `t:Localize.LanguageTag.t/0`. The default is `Localize.get_locale/0`,
-    which is also used for a locale that `Reckon.Locales.resolve/1` refuses.
+    which is also used for a locale that `Reckon.Locales.resolve/1` refuses. A line
+    is read in English where Reckon does not read that one either.
 
   * `:zone` is the reader's own IANA time zone, which is the clock `today` and
     `now` are read on and the place `sunrise` is asked about. The default is
@@ -101,7 +102,12 @@ defmodule Reckon do
 
   * `source` is the line, a string.
 
-  * `options` is a keyword list of options, the same as `calculate/2` takes.
+  * `options` is a keyword list of options.
+
+  ### Options
+
+  * `:locale`, `:zone`, `:prefer_local` and `:reference_datetime` are those of
+    `calculate/2`.
 
   ### Returns
 

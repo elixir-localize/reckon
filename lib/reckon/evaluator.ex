@@ -266,8 +266,8 @@ defmodule Reckon.Evaluator do
     end
   end
 
-  defp value_of({:uncertain, iso}, _environment, _options) do
-    Uncertain.resolve(iso)
+  defp value_of({:uncertain, units}, _environment, _options) do
+    Uncertain.resolve(units)
   end
 
   defp value_of({:inversion, kind, slots}, _environment, _options) do

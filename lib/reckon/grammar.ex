@@ -179,6 +179,12 @@ defmodule Reckon.Grammar do
 
   * A list of `t:slots/0`.
 
+  ### Example
+
+      iex> rule = Enum.find(Reckon.Grammar.rules(), &(&1.name == :day_until_a_time))
+      iex> Reckon.Grammar.cells(rule)
+      [%{}]
+
   """
   @spec cells(rule()) :: [slots()]
   def cells(%{slots: slots}) do
@@ -213,6 +219,12 @@ defmodule Reckon.Grammar do
   * A list of phrases, or
 
   * `{:not_said, reason}` where the language has no way to say it.
+
+  ### Example
+
+      iex> rule = Enum.find(Reckon.Grammar.rules(), &(&1.name == :day_until_a_time))
+      iex> Reckon.Grammar.phrases(rule, %{}, :de)
+      ["morgen bis 17 Uhr"]
 
   """
   @spec phrases(rule(), slots(), atom()) :: [String.t()] | {:not_said, String.t()}
@@ -284,6 +296,12 @@ defmodule Reckon.Grammar do
   ### Returns
 
   * A `t:Reckon.Tree.t/0`, or `:refused` for what is read and has no answer.
+
+  ### Example
+
+      iex> rule = Enum.find(Reckon.Grammar.rules(), &(&1.name == :day_until_a_time))
+      iex> Reckon.Grammar.tree(rule, %{})
+      {:at, {:relative, :day, 1}, {:time, 17, 0, 0}}
 
   """
   @spec tree(rule(), slots(), atom()) :: Reckon.Tree.t() | :refused

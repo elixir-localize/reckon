@@ -17,7 +17,7 @@ defmodule Reckon.Temporal.Recurrence.BoundsTest do
   end
 
   defp without_begins({:ok, {:recurrence, rule, from, _begins}}) do
-    {:ok, {:recurrence, rule, from}}
+    {:ok, {:recurrence, Reckon.RuleText.text(rule), from}}
   end
 
   defp without_begins(result) do

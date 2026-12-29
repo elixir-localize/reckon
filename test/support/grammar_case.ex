@@ -160,6 +160,9 @@ defmodule Reckon.GrammarCase do
     ja: ~r/(?:に|まで|から)$/u
   }
 
+  # `im um 1955` is no German.
+  @time_in_german ~r/^um \d/
+
   @in_already ~r/^(?:in|im|en|au)\s|に$/u
 
   # What takes a day that has been.
@@ -168,7 +171,13 @@ defmodule Reckon.GrammarCase do
   # A rate in a period is not one for all of it.
   @with_a_rate ~r/€|ユーロ/u
 
-  @years %{"199X" => "199XY", "0000" => "0Y", "-0599" => "-599Y", "1955~" => "1955Y~"}
+  # Years that are long ago or not exact, as Tempo writes them.
+  @years %{
+    {:decade, 1990} => "199XY",
+    {:year, 0} => "0Y",
+    {:year, -599} => "-599Y",
+    {:approximate, {:year, 1955}} => "1955Y~"
+  }
 
   @doc """
   The phrases whose tree is not that of their rule.
@@ -366,6 +375,7 @@ defmodule Reckon.GrammarCase do
         period?(tree),
         {:days, first, last} <- [Reference.value(tree, %{now: now, locale: locale})],
         first != last,
+        not (phrase =~ @time_in_german),
         {frame, law} <- [{repeat, :through}, {ordinal, :first}, {countdown, :until} | holding],
         said = String.replace(frame, "*", phrase),
         line = line(said, locale, now),
@@ -528,8 +538,13 @@ defmodule Reckon.GrammarCase do
       not (frame =~ @not_ahead or frame =~ @with_a_rate or phrase =~ @in_already)
   end
 
-  defp wrong_period?({_frame, law, _phrase}, line, tree, days, today) do
-    not all_of?(law, line.tree, tree, days, today)
+  defp wrong_period?({frame, law, phrase}, line, tree, days, today) do
+    not (seconds?(phrase) and frame =~ "+") and not all_of?(law, line.tree, tree, days, today)
+  end
+
+  # `1990s + 1 week` is a sum of seconds, where `the 1990s` are years.
+  defp seconds?(phrase) do
+    phrase =~ ~r/^\d+s$/
   end
 
   defp whole?({:month, _year, _month}) do
@@ -606,7 +621,18 @@ defmodule Reckon.GrammarCase do
   end
 
   defp period?(tree) when is_tuple(tree) do
-    elem(tree, 0) in [:month, :quarter, :half, :year, :relative, :nth, :stretch, :week_of]
+    elem(tree, 0) in [
+      :month,
+      :quarter,
+      :half,
+      :year,
+      :decade,
+      :approximate,
+      :relative,
+      :nth,
+      :stretch,
+      :week_of
+    ]
   end
 
   defp period?(_tree) do
@@ -903,7 +929,7 @@ defmodule Reckon.GrammarCase do
     line.value == Map.fetch!(@totals, kind)
   end
 
-  defp right?(_name, _slots, {:approximate, year}, line, _context) do
+  defp right?(_name, _slots, year, line, _context) when is_map_key(@years, year) do
     to_string(line.value) == Map.fetch!(@years, year)
   end
 

@@ -45,8 +45,6 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
 
   @every_day 1..7
 
-  @weekdays %{"MO" => 1, "TU" => 2, "WE" => 3, "TH" => 4, "FR" => 5, "SA" => 6, "SU" => 7}
-
   @type day ::
           Date.t()
           | {:date, :every, month :: 1..12 | :every, day :: 1..31 | -1}
@@ -613,12 +611,12 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
 
   @doc false
   # Each place with the dates it is among, which the rule says.
-  @spec with_places([day() | tuple()], String.t() | tuple(), keyword()) ::
+  @spec with_places([day() | tuple()], map() | tuple(), keyword()) ::
           {:ok, [day()]} | {:error, term()}
   def with_places(days, rule, stated) do
     whole? =
       Enum.any?([:from, :until, :for, :times], &Keyword.has_key?(stated, &1)) or
-        (is_binary(rule) and rule =~ "UNTIL=")
+        match?(%{until: _last}, rule)
 
     Enum.reduce_while(days, {:ok, []}, fn day, {:ok, found} ->
       case among(day, whole?, weekdays(rule), stated) do
@@ -654,15 +652,22 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
 
   # The weekdays that a repeat is on in every week of its months, or none where it is
   # on fewer days than that.
-  defp weekdays(rule) when is_binary(rule) do
-    days = Regex.run(~r/BYDAY=([A-Z,]+)(?:;|$)/, rule)
+  defp weekdays(%{freq: frequency} = rule)
+       when frequency == :month or is_map_key(rule, :interval) or is_map_key(rule, :bysetpos) or
+              is_map_key(rule, :bymonthday) do
+    []
+  end
 
-    cond do
-      rule =~ ~r/INTERVAL|BYSETPOS|BYMONTHDAY|MONTHLY/ -> []
-      not is_nil(days) -> days |> List.last() |> String.split(",") |> Enum.map(&@weekdays[&1])
-      rule =~ "FREQ=DAILY" -> Enum.to_list(@every_day)
-      true -> []
+  defp weekdays(%{byday: days}) do
+    if Enum.all?(days, &match?({nil, _day}, &1)) do
+      Enum.map(days, fn {nil, day} -> day end)
+    else
+      []
     end
+  end
+
+  defp weekdays(%{freq: :day}) do
+    Enum.to_list(@every_day)
   end
 
   defp weekdays({:moved, rule, _days}) do

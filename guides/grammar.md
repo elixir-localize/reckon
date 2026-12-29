@@ -9858,7 +9858,7 @@ Ten years by the first of them.
 * **Japanese** — `1990年代`.
 
 ```elixir
-{:approximate, "199X"}
+{:decade, 1990}
 ```
 
 ### `before_common_era`
@@ -9879,10 +9879,10 @@ A year before the common era, which has no year nought.
 
 ```elixir
 # where year is 1
-{:approximate, "0000"}
+{:year, 0}
 
 # where year is 600
-{:approximate, "-0599"}
+{:year, -599}
 ```
 
 ## Questions
@@ -14685,7 +14685,7 @@ A year that is not exact.
 * **Japanese** — `{year}年(頃|ごろ)`; `約{year}年`.
 
 ```elixir
-{:approximate, "1955~"}
+{:approximate, {:year, 1955}}
 ```
 
 ### `part_of_total`

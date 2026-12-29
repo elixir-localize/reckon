@@ -121,7 +121,7 @@ defmodule Reckon.Grammar.Periods do
           es: ["[los] años 1990", "[la] década de 1990"],
           ja: ["1990年代"]
         },
-        tree: {:approximate, "199X"}
+        tree: {:decade, 1990}
       },
       %{
         name: :before_common_era,
@@ -135,8 +135,8 @@ defmodule Reckon.Grammar.Periods do
           ja: [{[year: 1], ["紀元前1年"]}, {[year: 600], ["紀元前600年"]}]
         },
         tree: [
-          {[year: 1], {:approximate, "0000"}},
-          {[year: 600], {:approximate, "-0599"}}
+          {[year: 1], {:year, 0}},
+          {[year: 600], {:year, -599}}
         ]
       }
     ]

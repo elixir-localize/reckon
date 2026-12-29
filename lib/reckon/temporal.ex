@@ -25,7 +25,7 @@ defmodule Reckon.Temporal do
 
   """
 
-  alias Reckon.Temporal.{Holidays, Moment, Week, Window, Zones}
+  alias Reckon.Temporal.{Holidays, Moment, Uncertain, Week, Window, Zones}
   alias Reckon.Temporal.Recurrence.DayParts
 
   @type fields :: map()
@@ -1422,11 +1422,6 @@ defmodule Reckon.Temporal do
   # is still there to be read, so read them and supply the second Tempo did not
   # record.
   #
-  # Without this the clause below caught it, and `now` was explained rather than
-  # formatted — in English, in every locale, because an explanation is prose
-  # this library has not translated. `jetzt` answered `August 17, 2026 at
-  # 01:15.` on a German sheet.
-  #
   # A qualified value is left alone. `circa 2026-08-17` has parts enough to
   # build a datetime from, and rendering it as a plain one would drop the only
   # thing the reader wrote it to say.
@@ -1447,30 +1442,23 @@ defmodule Reckon.Temporal do
     end
   end
 
-  # A masked or qualified value — `156X`, `-0600~` — has no single date to
-  # show. Saying what it *is* beats printing its ISO form at someone.
-  defp format_from_parts(tempo, _locale) do
-    Reckon.Temporal.Uncertain.explain(tempo)
+  # `circa 1955`, which a plain date would say too much of.
+  defp format_from_parts(tempo, locale) do
+    Uncertain.to_string(tempo, locale)
   end
 
   # A value written to a period rather than to a day — `June 2026`, `this
   # month`, `Q4 2026` — has no single date to show either, but it does have
   # the period's own name, which is the answer the reader is after.
   #
-  # Until this existed every one of them fell through to `explain/1`, whose
-  # prose is written in English for a terminal: `June 2026` answered "A value
-  # written to the month: Jun 1 – 30, 2026." on a German sheet as readily as
-  # on an English one, and `Juni 2026` and `2026年6月` answered the same.
-  #
-  # A masked year still explains itself. `the 1560s` is written to the year
-  # and has no year to read — `Tempo.year/1` answers `nil` for it — so it
-  # falls through, which is right: a decade is not a December.
+  # `the 1560s` has no year to read — `Tempo.year/1` answers `nil` for it — so it
+  # falls through and is written as ten of them.
   defp period(%Tempo{} = tempo, locale) do
     resolution = Tempo.resolution(tempo)
 
     case period_start(resolution, tempo) do
       {:ok, date} -> period_to_string(resolution, date, locale)
-      :error -> Reckon.Temporal.Uncertain.explain(tempo)
+      :error -> Uncertain.to_string(tempo, locale)
     end
   end
 

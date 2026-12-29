@@ -63,6 +63,7 @@ defmodule Reckon.Tokenizer do
     CityNames,
     CurrencyNames,
     DayRanges,
+    Decades,
     DeclaredNames,
     Everyday,
     EverydayUnits,
@@ -315,6 +316,7 @@ defmodule Reckon.Tokenizer do
       |> HolidayNames.join(locale, options)
       |> EveryOther.mark(locale)
       |> ImpossibleDates.join()
+      |> Decades.join(locale)
       |> WrittenYears.join(locale)
       |> mark_weeks(locale)
       |> join_fractions()

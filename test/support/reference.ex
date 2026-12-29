@@ -470,6 +470,14 @@ defmodule Reckon.Reference do
     months(Date.new!(year(year, context), 1, 1), 12)
   end
 
+  def value({:decade, year}, _context) do
+    months(Date.new!(year, 1, 1), 120)
+  end
+
+  def value({:approximate, year}, context) do
+    value(year, context)
+  end
+
   # The weekday to come may be today, and the next and the last are not.
   def value({:weekday, side, weekday}, context) do
     today = today(context)

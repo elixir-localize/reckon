@@ -6,6 +6,12 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
 
+* [ ] **One module for each language** — the words and the branches of a language are in about a hundred files, so a sixth cannot be added with any certainty. Design in [plans/languages-and-tree.md](plans/languages-and-tree.md).
+
+* [ ] **Evaluate a tree** — `Reckon.evaluate/2`, so that a host can make or change a tree and have its answer, and the engine runs one tree and not two. Design in [plans/languages-and-tree.md](plans/languages-and-tree.md).
+
+* [ ] **Italian** — the sixth language, and the proof of the first of these.
+
 ## Blocked
 
 * [ ] **Smaller cities** — `sunset in Tromsø` and `sunset in Portland, Maine` are refused. Blocked on Almanac, which has no city under 100,000 people that is not a capital.
@@ -17,6 +23,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **Prove the grammar with Lynx** — the rules and trees are in the form a proof would start from. Design in [plans/grammar.md](plans/grammar.md).
 
 ## Done
+
+* [x] **Repeats and imprecise dates from data** — no RRULE or ISO 8601 text is written to be parsed again. A locale that Reckon has no words for raised in every line, `circa 1955` was explained in English in every language, and `600 BC to 44 BC` answered 600 BC. 2026-12-29.
 
 * [x] **Times in several places, the hours of a day at a rate, and lengths to a place** — `9am in Berlin and Tokyo`, `every Monday at 9am in Berlin and 5pm in Tokyo`, `Monday 9am to 5pm at $20/hour` (which answered the rate), `tomorrow until 5pm` and `trajet de 3h à Tokyo` (which was three o'clock), all in the matrix of times or the grammar. 2026-12-29.
 

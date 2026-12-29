@@ -29,7 +29,7 @@ defmodule Reckon.Temporal.Recurrence.Unread do
   def day?(tokens, spacing, locale) do
     tokens = without_plurals(tokens, locale)
     weekday? = Enum.any?(tokens, &(weekday?(&1, locale) or weekday_on_date?(&1)))
-    yearly? = not weekday? and (is_nil(spacing) or match?({"YEARLY", _interval}, spacing))
+    yearly? = not weekday? and (is_nil(spacing) or match?({:year, _interval}, spacing))
 
     unused_day?(tokens, yearly?, locale) or misplaced?(tokens, locale) or
       japanese?(tokens, spacing, locale)
@@ -283,7 +283,7 @@ defmodule Reckon.Temporal.Recurrence.Unread do
   end
 
   defp by_the_week?(tokens, spacing, locale) do
-    match?({unit, _} when unit in ["DAILY", "WEEKLY"], spacing) and
+    match?({unit, _} when unit in [:day, :week], spacing) and
       (Enum.any?(tokens, &(&1.source in @japanese_ends)) or day_before?(tokens, locale))
   end
 

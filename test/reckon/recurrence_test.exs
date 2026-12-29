@@ -5,15 +5,17 @@ defmodule Reckon.RecurrenceTest do
 
   import Reckon.Tags
 
+  alias Reckon.RuleText
   alias Reckon.Sheet
   alias Reckon.Temporal.Recurrence
 
   doctest Reckon.Temporal.Recurrence
+  doctest Reckon.RuleText
 
   defp rule(source, locale \\ :en) do
     {:ok, tokens} = Reckon.Tokenizer.tokenize(source, locale: tag(locale))
     {:ok, {:recurrence, rule, _from, _begins}} = Recurrence.match(tokens, locale: tag(locale))
-    rule
+    RuleText.text(rule)
   end
 
   # Whether the matcher claims the line at all, which is the question where a
