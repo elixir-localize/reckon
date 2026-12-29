@@ -16,7 +16,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
   import Reckon.Language, only: [trait?: 2]
 
   alias Almanac.Weekdays
-  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Said, Token}
   alias Reckon.Temporal.Recurrence.Lasting
 
   @every_before_article Language.words(:day_parts_every_before_article)
@@ -390,11 +390,14 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
   end
 
   # `Montagabend` and `毎朝` are a day and its part in one word.
-  defp apart(%Token{kind: :word, source: "毎" <> rest} = token, %{language: language} = context)
+  defp apart(%Token{kind: :word, source: source} = token, %{language: language} = context)
        when trait?(language, :particles) do
-    case named(rest, context) do
-      nil -> [token]
-      _part -> [Token.new(:word, "毎日", "毎日"), %{token | value: rest, source: rest}]
+    rest = Said.after_word(source, :every, language)
+
+    if is_nil(rest) or is_nil(named(rest, context)) do
+      [token]
+    else
+      [Said.token(:every_day, language), %{token | value: rest, source: rest}]
     end
   end
 

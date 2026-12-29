@@ -18,10 +18,12 @@ defmodule Reckon.Temporal.NestedWeekday do
   @longest 9
 
   @sides [:before, :after]
-  @between ["の", "最初", "最後"]
+  @between [:of, :first, :last]
   @articles Language.words(:nested_weekday_articles)
   @contracted Language.words(:nested_weekday_contracted)
-  @japanese_ends ["以降", "以前", "から", "まで", "何", "曜日", "何曜日"]
+  @before_time Language.words(:nested_weekday_before_time)
+  @date_articles Language.words(:nested_weekday_date_articles)
+  @ends Language.words(:nested_weekday_ends)
 
   @doc false
   @spec arrange([Token.t()], keyword()) :: {:ok, [Token.t()]} | {:error, :not_a_day}
@@ -103,7 +105,7 @@ defmodule Reckon.Temporal.NestedWeekday do
   end
 
   defp with_time_after(day, [%Token{} = at, %Token{value: %{hour: _hour}} = time | rest])
-       when at.kind == :word or at.source == "の" do
+       when at.kind == :word or at.said == :of do
     [moment(day, time) | rest]
   end
 
@@ -138,7 +140,7 @@ defmodule Reckon.Temporal.NestedWeekday do
 
   # `月曜日の午前9時` is one token, and only the weekday is looked for.
   defp untimed(%Token{kind: :temporal, value: %{} = value, source: source} = token) do
-    [day | _time] = String.split(source, " の ")
+    [day | _time] = String.split(source, @before_time)
 
     %{token | source: day, value: Map.drop(value, [:hour, :minute, :second])}
   end
@@ -186,10 +188,10 @@ defmodule Reckon.Temporal.NestedWeekday do
     true
   end
 
-  defp part?(%Token{source: source}, locale) do
+  defp part?(%Token{source: source, said: said}, locale) do
     word = String.downcase(source)
 
-    word in @articles or source in @between or word in Lexicon.date_articles(locale) or
+    word in @articles or said in @between or word in Lexicon.date_articles(locale) or
       WeekdayList.weekday?(source, locale) or
       match?({:ok, _position}, Lexicon.ordinal(word, locale))
   end
@@ -197,17 +199,17 @@ defmodule Reckon.Temporal.NestedWeekday do
   # `2027年6月2日の後の最初の月曜日`
   defp beside_a_date?([%Token{} = date | rest], before, language, locale)
        when trait?(language, :particles) do
-    rest = Enum.drop_while(rest, &(&1.source == "の"))
+    rest = Enum.drop_while(rest, &(&1.said == :of))
     {side, rest} = Enum.split(rest, 1)
     {weekday, rest} = split_weekday(rest)
 
     date?(date) and Enum.any?(side, &(&1.value in @sides)) and
       Enum.any?(weekday, &(weekday?(&1) or WeekdayList.weekday?(&1.source, locale))) and
-      Enum.any?(weekday ++ before ++ rest, &(phrase?(&1) or &1.source in @japanese_ends))
+      Enum.any?(weekday ++ before ++ rest, &(phrase?(&1) or &1.source in @ends))
   end
 
   defp beside_a_date?([%Token{} = weekday, %Token{} = side | rest], before, _language, locale) do
-    articles = ["de", "del", "el" | Lexicon.date_articles(locale)]
+    articles = @date_articles ++ Lexicon.date_articles(locale)
     rest = Enum.drop_while(rest, &(String.downcase(&1.source) in articles))
 
     weekday?(weekday) and side.value in @sides and date?(List.first(rest)) and
@@ -231,7 +233,7 @@ defmodule Reckon.Temporal.NestedWeekday do
 
   defp split_weekday(tokens) do
     tokens
-    |> Enum.drop_while(&(&1.source in @between))
+    |> Enum.drop_while(&(&1.said in @between))
     |> Enum.split(1)
   end
 

@@ -18,7 +18,10 @@ defmodule Reckon.Tokenizer.Spelled do
 
   alias Almanac.Name
   alias Reckon.{Currency, Language, Lexicon, Locales, Plain, Units}
-  alias Reckon.Tokenizer.{KanjiNumerals, SpokenSums}
+  alias Reckon.Language.KanjiNumerals
+  alias Reckon.Tokenizer.SpokenSums
+
+  @to_hour Language.words(:spelled_to_hour)
 
   @word ~r/\d+(?:[.,]\d+)?|[\p{L}\p{M}\x{00AD}]+/u
 
@@ -27,7 +30,7 @@ defmodule Reckon.Tokenizer.Spelled do
 
   # What a number that is the whole of an operand has before it and after it.
   @before_operand ~r/(?:^|[-+*\/×÷−–(=^])\s*$/u
-  @sign_before ~r/(?:^|[-+*\/×÷−–(=^])\s*(?:minus|negative|negativ|moins|menos|negativo)\s+$/iu
+  @sign_before ~r/(?:^|[-+*\/×÷−–(=^])\s*(?:#{Language.pattern(:spelled_sign)})\s+$/iu
   @after_operand ~r/^\s*(?:$|[+*\/×÷−–)^]|-(?!\p{L}))/u
 
   # A number in digits, a percentage or an amount.
@@ -61,10 +64,15 @@ defmodule Reckon.Tokenizer.Spelled do
   @partitive_scale 1_000_000
 
   # What is as often no number: `un vélo neuf`.
-  @also_words ["neuf"]
+  @also_words Language.words(:spelled_also_words)
+
+  @into Language.words(:spelled_into)
+
+  # A hundred that takes a scale after it and nothing smaller.
+  @hundred_alone for {_language, word} <- Language.table(:spelled_hundred_alone), do: word
 
   # What is a working day only with a word for a day after it.
-  @qualifiers ["business", "working"]
+  @qualifiers Language.words(:spelled_qualifiers)
 
   @typep word :: %{text: String.t(), name: String.t(), start: integer(), finish: integer()}
 
@@ -521,10 +529,17 @@ defmodule Reckon.Tokenizer.Spelled do
     next = lowercased(after_number)
 
     case {before, next} do
-      {[], ["to", hour | _rest]} -> figures?([hour]) and not Regex.match?(@half_day, after_number)
-      {[], [word | [_ | _] = value]} -> between?(word, context) and figures?(value)
-      {[_, _ | _], []} -> after?(List.last(before), context) and figures?(Enum.drop(before, -1))
-      _more -> false
+      {[], [to, hour | _rest]} when to in @to_hour ->
+        figures?([hour]) and not Regex.match?(@half_day, after_number)
+
+      {[], [word | [_ | _] = value]} ->
+        between?(word, context) and figures?(value)
+
+      {[_, _ | _], []} ->
+        after?(List.last(before), context) and figures?(Enum.drop(before, -1))
+
+      _more ->
+        false
     end
   end
 
@@ -534,7 +549,7 @@ defmodule Reckon.Tokenizer.Spelled do
 
   # `45 € en deux` is half of it.
   defp after?(word, context) do
-    word not in ["in", "en"] and between?(word, context)
+    word not in @into and between?(word, context)
   end
 
   defp figures?([first | _rest] = value) do
@@ -682,7 +697,7 @@ defmodule Reckon.Tokenizer.Spelled do
   # The Spanish `cien` takes a scale after it and nothing smaller, which is said
   # with `ciento`: `aumentar cien un 20 %`.
   defp more({taken, [next | _more] = rest}, terms, count, context) do
-    if List.last(taken).name == "cien" and not scale?(next, context) do
+    if List.last(taken).name in @hundred_alone and not scale?(next, context) do
       total(terms, count)
     else
       cardinal(rest, terms, count, context)

@@ -20,7 +20,7 @@ defmodule Reckon.Sky.Place do
   alias Localize.SupplementalData
   alias Localize.Territory
   alias Localize.Territory.Subdivision
-  alias Reckon.{Locales, Token}
+  alias Reckon.{Locales, Said, Token}
 
   # Degrees within which a city is the one that a zone is named for.
   @near 0.75
@@ -432,7 +432,7 @@ defmodule Reckon.Sky.Place do
   end
 
   defp example(name, region, language) when trait?(language, :particles) do
-    region <> "の" <> name
+    region <> Said.word(:of, language) <> name
   end
 
   defp example(name, region, _language) do

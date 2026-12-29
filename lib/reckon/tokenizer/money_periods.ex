@@ -15,14 +15,7 @@ defmodule Reckon.Tokenizer.MoneyPeriods do
   # A length of time on a day of the month is when it is, `2 Wochen im Juni`.
   @longer ~w(day week month quarter year)
 
-  @adverbs %{
-    "hourly" => "hour",
-    "daily" => "day",
-    "weekly" => "week",
-    "monthly" => "month",
-    "yearly" => "year",
-    "annually" => "year"
-  }
+  @adverbs Language.entries(:money_periods_adverbs)
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -44,10 +37,10 @@ defmodule Reckon.Tokenizer.MoneyPeriods do
   defp asked_month([
          %Token{kind: :unit} = unit,
          %Token{value: :to} = to,
-         %Token{source: "月", kind: :word} = month,
-         %Token{source: asked} = question | rest
+         %Token{said: :month, kind: :word} = month,
+         %Token{said: asked} = question | rest
        ])
-       when asked in ["に", "で", "いくら"] do
+       when asked in [:at, :by, :how_much] do
     [unit, to, %{month | kind: :unit, value: "month", alternatives: []}, question | rest]
   end
 

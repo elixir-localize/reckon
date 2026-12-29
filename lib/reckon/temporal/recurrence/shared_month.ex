@@ -11,10 +11,10 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
   @links Language.words(:shared_month_links) ++ ~w(, 、 - – — ~ 〜 ～)
 
   # `January 4, 11`, which the scanner has as a day of 2011, and `June 5th, 10th`.
-  @two_days ~r/^(.*\d(?:st|nd|rd|th)?),\s(\d{1,2})(?:st|nd|rd|th)?$/u
+  @two_days ~r/^(.*\d(?:#{Language.pattern(:ordinal_suffixes)})?),\s(\d{1,2})(?:#{Language.pattern(:ordinal_suffixes)})?$/u
 
   # `11. Januar`, and neither `January 11` nor `2027-01-11`.
-  @day_first ~r/^\d{1,2}[^\d\p{L}]{0,2}(?:\p{L}+[^\d\p{L}]+){0,2}(?!月)\p{L}{3}/u
+  @day_first ~r/^\d{1,2}[^\d\p{L}]{0,2}(?:\p{L}+[^\d\p{L}]+){0,2}(?!#{Language.pattern(:scanner_month_mark)})\p{L}{3}/u
 
   @doc false
   @spec dates([Token.t()], Locales.tag()) :: [Token.t()]
@@ -52,7 +52,7 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
   # The 3 of `June 7 and 3 times` and of `June 7 and 3 weeks` counts them. It is
   # given back at the end.
   defp counts([%Token{kind: :number} = number, %Token{} = next | rest], locale) do
-    if Lasting.counting?(next.source, locale) or (next.kind == :unit and next.source != "日") do
+    if Lasting.counting?(next.source, locale) or (next.kind == :unit and next.said != :day) do
       [%{number | kind: :word, alternatives: [counts: true]}, next | counts(rest, locale)]
     else
       [number | counts([next | rest], locale)]
@@ -172,7 +172,7 @@ defmodule Reckon.Temporal.Recurrence.SharedMonth do
   end
 
   # `11日`
-  defp without_mark([%Token{source: "日"} | rest]) do
+  defp without_mark([%Token{said: :day} | rest]) do
     rest
   end
 

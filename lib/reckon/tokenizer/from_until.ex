@@ -14,7 +14,7 @@ defmodule Reckon.Tokenizer.FromUntil do
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     if trait?(Locales.language(locale), :particles) do
-      {from, rest} = Enum.split_while(tokens, &(&1.source != "から"))
+      {from, rest} = Enum.split_while(tokens, &(&1.said != :from))
       from_to(from, rest, tokens, locale)
     else
       tokens
@@ -46,7 +46,7 @@ defmodule Reckon.Tokenizer.FromUntil do
   end
 
   defp without_until(tokens) do
-    if match?(%Token{source: "まで"}, List.last(tokens)) do
+    if match?(%Token{said: :until}, List.last(tokens)) do
       Enum.drop(tokens, -1)
     else
       tokens

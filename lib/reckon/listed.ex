@@ -9,7 +9,7 @@ defmodule Reckon.Listed do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Said, Token}
   alias Reckon.Tree.Build
 
   # Between the word and the values.
@@ -38,9 +38,9 @@ defmodule Reckon.Listed do
   end
 
   # `sum of 1 to 10`, `sum of the numbers from 1 to 10`, `1から10までの合計`
-  defp through([%Token{} = from, %Token{source: "から"}, %Token{} = to | rest], language)
+  defp through([%Token{} = from, %Token{said: :from}, %Token{} = to | rest], language)
        when trait?(language, :particles) do
-    if Enum.all?(rest, &(&1.source == "まで")) do
+    if Enum.all?(rest, &(&1.said == :until)) do
       whole_numbers(from, to)
     else
       :error
@@ -88,7 +88,7 @@ defmodule Reckon.Listed do
       {values, [_of | words]} = Enum.split(tokens, index)
       name = Enum.map_join(words, & &1.source)
 
-      with {:ok, wanted} <- named(String.trim_trailing(name, "は"), language, locale) do
+      with {:ok, wanted} <- named(Said.without_last(name, :topic, language), language, locale) do
         {:ok, wanted, values}
       end
     end

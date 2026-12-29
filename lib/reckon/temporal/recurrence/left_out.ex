@@ -32,9 +32,10 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   @until Language.words(:left_out_until)
   @from Language.words(:left_out_from)
   @between Language.words(:link_between)
-  @made ~w(まで)
+  @made Language.words(:left_out_until_after)
 
   # Between a place and the month it is in.
+  @in_a_period Language.words(:left_out_in)
   @of Language.words(:left_out_of)
 
   # `except the first two`
@@ -144,7 +145,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
     Lexicon.every?(spoken(token), locale)
   end
 
-  defp without_particle({before, days}, [%Token{source: "の"} | rest]) do
+  defp without_particle({before, days}, [%Token{said: :of} | rest]) do
     {before ++ rest, days}
   end
 
@@ -237,7 +238,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
 
     with :error <- away(rest, locale),
          {:ok, day, rest} <- one(rest, opening, locale),
-         {:ok, day, rest} <- japanese_away(day, rest, locale) do
+         {:ok, day, rest} <- away_by_particles(day, rest, locale) do
       through(day, rest, opening, locale)
     end
   end
@@ -277,7 +278,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   end
 
   # `クリスマスの3日前`
-  defp japanese_away(day, [%Token{source: "の"} | counted] = rest, locale) do
+  defp away_by_particles(day, [%Token{said: :of} | counted] = rest, locale) do
     case Distance.read(counted, locale) do
       {:ok, distance, [%Token{value: :before} | after_it]} ->
         moved(day, distance, -1, after_it, locale)
@@ -290,7 +291,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
     end
   end
 
-  defp japanese_away(day, rest, _locale) do
+  defp away_by_particles(day, rest, _locale) do
     {:ok, day, rest}
   end
 
@@ -433,18 +434,22 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   # ── One day ──
 
   # `第1月曜日`
-  defp one([%Token{source: "第"}, %Token{kind: :number, value: position} | rest], _opening, locale)
+  defp one(
+         [%Token{said: :ordinal}, %Token{kind: :number, value: position} | rest],
+         _opening,
+         locale
+       )
        when position in 1..31 do
     placed(position, rest, locale)
   end
 
   # `毎月最後の月曜日`
-  defp one([%Token{source: "毎月"} | rest], opening, locale) do
+  defp one([%Token{said: :every_month} | rest], opening, locale) do
     one(rest, opening, locale)
   end
 
   # `13日`
-  defp one([%Token{kind: :number, value: day}, %Token{source: "日"} | rest], _opening, _locale)
+  defp one([%Token{kind: :number, value: day}, %Token{said: :day} | rest], _opening, _locale)
        when day in 1..31 do
     {:ok, {:date, :every, :every, day}, rest}
   end
@@ -572,7 +577,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   end
 
   defp of_period(day, of, tokens) do
-    if of in ["in", "im", "en"] do
+    if of in @in_a_period do
       {:ok, day, tokens}
     else
       :error

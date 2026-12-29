@@ -19,28 +19,12 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   alias Reckon.Temporal.Recurrence.DayParts
   alias Reckon.Tokenizer.{BareDays, Spelled}
 
+  @at_hour Language.words(:parts_of_day_at)
+
   @days [:today, :tomorrow, :yesterday, :day_after_tomorrow, :day_before_yesterday]
   @date_fields [:year, :quarter, :month, :week, :day, :day_of_week]
 
   @hour_and_day ~r/^\d{1,2} \p{L}+$/u
-
-  @short_weekday ~r/[月火水木金土日]曜(?!日)/u
-
-  # `翌朝`, `前の晩` and `前日の夜`, whose last word is the part where it is not one word.
-  @beside_japanese [
-    {~w(翌朝), {:after, :morning}},
-    {~w(翌晩), {:after, :night}},
-    {~w(前夜), {:before, :night}},
-    {~w(翌日 の), :after},
-    {~w(翌日), :after},
-    {~w(次 の 日 の), :after},
-    {~w(次 の), :after},
-    {~w(翌), :after},
-    {~w(前日 の), :before},
-    {~w(前日), :before},
-    {~w(前 の 日 の), :before},
-    {~w(前 の), :before}
-  ]
 
   @until Language.words(:parts_of_day_until)
 
@@ -63,11 +47,13 @@ defmodule Reckon.Tokenizer.PartsOfDay do
 
   # `月曜の夜` leaves out the last letter of `月曜日`.
   defp apart_in(language, text, names) when trait?(language, :particles) do
-    @short_weekday
+    {short, last} = Language.fetch!(:parts_of_day_short_weekday, language)
+
+    short
     |> Regex.scan(text, return: :index)
     |> Enum.map(&hd/1)
-    |> Enum.reject(fn _place -> Enum.any?(names, &(&1 =~ @short_weekday)) end)
-    |> Enum.map(fn {start, length} = place -> {start, length, slice(text, place) <> "日"} end)
+    |> Enum.reject(fn _place -> Enum.any?(names, &(&1 =~ short)) end)
+    |> Enum.map(fn {start, length} = place -> {start, length, slice(text, place) <> last} end)
     |> Spelled.written(text)
   end
 
@@ -174,7 +160,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
          at
        )
        when hour in 1..23 and length <= 2 do
-    if previous in ["at", "um"] and previous in at and day?(day) do
+    if previous in @at_hour and previous in at and day?(day) do
       [as_time(token, hour), day | hour_before_day(rest, nil, at)]
     else
       [token | hour_before_day([day | rest], nil, at)]
@@ -200,10 +186,10 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   # `月曜日から金曜日[まで]`. A particle is a word until the days beside it are read, and
   # `明日から金曜日` would be the first Friday from tomorrow. What is asked of the two,
   # `まで何日`, is read by `Reckon.Temporal.Countdown`.
-  defp through([%Token{} = from, %Token{source: "から"} = word, %Token{} = to | rest], language)
+  defp through([%Token{} = from, %Token{said: :from} = word, %Token{} = to | rest], language)
        when trait?(language, :particles) do
-    if whole_day?(from) and whole_day?(to) and Enum.map(rest, & &1.source) in [[], ["まで"]] do
-      [from, %{word | kind: :keyword, value: :to, source: "〜"} | through([to | rest], language)]
+    if whole_day?(from) and whole_day?(to) and Enum.map(rest, & &1.said) in [[], [:until]] do
+      [from, %{word | kind: :keyword, value: :to, source: "–"} | through([to | rest], language)]
     else
       [from | through([word, to | rest], language)]
     end
@@ -232,7 +218,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
 
     if spoken(word) in @until and whole_day?(from) and whole_day?(to) do
       # `de lundi` counts the Mondays where it finds the word itself.
-      word = %{word | kind: :keyword, value: :to, source: "à", alternatives: []}
+      word = %{word | kind: :keyword, value: :to, source: "–", alternatives: []}
 
       [from, word | through(days, language)]
     else
@@ -400,7 +386,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
 
   # `6月7日の3日前の晩` and `3日前の晩`, which is counted from today. The part is that of the
   # day the line begins from, and is kept as it moves.
-  defp moved_part([%Token{} = day, %Token{source: "の"} | rest], context) do
+  defp moved_part([%Token{} = day, %Token{said: :of} | rest], context) do
     if day?(day) do
       with {part, moved, rest} <- length_and_part(rest, context) do
         {made, rest} = with_time(day.value, part, [day], rest, context)
@@ -412,7 +398,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
 
   defp moved_part(tokens, context) do
     with {part, moved, rest} <- length_and_part(tokens, context) do
-      today = Token.new(:temporal, {:deictic, :today}, "今日")
+      today = Token.new(:temporal, {:deictic, :today}, "")
       {made, rest} = with_time(today.value, part, [today], rest, context)
 
       {moved ++ made, rest}
@@ -424,7 +410,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
            %Token{kind: :number} = count,
            %Token{kind: :unit, value: unit} = length,
            %Token{value: side} = way,
-           %Token{source: "の"},
+           %Token{said: :of},
            %Token{} = word | rest
          ],
          context
@@ -482,7 +468,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   defp next_day_part([%Token{} = day, %Token{} = word | rest], %{language: language} = context)
        when trait?(language, :particles) do
     {words, count} =
-      if word.source == "の" do
+      if word.said == :of do
         {rest, 2}
       else
         {[word | rest], 1}
@@ -521,7 +507,10 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   end
 
   defp side_and_part(words, context) do
-    case Enum.find(@beside_japanese, &starts?(words, elem(&1, 0))) do
+    case Enum.find(
+           Language.fetch!(:parts_of_day_beside_days, context.language),
+           &starts?(words, elem(&1, 0))
+         ) do
       {[_one_word], {side, part}} ->
         {side, part, 1}
 

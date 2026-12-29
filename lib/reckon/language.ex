@@ -17,8 +17,14 @@ defmodule Reckon.Language do
 
   * Say of every trait that it names whether it is `:so` or `:not_so`, such as whether
     words are written with no space between them. A general feature of a language is a
-    trait, and the engine asks for that and not for the language. No other module names
-    a language, which a test holds.
+    trait, and the engine asks for that and not for the language.
+
+  * Where a short word after its noun says what the noun does, as `から` and `まで` do in
+    Japanese, say what each of them does in the table `:said_as`: `from: ["から"]`. The
+    engine asks a token for what it does, `:from`, and never for the word.
+
+  * Write a pattern in pieces where a table asks for one. No other module has a word of
+    a language in it or names one, which the tests hold.
 
   * Give the rules of `Reckon.Grammar` their phrases in it. The tests hold every law
     for each language in the list.
@@ -238,6 +244,24 @@ defmodule Reckon.Language do
   def words(name) do
     for language <- @codes, {:ok, words} <- [fetch(name, language)], word <- words, uniq: true do
       word
+    end
+  end
+
+  @doc false
+  # The words of a table in every language, as the alternatives of a pattern.
+  @spec pattern(atom()) :: String.t()
+  def pattern(name) do
+    name
+    |> words()
+    |> Enum.join("|")
+  end
+
+  @doc false
+  # The entries of a table of names in every language, as one.
+  @spec entries(atom()) :: map()
+  def entries(name) do
+    for language <- @codes, {:ok, table} <- [fetch(name, language)], entry <- table, into: %{} do
+      entry
     end
   end
 

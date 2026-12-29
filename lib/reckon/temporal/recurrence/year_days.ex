@@ -14,7 +14,8 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
   @links Language.words(:year_days_links) ++ ~w(& , 、)
   @to Language.words(:span_to) ++ ~w(- – — ~ 〜 ～)
   @between Language.words(:link_between)
-  @made ~w(まで)
+  @month_mark Language.words(:year_days_month_mark)
+  @made Language.words(:year_days_until_after)
 
   # What may stand between `every year` and its first day, or before any of the days.
   @opening Language.words(:year_days_opening)
@@ -151,7 +152,7 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
   # and July` it is of the one alone.
   defp with_shared_day([%Token{value: %{month: _month, day: day}} = first | rest]) do
     if day_of_year?(first) and first.source =~ ~r/^\p{L}*\s*\d/u and
-         not String.contains?(first.source, "月") do
+         not String.contains?(first.source, @month_mark) do
       [first | with_day(rest, day)]
     else
       [first | rest]
@@ -163,7 +164,7 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
     {months, rest} = Enum.split_while(tokens, &(month?(&1) or word(&1) in @links))
 
     case rest do
-      [%Token{source: "の"}, %Token{kind: :number, value: day}, %Token{source: "日"} | rest]
+      [%Token{said: :of}, %Token{kind: :number, value: day}, %Token{said: :day} | rest]
       when day in 1..31 ->
         Enum.map(months, &on_day(&1, day)) ++ rest
 
@@ -282,7 +283,7 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
   end
 
   defp every_year?(tokens, _locale) do
-    match?([%Token{source: "毎年"} | _rest], tokens)
+    match?([%Token{said: :every_year} | _rest], tokens)
   end
 
   defp day_of_year?(%Token{kind: :temporal, value: %{month: _month, day: _day} = fields}) do

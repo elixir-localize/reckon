@@ -14,11 +14,11 @@ defmodule Reckon.Tokenizer.Places do
   alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Zones
 
-  @into ~w(au aux)
+  @into Language.words(:places_into)
   @articles Language.words(:places_articles)
 
-  @now ~w(何 何時 今 現在 時刻 時間 現在時刻 現在の時刻 今何時)
-  @asking ~w(は 今 現在 何 何時 時 です か ですか ? ？)
+  @now Language.words(:places_now)
+  @asking Language.words(:places_asking)
 
   @doc false
   @spec arrange([Token.t()], Locales.tag()) :: [Token.t()]
@@ -117,7 +117,7 @@ defmodule Reckon.Tokenizer.Places do
   # `東京の時刻`, `東京は今何時`
   defp placed([%Token{kind: :zone} = place, %Token{} = joiner | rest] = tokens, language)
        when trait?(language, :particles) do
-    if joiner.value == :of_reversed or joiner.source == "は" do
+    if joiner.value == :of_reversed or joiner.said == :topic do
       asked(place, rest, tokens)
     else
       tokens

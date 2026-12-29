@@ -18,21 +18,10 @@ defmodule Reckon.Tokenizer.ToldSums do
   @onto Language.words(:told_sums_onto)
 
   # `3と4を足す`, whose verb is last.
-  @japanese %{
-    "足す" => :plus,
-    "たす" => :plus,
-    "足した" => :plus,
-    "掛ける" => :times,
-    "かける" => :times
-  }
+  @by_particles Language.entries(:told_sums_verbs)
 
   # `10より3多い`
-  @japanese_compared %{
-    "多い" => :plus,
-    "大きい" => :plus,
-    "少ない" => :minus,
-    "小さい" => :minus
-  }
+  @compared_by_particles Language.entries(:told_sums_compared_with)
 
   @doc false
   @spec arrange([Token.t()], Locales.tag()) :: [Token.t()]
@@ -40,7 +29,7 @@ defmodule Reckon.Tokenizer.ToldSums do
     language = Locales.language(locale)
 
     if trait?(language, :particles) do
-      japanese(tokens)
+      by_particles(tokens)
     else
       with :error <- compared(tokens, Language.fetch!(:told_sums_compared, language)) do
         told(tokens, Language.fetch!(:told_sums_told, language))
@@ -107,17 +96,23 @@ defmodule Reckon.Tokenizer.ToldSums do
     end
   end
 
-  defp japanese([first, %Token{source: "と"} = word, second, %Token{source: "を"}, verb | rest])
-       when is_map_key(@japanese, verb.source) do
-    [first, operator(word, Map.fetch!(@japanese, verb.source)), second | rest]
+  defp by_particles([
+         first,
+         %Token{said: :and} = word,
+         second,
+         %Token{said: :object},
+         verb | rest
+       ])
+       when is_map_key(@by_particles, verb.source) do
+    [first, operator(word, Map.fetch!(@by_particles, verb.source)), second | rest]
   end
 
-  defp japanese([%Token{} = first, %Token{source: "より"} = word, second, %Token{source: said}])
-       when is_map_key(@japanese_compared, said) and second.kind != :percentage do
-    [first, operator(word, Map.fetch!(@japanese_compared, said)), second]
+  defp by_particles([%Token{} = first, %Token{said: :than} = word, second, %Token{source: said}])
+       when is_map_key(@compared_by_particles, said) and second.kind != :percentage do
+    [first, operator(word, Map.fetch!(@compared_by_particles, said)), second]
   end
 
-  defp japanese(tokens) do
+  defp by_particles(tokens) do
     tokens
   end
 

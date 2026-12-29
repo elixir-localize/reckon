@@ -20,8 +20,8 @@ defmodule Reckon.Temporal.Recurrence.Distance do
   @most_workdays 100
   @most 1000
 
-  # `une demi-heure` is one word.
-  @in_a_word %{"demi-heure" => "hour", "demi-journée" => "day"}
+  # Half a unit in one word.
+  @in_a_word Language.entries(:distance_in_a_word)
 
   @joining Language.words(:distance_joining)
 

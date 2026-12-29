@@ -775,7 +775,7 @@ defmodule Reckon.Language.Japanese do
 
   # Reckon.Temporal.Remaining
 
-  none(:remaining_left)
+  table(:remaining_left, ["残り"])
 
   none(:remaining_around)
 
@@ -1195,4 +1195,629 @@ defmodule Reckon.Language.Japanese do
     "sho-jp" => %{other: "{0} 升"},
     "go-jp" => %{other: "{0} 合"}
   })
+
+  # The particles, and the other words that a phrase is told by.
+  table(:said_as, %{
+    after: ["後"],
+    and: ["と"],
+    and_gold: ["と金"],
+    apart: ["おき"],
+    at: ["に"],
+    before: ["前"],
+    between: ["間"],
+    business_day: ["営業日"],
+    by: ["で"],
+    day: ["日"],
+    decade: ["年代"],
+    degree: ["度"],
+    each: ["ごと"],
+    end: ["末"],
+    end_of: ["終"],
+    ending: ["わり"],
+    every: ["毎"],
+    every_day: ["毎日"],
+    every_month: ["毎月"],
+    every_other_month: ["隔月"],
+    every_other_week: ["隔週"],
+    every_other_year: ["隔年"],
+    every_week: ["毎週"],
+    every_year: ["毎年"],
+    final: ["最終"],
+    final_day: ["最終日"],
+    first: ["最初"],
+    first_day: ["初日"],
+    fold: ["倍"],
+    from: ["から"],
+    from_now: ["今後"],
+    hours: ["時間"],
+    how_much: ["いくら"],
+    last: ["最後"],
+    last_day: ["末日"],
+    last_month: ["先月"],
+    left: ["あと"],
+    less: ["引く"],
+    month: ["月"],
+    month_end: ["月末"],
+    next: ["次"],
+    next_month: ["来月"],
+    number_of_days: ["日数"],
+    object: ["を"],
+    of: ["の"],
+    ordinal: ["第"],
+    ordinal_after: ["め"],
+    person: ["人"],
+    power: ["乗"],
+    question: ["か"],
+    story: ["階"],
+    subject: ["が"],
+    than: ["より"],
+    this_month: ["今月"],
+    times: ["回"],
+    topic: ["は"],
+    toward: ["へ"],
+    until: ["まで"],
+    week: ["週"],
+    week_counted: ["週目"],
+    weekday: ["曜日"],
+    weekend: ["週末"],
+    what: ["何"],
+    which_weekday: ["何曜日"],
+    workday: ["平日"],
+    working: ["営業"],
+    year: ["年"],
+    year_end: ["年末"],
+    year_start: ["年初"]
+  })
+
+  table(:compared_of_whole, ["のうち", "の中の"])
+
+  table(:how_many_numbers_of, %{"日数" => "day", "週数" => "week"})
+
+  table(:countdown_numbers_of, %{
+    "日数" => "day",
+    "週数" => "week",
+    "月数" => "month",
+    "年数" => "year",
+    "時間数" => "hour"
+  })
+
+  table(:nested_weekday_ends, ["以降", "以前", "から", "まで", "何", "曜日", "何曜日"])
+
+  table(:hourly_apart_after, ~w(ごと ごとに 毎 毎に おき おきに))
+
+  table(:hourly_after_apart, ~w(に))
+
+  table(:kinds_every_other_in_one_word, %{
+    "隔週" => {:week, 2},
+    "隔月" => {:month, 2},
+    "隔年" => {:year, 2}
+  })
+
+  table(:kinds_last, ~w(最終 最後))
+
+  table(:lasting_apart, ~w(ごと 毎 おき))
+
+  table(:year_days_until_after, ~w(まで))
+
+  table(:times_of_day_until_after, ~w(まで))
+
+  table(:times_of_day_one_end_after, ~w(まで 前 後 以降 以前))
+
+  table(:unread_ends, ~w(末 末日))
+
+  table(:unread_period_ends, ~w(月末 年末))
+
+  table(:beside_days_in_one_word, %{
+    "翌日" => {1, "day", :after},
+    "翌々日" => {2, "day", :after},
+    "前日" => {1, "day", :before},
+    "前々日" => {2, "day", :before},
+    "翌週" => {1, "week", :after},
+    "前週" => {1, "week", :before},
+    "翌月" => {1, "month", :after},
+    "翌年" => {1, "year", :after}
+  })
+
+  table(:bare_days_links, ~w(と 、 または か))
+
+  table(:city_names_now, ~w(時刻 時間 現在 現在時刻 今 何時))
+
+  table(:every_period_in_one_word, %{
+    "毎日" => {"day", "日"},
+    "毎週" => {"week", "週"},
+    "毎月" => {"month", "月"},
+    "毎年" => {"year", "年"},
+    "毎時" => {"hour", "時"}
+  })
+
+  table(:everyday_units_spoons, ~w(大さじ 小さじ))
+
+  table(:halved_months_in_one_word, ~w(前半 後半))
+
+  table(:holiday_names_beside_a_day, ~w(前 後 次 翌 翌日 前日 翌朝 翌晩 前夜))
+
+  table(:moments_until_after, ~w(まで))
+
+  table(:moved_dates_from, ["から", "より"])
+
+  table(:moved_dates_every, ~w(毎年 毎月 毎週))
+
+  table(:operator_words_sources, ["に", "から", "を", "より"])
+
+  table(:operator_words_objects, ["を", "で", "に"])
+
+  table(:operator_words_people, ["人", "名"])
+
+  table(:operator_words_counters, ~w(個 コ こ つ 枚 本 冊 杯 台 皿 袋 箱 着 足 匹 泊 回 人 名 人分 缶 玉 切れ セット))
+
+  table(:period_days_in_one_word, %{"初日" => 1, "末日" => -1, "末" => -1})
+
+  table(:period_days_ends, %{"月末" => :month, "年末" => :year})
+
+  table(:period_parts_weeks_counted, ["週", "週目"])
+
+  table(:places_now, ~w(何 何時 今 現在 時刻 時間 現在時刻 現在の時刻 今何時))
+
+  table(:places_asking, ~w(は 今 現在 何 何時 時 です か ですか ? ？))
+
+  table(:several_prices_counters, ~w(個 杯 本 枚 冊 つ 皿 缶 袋 箱 匹 台 切れ 人 泊 パック 点 玉 丁))
+
+  table(:several_times_after, ~w(の まで))
+
+  table(:stated_tax_added, ~w(足す 加える 加算 プラス))
+
+  table(:times_each_speeds, ~w(時速 分速 秒速))
+
+  table(:times_there_joiners, ~w(の で 時間 は))
+
+  table(:times_there_from, ~w(から より))
+
+  table(:unread_periods_every_day, ["毎日"])
+
+  table(:wages_every, %{"週" => "week", "月" => "month"})
+
+  table(:left_out_until_after, ~w(まで))
+
+  table(:told_sums_verbs, %{
+    "足す" => :plus,
+    "たす" => :plus,
+    "足した" => :plus,
+    "掛ける" => :times,
+    "かける" => :times
+  })
+
+  table(:told_sums_compared_with, %{
+    "多い" => :plus,
+    "大きい" => :plus,
+    "少ない" => :minus,
+    "小さい" => :minus
+  })
+
+  table(:period_parts_halves_in_one_word, %{
+    "年上半期" => 1,
+    "年前半" => 1,
+    "年下半期" => 2,
+    "年後半" => 2
+  })
+
+  table(:period_ends_after, %{
+    "week" => [
+      {["初日"], 1},
+      {["最初", "の", "日"], 1},
+      {["終", "わり"], -1},
+      {["最終", "日"], -1},
+      {["最終日"], -1},
+      {["最後", "の", "日"], -1}
+    ],
+    "month" => [
+      {["初日"], 1},
+      {["最初", "の", "日"], 1},
+      {["末日"], -1},
+      {["月末"], -1},
+      {["最終日"], -1},
+      {["最後", "の", "日"], -1}
+    ],
+    "year" => [
+      {["初日"], 1},
+      {["最初", "の", "日"], 1},
+      {["末日"], -1},
+      {["年末"], -1},
+      {["最終日"], -1},
+      {["最後", "の", "日"], -1}
+    ]
+  })
+
+  table(:period_ends_every, %{
+    "毎週" => "week",
+    "隔週" => "week",
+    "毎月" => "month",
+    "隔月" => "month",
+    "毎年" => "year",
+    "隔年" => "year"
+  })
+
+  table(:remaining_asked, %{
+    "はあと何日" => "day",
+    "あと何日" => "day",
+    "の残り日数" => "day",
+    "の残りの日数" => "day",
+    "は残り何日" => "day",
+    "はあと何週間" => "week",
+    "はあと何か月" => "month",
+    "はあと何ヶ月" => "month",
+    "はあと何時間" => "hour",
+    "の残り時間" => "hour",
+    "はあと何分" => "minute"
+  })
+
+  table(:day_question_after, ["は何日", "は何日ですか", "は何月何日", "は何月何日ですか", "の日付"])
+
+  table(:phases_parted, ~r/(?=の|は|が)|(?<=の|は|が)/u)
+
+  table(:calendar_fact_polite, ["ですか"])
+
+  table(:countdown_marks, ["ですか", "です", "か"])
+
+  table(:occasions_asked, ["何回", "の数"])
+
+  none(:week_last_in_a_word)
+
+  table(:counted_unit_and_every, %{
+    "日毎" => {"day", "日"},
+    "週毎" => {"week", "週"},
+    "月毎" => {"month", "月"},
+    "年毎" => {"year", "年"}
+  })
+
+  table(:year_days_month_mark, ["月"])
+
+  table(:remaining_question, ~r/(ですか|です|ありますか|か)$/u)
+
+  table(:scanner_day_mark, ["日"])
+
+  table(:time_range_halves, %{"午前" => :am, "午後" => :pm})
+
+  table(:nested_weekday_before_time, [" の "])
+
+  table(:segments_repaired, [
+    # `5000円から` comes back as `円か` and `ら`, since `円か` is a word.
+    {~r/(?<=[^\s])か ら(?!\S)/u, " から"},
+    # `今まで` is a word, and in `9時から今まで` the end of a span.
+    {~r/(?<!\S)から 今まで(?!\S)/u, "から 今 まで"},
+    # `5日毎週月曜日` comes back as `日毎`, `週` and `月曜日`.
+    {~r/(?<!\S)([日週月年])毎 ([日週月年])(?!\S)/u, "\\1 毎\\2"},
+    # `3か月間` comes back as `か月` and `間`, which is also an old unit of length.
+    {~r/(月|四半期) 間(?!\S)/u, "\\1間"}
+  ])
+
+  table(:asked_units_counters, %{
+    "何秒" => "second",
+    "何分" => "minute",
+    "何時間" => "hour",
+    "何日間" => "day",
+    "何週間" => "week",
+    "何年" => "year",
+    "何年間" => "year"
+  })
+
+  table(:asked_units_hours, ["何時", "間"])
+
+  table(:holiday_names_no_noun, ~r/^(?:\p{Hiragana}.*|[前後何毎今来昨].*)$/u)
+
+  table(:kilo_word, ["キロ"])
+
+  table(:moved_dates_lasting, ["間"])
+
+  table(:operator_words_no_dash, ["引く", "ひく"])
+
+  table(:operator_words_of_joined, ["の"])
+
+  table(:out_of_in_a_word, ~r/^\p{Han}(中)$/u)
+
+  table(:parts_of_day_short_weekday, {~r/[月火水木金土日]曜(?!日)/u, "日"})
+
+  table(:parts_of_day_beside_days, [
+    {~w(翌朝), {:after, :morning}},
+    {~w(翌晩), {:after, :night}},
+    {~w(前夜), {:before, :night}},
+    {~w(翌日 の), :after},
+    {~w(翌日), :after},
+    {~w(次 の 日 の), :after},
+    {~w(次 の), :after},
+    {~w(翌), :after},
+    {~w(前日 の), :before},
+    {~w(前日), :before},
+    {~w(前 の 日 の), :before},
+    {~w(前 の), :before}
+  ])
+
+  table(:remainders_after, ["余り"])
+
+  table(:said_lengths_asked, ["(?:は|を)何?(?:分|秒|時間)(?:に|で)?"])
+
+  table(:several_days_another, ~r/(と|や|か)([月火水木金土日])曜日?/u)
+
+  table(:several_days_more, ~r/^(?:(?:と|や|か)[月火水木金土日]曜日?)+$/u)
+
+  table(:several_days_weekdays, ~w(月 火 水 木 金 土 日))
+
+  table(:several_places_asked, ~r/^は(?:今|現在)?何時/u)
+
+  table(:shares_between, %{"分の" => {"分", "の"}})
+
+  table(:time_of_day_clock_hours, ["時"])
+
+  table(:time_of_day_no_hour, [["の"]])
+
+  table(:times_each_degrees, ["何度", "何度？", "何度ですか"])
+
+  table(:unread_sums_until, ["まで"])
+
+  table(:weekday_on_day_last, ["[月火水木金土日](?:曜日?)?"])
+
+  table(:clock_marks, {"時", "分"})
+
+  table(:named_values_beside, "(?=[後前以お])")
+
+  table(:holidays_unlisted, %{"Mother’s Day" => "母の日", "Father’s Day" => "父の日"})
+
+  none(:clock_words_times)
+
+  table(:clock_words_runs_on, ["から"])
+
+  none(:clock_words_runs_to)
+
+  none(:clock_words_runs_to_after_time)
+
+  table(:clock_words_runs_to_joined, ["から"])
+
+  none(:clock_words_no_hour_after)
+
+  none(:clock_words_hour_written)
+
+  none(:clock_words_joining_hours)
+
+  none(:clock_words_month_before)
+
+  table(
+    :clock_words_far_hour,
+    ~r/(?:午後|夕方|夜|今晩)の?(\d{1,2})時(?:半|\d{1,2}分)?(?:から|[-〜～–—])(?=((?<!\d)\d{1,2})時(?!間))(\d{1,2}時)/u
+  )
+
+  none(:clock_words_today_after)
+
+  table(:clock_words_past_midnight, ["夜", "深夜"])
+
+  table(:clock_words_part_of, ["の"])
+
+  table(:clock_words_ends_in_a_word, ["朝", "夜"])
+
+  table(:clock_words_begins_a_word, ["今", "昨", "明"])
+
+  none(:clock_words_hours_after)
+
+  none(:clock_words_range_joining)
+
+  none(:clock_words_range_opening)
+
+  none(:clock_words_and_hour)
+
+  table(:scanner_year_mark, ["年"])
+
+  table(:scanner_month_mark, ["月"])
+
+  table(:time_range_hour, ["時(?![\\d間半])"])
+
+  table(:time_range_no_measure, ["時"])
+
+  none(:several_days_time_before)
+
+  table(:several_days_time_marks, ["時"])
+
+  table(:scanner_after_month, [
+    "の",
+    "に",
+    "末",
+    "最終",
+    "最後",
+    "最初",
+    "から",
+    "まで",
+    "以降",
+    "以外",
+    "を除",
+    "は",
+    "と",
+    "、",
+    "・",
+    "第",
+    "[上中下初]旬",
+    "初め",
+    "半ば",
+    "頭"
+  ])
+
+  table(:scanner_before_month, ["から", "と", "、", "・", "次の", "前の", "今度の", "この"])
+
+  table(:scanner_after_year, ["の", "に", "末", "最終", "最初", "最後", "から", "まで", "以降", "以外", "を除", "第"])
+
+  table(:scanner_time_in_a_run, [
+    "(?:午[前後]\\s*)?\\d+\\s*時(?:\\s*半|\\s*\\d+\\s*分)?(?![間半]|\\d(?!\\d*\\s*回))"
+  ])
+
+  none(:compared_percent)
+
+  none(:span_many)
+
+  none(:span_long)
+
+  none(:span_time)
+
+  none(:span_shared_rise)
+
+  none(:clock_words_hour_articles)
+
+  none(:clock_words_range_articles)
+
+  none(:clock_words_runs_to_short)
+
+  none(:clock_words_minutes_after)
+
+  none(:clock_words_day_articles)
+
+  none(:clock_words_distance_from)
+
+  none(:clock_words_not_alone)
+
+  none(:clock_words_is_time)
+
+  none(:clock_words_counted_from)
+
+  none(:clock_words_at_place)
+
+  none(:clock_words_after_place)
+
+  none(:clock_words_to_place)
+
+  none(:clock_words_to_now)
+
+  none(:clock_words_now)
+
+  none(:clock_words_before_a_length)
+
+  none(:clock_words_hour_of_place)
+
+  none(:clock_words_this_day)
+
+  none(:nested_weekday_date_articles)
+
+  none(:recurrence_next_workday)
+
+  none(:distance_in_a_word)
+
+  none(:kinds_weekday_articles)
+
+  none(:left_out_in)
+
+  none(:times_of_day_from_hour)
+
+  none(:unread_day_articles)
+
+  none(:time_range_of_month)
+
+  none(:zone_question_openings)
+
+  none(:day_before_yesterday)
+
+  none(:about_portion)
+
+  none(:bare_days_to)
+
+  none(:day_ranges_unlike_to)
+
+  none(:everyday_units_by)
+
+  none(:moments_of_the_day)
+
+  none(:parts_of_day_at)
+
+  none(:period_edges_to_the_end)
+
+  none(:period_edges_articles)
+
+  none(:placed_weekdays_year)
+
+  none(:places_into)
+
+  none(:relative_months_coming)
+
+  none(:remainders_between)
+
+  none(:scales_before_symbol)
+
+  none(:sentence_before_time)
+
+  none(:sentence_at_time)
+
+  none(:several_days_this)
+
+  none(:spelled_sign)
+
+  none(:spelled_also_words)
+
+  none(:spelled_into)
+
+  none(:spelled_hundred_alone)
+
+  none(:time_of_day_hours_after_at)
+
+  none(:times_each_every)
+
+  none(:uncounted_one_or_more)
+
+  none(:unread_sums_bases)
+
+  none(:wages_per)
+
+  none(:wages_of_each)
+
+  none(:written_ordinals_genitives)
+
+  none(:compared_adjectives)
+
+  none(:compared_elided_article)
+
+  none(:notes_out)
+
+  none(:countdown_nights)
+
+  none(:ordinal_suffixes)
+
+  none(:ordinal_suffixes_of_a_day)
+
+  none(:counted_weekends)
+
+  none(:the)
+
+  none(:scanner_of_a_month)
+
+  none(:scanner_era_next)
+
+  none(:scanner_eras)
+
+  none(:scanner_eras_last)
+
+  none(:sentence_era)
+
+  none(:spans_until)
+
+  none(:split_words)
+
+  none(:split_ways)
+
+  none(:one_and_people)
+
+  none(:number_signs)
+
+  none(:city_names_clock)
+
+  none(:moments_now)
+
+  none(:money_periods_adverbs)
+
+  none(:out_of_plainly)
+
+  none(:period_parts_middle)
+
+  none(:short_dates_before_day)
+
+  none(:spelled_qualifiers)
+
+  none(:spelled_to_hour)
+
+  none(:spoken_sums_weekdays)
+
+  none(:scanner_at)
+
+  none(:sky_day_ago)
 end

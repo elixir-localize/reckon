@@ -5,6 +5,363 @@ defmodule Reckon.Language.Tables do
   # language, or `none` where the language has no use for it.
 
   @names [
+    # What a word does in its sentence, with the words that do it. `Reckon.Said` marks
+    # them, and a clause that reads a phrase asks for what is done.
+    :said_as,
+    # After a number of days that are counted back from today.
+    :sky_day_ago,
+    # Between a day of no month and its time.
+    :scanner_at,
+    # More than one of a weekday.
+    :spoken_sums_weekdays,
+    # `twenty to 7pm` is a time.
+    :spelled_to_hour,
+    # What is a working day only with a word for a day after it.
+    :spelled_qualifiers,
+    # A month that is shortened before its day.
+    :short_dates_before_day,
+    # The middle of a period, joined to it with a hyphen.
+    :period_parts_middle,
+    # What may be said before the first of two amounts.
+    :out_of_plainly,
+    # How often an amount is paid, in one word.
+    :money_periods_adverbs,
+    # Now, with a time after it.
+    :moments_now,
+    # After a city whose clock is meant.
+    :city_names_clock,
+    # Before the number of a thing.
+    :number_signs,
+    # A noun whose plural is another word.
+    :one_and_people,
+    # After what something is split into, `split 3 ways`.
+    :split_ways,
+    # Before what something is split into, `split 3 ways`.
+    :split_words,
+    # `9am until 5pm`, where the word counts from nothing else.
+    :spans_until,
+    # An era whose points end no sentence.
+    :sentence_era,
+    # An era after a year.
+    :scanner_eras_last,
+    # An era that may stand before its year.
+    :scanner_eras,
+    # An era after a year, in more words than one.
+    :scanner_era_next,
+    # Between a day and its month.
+    :scanner_of_a_month,
+    # The article.
+    :the,
+    # A weekend that is one word of the line.
+    :counted_weekends,
+    # After the first day of a month alone, `1er`.
+    :ordinal_suffixes_of_a_day,
+    # After a number that is an ordinal.
+    :ordinal_suffixes,
+    # Nights where they are a word and no unit.
+    :countdown_nights,
+    # The first word of `out of`.
+    :notes_out,
+    # An article joined to its noun, `d’augmentation`.
+    :compared_elided_article,
+    # `die prozentuale Änderung`.
+    :compared_adjectives,
+    # Between a day of the month and its month: `15. des Monats`.
+    :written_ordinals_genitives,
+    # `20 € de l’heure`: the word before a unit, and what the unit with its article opens with.
+    :wages_of_each,
+    # `8 horas al día`.
+    :wages_per,
+    # What a number may be asked for in, and is not answered in.
+    :unread_sums_bases,
+    # A unit whose name is the same for one and for more.
+    :uncounted_one_or_more,
+    # `cada uno`, before what a price is each of.
+    :times_each_every,
+    # After a number that is an hour behind a word for `at`, and a length of time without one.
+    :time_of_day_hours_after_at,
+    # A hundred with nothing smaller after it: `cien`, where `ciento veinte` is more.
+    :spelled_hundred_alone,
+    # Before a number that something is divided into.
+    :spelled_into,
+    # What is as often no number: `un vélo neuf`.
+    :spelled_also_words,
+    # A sign in words before a number in words.
+    :spelled_sign,
+    # Before a day of this week.
+    :several_days_this,
+    # Before a time with a point in it, where no date can follow the word.
+    :sentence_at_time,
+    # Before a time with a point in it.
+    :sentence_before_time,
+    # A scale written against the sign of a currency, `3 Mrd€`.
+    :scales_before_symbol,
+    # Between a number and what it is divided by, for what is left.
+    :remainders_between,
+    # `el junio que viene`.
+    :relative_months_coming,
+    # Before a country with its article in it.
+    :places_into,
+    # The year with its article, in one word.
+    :placed_weekdays_year,
+    # The articles of an edge that no other list has.
+    :period_edges_articles,
+    # `hasta finales de marzo` has all of March in it.
+    :period_edges_to_the_end,
+    # Before an hour with its day after it.
+    :parts_of_day_at,
+    # Between an hour and its day.
+    :moments_of_the_day,
+    # Between the two sides of an area.
+    :everyday_units_by,
+    # What joins two days and is no word for `to`.
+    :day_ranges_unlike_to,
+    # An article that is `to` between two days.
+    :bare_days_to,
+    # What a portion is taken on.
+    :about_portion,
+    # `antes de ayer` as two words, the side and the day.
+    :day_before_yesterday,
+    # What a question about a zone opens with.
+    :zone_question_openings,
+    # Between a range of hours and the month of its day.
+    :time_range_of_month,
+    # Before a day of the month beside a repeat.
+    :unread_day_articles,
+    # Before an hour written `9h`, which is of the clock there.
+    :times_of_day_from_hour,
+    # Before a period that a day is left out in.
+    :left_out_in,
+    # The articles of a weekday among other days.
+    :kinds_weekday_articles,
+    # Half a unit in one word.
+    :distance_in_a_word,
+    # Before a working day that a position does not count, `the 15th or the next business day`.
+    :recurrence_next_workday,
+    # Between a side of a date and the date.
+    :nested_weekday_date_articles,
+    # What is said of today before a part of it.
+    :clock_words_this_day,
+    # After a time, before the place it is in.
+    :clock_words_hour_of_place,
+    # Before hours that are a length of time.
+    :clock_words_before_a_length,
+    # Now.
+    :clock_words_now,
+    # Between an hour and now.
+    :clock_words_to_now,
+    # Between two places.
+    :clock_words_to_place,
+    # What may be after the place of a time.
+    :clock_words_after_place,
+    # Between a time and its place.
+    :clock_words_at_place,
+    # Before an hour that is counted from.
+    :clock_words_counted_from,
+    # Before an hour of the clock.
+    :clock_words_is_time,
+    # A word after which an hour is not the whole of what is said.
+    :clock_words_not_alone,
+    # After hours that are a distance, `2 heures de Paris`.
+    :clock_words_distance_from,
+    # Between a time and its day.
+    :clock_words_day_articles,
+    # After a number of minutes.
+    :clock_words_minutes_after,
+    # A short word for `to`, which counts after a word of time alone.
+    :clock_words_runs_to_short,
+    # The article of an hour in a range.
+    :clock_words_range_articles,
+    # The article after what joins two hours.
+    :clock_words_hour_articles,
+    # `du lever au coucher du soleil` names the sun once: the rise, and the words it lacks.
+    :span_shared_rise,
+    # The word after a place that its clock is asked for by, `Tokyo time`.
+    :span_time,
+    # Which asks for the length between two events of the sky.
+    :span_long,
+    # Which asks for a number of units between two events of the sky.
+    :span_many,
+    # A percentage in a comparison.
+    :compared_percent,
+    # A time in a run of text.
+    :scanner_time_in_a_run,
+    # After a year in a run of text.
+    :scanner_after_year,
+    # Before a month in a run of text.
+    :scanner_before_month,
+    # After a month in a run of text, for it to be one.
+    :scanner_after_month,
+    # After the hour that a line begins with.
+    :several_days_time_marks,
+    # Before the hour that a line begins with.
+    :several_days_time_before,
+    # After a number that is no amount.
+    :time_range_no_measure,
+    # After an hour. `時間` is a length of time and `時半` is half past.
+    :time_range_hour,
+    # What is written after the number of a month.
+    :scanner_month_mark,
+    # What is written after a year.
+    :scanner_year_mark,
+    # Between two hours that are not a range.
+    :clock_words_and_hour,
+    # Before the first hour of a range.
+    :clock_words_range_opening,
+    # Between the two ends of a range of hours.
+    :clock_words_range_joining,
+    # After an hour of the clock or a number of hours, as patterns.
+    :clock_words_hours_after,
+    # The days that may be in one word with their part, `昨夜`.
+    :clock_words_begins_a_word,
+    # The parts that a day may be in one word with, `昨夜`.
+    :clock_words_ends_in_a_word,
+    # Between a day and its part.
+    :clock_words_part_of,
+    # The parts of a day that run on past its midnight.
+    :clock_words_past_midnight,
+    # After an hour, the part of today that it is in.
+    :clock_words_today_after,
+    # Two hours after a part of a day, `夜7時から9時`.
+    :clock_words_far_hour,
+    # A month before its day, which is no hour.
+    :clock_words_month_before,
+    # Between two hours.
+    :clock_words_joining_hours,
+    # What may be written after an hour, as patterns.
+    :clock_words_hour_written,
+    # A number after one of these is no hour.
+    :clock_words_no_hour_after,
+    # What a time is run to with, joined to it.
+    :clock_words_runs_to_joined,
+    # The words of a time that `à` and `a` run on from.
+    :clock_words_runs_to_after_time,
+    # What a time is run to with, after a word or a digit.
+    :clock_words_runs_to,
+    # What a time runs on with, as patterns.
+    :clock_words_runs_on,
+    # How many times, after a number.
+    :clock_words_times,
+    # Days that a territory has and its data does not, as they are called there.
+    :holidays_unlisted,
+    # What a length stands straight before, `90分後`.
+    :named_values_beside,
+    # The hour and the minute of `9時30分`.
+    :clock_marks,
+    # A weekday at the end of its token, `13日金曜日`.
+    :weekday_on_day_last,
+    # `9から5まで`, which is no sum.
+    :unread_sums_until,
+    # How many degrees, after a unit of temperature.
+    :times_each_degrees,
+    # A phrase after which a number is no hour.
+    :time_of_day_no_hour,
+    # After an hour of the clock, `24 Uhr`.
+    :time_of_day_clock_hours,
+    # Between the parts of a share, `3分の1`, and the two words that it is elsewhere.
+    :shares_between,
+    # What asks for the time after the places.
+    :several_places_asked,
+    # The weekdays by their first letter, from Monday.
+    :several_days_weekdays,
+    # More weekdays in one run of text.
+    :several_days_more,
+    # A weekday joined to the one before it.
+    :several_days_another,
+    # What a clock time is asked in where it is a length, `1:30は何分`.
+    :said_lengths_asked,
+    # What is left over, after the sum.
+    :remainders_after,
+    # The words between a day and its part, with the part where it is one word with them.
+    :parts_of_day_beside_days,
+    # A weekday without its last letter, `月曜の夜`, and the letter.
+    :parts_of_day_short_weekday,
+    # `120人中30人`, whose counter is one word with what follows it.
+    :out_of_in_a_word,
+    # A word for `of` that the next word may have been joined to.
+    :operator_words_of_joined,
+    # Words for minus that a dash is not written for.
+    :operator_words_no_dash,
+    # The end of a unit that something lasts, `3日間`.
+    :moved_dates_lasting,
+    # A word for a thousand meters or grams, whichever the line is about.
+    :kilo_word,
+    # What is written after a noun and is none, `クリスマスまであと何日`.
+    :holiday_names_no_noun,
+    :asked_units_hours,
+    :asked_units_counters,
+    # Where the dictionary cuts words in the wrong place.
+    :segments_repaired,
+    # Between a weekday and its time in one token.
+    :nested_weekday_before_time,
+    # The halves of a day, before the hour.
+    :time_range_halves,
+    # What is written after a day that is a number.
+    :scanner_day_mark,
+    # The end of a question about what is left.
+    :remaining_question,
+    # What is written after a month that is a number.
+    :year_days_month_mark,
+    :counted_unit_and_every,
+    # The end of a word for a week, `Märzwoche`.
+    :week_last_in_a_word,
+    # How many of a day there are, `6月の月曜日の数`.
+    :occasions_asked,
+    # What ends a question.
+    :countdown_marks,
+    # What makes a question polite.
+    :calendar_fact_polite,
+    # Where a line about the moon is cut, for a language with no spaces.
+    :phases_parted,
+    :day_question_after,
+    :remaining_asked,
+    :period_ends_every,
+    :period_ends_after,
+    :period_parts_halves_in_one_word,
+    :told_sums_compared_with,
+    :told_sums_verbs,
+    :left_out_until_after,
+    :wages_every,
+    :unread_periods_every_day,
+    :times_there_from,
+    :times_there_joiners,
+    :times_each_speeds,
+    :stated_tax_added,
+    :several_times_after,
+    :several_prices_counters,
+    :places_asking,
+    :places_now,
+    :period_parts_weeks_counted,
+    :period_days_ends,
+    :period_days_in_one_word,
+    :operator_words_counters,
+    :operator_words_people,
+    :operator_words_objects,
+    :operator_words_sources,
+    :moved_dates_every,
+    :moved_dates_from,
+    :moments_until_after,
+    :holiday_names_beside_a_day,
+    :halved_months_in_one_word,
+    :everyday_units_spoons,
+    :every_period_in_one_word,
+    :city_names_now,
+    :bare_days_links,
+    :beside_days_in_one_word,
+    :unread_period_ends,
+    :unread_ends,
+    :times_of_day_one_end_after,
+    :times_of_day_until_after,
+    :year_days_until_after,
+    :lasting_apart,
+    :kinds_last,
+    :kinds_every_other_in_one_word,
+    :hourly_after_apart,
+    :hourly_apart_after,
+    :nested_weekday_ends,
+    :countdown_numbers_of,
+    :how_many_numbers_of,
+    :compared_of_whole,
     # The small words that phrases are held together with, which more than one module
     # looks for whatever the language of the line is.
     :link_between,

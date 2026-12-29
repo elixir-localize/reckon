@@ -5,13 +5,13 @@ defmodule Reckon.Tokenizer.EveryPeriod do
   # `haircut €30 every month`, `5 km every day`, `jeden Monat 30 €`, `毎月30ユーロ`.
   # It is the amount a month, as `€30 a month` is, and no list of days.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.WeekdayList
 
   @lengths ~w(minute hour day week month quarter year)
 
   # The words that Japanese has the length in.
-  @joined %{"毎日" => "day", "毎週" => "week", "毎月" => "month", "毎年" => "year", "毎時" => "hour"}
+  @joined Language.entries(:every_period_in_one_word)
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -87,8 +87,8 @@ defmodule Reckon.Tokenizer.EveryPeriod do
   end
 
   defp every([%Token{source: source} = each | rest], _locale) when is_map_key(@joined, source) do
-    period = String.replace_prefix(source, "毎", "")
-    unit = %{each | kind: :unit, value: Map.fetch!(@joined, source), source: period}
+    {unit, name} = Map.fetch!(@joined, source)
+    unit = %{each | kind: :unit, value: unit, source: name}
 
     {:ok, Token.new(:keyword, :per, ""), unit, rest}
   end

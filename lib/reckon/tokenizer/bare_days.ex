@@ -13,11 +13,13 @@ defmodule Reckon.Tokenizer.BareDays do
   alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.Habits
 
+  @to_the Language.words(:bare_days_to)
+
   @going_on [:plus, :minus, :to, :rparen]
 
   # What joins one to a day of another kind, `the 13th and Christmas`.
   @links Language.words(:link_and_or) ++ ~w(&)
-  @japanese_links ~w(と 、 または か)
+  @links_by_particles Language.words(:bare_days_links)
   @another_article Language.words(:bare_days_another_article)
 
   @before [:word, :keyword, :operator, :unit]
@@ -179,8 +181,8 @@ defmodule Reckon.Tokenizer.BareDays do
   defp linked(
          [
            %Token{kind: :number, value: day} = number,
-           %Token{source: "日"} = unit,
-           %Token{source: "の"} = of,
+           %Token{said: :day} = unit,
+           %Token{said: :of} = of,
            %Token{kind: :temporal, value: %{hour: _hour}} = time | rest
          ],
          _before
@@ -191,7 +193,7 @@ defmodule Reckon.Tokenizer.BareDays do
 
   # `13日とクリスマス`, `月曜日と13日`, `13日と15日`, where `13日と3時間` is a length.
   defp linked(
-         [%Token{kind: :number, value: day} = number, %Token{source: "日"} = unit | rest],
+         [%Token{kind: :number, value: day} = number, %Token{said: :day} = unit | rest],
          before
        )
        when day in @days do
@@ -204,7 +206,7 @@ defmodule Reckon.Tokenizer.BareDays do
     end
   end
 
-  defp linked([%Token{source: link} = join | rest], before) when link in @japanese_links do
+  defp linked([%Token{source: link} = join | rest], before) when link in @links_by_particles do
     if is_struct(before, Token) and a_day?(before) and not dated?(before) do
       [join | linked(rest, :linked)]
     else
@@ -235,13 +237,13 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   # The dictionary has a word `と金`, which `SeveralDays` takes apart.
-  defp linked_after?([%Token{source: "と金"}, %Token{source: "曜日"} | _rest]) do
+  defp linked_after?([%Token{said: :and_gold}, %Token{said: :weekday} | _rest]) do
     true
   end
 
   defp linked_after?([%Token{source: link}, %Token{} = next | rest])
-       when link in @japanese_links do
-    a_day?(next) or (next.kind == :number and match?([%Token{source: "日"} | _], rest))
+       when link in @links_by_particles do
+    a_day?(next) or (next.kind == :number and match?([%Token{said: :day} | _], rest))
   end
 
   defp linked_after?(_tokens) do
@@ -256,19 +258,19 @@ defmodule Reckon.Tokenizer.BareDays do
   defp days(
          [
            %Token{kind: :number, value: day} = number,
-           %Token{source: "日"} = unit,
-           %Token{source: particle} = last
+           %Token{said: :day} = unit,
+           %Token{said: particle} = last
          ],
          nil,
          language
        )
-       when day in @days and particle in ["に", "まで"] and trait?(language, :particles) do
+       when day in @days and particle in [:at, :until] and trait?(language, :particles) do
     [on_day(day, [number, unit]), %{last | kind: :word, alternatives: []}]
   end
 
   # `1日20ユーロ 15日まで`
   defp days(
-         [%Token{value: 1} = one, %Token{source: "日"} = unit, paid | [_, _, _ | _] = rest],
+         [%Token{value: 1} = one, %Token{said: :day} = unit, paid | [_, _, _ | _] = rest],
          nil,
          language
        )
@@ -282,14 +284,14 @@ defmodule Reckon.Tokenizer.BareDays do
   defp days(
          [
            %Token{kind: :number, value: day} = number,
-           %Token{source: "日"} = unit,
+           %Token{said: :day} = unit,
            %Token{} = particle | rest
          ],
          nil,
          language
        )
        when day in @days and trait?(language, :particles) do
-    if japanese_day?(particle.source, rest) do
+    if day_before?(particle.said, rest) do
       [on_day(day, [number, unit]), particle | rest]
     else
       [number, unit, particle | rest]
@@ -322,32 +324,32 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   # `1日は何分` is a day in minutes.
-  defp japanese_day?("は", [%Token{source: "何"}, %Token{source: "曜日"} | _rest]) do
+  defp day_before?(:topic, [%Token{said: :what}, %Token{said: :weekday} | _rest]) do
     true
   end
 
-  defp japanese_day?("は", [%Token{source: asked} | _rest]) do
-    asked in ["営業日", "平日", "何曜日"]
+  defp day_before?(:topic, [%Token{said: asked} | _rest]) do
+    asked in [:business_day, :workday, :which_weekday]
   end
 
-  defp japanese_day?("まで", [%Token{source: "何"} | _rest]) do
+  defp day_before?(:until, [%Token{said: :what} | _rest]) do
     true
   end
 
   # `15日まで1日20ユーロ`
-  defp japanese_day?("まで", rest) do
-    match?([%Token{value: 1}, %Token{source: "日"}, _amount, _currency | _more], rest)
+  defp day_before?(:until, rest) do
+    match?([%Token{value: 1}, %Token{said: :day}, _amount, _currency | _more], rest)
   end
 
-  defp japanese_day?("の", [%Token{kind: :temporal, value: %{hour: _hour}} | _rest]) do
+  defp day_before?(:of, [%Token{kind: :temporal, value: %{hour: _hour}} | _rest]) do
     true
   end
 
-  defp japanese_day?("の", [%Token{kind: :number}, %Token{kind: :unit}, %Token{value: side} | _]) do
+  defp day_before?(:of, [%Token{kind: :number}, %Token{kind: :unit}, %Token{value: side} | _]) do
     side in [:after, :before]
   end
 
-  defp japanese_day?(_particle, _rest) do
+  defp day_before?(_particle, _rest) do
     false
   end
 
@@ -364,7 +366,7 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   # `au` and `al` are `to` here.
-  defp joined(%Token{source: source} = join) when source in ["au", "al"] do
+  defp joined(%Token{source: source} = join) when source in @to_the do
     %{join | kind: :keyword, value: :to, alternatives: []}
   end
 

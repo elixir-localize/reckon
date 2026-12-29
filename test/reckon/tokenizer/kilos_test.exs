@@ -1,4 +1,4 @@
-defmodule Reckon.Tokenizer.JapaneseKilosTest do
+defmodule Reckon.Tokenizer.KilosTest do
   use ExUnit.Case, async: true
 
   # A Sunday.

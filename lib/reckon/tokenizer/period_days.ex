@@ -8,16 +8,16 @@ defmodule Reckon.Tokenizer.PeriodDays do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @periods [:month, :quarter, :year]
   @directions [:after, :before]
 
   # One word each, where the others are a position and `日`.
-  @days %{"初日" => 1, "末日" => -1, "末" => -1}
+  @days Language.entries(:period_days_in_one_word)
 
   # A line that is nothing but one of these is about the period it is said in.
-  @ends %{"月末" => :month, "年末" => :year}
+  @ends Language.entries(:period_days_ends)
 
   @doc false
   # A line that says `every` is asking for a series and not for one day.
@@ -87,7 +87,7 @@ defmodule Reckon.Tokenizer.PeriodDays do
     {:ok, Map.fetch!(@days, source), 1}
   end
 
-  defp day([%Token{kind: :number, value: day}, %Token{source: "日"} | rest], _locale)
+  defp day([%Token{kind: :number, value: day}, %Token{said: :day} | rest], _locale)
        when day in 1..31 do
     if length?(rest) do
       :error
@@ -96,11 +96,11 @@ defmodule Reckon.Tokenizer.PeriodDays do
     end
   end
 
-  defp day([position, %Token{source: "日"} | _rest], locale) do
+  defp day([position, %Token{said: :day} | _rest], locale) do
     position(position, 2, locale)
   end
 
-  defp day([position, %Token{value: :of_reversed}, %Token{source: "日"} | _rest], locale) do
+  defp day([position, %Token{value: :of_reversed}, %Token{said: :day} | _rest], locale) do
     position(position, 3, locale)
   end
 
@@ -112,8 +112,8 @@ defmodule Reckon.Tokenizer.PeriodDays do
     value in @directions
   end
 
-  defp length?([%Token{source: source} | _rest]) do
-    source == "間"
+  defp length?([%Token{said: said} | _rest]) do
+    said == :between
   end
 
   defp length?([]) do

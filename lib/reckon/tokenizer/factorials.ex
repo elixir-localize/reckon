@@ -59,8 +59,10 @@ defmodule Reckon.Tokenizer.Factorials do
   end
 
   # Japanese has the word in two.
-  defp in_one_word([%Token{source: "階"} = first, %Token{source: "乗"} = last | rest]) do
-    [Token.covering(Token.new(:word, "階乗", "階乗"), [first, last]) | rest]
+  defp in_one_word([%Token{said: :story} = first, %Token{said: :power} = last | rest]) do
+    name = first.source <> last.source
+
+    [Token.covering(%{first | source: name, value: name, said: nil}, [first, last]) | rest]
   end
 
   defp in_one_word([token | rest]) do

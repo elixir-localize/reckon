@@ -12,6 +12,8 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Recurrence.{DayParts, Lasting}
 
+  @from_hour Language.words(:times_of_day_from_hour)
+
   @at Language.words(:times_of_day_at)
   @from Language.words(:times_of_day_from)
   @dashes ~w(- – — ~ 〜 ～)
@@ -21,14 +23,14 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # `between 9 and 5`, where `at 9 and 5` is two times.
   @between Language.words(:link_between)
   @ands Language.words(:link_and)
-  @until ~w(まで)
+  @until Language.words(:times_of_day_until_after)
 
   # What joins one time to the next.
   @links Language.words(:distance_joining) ++ ~w(, & 、)
 
   # A time with one of these has one end, `every Monday until 6pm`.
   @one_end Language.words(:times_of_day_one_end)
-  @one_end_after ~w(まで 前 後 以降 以前)
+  @one_end_after Language.words(:times_of_day_one_end_after)
 
   @morning ~r/a\.?\s?m\.?$/iu
   @afternoon ~r/p\.?\s?m\.?$/iu
@@ -71,7 +73,7 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     tokens =
       tokens
       |> day_and_hour(locale)
-      |> french_hours()
+      |> hours_from()
       |> Enum.flat_map(&parted/1)
 
     {parts, tokens} = Enum.split_with(tokens, &(not is_nil(DayParts.part(&1))))
@@ -211,25 +213,25 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
 
   @doc false
   # `à partir de 9h`, whose `9h` is nine hours after `de` anywhere else.
-  @spec french_hours([Token.t()]) :: [Token.t()]
-  def french_hours([
+  @spec hours_from([Token.t()]) :: [Token.t()]
+  def hours_from([
         %Token{} = from,
         %Token{value: hour} = number,
         %Token{source: "h"} = unit | rest
       ])
       when hour in 0..23 do
-    if number.kind == :number and spoken(from) in ["de", "dès", "depuis"] do
-      [from, %{number | kind: :temporal, value: %{hour: hour}} | french_hours(rest)]
+    if number.kind == :number and spoken(from) in @from_hour do
+      [from, %{number | kind: :temporal, value: %{hour: hour}} | hours_from(rest)]
     else
-      [from, number, unit | french_hours(rest)]
+      [from, number, unit | hours_from(rest)]
     end
   end
 
-  def french_hours([token | rest]) do
-    [token | french_hours(rest)]
+  def hours_from([token | rest]) do
+    [token | hours_from(rest)]
   end
 
-  def french_hours([]) do
+  def hours_from([]) do
     []
   end
 
@@ -398,7 +400,7 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     {words, after_words} = Enum.split_while(rest, &(&1.source in @of_place))
 
     case {Enum.reverse(before), words, after_words} do
-      {[%Token{source: "時間"}, %Token{kind: :zone, value: place} | before], _words, _rest} ->
+      {[%Token{said: :hours}, %Token{kind: :zone, value: place} | before], _words, _rest} ->
         no_other([zone: place.name], Enum.reverse(before), rest)
 
       {_before, [_ | _], [%Token{kind: :zone, value: place} | rest]} ->

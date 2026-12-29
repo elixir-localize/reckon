@@ -100,10 +100,10 @@ defmodule Reckon.Tokenizer.DatedRates do
     true
   end
 
-  defp said?(%Token{kind: kind, source: source}, bounds) do
+  defp said?(%Token{kind: kind, source: source, said: said}, bounds) do
     word = String.downcase(source)
 
-    kind in [:keyword, :operator] and word != "の" and
+    kind in [:keyword, :operator] and said != :of and
       (word in bounds.skip or Enum.any?(bounds.words, fn {words, _kind} -> word in words end))
   end
 

@@ -31,7 +31,7 @@ defmodule Reckon.Tokenizer.SpokenSums do
   @until Language.words(:spoken_sums_until)
   @no_span Language.words(:spoken_sums_no_span)
 
-  @several_days ~w(mondays tuesdays wednesdays thursdays fridays saturdays sundays)
+  @several_days Language.words(:spoken_sums_weekdays)
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -138,10 +138,11 @@ defmodule Reckon.Tokenizer.SpokenSums do
 
   # `週に2回` is how often, and not two.
   defp often(
-         [%Token{source: each} = length, %Token{source: "に"} = particle, count, times],
+         [%Token{said: each} = length, %Token{said: :at} = particle, count, times],
          language
        )
-       when each in ["日", "週", "月", "年"] and times.source == "回" and trait?(language, :particles) do
+       when each in [:day, :week, :month, :year] and times.said == :times and
+              trait?(language, :particles) do
     [length, particle, count, %{times | kind: :malformed}]
   end
 
@@ -391,9 +392,9 @@ defmodule Reckon.Tokenizer.SpokenSums do
   defp joined(
          [
            %Token{kind: kind} = amount,
-           %Token{source: "の"} = of,
+           %Token{said: :of} = of,
            %Token{kind: :number} = by,
-           %Token{source: "倍"} = verb | rest
+           %Token{said: :fold} = verb | rest
          ],
          %{language: language} = context
        )
@@ -441,13 +442,13 @@ defmodule Reckon.Tokenizer.SpokenSums do
 
   # `5の2乗` is five to the second power, and `40の2倍` twice forty.
   defp times_itself(
-         [number, %Token{source: "の"} = of, %Token{kind: :number} = by, verb | rest],
+         [number, %Token{said: :of} = of, %Token{kind: :number} = by, verb | rest],
          %{language: language} = context
        )
        when trait?(language, :particles) do
-    case verb.source do
-      "乗" -> [number, operator(of, :power), by, %{verb | kind: :word} | joined(rest, context)]
-      "倍" -> [number, operator(of, :times), by, %{verb | kind: :word} | joined(rest, context)]
+    case verb.said do
+      :power -> [number, operator(of, :power), by, %{verb | kind: :word} | joined(rest, context)]
+      :fold -> [number, operator(of, :times), by, %{verb | kind: :word} | joined(rest, context)]
       _other -> [number | joined([of, by, verb | rest], context)]
     end
   end
@@ -590,7 +591,7 @@ defmodule Reckon.Tokenizer.SpokenSums do
 
   # `摂氏20度` has the scale before its number.
   defp degrees([%Token{value: scale} = name, %Token{kind: :number} = number, degree | rest])
-       when scale in @scales and degree.source == "度" do
+       when scale in @scales and degree.said == :degree do
     degrees([Token.covering(number, [name, number]), %{degree | value: scale} | rest])
   end
 
@@ -709,8 +710,8 @@ defmodule Reckon.Tokenizer.SpokenSums do
 
   # `20時間後18時`, whose `後` comes after what it is said of. `18時の20時間後`
   # has been put in the same order by now, and its time was written first.
-  defp sides_apart([%Token{source: side} = word, %Token{} = next | rest], _after_moment?)
-       when side in ["前", "後"] do
+  defp sides_apart([%Token{said: side} = word, %Token{} = next | rest], _after_moment?)
+       when side in [:before, :after] do
     if moment?(next) and next.start > word.start do
       [%{word | kind: :malformed}, next | rest]
     else

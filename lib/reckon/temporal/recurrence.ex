@@ -100,7 +100,7 @@ defmodule Reckon.Temporal.Recurrence do
 
   """
 
-  alias Reckon.{Lexicon, Token}
+  alias Reckon.{Language, Lexicon, Token}
 
   alias Reckon.Sky
 
@@ -127,6 +127,11 @@ defmodule Reckon.Temporal.Recurrence do
   }
 
   alias Reckon.Tokenizer.{Moments, PeriodParts, WeekdayOnDay}
+
+  @last_weeks Language.words(:week_last_in_a_word)
+  @day_of_a_month ~r/(\p{L}\.? \d+)(?:#{Language.pattern(:ordinal_suffixes)})\b/iu
+
+  @next_workday Language.words(:recurrence_next_workday)
 
   # Enough occurrences to answer "when is the next one" and see the pattern,
   # few enough to render in a margin. A stated year bounds it instead.
@@ -493,7 +498,7 @@ defmodule Reckon.Temporal.Recurrence do
   defp how_many_days?(tokens) do
     tokens
     |> Enum.chunk_every(2, 1, :discard)
-    |> Enum.any?(fn [asked, day] -> asked.source == "何" and day.source == "日" end)
+    |> Enum.any?(fn [asked, day] -> asked.said == :what and day.said == :day end)
   end
 
   defp every(tokens, locale, options) do
@@ -555,7 +560,7 @@ defmodule Reckon.Temporal.Recurrence do
       word = String.downcase(position.source)
 
       week?(week) and not Lexicon.every?(String.downcase(before.source), locale) and
-        (position.kind == :ordinal or before.source == "第" or
+        (position.kind == :ordinal or before.said == :ordinal or
            match?({:ok, _position}, Lexicon.ordinal(word, locale)))
     end)
   end
@@ -604,8 +609,8 @@ defmodule Reckon.Temporal.Recurrence do
     value == "week"
   end
 
-  defp week?(%Token{kind: :word, source: source}) do
-    source == "週" or String.ends_with?(source, "woche")
+  defp week?(%Token{kind: :word, source: source, said: said}) do
+    said == :week or String.ends_with?(source, @last_weeks)
   end
 
   defp week?(_token) do
@@ -933,7 +938,13 @@ defmodule Reckon.Temporal.Recurrence do
   #
   # The `5th` of `June 5th` is the day of its month and no position.
   defp part_ordinal(%Token{kind: :temporal, source: source} = token) do
-    source = Regex.replace(~r/(\p{L}\.? \d+)(?:st|nd|rd|th)\b/iu, source, "\\1")
+    source =
+      Regex.replace(
+        @day_of_a_month,
+        source,
+        "\\1"
+      )
+
     token = %{token | source: source}
 
     case String.split(source, ~r/\s+/u, parts: 2) do
@@ -967,7 +978,7 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   defp spend(tokens, index) do
-    List.update_at(tokens, index, &%{&1 | kind: :word, value: "", source: ""})
+    List.update_at(tokens, index, &%{&1 | kind: :word, value: "", source: "", said: nil})
   end
 
   defp facts(tokens, spacing, locale) do
@@ -1024,7 +1035,7 @@ defmodule Reckon.Temporal.Recurrence do
     if is_integer(working) and working > ordinal and
          words
          |> Enum.slice((ordinal + 1)..(working - 1)//1)
-         |> Enum.any?(&(&1 in ["next", "following", "nächste", "nächster", "nächsten"])) do
+         |> Enum.any?(&(&1 in @next_workday)) do
       {:error, :not_a_day}
     else
       :ok

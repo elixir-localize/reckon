@@ -18,7 +18,9 @@ defmodule Reckon.Tokenizer.AtRate do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
+
+  @other_plurals Enum.map(Language.table(:one_and_people), &elem(&1, 1))
 
   # What a line holds that can be so much for each of something.
   @values [:number, :unit, :money, :temporal, :share, :line_ref]
@@ -294,7 +296,7 @@ defmodule Reckon.Tokenizer.AtRate do
     noun_name = String.downcase(noun.source)
 
     (one.kind == :unit and one.value == noun.value) or
-      String.starts_with?(noun_name, one_name) or {one_name, noun_name} == {"person", "people"}
+      String.starts_with?(noun_name, one_name) or {one_name, noun_name} in @other_plurals
   end
 
   defp same?(_one, nil) do

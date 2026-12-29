@@ -55,7 +55,7 @@ defmodule Reckon.Tokenizer.SeveralPlaces do
 
   # `ベルリンと東京の9時まで何時間`
   defp asked_after(tokens, language) when trait?(language, :particles) do
-    case Enum.split_while(tokens, &(&1.source not in ["まで", "から"])) do
+    case Enum.split_while(tokens, &(&1.said not in [:until, :from])) do
       {before, [_until, _what | _] = asked} -> {before, asked}
       {_before, _nothing_asked} -> {tokens, []}
     end
@@ -218,7 +218,8 @@ defmodule Reckon.Tokenizer.SeveralPlaces do
 
   # `ベルリンと東京は今何時`
   defp asks_time?([], rest, language) when trait?(language, :particles) do
-    Enum.map_join(rest, "", & &1.source) =~ ~r/^は(?:今|現在)?何時/u
+    Enum.map_join(rest, "", & &1.source) =~
+      Language.fetch!(:several_places_asked, language)
   end
 
   defp asks_time?(before, _rest, language) do

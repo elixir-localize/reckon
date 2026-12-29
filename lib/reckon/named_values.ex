@@ -9,7 +9,7 @@ defmodule Reckon.NamedValues do
   import Reckon.Language, only: [trait?: 2]
 
   alias Localize.Unit
-  alias Reckon.{Locales, Temporal, Token}
+  alias Reckon.{Language, Locales, Said, Temporal, Token}
   alias Reckon.Tree.Build
 
   @lengths ["minute", "hour", "day", "week"]
@@ -136,8 +136,10 @@ defmodule Reckon.NamedValues do
   # `90分間の会議` and `90分後`. `90分の` begins a fraction.
   defp length_written(text, name, written, language) when trait?(language, :kanji) do
     length = String.replace(written, ~r/\s/u, "")
-    lasting = String.trim_trailing(length, "間") <> "間"
-    beside = Regex.compile!(Regex.escape(name) <> "(?=[後前以お])", "u")
+    lasting = Said.without_last(length, :between, language) <> Said.word(:between, language)
+
+    beside =
+      Regex.compile!(Regex.escape(name) <> Language.fetch!(:named_values_beside, language), "u")
 
     text
     |> String.replace(beside, length)
@@ -182,7 +184,9 @@ defmodule Reckon.NamedValues do
   end
 
   defp written(_midnight, true, language) when trait?(language, :kanji) do
-    "24時"
+    {hour, _minute} = Language.fetch!(:clock_marks, language)
+
+    "24#{hour}"
   end
 
   defp written(_midnight, true, _language) do
@@ -195,7 +199,9 @@ defmodule Reckon.NamedValues do
 
   # Digits may come straight after it.
   defp written(%Time{second: 0} = time, false, language) when trait?(language, :kanji) do
-    "#{time.hour}時#{time.minute}分"
+    {hour, minute} = Language.fetch!(:clock_marks, language)
+
+    "#{time.hour}#{hour}#{time.minute}#{minute}"
   end
 
   defp written(time, false, _language) do

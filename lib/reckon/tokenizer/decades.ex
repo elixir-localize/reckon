@@ -9,6 +9,8 @@ defmodule Reckon.Tokenizer.Decades do
 
   alias Reckon.{Language, Lexicon, Locales, Token}
 
+  @the Language.words(:the)
+
   @years 1000..2999
 
   @doc false
@@ -56,7 +58,7 @@ defmodule Reckon.Tokenizer.Decades do
   end
 
   defp decade(
-         [%Token{kind: :number, value: year}, %Token{source: "年代"} | _rest],
+         [%Token{kind: :number, value: year}, %Token{said: :decade} | _rest],
          _before,
          {language, _locale}
        )
@@ -128,7 +130,7 @@ defmodule Reckon.Tokenizer.Decades do
   end
 
   defp article?(%Token{source: source}, locale) do
-    Lexicon.article?(String.downcase(source), locale) or String.downcase(source) == "the"
+    Lexicon.article?(String.downcase(source), locale) or String.downcase(source) in @the
   end
 
   defp alone?(before, rest) do

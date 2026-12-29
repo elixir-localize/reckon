@@ -10,9 +10,9 @@ defmodule Reckon.Tokenizer.Remainders do
 
   alias Reckon.{Language, Locales, Token}
 
-  @between ~w(mod modulo módulo)
+  @between Language.words(:remainders_between)
 
-  @japanese "余り"
+  @left_over Language.words(:remainders_after)
 
   @values [:number, :line_ref]
   @divided [:divide, :per]
@@ -28,11 +28,12 @@ defmodule Reckon.Tokenizer.Remainders do
   # `10÷3の余り`
   defp said(tokens, nil, variables) do
     case Enum.split_while(tokens, &(&1.value != :of_reversed)) do
-      {[left, %Token{value: :divide} = line, right], [of, %Token{source: @japanese} = left_over]} ->
+      {[left, %Token{value: :divide} = line, right], [of, %Token{source: name} = left_over]}
+      when name in @left_over ->
         divided([], [left, line, right], [word(of), left_over], variables)
 
       _no_remainder ->
-        unread(tokens, @japanese)
+        Enum.reduce(@left_over, tokens, &unread(&2, &1))
     end
   end
 

@@ -18,6 +18,7 @@ defmodule Reckon.Tokenizer.SaidLengths do
   @divided "(?:\\s*[\\/÷]\\s*|\\s+(?:#{Enum.join(Language.words(:said_lengths_divided), "|")})\\s+)"
   @into Enum.join(Language.words(:said_lengths_into), "|")
   @units Enum.join(Language.words(:said_lengths_units), "|")
+  @asked Enum.join(Language.words(:said_lengths_asked), "|")
   @per Enum.join(Language.words(:said_lengths_per), "|")
   @distances Enum.join(Language.words(:said_lengths_distances), "|")
 
@@ -26,7 +27,7 @@ defmodule Reckon.Tokenizer.SaidLengths do
     ~r/^\s*#{@clock}(?:#{@plus}#{@clock})+[\s.?!？！。]*$/iu,
     ~r/^\s*#{@clock}#{@divided}#{@number}[\s.?!？！。]*$/iu,
     ~r/^\s*#{@clock}\s+(?:#{@into})\s+(?:#{@units})[\s.?!？！。]*$/iu,
-    ~r/^\s*#{@clock}(?:は|を)何?(?:分|秒|時間)(?:に|で)?[\s.?!？！。]*$/u
+    ~r/^\s*#{@clock}(?:#{@asked})[\s.?!？！。]*$/u
   ]
 
   # `1:30 times 3`. The words are those of the line's own language, since the Italian

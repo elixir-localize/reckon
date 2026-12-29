@@ -20,17 +20,11 @@ defmodule Reckon.Sky.Span do
 
   @articles Language.words(:span_articles)
   @units %{"hour" => "hour", "minute" => "minute", "second" => "second"}
-  @many [
-    "how many",
-    "wie viele",
-    "wieviele",
-    "combien d'",
-    "combien d’",
-    "combien de",
-    "cuántas",
-    "cuántos"
-  ]
-  @long ["how long", "how long is it", "wie lange", "combien de temps", "cuánto", "cuánto tiempo"]
+  @many Language.words(:span_many)
+  @long Language.words(:span_long)
+
+  # The word for a rise, and the words for the sun that stand after it.
+  @shared_rises Map.new(Language.table(:span_shared_rise), fn {_language, pair} -> pair end)
 
   @lengths ~w(hour minute second)
 
@@ -38,7 +32,7 @@ defmodule Reckon.Sky.Span do
   @tomorrow {:relative, :day, 1}
 
   # The words of another clock: `in Tokyo time`, `en heure de Tokyo`, `東京時間で`.
-  @time ~w(time zeit)
+  @time Language.words(:span_time)
   @clock_name ~r/^\p{Lu}{3,4}$/u
 
   @doc false
@@ -51,7 +45,7 @@ defmodule Reckon.Sky.Span do
   end
 
   # `東京の昼の長さを分で`, and `day length in Berlin in minutes`
-  defp in_unit([%Token{source: "で"}, %Token{kind: :unit} = unit | rest]) do
+  defp in_unit([%Token{said: :by}, %Token{kind: :unit} = unit | rest]) do
     in_unit([unit | rest])
   end
 
@@ -65,7 +59,7 @@ defmodule Reckon.Sky.Span do
   end
 
   defp on_clock([
-         %Token{source: "で"},
+         %Token{said: :by},
          %Token{value: "hour"},
          %Token{kind: :zone} = zone,
          to | rest
@@ -239,19 +233,19 @@ defmodule Reckon.Sky.Span do
 
   # `du lever au coucher du soleil` names the sun once.
   defp whole_names(tokens) do
-    case Enum.find_index(tokens, &(String.downcase(&1.source) == "lever")) do
-      nil ->
+    at = Enum.find_index(tokens, &is_map_key(@shared_rises, String.downcase(&1.source)))
+
+    if is_nil(at) do
+      tokens
+    else
+      {before, [rise | rest]} = Enum.split(tokens, at)
+      sun = Map.fetch!(@shared_rises, String.downcase(rise.source))
+
+      if rest |> Enum.take(length(sun)) |> Enum.map(& &1.source) == sun do
         tokens
-
-      at ->
-        {before, [rise | rest]} = Enum.split(tokens, at)
-
-        if match?([%Token{source: "du"}, %Token{source: "soleil"} | _rest], rest) do
-          tokens
-        else
-          before ++
-            [rise, Token.new(:word, "du", "du"), Token.new(:word, "soleil", "soleil") | rest]
-        end
+      else
+        before ++ [rise | Enum.map(sun, &Token.new(:word, &1, &1))] ++ rest
+      end
     end
   end
 

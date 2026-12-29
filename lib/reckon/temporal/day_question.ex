@@ -13,7 +13,7 @@ defmodule Reckon.Temporal.DayQuestion do
   alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Relative
 
-  @japanese ["は何日", "は何日ですか", "は何月何日", "は何月何日ですか", "の日付"]
+  @by_particles Language.words(:day_question_after)
   @longest 7
 
   @doc false
@@ -61,7 +61,7 @@ defmodule Reckon.Temporal.DayQuestion do
   end
 
   defp questions(language) when trait?(language, :particles) do
-    @japanese
+    @by_particles
   end
 
   defp questions(language) do

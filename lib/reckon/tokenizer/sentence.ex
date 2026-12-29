@@ -19,7 +19,7 @@ defmodule Reckon.Tokenizer.Sentence do
   @last ~r/(\S*?)([.!?。…]+)(["'”’»)\]]*)\s*$/u
 
   # The end of a sentence that another comes after.
-  @inner ~r/(?<=\s)(?!d\.\sC\.)([\p{L}\p{Sc}%°²³\/]+)([.!?。])(?=\s+\p{Lu})/u
+  @inner ~r/(?<=\s)(?!#{Language.pattern(:sentence_era)})([\p{L}\p{Sc}%°²³\/]+)([.!?。])(?=\s+\p{Lu})/u
 
   # What a line of a list begins with. A number and a point is a day in German,
   # `1. Juni`.
@@ -32,11 +32,11 @@ defmodule Reckon.Tokenizer.Sentence do
   @in_two_words ~r/(?<!\p{L})\p{L}{1,2}\.\s?$/u
 
   @day ~r/^(?:0?[1-9]|[12]\d|3[01]|(?:.*[-–])?\d{1,2}\.\d{1,2})$/u
-  @at ~r/(?<!\p{L})(?:um|halb|nach|vor)\s+$/iu
+  @at ~r/(?<!\p{L})(?:#{Language.pattern(:sentence_before_time)})\s+$/iu
 
   # `nach 5.6.` is after the fifth of June.
   @day_and_month ~r/^(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])$/
-  @at_a_time ~r/(?<!\p{L})(?:um|halb)\s+$/iu
+  @at_a_time ~r/(?<!\p{L})(?:#{Language.pattern(:sentence_at_time)})\s+$/iu
 
   @doc false
   @spec digits(String.t(), Locales.tag(), [String.t()]) ::

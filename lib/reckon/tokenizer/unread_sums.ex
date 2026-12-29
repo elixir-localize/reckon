@@ -12,12 +12,9 @@ defmodule Reckon.Tokenizer.UnreadSums do
 
   @amounts [:number, :money, :percentage]
 
-  @bases ~w(
-    hex hexadecimal binary octal decimal base roman words
-    hexadezimal binär oktal dezimal römisch worten
-    hexadécimal binaire octal décimal romain lettres
-    binario decimal romano letras
-  )
+  @until Language.words(:unread_sums_until)
+
+  @bases Language.words(:unread_sums_bases)
 
   @doc false
   @spec mark([Token.t()], Locales.tag()) :: [Token.t()]
@@ -101,7 +98,7 @@ defmodule Reckon.Tokenizer.UnreadSums do
     cond do
       word in words.over -> number?(before) and number?(List.first(rest))
       # `9から5まで`
-      word == "まで" -> number?(before) and match?([], rest)
+      word in @until -> number?(before) and match?([], rest)
       true -> based?(before, rest)
     end
   end

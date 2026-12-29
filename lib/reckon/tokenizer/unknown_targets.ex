@@ -109,7 +109,7 @@ defmodule Reckon.Tokenizer.UnknownTargets do
   end
 
   # `100 EUR をバナナに`.
-  defp ends?([%Token{kind: :word, source: "に"}]) do
+  defp ends?([%Token{kind: :word, said: :at}]) do
     true
   end
 

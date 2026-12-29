@@ -12,16 +12,17 @@ defmodule Reckon.Tokenizer.TimesEach do
   alias Reckon.{Language, Lexicon, Locales, Token}
 
   @each Language.words(:times_each_each)
-  @every ~w(cada)
+  @every Language.words(:times_each_every)
 
   # Before a speed in Japanese.
-  @speeds ~w(時速 分速 秒速)
+  @degrees Language.words(:times_each_degrees)
+  @speeds Language.words(:times_each_speeds)
 
   @doc false
   @spec arrange([Token.t()], Locales.tag()) :: [Token.t()]
   def arrange(tokens, locale) do
     if trait?(Locales.language(locale), :particles) do
-      japanese(tokens)
+      by_particles(tokens)
     else
       arranged(tokens, Lexicon.at_rate(locale))
     end
@@ -61,32 +62,37 @@ defmodule Reckon.Tokenizer.TimesEach do
   end
 
   # `60kmを時速80kmで`
-  defp japanese([number, %Token{kind: :unit} = unit, %Token{source: "を"} = by, speed | rest])
+  defp by_particles([
+         number,
+         %Token{kind: :unit} = unit,
+         %Token{said: :object} = by,
+         speed | rest
+       ])
        when speed.source in @speeds do
     [number, unit, at(by), speed | rest]
   end
 
   # `1ページ2分で100ページ`
-  defp japanese([
+  defp by_particles([
          %Token{value: 1} = one,
          %Token{kind: :word} = thing,
          %Token{kind: :number} = number,
          %Token{kind: :unit} = unit,
-         %Token{source: by} = joining,
+         %Token{said: by} = joining,
          %Token{kind: :number} = count,
          %Token{source: counted} = things
        ])
-       when by in ["で", "の"] and thing.source == counted do
+       when by in [:by, :of] and thing.source == counted do
     times = %{joining | kind: :operator, value: :times, alternatives: []}
 
     [word(one), word(thing), number, unit, times, count, things]
   end
 
   # `100ページを1ページ2分で`
-  defp japanese([
+  defp by_particles([
          %Token{kind: :number} = count,
          %Token{source: counted} = things,
-         %Token{source: "を"} = joining,
+         %Token{said: :object} = joining,
          %Token{value: 1} = one,
          %Token{kind: :word} = thing,
          %Token{kind: :number} = number,
@@ -97,15 +103,15 @@ defmodule Reckon.Tokenizer.TimesEach do
   end
 
   # `25度は華氏何度`
-  defp japanese([number, unit, %Token{value: :to} = to, %Token{kind: :unit} = wanted | rest]) do
-    if Enum.map_join(rest, & &1.source) in ["何度", "何度？", "何度ですか"] do
+  defp by_particles([number, unit, %Token{value: :to} = to, %Token{kind: :unit} = wanted | rest]) do
+    if Enum.map_join(rest, & &1.source) in @degrees do
       [number, unit, to, wanted | Enum.map(rest, &word/1)]
     else
       [number, unit, to, wanted | rest]
     end
   end
 
-  defp japanese(tokens) do
+  defp by_particles(tokens) do
     tokens
   end
 

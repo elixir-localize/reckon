@@ -385,9 +385,18 @@ defmodule Reckon.Tokenizer.FromDay do
        ])
        when sign in [:plus, :minus] and not is_map_key(fields, :month) and
               not is_map_key(fields, :day_of_week) do
-    size = byte_size("日")
+    mark = String.last(days.source)
+    size = byte_size(mark)
     number = %{days | kind: :number, value: day, length: days.length - size}
-    unit = %{days | kind: :unit, value: "day", source: "日", start: days.start + number.length}
+
+    unit = %{
+      days
+      | kind: :unit,
+        value: "day",
+        source: mark,
+        said: :day,
+        start: days.start + number.length
+    }
 
     [operator, number, %{unit | length: size} | lengths_after_signs(rest)]
   end

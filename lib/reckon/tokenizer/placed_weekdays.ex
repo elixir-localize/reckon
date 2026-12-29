@@ -11,8 +11,10 @@ defmodule Reckon.Tokenizer.PlacedWeekdays do
   import Reckon.Language, only: [trait?: 2]
 
   alias Almanac.Weekdays
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Tokenizer.PeriodParts
+
+  @the_year Language.words(:placed_weekdays_year)
 
   @years 1000..2999
 
@@ -51,7 +53,7 @@ defmodule Reckon.Tokenizer.PlacedWeekdays do
     {of, rest} = Enum.split_while(rest, &(&1.value == :of_reversed))
 
     with {:ok, period} <- period(period),
-         {:ok, position, weekday, count} <- japanese(rest, locale) do
+         {:ok, position, weekday, count} <- by_particles(rest, locale) do
       {:ok, period, position, weekday, 1 + length(of) + count}
     end
   end
@@ -65,8 +67,8 @@ defmodule Reckon.Tokenizer.PlacedWeekdays do
   end
 
   # `第2金曜日`, and `最後の金曜日`.
-  defp japanese(
-         [%Token{source: "第"}, %Token{kind: :number, value: position}, %Token{} = day | _rest],
+  defp by_particles(
+         [%Token{said: :ordinal}, %Token{kind: :number, value: position}, %Token{} = day | _rest],
          locale
        ) do
     with {:ok, weekday} <- weekday(day, locale) do
@@ -74,14 +76,17 @@ defmodule Reckon.Tokenizer.PlacedWeekdays do
     end
   end
 
-  defp japanese([%Token{} = place, %Token{value: :of_reversed}, %Token{} = day | _rest], locale) do
+  defp by_particles(
+         [%Token{} = place, %Token{value: :of_reversed}, %Token{} = day | _rest],
+         locale
+       ) do
     with {:ok, position} <- position(place, locale),
          {:ok, weekday} <- weekday(day, locale) do
       {:ok, position, weekday, 3}
     end
   end
 
-  defp japanese(_tokens, _locale) do
+  defp by_particles(_tokens, _locale) do
     :error
   end
 
@@ -164,7 +169,7 @@ defmodule Reckon.Tokenizer.PlacedWeekdays do
 
   # `l'année` is one word.
   defp period(%Token{kind: :word, source: source}) do
-    if String.downcase(source) in ["l'année", "l’année"] do
+    if String.downcase(source) in @the_year do
       {:ok, {:year, 0}}
     else
       :error

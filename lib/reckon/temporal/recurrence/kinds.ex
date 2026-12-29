@@ -16,13 +16,13 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
   import Reckon.Language, only: [trait?: 2]
 
   alias Almanac.Weekdays
-  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Said, Token}
   alias Reckon.Temporal.Recurrence.Lasting
   alias Reckon.Tokenizer.WeekdayOnDay
 
   @links Language.words(:link_any) ++ ~w(& , 、)
   @before_a_day Language.words(:kinds_before_a_day)
-  @german_articles ~w(der den dem)
+  @weekday_articles Language.words(:kinds_weekday_articles)
   @of Language.words(:kinds_of)
   @period ["month", "week", "year"]
 
@@ -32,10 +32,14 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
   @most_words 7
 
   # `every` where a kind has none of its own.
-  @japanese %{year: "毎年", month: "毎月", week: "毎週", workdays: "毎週", weekend: "毎週"}
-  @every_day "毎日"
-  @every_other %{"隔週" => {:week, 2}, "隔月" => {:month, 2}, "隔年" => {:year, 2}}
-  @last ~w(最終 最後)
+  @every_in_one_word %{
+    year: :every_year,
+    week: :every_week,
+    workdays: :every_week,
+    weekend: :every_week
+  }
+  @every_other Language.entries(:kinds_every_other_in_one_word)
+  @last Language.words(:kinds_last)
 
   # `Monday, June 5`, which `every` makes two days where another comes after them.
   @weekday_and_date ~r/^(\p{L}+\.?),\s*(.+)$/u
@@ -66,10 +70,10 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
   # `毎日、1月1日を除く`, whose last day is what is left out, and is said before that.
   defp before_left_out(tokens, locale) do
     words = Enum.map(tokens, &word/1)
-    japanese? = trait?(Locales.language(locale), :particles)
+    by_particles? = trait?(Locales.language(locale), :particles)
     comma = Enum.find_index(Enum.reverse(tokens), &(&1.source == "、"))
 
-    if japanese? and is_integer(comma) and left_out?(Enum.take(words, -comma), locale) do
+    if by_particles? and is_integer(comma) and left_out?(Enum.take(words, -comma), locale) do
       Enum.split(tokens, -comma - 1)
     else
       {tokens, []}
@@ -87,10 +91,10 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
          %Token{source: <<link::binary-size(3), day::binary>>} = joined,
          next | rest
        ])
-       when next.source == "曜日" and link in @links and day != "" do
+       when next.said == :weekday and link in @links and day != "" do
     day = day <> next.source
 
-    [%{joined | source: link}, Token.new(:word, day, day) | weekdays_apart(rest)]
+    [%{joined | source: link, said: nil}, Token.new(:word, day, day) | weekdays_apart(rest)]
   end
 
   defp weekdays_apart([token | rest]) do
@@ -207,7 +211,7 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
          %Token{kind: kind}
        )
        when kind in [:ordinal, :number] do
-    if Enum.any?(item.day, &(&1.source == "日")) do
+    if Enum.any?(item.day, &(&1.said == :day)) do
       [item, named | found]
     else
       [%{named | day: named.day ++ links ++ item.day} | found]
@@ -263,7 +267,7 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
   end
 
   # One kind of day, with its own `every` where it has one.
-  defp item([%Token{source: @every_day} = every | rest], _locale) do
+  defp item([%Token{said: :every_day} = every | rest], _locale) do
     {%{kind: :day, every: every, day: []}, rest}
   end
 
@@ -330,7 +334,7 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
 
     listed? =
       Enum.any?(between, &(&1.source == ",")) and
-        not Enum.any?(between, &(word(&1) in @german_articles))
+        not Enum.any?(between, &(word(&1) in @weekday_articles))
 
     case not listed? && numbered(rest, locale) do
       {:month, [number], rest} when number.kind == :ordinal ->
@@ -378,14 +382,14 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
   end
 
   # `last day of the month`, `first Monday of every month`, `第1月曜日`, `最終日`
-  defp placed([%Token{source: "第"} = ordinal, number, weekday | rest], locale) do
+  defp placed([%Token{said: :ordinal} = ordinal, number, weekday | rest], locale) do
     if number.kind == :number and named?(weekday, locale) do
       {{:placed, [number.value, weekday.source]}, [ordinal, number, weekday], rest}
     end
   end
 
   defp placed([%Token{source: last} = place, %Token{} = day | rest], locale) when last in @last do
-    if day.source == "日" or named?(day, locale) do
+    if day.said == :day or named?(day, locale) do
       {{:placed, [last, day.source]}, [place, day], rest}
     end
   end
@@ -432,7 +436,7 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
 
   # `15th`, `le 15`, `15日`, `den 15. für 2 Wochen`
   defp numbered(
-         [%Token{kind: :number, value: day} = number, %Token{source: "日"} = mark | rest],
+         [%Token{kind: :number, value: day} = number, %Token{said: :day} = mark | rest],
          _
        )
        when day in 1..31 do
@@ -480,7 +484,7 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
     {:weekend, [weekend], rest}
   end
 
-  defp weekend([%Token{source: "末"} = weekend | rest], _locale) do
+  defp weekend([%Token{said: :end} = weekend | rest], _locale) do
     {:weekend, [weekend], rest}
   end
 
@@ -569,8 +573,8 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
 
   # What a kind says of its own is kept, and else it has the `every` of the line.
   defp line({kind, [%{every: own} = first | _more] = items}, every, locale) do
-    japanese? = trait?(Locales.language(locale), :particles)
-    link = Token.new(:operator, :comma, if_japanese(japanese?, "と", ","))
+    language = Locales.language(locale)
+    link = link(language)
 
     days =
       items
@@ -581,7 +585,7 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
     cond do
       own in first.day -> days
       not is_nil(own) -> [own | days]
-      japanese? -> [japanese_every(kind) | days]
+      trait?(language, :particles) -> [every_of(kind, language) | days]
       true -> [every | days]
     end
   end
@@ -595,18 +599,18 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
     day
   end
 
-  defp japanese_every(kind) do
-    every = Map.get(@japanese, kind, "毎月")
-
-    Token.new(:word, every, every)
+  defp every_of(kind, language) do
+    @every_in_one_word
+    |> Map.get(kind, :every_month)
+    |> Said.token(language)
   end
 
-  defp if_japanese(japanese?, japanese, another) do
-    if japanese? do
-      japanese
-    else
-      another
-    end
+  defp link(language) when trait?(language, :particles) do
+    %{Said.token(:and, language) | kind: :operator, value: :comma}
+  end
+
+  defp link(_language) do
+    Token.new(:operator, :comma, ",")
   end
 
   defp without_articles(tokens) do

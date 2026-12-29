@@ -45,11 +45,11 @@ defmodule Reckon.Temporal.Holidays do
   # Days that everybody in a territory knows and its data does not have.
   @unlisted %{
     JP: %{
-      "Mother’s Day" => {"2nd sunday in May", "母の日"},
-      "Father’s Day" => {"3rd sunday in June", "父の日"}
+      "Mother’s Day" => "2nd sunday in May",
+      "Father’s Day" => "3rd sunday in June"
     },
     FR: %{
-      "Father’s Day" => {"3rd sunday in June", "fête des pères"}
+      "Father’s Day" => "3rd sunday in June"
     }
   }
 
@@ -189,9 +189,7 @@ defmodule Reckon.Temporal.Holidays do
   end
 
   defp unlisted_rules(territory) do
-    @unlisted
-    |> Map.get(territory, %{})
-    |> Map.new(fn {name, {rule, _called}} -> {name, rule} end)
+    Map.get(@unlisted, territory, %{})
   end
 
   defp date(moment) do
@@ -260,7 +258,12 @@ defmodule Reckon.Temporal.Holidays do
   end
 
   defp unlisted(territory) do
-    for {name, {_rule, called}} <- Map.get(@unlisted, territory, %{}), into: %{} do
+    unlisted = Map.get(@unlisted, territory, %{})
+
+    for {_language, names} <- Language.table(:holidays_unlisted),
+        {name, called} <- names,
+        is_map_key(unlisted, name),
+        into: %{} do
       {folded(called), name}
     end
   end

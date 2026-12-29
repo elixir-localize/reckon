@@ -12,14 +12,14 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
 
   alias Reckon.{Language, Lexicon, Locales, Token}
 
-  @english ~w(st nd rd th)
+  @suffixes Language.words(:ordinal_suffixes)
 
   # What German counts with a point. Anything else after `2.` is the start of
   # another sentence.
   @counted ~w(day week month quarter year)
 
   # The words between a day of the month and its month: `15. des Monats`.
-  @genitives ~w(des im)
+  @genitives Language.words(:written_ordinals_genitives)
 
   # Two words that spell one ordinal in Spanish, `vigésimo primero`.
   @two_words ~r/(?<![\p{L}\p{M}])([\p{L}\p{M}]+)\s+([\p{L}\p{M}]+)(?![\p{L}\p{M}])/u
@@ -116,7 +116,7 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
        when is_integer(value) and kind in [:word, :unit] do
     # `1st` is the first of something, and `1 st` is a stone.
     if Token.flush?(number, suffix) and
-         (english?(value, suffix.source) or
+         (suffixed?(value, suffix.source) or
             local?(language, value, suffix.source, rest, {locale, every?})) do
       source = number.source <> suffix.source
       written = Token.covering(Token.new(:ordinal, value, source), [number, suffix])
@@ -136,10 +136,10 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
   # so there is no table of suffixes and their exceptions here. The end of the
   # form is compared rather than the whole of it, since CLDR writes the
   # thousandth as `1,000th`.
-  defp english?(value, suffix) do
+  defp suffixed?(value, suffix) do
     suffix = String.downcase(suffix)
 
-    if suffix in @english do
+    if suffix in @suffixes do
       case Localize.Number.to_string(value, locale: Locales.english(), format: :ordinal) do
         {:ok, written} -> String.ends_with?(written, suffix)
         {:error, _reason} -> false

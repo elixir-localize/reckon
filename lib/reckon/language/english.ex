@@ -1662,4 +1662,425 @@ defmodule Reckon.Language.English do
     "sho-jp" => %{one: "{0} shō", other: "{0} shō"},
     "go-jp" => %{one: "{0} gō", other: "{0} gō"}
   })
+
+  none(:said_as)
+
+  none(:compared_of_whole)
+
+  none(:how_many_numbers_of)
+
+  none(:countdown_numbers_of)
+
+  none(:nested_weekday_ends)
+
+  none(:hourly_apart_after)
+
+  none(:hourly_after_apart)
+
+  none(:kinds_every_other_in_one_word)
+
+  none(:kinds_last)
+
+  none(:lasting_apart)
+
+  none(:year_days_until_after)
+
+  none(:times_of_day_until_after)
+
+  none(:times_of_day_one_end_after)
+
+  none(:unread_ends)
+
+  none(:unread_period_ends)
+
+  none(:beside_days_in_one_word)
+
+  none(:bare_days_links)
+
+  none(:city_names_now)
+
+  none(:every_period_in_one_word)
+
+  none(:everyday_units_spoons)
+
+  none(:halved_months_in_one_word)
+
+  none(:holiday_names_beside_a_day)
+
+  none(:moments_until_after)
+
+  none(:moved_dates_from)
+
+  none(:moved_dates_every)
+
+  none(:operator_words_sources)
+
+  none(:operator_words_objects)
+
+  none(:operator_words_people)
+
+  none(:operator_words_counters)
+
+  none(:period_days_in_one_word)
+
+  none(:period_days_ends)
+
+  none(:period_parts_weeks_counted)
+
+  none(:places_now)
+
+  none(:places_asking)
+
+  none(:several_prices_counters)
+
+  none(:several_times_after)
+
+  none(:stated_tax_added)
+
+  none(:times_each_speeds)
+
+  none(:times_there_joiners)
+
+  none(:times_there_from)
+
+  none(:unread_periods_every_day)
+
+  none(:wages_every)
+
+  none(:left_out_until_after)
+
+  none(:told_sums_verbs)
+
+  none(:told_sums_compared_with)
+
+  none(:period_parts_halves_in_one_word)
+
+  none(:period_ends_after)
+
+  none(:period_ends_every)
+
+  none(:remaining_asked)
+
+  none(:day_question_after)
+
+  none(:phases_parted)
+
+  none(:calendar_fact_polite)
+
+  none(:countdown_marks)
+
+  none(:occasions_asked)
+
+  none(:week_last_in_a_word)
+
+  none(:counted_unit_and_every)
+
+  none(:year_days_month_mark)
+
+  none(:remaining_question)
+
+  none(:scanner_day_mark)
+
+  none(:time_range_halves)
+
+  none(:nested_weekday_before_time)
+
+  none(:segments_repaired)
+
+  none(:asked_units_counters)
+
+  none(:asked_units_hours)
+
+  none(:holiday_names_no_noun)
+
+  none(:kilo_word)
+
+  none(:moved_dates_lasting)
+
+  table(:operator_words_no_dash, ["less"])
+
+  none(:operator_words_of_joined)
+
+  none(:out_of_in_a_word)
+
+  none(:parts_of_day_short_weekday)
+
+  none(:parts_of_day_beside_days)
+
+  none(:remainders_after)
+
+  none(:said_lengths_asked)
+
+  none(:several_days_another)
+
+  none(:several_days_more)
+
+  none(:several_days_weekdays)
+
+  none(:several_places_asked)
+
+  none(:shares_between)
+
+  none(:time_of_day_clock_hours)
+
+  none(:time_of_day_no_hour)
+
+  none(:times_each_degrees)
+
+  none(:unread_sums_until)
+
+  none(:weekday_on_day_last)
+
+  none(:clock_marks)
+
+  none(:named_values_beside)
+
+  none(:holidays_unlisted)
+
+  table(:clock_words_times, ~w(times x))
+
+  table(:clock_words_runs_on, ["to", "until", "till"])
+
+  table(:clock_words_runs_to, ["to", "until", "till"])
+
+  none(:clock_words_runs_to_after_time)
+
+  none(:clock_words_runs_to_joined)
+
+  none(:clock_words_no_hour_after)
+
+  none(:clock_words_hour_written)
+
+  table(:clock_words_joining_hours, ["to", "until", "till", "and"])
+
+  table(
+    :clock_words_month_before,
+    ~r/(?<!\p{L})(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+$/iu
+  )
+
+  none(:clock_words_far_hour)
+
+  none(:clock_words_today_after)
+
+  none(:clock_words_past_midnight)
+
+  none(:clock_words_part_of)
+
+  none(:clock_words_ends_in_a_word)
+
+  none(:clock_words_begins_a_word)
+
+  none(:clock_words_hours_after)
+
+  none(:clock_words_range_joining)
+
+  none(:clock_words_range_opening)
+
+  none(:clock_words_and_hour)
+
+  none(:scanner_year_mark)
+
+  none(:scanner_month_mark)
+
+  none(:time_range_hour)
+
+  table(:time_range_no_measure, ~w(st nd rd th))
+
+  table(:several_days_time_before, ["at"])
+
+  table(:several_days_time_marks, ["[ap]\\.?m"])
+
+  none(:scanner_after_month)
+
+  none(:scanner_before_month)
+
+  none(:scanner_after_year)
+
+  none(:scanner_time_in_a_run)
+
+  table(:compared_percent, ~w(percent))
+
+  table(:span_many, ["how many"])
+
+  table(:span_long, ["how long", "how long is it"])
+
+  table(:span_time, ~w(time))
+
+  none(:span_shared_rise)
+
+  none(:clock_words_hour_articles)
+
+  none(:clock_words_range_articles)
+
+  none(:clock_words_runs_to_short)
+
+  none(:clock_words_minutes_after)
+
+  none(:clock_words_day_articles)
+
+  none(:clock_words_distance_from)
+
+  none(:clock_words_not_alone)
+
+  none(:clock_words_is_time)
+
+  none(:clock_words_counted_from)
+
+  none(:clock_words_at_place)
+
+  none(:clock_words_after_place)
+
+  none(:clock_words_to_place)
+
+  none(:clock_words_to_now)
+
+  none(:clock_words_now)
+
+  none(:clock_words_before_a_length)
+
+  none(:clock_words_hour_of_place)
+
+  table(:clock_words_this_day, ~w(this))
+
+  none(:nested_weekday_date_articles)
+
+  table(:recurrence_next_workday, ~w(next following))
+
+  none(:distance_in_a_word)
+
+  none(:kinds_weekday_articles)
+
+  table(:left_out_in, ~w(in))
+
+  none(:times_of_day_from_hour)
+
+  none(:unread_day_articles)
+
+  none(:time_range_of_month)
+
+  table(:zone_question_openings, ["the", "what is the", "how many"])
+
+  none(:day_before_yesterday)
+
+  none(:about_portion)
+
+  none(:bare_days_to)
+
+  table(:day_ranges_unlike_to, ["(?:through|thru|until|till)(?!\\p{L}).*"])
+
+  none(:everyday_units_by)
+
+  none(:moments_of_the_day)
+
+  table(:parts_of_day_at, ~w(at))
+
+  none(:period_edges_to_the_end)
+
+  none(:period_edges_articles)
+
+  none(:placed_weekdays_year)
+
+  none(:places_into)
+
+  none(:relative_months_coming)
+
+  table(:remainders_between, ~w(mod modulo))
+
+  none(:scales_before_symbol)
+
+  none(:sentence_before_time)
+
+  none(:sentence_at_time)
+
+  table(:several_days_this, ["this"])
+
+  table(:spelled_sign, ~w(minus negative))
+
+  none(:spelled_also_words)
+
+  table(:spelled_into, ~w(in))
+
+  none(:spelled_hundred_alone)
+
+  none(:time_of_day_hours_after_at)
+
+  none(:times_each_every)
+
+  none(:uncounted_one_or_more)
+
+  table(:unread_sums_bases, ~w(hex hexadecimal binary octal decimal base roman words))
+
+  none(:wages_per)
+
+  none(:wages_of_each)
+
+  none(:written_ordinals_genitives)
+
+  none(:compared_adjectives)
+
+  none(:compared_elided_article)
+
+  table(:notes_out, ~w(out))
+
+  table(:countdown_nights, ~w(nights))
+
+  table(:ordinal_suffixes, ~w(st nd rd th))
+
+  none(:ordinal_suffixes_of_a_day)
+
+  table(:counted_weekends, ~w(weekend))
+
+  table(:the, ~w(the))
+
+  none(:scanner_of_a_month)
+
+  none(:scanner_era_next)
+
+  table(:scanner_eras, ["AD", "A\\.D\\.", "CE"])
+
+  table(:scanner_eras_last, ["AD", "CE", "BCE?"])
+
+  none(:sentence_era)
+
+  table(:spans_until, ~w(until till))
+
+  table(:split_words, ~w(split shared divided))
+
+  table(:split_ways, ~w(ways equal parts))
+
+  table(:one_and_people, {"person", "people"})
+
+  none(:number_signs)
+
+  table(:city_names_clock, ~w(time))
+
+  table(:moments_now, ~w(now))
+
+  table(:money_periods_adverbs, %{
+    "hourly" => "hour",
+    "daily" => "day",
+    "weekly" => "week",
+    "monthly" => "month",
+    "yearly" => "year",
+    "annually" => "year"
+  })
+
+  table(:out_of_plainly, ~w(out of))
+
+  table(:period_parts_middle, ~w(mid))
+
+  table(:short_dates_before_day, ["sept?"])
+
+  table(:spelled_qualifiers, ~w(business working))
+
+  table(:spelled_to_hour, ~w(to))
+
+  table(
+    :spoken_sums_weekdays,
+    ~w(mondays tuesdays wednesdays thursdays fridays saturdays sundays)
+  )
+
+  table(:scanner_at, ~w(at))
+
+  table(:sky_day_ago, ~w(ago))
 end

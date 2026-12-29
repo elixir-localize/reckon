@@ -754,7 +754,7 @@ defmodule Reckon.Sky do
 
     case Enum.find_value(places, &Place.read(&1, locale)) do
       {place, _name, _count} -> place
-      nil -> one_place(tokens, locale) || of_japanese(places, Locales.language(locale), locale)
+      nil -> one_place(tokens, locale) || of_particles(places, Locales.language(locale), locale)
     end
   end
 
@@ -777,7 +777,7 @@ defmodule Reckon.Sky do
   end
 
   # `札幌の日の入り`
-  defp of_japanese(places, language, locale) when trait?(language, :particles) do
+  defp of_particles(places, language, locale) when trait?(language, :particles) do
     Enum.find_value(places, fn tokens ->
       tokens
       |> Token.runs(Place.longest(locale))
@@ -785,7 +785,7 @@ defmodule Reckon.Sky do
     end)
   end
 
-  defp of_japanese(_places, _language, _locale) do
+  defp of_particles(_places, _language, _locale) do
     nil
   end
 

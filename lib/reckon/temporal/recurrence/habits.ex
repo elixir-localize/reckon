@@ -11,7 +11,7 @@ defmodule Reckon.Temporal.Recurrence.Habits do
   import Reckon.Language, only: [trait?: 2]
 
   alias Almanac.Weekdays
-  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Said, Token}
   alias Reckon.Temporal.Recurrence.{DayParts, Lasting, LeftOut}
 
   # Before the number of an hour: `daily at 8`.
@@ -57,7 +57,7 @@ defmodule Reckon.Temporal.Recurrence.Habits do
       |> adverb(context)
       |> arranged(context)
     else
-      japanese_workdays(tokens, language)
+      workdays_by_particles(tokens, language)
     end
   end
 
@@ -93,25 +93,28 @@ defmodule Reckon.Temporal.Recurrence.Habits do
   end
 
   # `平日8時`
-  defp japanese_workdays(
-         [%Token{source: "平日"} = days, %Token{value: %{hour: _hour}} = time | rest],
+  defp workdays_by_particles(
+         [%Token{said: :workday} = days, %Token{value: %{hour: _hour}} = time | rest],
          language
        )
        when trait?(language, :particles) do
-    [word("毎"), days, time | rest]
+    [Said.token(:every, language), days, time | rest]
   end
 
   # `平日の朝`
-  defp japanese_workdays([%Token{source: "平日"} = days, %Token{} = part | rest] = tokens, language)
+  defp workdays_by_particles(
+         [%Token{said: :workday} = days, %Token{} = part | rest] = tokens,
+         language
+       )
        when trait?(language, :particles) do
     if is_nil(DayParts.part(part)) do
       tokens
     else
-      [word("毎"), days, part | rest]
+      [Said.token(:every, language), days, part | rest]
     end
   end
 
-  defp japanese_workdays(tokens, _language) do
+  defp workdays_by_particles(tokens, _language) do
     tokens
   end
 
@@ -127,7 +130,7 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
       workdays(tokens, context) != tokens
     else
-      japanese_workdays(tokens, language) != tokens
+      workdays_by_particles(tokens, language) != tokens
     end
   end
 

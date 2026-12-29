@@ -59,7 +59,7 @@ defmodule Reckon.Tokenizer.SharedCurrencies do
   end
 
   # `100 EUR をフランに`, whose first particle converts.
-  defp ends?([%Token{kind: :word, source: "に"}]) do
+  defp ends?([%Token{kind: :word, said: :at}]) do
     true
   end
 

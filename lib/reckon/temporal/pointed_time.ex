@@ -19,7 +19,7 @@ defmodule Reckon.Temporal.PointedTime do
   import Reckon.Language, only: [trait?: 2]
 
   alias Almanac.Units, as: UnitNames
-  alias Reckon.{Currency, Lexicon, Locales, Units}
+  alias Reckon.{Currency, Language, Lexicon, Locales, Units}
 
   # An hour of the clock, a point and two digits that can be minutes. Not the
   # end of a longer number, a date, or a price such as `£2.30 pm`.
@@ -29,7 +29,7 @@ defmodule Reckon.Temporal.PointedTime do
 
   # The word after a time, which `am` and `pm` are however they are spaced.
   # `時半` is half past, and `時間` a length of time.
-  @word ~r/^\s?([ap]\.?\s?m\b\.?|時(?![\d間半])|\p{L}+)/iu
+  @word ~r/^\s?([ap]\.?\s?m\b\.?|#{Language.pattern(:time_range_hour)}|\p{L}+)/iu
 
   @half ~r/^[ap]\.?\s?m\.?$/iu
 

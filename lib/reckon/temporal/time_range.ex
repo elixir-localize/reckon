@@ -25,10 +25,12 @@ defmodule Reckon.Temporal.TimeRange do
   alias Almanac.{Months, Weekdays}
   alias Reckon.{Language, Lexicon, Locales, Units}
 
+  @no_measure ~r/^(?:#{Language.pattern(:time_range_no_measure)})/u
+
   # An hour, its minutes, and the word after it. `時間` is a length of time and
   # `時半` is half past, so neither is the word for an hour. A comma belongs to a
   # number, `9,5`, unless it is between two times, `12:00,13:00`.
-  @time "(午[前後])?\\s?([0-9]{1,2})((?::[0-9]{2}){0,2})(?![\\p{N}:]|[.,]\\d(?!\\d?:\\d))(?:\\s?([ap]\\.?\\s?m\\b\\.?|時(?![\\d間半])|\\p{L}+))?"
+  @time "(#{Enum.join(Map.keys(Language.entries(:time_range_halves)), "|")})?\\s?([0-9]{1,2})((?::[0-9]{2}){0,2})(?![\\p{N}:]|[.,]\\d(?!\\d?:\\d))(?:\\s?([ap]\\.?\\s?m\\b\\.?|#{Language.pattern(:time_range_hour)}|\\p{L}+))?"
 
   @range Regex.compile!(
            "(?<![\\p{N}:.])(?<!(?<!:\\d\\d),)#{@time}(\\s*[-–—−~〜～]\\s*|\\s+\\p{L}+\\s+)(?=#{@time})",
@@ -50,7 +52,7 @@ defmodule Reckon.Temporal.TimeRange do
   @opens ~r/(?:^|[\s(（「、。]|[\p{Han}\p{Hiragana}\p{Katakana}ー])$/u
 
   # And what it may not: the sum it belongs to, or the month it is a day of.
-  @part_of_a_sum ~r/(?:[-+*\/×÷^−]\s*|[年月]\s*)$/u
+  @part_of_a_sum ~r/(?:[-+*\/×÷^−]\s*|(?:#{Language.pattern(:scanner_year_mark)}|#{Language.pattern(:scanner_month_mark)})\s*)$/u
 
   @last_word ~r/(\p{L}+)\.?\s+$/u
 
@@ -61,13 +63,13 @@ defmodule Reckon.Temporal.TimeRange do
   @day_of_month ~r/^\.\s?(\p{L}+)/u
 
   # `las 9 a 5 de junio`
-  @of_month ~r/^\s*de\s+(\p{L}+)/iu
+  @of_month ~r/^\s*(?:#{Language.pattern(:time_range_of_month)})\s+(\p{L}+)/iu
 
   # `9:00-1700`, whose far end is on the clock of twenty-four hours. A nought
   # before it could be an offset from UTC, `6:00-0800`.
   @compact ~r/(?<![\p{N}:.])(\d{1,2}):[0-5]\d(\s*[-–—−~]\s*)((1\d|2[0-3])([0-5]\d))(?![\p{L}\p{N}:]|[.,]\d|\s*[%°*\/×÷^\p{Sc}]|\s+\p{L})/u
 
-  @halves %{"am" => :am, "pm" => :pm, "午前" => :am, "午後" => :pm}
+  @halves Map.merge(%{"am" => :am, "pm" => :pm}, Language.entries(:time_range_halves))
 
   # A dash that is not also a minus sign.
   @typographic ["–", "—", "~", "〜", "～"]
@@ -363,7 +365,8 @@ defmodule Reckon.Temporal.TimeRange do
 
   defp measure?(word, locale) do
     Units.named?(word, locale) or
-      (Lexicon.role(word, locale) == :error and word =~ ~r/^(?:時|st|nd|rd|th)/u)
+      (Lexicon.role(word, locale) == :error and
+         word =~ @no_measure)
   end
 
   # An offset has two digits where it has no minutes, except after `GMT`.

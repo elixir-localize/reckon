@@ -12,13 +12,19 @@ defmodule Reckon.Tokenizer.Wages do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Reckon.{Lexicon, Locales, Token, Units}
+  alias Reckon.{Language, Lexicon, Locales, Token, Units}
+
+  @per Language.words(:wages_per)
+
+  # Before a unit that has its article joined to it, and what that opens with.
+  @of_each for {_language, {of, _article}} <- Language.table(:wages_of_each), do: of
+  @each_articles for {_language, {_of, article}} <- Language.table(:wages_of_each), do: article
 
   @dividing [:divide, :per]
   @distances ~w(meter kilometer mile)
   @lengths ~w(second minute hour day week month quarter year)
 
-  @every %{"週" => "week", "月" => "month"}
+  @every Language.entries(:wages_every)
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -110,12 +116,13 @@ defmodule Reckon.Tokenizer.Wages do
   def join(
         [
           %Token{kind: :unit} = unit,
-          %Token{source: "al"} = per,
+          %Token{source: a} = per,
           %Token{kind: :unit} = each,
           %Token{source: source} = particle | rest
         ],
         locale
-      ) do
+      )
+      when a in @per do
     if Lexicon.after_rate?(source, locale) do
       per = %{per | kind: :keyword, value: :per, alternatives: []}
 
@@ -126,16 +133,13 @@ defmodule Reckon.Tokenizer.Wages do
   end
 
   # `20 € de l'heure`
-  def join(
-        [
-          %Token{kind: :money} = money,
-          %Token{source: "de"},
-          %Token{source: <<"l", _::binary>>} = each | rest
-        ],
-        locale
-      )
-      when each.kind == :word do
-    join([money, each | rest], locale)
+  def join([%Token{kind: :money} = money, %Token{} = first, %Token{} = second | rest], locale)
+      when first.source in @of_each and second.kind == :word do
+    if of_each?(second) do
+      join([money, second | rest], locale)
+    else
+      [money | join([first, second | rest], locale)]
+    end
   end
 
   def join([%Token{kind: :money} = money, %Token{kind: :word} = article | rest], locale) do
@@ -210,7 +214,7 @@ defmodule Reckon.Tokenizer.Wages do
           %Token{kind: :unit, value: "day"} = day,
           %Token{kind: :number} = number,
           %Token{kind: :unit} = amount,
-          %Token{source: "で"} = particle | rest
+          %Token{said: :by} = particle | rest
         ],
         locale
       ) do
@@ -295,5 +299,9 @@ defmodule Reckon.Tokenizer.Wages do
       length in @distances -> %{particle | kind: :keyword, value: :at, alternatives: []}
       true -> %{particle | kind: :malformed, alternatives: []}
     end
+  end
+
+  defp of_each?(each) do
+    String.starts_with?(each.source, @each_articles)
   end
 end

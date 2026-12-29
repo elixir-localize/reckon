@@ -21,7 +21,7 @@ defmodule Reckon.Tokenizer.StatedTax do
   @linking Language.words(:stated_tax_linking)
 
   # `4500円に消費税10%を足す`
-  @added ~w(足す 加える 加算 プラス)
+  @added Language.words(:stated_tax_added)
 
   @doc false
   @spec join([Token.t()]) :: [Token.t()]
@@ -64,14 +64,14 @@ defmodule Reckon.Tokenizer.StatedTax do
   end
 
   # `4500円に消費税10%`, `4500円に10%の消費税を足す`
-  defp stated([%Token{source: "に"} = particle | rest], %Token{kind: :money} = before) do
+  defp stated([%Token{said: :at} = particle | rest], %Token{kind: :money} = before) do
     plus = %{particle | kind: :operator, value: :plus, alternatives: []}
 
     case stated(rest, plus) do
       [%Token{kind: :word}, %Token{kind: :percentage} | _rest] = stated ->
         [plus | Enum.take(stated, 2)] ++ added(Enum.drop(stated, 2))
 
-      [%Token{kind: :percentage}, %Token{source: "の"}, %Token{kind: :word} | _rest] = stated ->
+      [%Token{kind: :percentage}, %Token{said: :of}, %Token{kind: :word} | _rest] = stated ->
         [plus | Enum.take(stated, 3)] ++ added(Enum.drop(stated, 3))
 
       _no_tax ->
@@ -140,7 +140,7 @@ defmodule Reckon.Tokenizer.StatedTax do
     []
   end
 
-  defp added([%Token{source: "を"} = marker | verb] = tokens) do
+  defp added([%Token{said: :object} = marker | verb] = tokens) do
     if Enum.map_join(verb, "", & &1.source) in @added do
       Enum.map([marker | verb], &word/1)
     else

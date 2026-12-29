@@ -11,7 +11,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Said, Token}
   alias Reckon.Temporal.Countdown
   alias Reckon.Temporal.Recurrence.{Distance, SharedMonth}
   alias Reckon.Tokenizer.BesideDays
@@ -19,15 +19,12 @@ defmodule Reckon.Tokenizer.SeveralDays do
   @links Language.words(:link_any) ++ ~w(& , 、)
   @said_links Language.words(:link_and_or) ++ ~w(& ,)
   @articles Language.words(:several_days_articles)
-  @weekdays ~w(月 火 水 木 金 土 日)
-  @another_weekday ~r/(と|や|か)([月火水木金土日])曜日?/u
-  @more_weekdays ~r/^(?:(?:と|や|か)[月火水木金土日]曜日?)+$/u
   # `June 5th, 10th`, which is no year.
-  @two_ordinals ~r/\d, \d{1,2}(?:st|nd|rd|th)$|(?:st|nd|rd|th), \d{1,2}(?:st|nd|rd|th)$/u
+  @two_ordinals ~r/\d, \d{1,2}(?:#{Language.pattern(:ordinal_suffixes)})$|(?:#{Language.pattern(:ordinal_suffixes)}), \d{1,2}(?:#{Language.pattern(:ordinal_suffixes)})$/u
   @time [:hour, :minute, :second, :time_zone]
   # `9am on Monday`, and neither `Monday at 9am` nor `5 juin à 9h`.
-  @time_first ~r/^(?:(?:at|um|à|a las?)\s+\d|\d{1,2}(?::\d\d|\s*(?:[ap]\.?m|uhr|h\b|時)))/iu
-  @this ~r/^(?:this|diese[nrs]?)\s/iu
+  @time_first ~r/^(?:(?:#{Language.pattern(:several_days_time_before)})\s+\d|\d{1,2}(?::\d\d|\s*(?:#{Language.pattern(:several_days_time_marks)})))/iu
+  @this ~r/^(?:#{Language.pattern(:several_days_this)})\s/iu
   @days [:today, :tomorrow, :yesterday]
 
   @doc false
@@ -105,10 +102,13 @@ defmodule Reckon.Tokenizer.SeveralDays do
     {words, after_words} = Enum.split_while(rest, &(&1.kind == :word))
     written = Enum.map_join(words, & &1.source)
 
-    if (weekday?(day) or match?(%{day: _day}, day.value)) and written =~ @more_weekdays do
+    if (weekday?(day) or match?(%{day: _day}, day.value)) and
+         written =~ Language.fetch!(:several_days_more, language) do
+      another = Language.fetch!(:several_days_another, language)
+
       more =
-        for [_whole, link, name] <- Regex.scan(@another_weekday, written),
-            token <- [Token.new(:word, link, link), on_weekday(day, name)] do
+        for [_whole, link, name] <- Regex.scan(another, written),
+            token <- [Token.new(:word, link, link), on_weekday(day, name, language)] do
           token
         end
 
@@ -134,8 +134,9 @@ defmodule Reckon.Tokenizer.SeveralDays do
     is_map(value) and is_map_key(value, :day_of_week)
   end
 
-  defp on_weekday(%Token{} = day, name) do
-    weekday = Enum.find_index(@weekdays, &(&1 == name)) + 1
+  defp on_weekday(%Token{} = day, name, language) do
+    weekdays = Language.fetch!(:several_days_weekdays, language)
+    weekday = Enum.find_index(weekdays, &(&1 == name)) + 1
 
     value =
       case day.value do
@@ -144,7 +145,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
         fields -> %{Map.drop(fields, [:hour, :minute]) | day_of_week: weekday}
       end
 
-    %{day | source: name <> "曜日", value: value}
+    %{day | source: name <> Said.word(:weekday, language), value: value}
   end
 
   @doc false
@@ -260,7 +261,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
   end
 
   # `月曜日と金曜日の9時`
-  defp time_after([%Token{source: "の"}, %Token{} = time | rest] = tokens) do
+  defp time_after([%Token{said: :of}, %Token{} = time | rest] = tokens) do
     if clock?(time) do
       {{:clock, time.value}, rest}
     else
@@ -364,7 +365,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
   end
 
   # `クリスマスと復活祭まで何日`
-  defp lines({[first, _ | _] = days, [%Token{source: "まで"} | _] = rest}, [], locale) do
+  defp lines({[first, _ | _] = days, [%Token{said: :until} | _] = rest}, [], locale) do
     if match?({:ok, _asked}, Countdown.match([first | rest], locale: locale)) do
       {:ok, Enum.map(shared(days, locale), &[&1 | rest])}
     else
@@ -373,7 +374,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
   end
 
   # `クリスマスと復活祭の3日前`
-  defp lines({[_, _ | _] = days, [%Token{source: "の"} | counted] = rest}, [], locale) do
+  defp lines({[_, _ | _] = days, [%Token{said: :of} | counted] = rest}, [], locale) do
     case Distance.read(counted, locale) do
       {:ok, _distance, [%Token{value: side}]} when side in [:before, :after] ->
         {:ok, Enum.map(shared(days, locale), &[&1 | rest])}

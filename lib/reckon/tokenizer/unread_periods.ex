@@ -12,7 +12,7 @@ defmodule Reckon.Tokenizer.UnreadPeriods do
 
   # The words of a repeat that name no day. `daily in June` is every day of it.
   @yearly Language.words(:unread_periods_yearly)
-  @every_day ["毎日"]
+  @every_day Language.words(:unread_periods_every_day)
   @day_fields [:day, :day_of_week, :holiday, :hour]
   @periods [:week, :month, :quarter, :year]
   @quarters ~w(Q q T t)
@@ -34,7 +34,7 @@ defmodule Reckon.Tokenizer.UnreadPeriods do
     |> Enum.chunk_every(2, 1, :discard)
     |> Enum.any?(fn [one, other] ->
       (one.value == "day" and other.value in [:before, :after]) or
-        (one.kind == :number and other.source == "日") or
+        (one.kind == :number and other.said == :day) or
         (other.value == "day" and
            match?({:ok, _place}, Lexicon.ordinal(String.downcase(one.source), locale)))
     end)
@@ -70,7 +70,7 @@ defmodule Reckon.Tokenizer.UnreadPeriods do
   end
 
   # The 6月 of `毎年6月` is a number and a word, as `every Q1` is a word and a number.
-  defp month_next([%Token{kind: :number, value: number} = month, %Token{source: "月"} | _], _said)
+  defp month_next([%Token{kind: :number, value: number} = month, %Token{said: :month} | _], _said)
        when number in 1..12 do
     month
   end

@@ -11,10 +11,10 @@ defmodule Reckon.Tokenizer.Shares do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   # `3分の1`, one third.
-  @japanese ~r/^分の$/u
+  @between Language.entries(:shares_between)
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -138,7 +138,7 @@ defmodule Reckon.Tokenizer.Shares do
          ],
          locale
        ) do
-    if Regex.match?(@japanese, source) do
+    if is_map_key(@between, source) do
       [first | minutes(middle)] ++ [last, percent | join_reversed(rest, locale)]
     else
       [first, middle, last, percent | join_reversed(rest, locale)]
@@ -155,7 +155,7 @@ defmodule Reckon.Tokenizer.Shares do
        )
        when is_integer(denominator) and denominator > 0 and is_integer(numerator) do
     cond do
-      not Regex.match?(@japanese, source) ->
+      not is_map_key(@between, source) ->
         [first | join_reversed(tl(tokens), locale)]
 
       # As much as there is, or more, is no share of it: `45分の90分`.
@@ -165,7 +165,7 @@ defmodule Reckon.Tokenizer.Shares do
       true ->
         share =
           :share
-          |> Token.new({numerator, denominator}, "#{denominator}分の#{numerator}")
+          |> Token.new({numerator, denominator}, "#{denominator}#{source}#{numerator}")
           |> Token.covering([first, middle, last])
 
         [share | join_reversed(rest, locale)]
@@ -197,17 +197,19 @@ defmodule Reckon.Tokenizer.Shares do
 
   # `30分の50%` is half of thirty minutes.
   defp minutes(%Token{start: start} = word) do
-    size = byte_size("分")
+    {minutes, of} = Map.fetch!(@between, word.source)
+    size = byte_size(minutes)
 
     [
-      %{word | kind: :unit, value: "minute", source: "分", length: size},
+      %{word | kind: :unit, value: "minute", source: minutes, length: size},
       %{
         word
         | kind: :keyword,
           value: :of_reversed,
-          source: "の",
+          source: of,
+          said: :of,
           start: start + size,
-          length: byte_size("の")
+          length: byte_size(of)
       }
     ]
   end

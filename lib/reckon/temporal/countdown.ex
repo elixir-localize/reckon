@@ -20,19 +20,15 @@ defmodule Reckon.Temporal.Countdown do
   alias Reckon.Temporal.{Moment, Remaining, Week, Within}
   alias Reckon.Tree.Build
 
+  @nights Language.words(:countdown_nights)
+
   @seconds %{"week" => 604_800, "day" => 86_400, "hour" => 3600, "minute" => 60, "second" => 1}
   @calendar_units ["month", "year"]
   @there_are Language.words(:countdown_there_are)
-  @marks ["?", "？", "ですか", "です", "か"]
+  @marks ["?", "？" | Language.words(:countdown_marks)]
 
   # `日数` is the number of days.
-  @numbers_of %{
-    "日数" => "day",
-    "週数" => "week",
-    "月数" => "month",
-    "年数" => "year",
-    "時間数" => "hour"
-  }
+  @numbers_of Language.entries(:countdown_numbers_of)
 
   @clock_events [:sunrise, :sunset, :moonrise, :moonset]
 
@@ -77,9 +73,12 @@ defmodule Reckon.Temporal.Countdown do
   end
 
   # English has `nights` as a word, so that `hotel * 3 nights` counts them.
-  defp in_days(%Token{kind: :word, source: source} = nights)
-       when source in ["nights", "Nights"] do
-    %{nights | kind: :unit, value: "day"}
+  defp in_days(%Token{kind: :word, source: source} = nights) do
+    if String.downcase(source) in @nights do
+      %{nights | kind: :unit, value: "day"}
+    else
+      nights
+    end
   end
 
   defp in_days(token) do
@@ -188,13 +187,13 @@ defmodule Reckon.Temporal.Countdown do
   end
 
   defp asked(
-         [%Token{kind: :temporal, value: from}, %Token{source: "から"} | rest],
+         [%Token{kind: :temporal, value: from}, %Token{said: :from} | rest],
          language,
          _locale
        )
        when trait?(language, :particles) do
     case rest do
-      [%Token{kind: :temporal, value: to}, %Token{source: "まで"} | question] ->
+      [%Token{kind: :temporal, value: to}, %Token{said: :until} | question] ->
         counted(question, from, to)
 
       question ->
@@ -203,7 +202,7 @@ defmodule Reckon.Temporal.Countdown do
   end
 
   defp asked(
-         [%Token{kind: :temporal, value: to}, %Token{source: "まで"} | question],
+         [%Token{kind: :temporal, value: to}, %Token{said: :until} | question],
          language,
          _locale
        )
@@ -233,16 +232,16 @@ defmodule Reckon.Temporal.Countdown do
     asked_between(tokens, locale)
   end
 
-  defp counted([%Token{source: "あと"} | question], from, to) do
+  defp counted([%Token{said: :left} | question], from, to) do
     counted(question, from, to)
   end
 
-  defp counted([%Token{source: "何"}, %Token{kind: :unit, value: unit}], from, to)
+  defp counted([%Token{said: :what}, %Token{kind: :unit, value: unit}], from, to)
        when is_map_key(@seconds, unit) or unit in @calendar_units do
     slots(unit, from, to)
   end
 
-  defp counted([%Token{source: "何"}, %Token{source: "年"}], from, to) do
+  defp counted([%Token{said: :what}, %Token{said: :year}], from, to) do
     slots("year", from, to)
   end
 

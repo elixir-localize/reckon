@@ -265,7 +265,7 @@ defmodule Reckon.Inversion do
   # `20は200の何%` has the whole before its particle.
   defp compared(before, rest, %{compared: :before}) do
     case Enum.split_while(before, &(&1.value != :of_reversed)) do
-      {values, [_of]} -> japanese_ends(values(values), values(rest))
+      {values, [_of]} -> ends_by_particles(values(values), values(rest))
       _no_particle -> :error
     end
   end
@@ -286,16 +286,16 @@ defmodule Reckon.Inversion do
     end
   end
 
-  defp japanese_ends([part, whole], []) do
+  defp ends_by_particles([part, whole], []) do
     {:ok, :percent_of, part, whole}
   end
 
   # `200の何%が20`
-  defp japanese_ends([whole], [part]) do
+  defp ends_by_particles([whole], [part]) do
     {:ok, :percent_of, part, whole}
   end
 
-  defp japanese_ends(_before, _after) do
+  defp ends_by_particles(_before, _after) do
     :error
   end
 

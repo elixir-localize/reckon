@@ -7,13 +7,14 @@ defmodule Reckon.Sky.Day do
   # It is taken out of the line before a place is looked for, since `in 5 weeks` begins
   # as `in Munich` does.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Relative
   alias Reckon.Tree.Build
 
   @type t :: {:counted, :add | :sub, term(), pos_integer(), String.t()}
 
   # What `Date.shift/2` calls each length, and how many of it there are.
+  @ago Language.words(:sky_day_ago)
   @lengths %{
     "day" => {:day, 1},
     "week" => {:week, 1},
@@ -88,7 +89,7 @@ defmodule Reckon.Sky.Day do
     %Token{value: way, source: source} = List.last(run)
 
     cond do
-      way not in [:before, :after] or String.downcase(source) == "ago" -> true
+      way not in [:before, :after] or String.downcase(source) in @ago -> true
       String.match?(source, ~r/\p{Han}/u) -> Enum.empty?(before) or match?([_ | _], left)
       true -> not match?([%Token{kind: kind} | _] when kind in [:word, :keyword], left)
     end
@@ -106,7 +107,7 @@ defmodule Reckon.Sky.Day do
   end
 
   # `6月1日の2日後`
-  defp from_day([day, %Token{source: "の"}, count, %Token{kind: :unit} = unit, side], locale) do
+  defp from_day([day, %Token{said: :of}, count, %Token{kind: :unit} = unit, side], locale) do
     if side.value in [:after, :before] do
       counted(side.value, day, count, unit, locale)
     end

@@ -5,8 +5,13 @@ defmodule Reckon.Tokenizer.RelativeMonths do
   # dernier`. The word and the month are one token, and the word is kept in its
   # fields for `Reckon.Temporal` to find the year with.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Tokenizer.PeriodDays
+
+  # What follows a month that is the next one.
+  @coming for {_language, {that, comes}} <- Language.table(:relative_months_coming),
+              word <- comes,
+              do: {that, word}
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -88,7 +93,7 @@ defmodule Reckon.Tokenizer.RelativeMonths do
 
   # The date scanner leaves a Japanese month in two pieces, `6` and `月`.
   defp after_year([%Token{kind: :number, value: number} = month, unit | _rest], offset, taken)
-       when number in 1..12 and unit.source == "月" do
+       when number in 1..12 and unit.said == :month do
     fields = %{calendar: Calendar.ISO, month: number}
 
     {%{month | kind: :temporal, value: fields}, offset, taken + 2}
@@ -118,10 +123,10 @@ defmodule Reckon.Tokenizer.RelativeMonths do
 
   # `el junio que viene`
   defp said_months(
-         [month, %Token{source: "que"} = that, %Token{source: comes} = coming | rest],
+         [month, %Token{source: that_word} = that, %Token{source: comes} = coming | rest],
          locale
        )
-       when comes in ["viene", "entra"] do
+       when {that_word, comes} in @coming do
     if month?(month) do
       [named(month, :next, [month, that, coming]) | said_months(rest, locale)]
     else

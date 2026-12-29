@@ -9,7 +9,9 @@ defmodule Reckon.Notes do
   # amount and no other value. A note that could be what the amount is converted
   # to, or how often it is paid, is left refused: `€20 to furlongs`, `€20 day`.
 
-  alias Reckon.{Token, Units}
+  alias Reckon.{Language, Token, Units}
+
+  @out Language.words(:notes_out)
 
   # The refusals that a note causes. An unknown currency is not one.
   @reasons [
@@ -31,8 +33,8 @@ defmodule Reckon.Notes do
 
   @lengths_of_time ~w(year quarter month week day hour minute second)
 
-  # What Japanese says after a length: `20ユーロ後19時` says nothing.
-  @trailing ["前", "後"]
+  # What is said after a length: `20ユーロ後19時` says nothing.
+  @trailing [:before, :after]
 
   @doc false
   @spec aside([Token.t()], term(), Enumerable.t()) :: {:ok, [Token.t()]} | :error
@@ -117,7 +119,7 @@ defmodule Reckon.Notes do
   defp out_of?(tokens) do
     tokens
     |> Enum.chunk_every(2, 1, :discard)
-    |> Enum.any?(fn [out, of] -> String.downcase(out.source) == "out" and of.value == :of end)
+    |> Enum.any?(fn [out, of] -> String.downcase(out.source) in @out and of.value == :of end)
   end
 
   # `antes de`, `2 kg of apples`, and not the `out of 30` that a share is of.
@@ -125,8 +127,8 @@ defmodule Reckon.Notes do
     true
   end
 
-  defp note?(%Token{kind: :keyword, value: role, source: source}) do
-    role in @placing and source not in @trailing
+  defp note?(%Token{kind: :keyword, value: role, said: said}) do
+    role in @placing and said not in @trailing
   end
 
   defp note?(%Token{kind: :operator, value: value}) do

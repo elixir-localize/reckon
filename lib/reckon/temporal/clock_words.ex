@@ -26,11 +26,16 @@ defmodule Reckon.Temporal.ClockWords do
   # A word for the middle of the day in a line with a price is a remark: `Lunch
   # at noon $20`.
   @priced ~r/\p{Sc}|\d\s*[A-Z]{3}(?!\p{L})/u
-  @amount_next ~r/^\s*\d(?!\d*\s*(?:times|x|mal|fois|veces|vez|volt[ae])(?!\p{L}))/iu
+  @amount_next ~r/^\s*\d(?!\d*\s*(?:#{Language.pattern(:clock_words_times)})(?!\p{L}))/iu
 
   # But one that a time runs from or to is none, `noon to midnight at $20/hour`.
-  @runs_on ~r/^\s*(?:to|until|till|bis|alle|fino a|fino alle|à|jusqu['’]à|al?|hasta|から|[-–—])(?!\p{L}| *\p{Sc}| *\d+(?:[.,]\d+)? *(?:\p{Sc}|[A-Z]{3}))/iu
-  @runs_to ~r/(?:(?:\d|\p{L}) (?:to|until|till|bis|jusqu['’]à|hasta(?: el| la)?|fino a)|(?:\d ?h?|midi|minuit|demie|quart|soir|matin|media|cuarto|mediodía|medianoche|mañana|tarde|noche|mezzogiorno|mezzanotte|mezz[ao]|quarto|mattina|pomeriggio|sera|notte) (?:à|al?)|から|\d ?[-–—])\s*$/iu
+  @runs_on ~r/^\s*(?:#{Language.pattern(:clock_words_runs_on)}|[-–—])(?!\p{L}| *\p{Sc}| *\d+(?:[.,]\d+)? *(?:\p{Sc}|[A-Z]{3}))/iu
+  @runs_to ~r/(?:(?:\d|\p{L}) (?:#{Language.pattern(:clock_words_runs_to)})|(?:\d ?h?|#{Language.pattern(:clock_words_runs_to_after_time)}) (?:#{Language.pattern(:clock_words_runs_to_short)})|#{Language.pattern(:clock_words_runs_to_joined)}|\d ?[-–—])\s*$/iu
+
+  @past_midnight Language.words(:clock_words_past_midnight)
+  @part_of Language.words(:clock_words_part_of)
+  @ends_in_a_word Language.words(:clock_words_ends_in_a_word)
+  @begins_a_word Language.words(:clock_words_begins_a_word)
 
   @mornings Language.words(:clock_words_mornings)
 
@@ -40,58 +45,57 @@ defmodule Reckon.Temporal.ClockWords do
   @midday Language.words(:clock_words_midday)
   @at_night Language.words(:clock_words_at_night)
   @night 6
-  @near_hour ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/-])(?<!sur )(?<!su )(?<!cada )((\d{1,2})(?: ?h| Uhr| heures?)?)(?: ?[-–—] ?| (?:to|until|till|bis|à|a|alle|and|und|et|y|e) (?:las |le )?)$/iu
-  @far_hour ~r/(?:午後|夕方|夜|今晩)の?(\d{1,2})時(?:半|\d{1,2}分)?(?:から|[-〜～–—])(?=((?<!\d)\d{1,2})時(?!間))(\d{1,2}時)/u
-  @month_before ~r/(?<!\p{L})(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+$/iu
+  @near_hour ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/-])#{Enum.map_join(Language.words(:clock_words_no_hour_after), &"(?<!#{&1} )")}((\d{1,2})(?:#{Language.pattern(:clock_words_hour_written)})?)(?: ?[-–—] ?| (?:#{Language.pattern(:clock_words_joining_hours)}) (?:#{Language.pattern(:clock_words_hour_articles)})?)$/iu
   @nights @at_night ++ @midday
 
   # The words for an hour that is still to come.
   @before_hour Language.words(:clock_words_before_hour)
 
   @hour "([01]?\\d|2[0-4])"
-  @today_after ~r/^ (?:ce matin|ce soir|cet après-midi|cette nuit|esta (?:mañana|tarde|noche))(?!\p{L})/iu
-  @unit "(?:\\s?h(?!\\p{L})|\\s*heures?(?!\\p{L})|\\s*horas?(?!\\p{L}))"
+  @today_after ~r/^ (?:#{Language.pattern(:clock_words_today_after)})(?!\p{L})/iu
+  @unit "(?:#{Language.pattern(:clock_words_hours_after)})"
 
   # An amount of minutes after an hour is part of a length: `2 heures 30
   # minutes`.
-  @minutes "(?:\\s*([0-5]\\d)(?!\\d|[.,:]\\d|\\s*(?:m|min|minutes?|minutos?|h|s|%|\\p{Sc})(?!\\p{L})))?"
+  @minutes "(?:\\s*([0-5]\\d)(?!\\d|[.,:]\\d|\\s*(?:m|min|#{Language.pattern(:clock_words_minutes_after)}|h|s|%|\\p{Sc})(?!\\p{L})))?"
 
   @clock Regex.compile!("(?<![\\p{L}\\p{N}.,:])#{@hour}(#{@unit})#{@minutes}(?!\\d)", "iu")
 
   # An end of a range, written in any of the ways a time is.
   @end_after Regex.compile!(
-               "^(\\s*[-–—−]\\s*|\\s+(?:à|a|et|y|jusqu['’]à|hasta)\\s+(?:las\\s+|la\\s+)?)#{@hour}(?::([0-5]\\d)|#{@unit}#{@minutes})(?!\\d)",
+               "^(\\s*[-–—−]\\s*|\\s+(?:#{Language.pattern(:clock_words_range_joining)})\\s+(?:#{Language.pattern(:clock_words_range_articles)})?)#{@hour}(?::([0-5]\\d)|#{@unit}#{@minutes})(?!\\d)",
                "iu"
              )
   @end_before Regex.compile!(
-                "(?<![\\p{N}.,:])#{@hour}(?::([0-5]\\d)(?:\\s*h)?|#{@unit}#{@minutes})(\\s*[-–—−]\\s*|\\s+(?:à|a|et|y|jusqu['’]à|hasta)\\s+(?:las\\s+|la\\s+)?)$",
+                "(?<![\\p{N}.,:])#{@hour}(?::([0-5]\\d)(?:\\s*h)?|#{@unit}#{@minutes})(\\s*[-–—−]\\s*|\\s+(?:#{Language.pattern(:clock_words_range_joining)})\\s+(?:#{Language.pattern(:clock_words_range_articles)})?)$",
                 "iu"
               )
-  @opening ~r/(?<!\p{L})(?:de|entre|à)\s+(?:las\s+|la\s+)?$/iu
+  @opening ~r/(?<!\p{L})(?:#{Language.pattern(:clock_words_range_opening)})\s+(?:#{Language.pattern(:clock_words_range_articles)})?$/iu
 
   # `14:45 et 9h`, and `midi et 9h`, which `in_place/2` has made `12h  et 9h`.
-  @clear_time ~r/(?::[0-5]\d|h\d*\s)\s+(?:et|y)\s+(?:las\s+)?$/iu
+  @clear_time ~r/(?::[0-5]\d|h\d*\s)\s+(?:#{Language.pattern(:clock_words_and_hour)})\s+(?:#{Language.pattern(:clock_words_range_articles)})?$/iu
 
+  @this_day ["" | Language.words(:clock_words_this_day)]
   @noon 12
   @afternoon 13
 
   @last_words ~r/((?:\p{L}+\s+)?\p{L}+)\s+$/u
   @word_before ~r/([\p{L}'’-]+)\s+$/u
-  @word_after ~r/^\s+(?:(?:le|el)\s+)?([\p{L}'’-]+)/u
-  @distance ~r/^\s+(?:de|d['’])(?!\p{L})/u
-  @nothing_more ~r/^\s*(?:$|[,;.!?)]|\/\/|[-+]\s*\d)|^\s+(?!(?:par|por|à|a|en|de)\s)\p{L}/u
-  @is_time ~r/(?<!\p{L})(?:il est|temps depuis|cuando son las|cuando es la)\s+$/iu
-  @counted_from ~r/(?<!\p{L})(?:avant|après)\s+$/iu
+  @word_after ~r/^\s+(?:(?:#{Language.pattern(:clock_words_day_articles)})\s+)?([\p{L}'’-]+)/u
+  @distance ~r/^\s+(?:#{Language.pattern(:clock_words_distance_from)})(?!\p{L})/u
+  @nothing_more ~r/^\s*(?:$|[,;.!?)]|\/\/|[-+]\s*\d)|^\s+(?!(?:#{Language.pattern(:clock_words_not_alone)})\s)\p{L}/u
+  @is_time ~r/(?<!\p{L})(?:#{Language.pattern(:clock_words_is_time)})\s+$/iu
+  @counted_from ~r/(?<!\p{L})(?:#{Language.pattern(:clock_words_counted_from)})\s+$/iu
   @early 7
-  @at_place ~r/^\s+(?:à|en)\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s*(?:$|[,?+−-]|(?:à|en|a|vers|et|y)\s)/u
-  @place_on_day ~r/^\s+(?:à|en)\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s+(?:(?:le|el)\s+)?([\p{L}'’-]+|\d)/u
+  @at_place ~r/^\s+(?:#{Language.pattern(:clock_words_at_place)})\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s*(?:$|[,?+−-]|(?:#{Language.pattern(:clock_words_after_place)})\s)/u
+  @place_on_day ~r/^\s+(?:#{Language.pattern(:clock_words_at_place)})\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s+(?:(?:#{Language.pattern(:clock_words_day_articles)})\s+)?([\p{L}'’-]+|\d)/u
   @place_alone ~r/^\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s*(?:$|[,?+−-])/u
   # `9h - maintenant` and `9h à maintenant`
-  @before_now ~r/^\s*(?:[-−–]|à|jusqu['’]à|a|hasta)\s*(?:maintenant|ahora)(?!\p{L})/iu
+  @before_now ~r/^\s*(?:[-−–]|#{Language.pattern(:clock_words_to_now)})\s*(?:#{Language.pattern(:clock_words_now)})(?!\p{L})/iu
   # `+ 1 heure à Tokyo`, `dans 2 heures à Tokyo` and `hace 2 horas en Tokio` have a length.
-  @a_length ~r/(?:[-+−]|(?<!\p{L})(?:dans|il y a|depuis|pendant|pour|en|hace|dentro de|desde hace|durante|por|(?:trajet|voyage|route|marche) (?:de|d['’])|(?:viaje|trayecto|camino) de))\s*$/iu
-  @of_place ~r/^,?\s+(?:heure|hora) de (\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})/u
-  @place_after ~r/^\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s+(?:à|en|a|vers)\s+\p{Lu}/u
+  @a_length ~r/(?:[-+−]|(?<!\p{L})(?:#{Language.pattern(:clock_words_before_a_length)}))\s*$/iu
+  @of_place ~r/^,?\s+(?:#{Language.pattern(:clock_words_hour_of_place)}) (\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})/u
+  @place_after ~r/^\s+(\p{Lu}[\p{L}-]*(?:\s\p{Lu}[\p{L}-]*){0,2})\s+(?:#{Language.pattern(:clock_words_to_place)})\s+\p{Lu}/u
 
   @doc false
   @spec digits(String.t(), Locales.tag()) :: {String.t(), [Plain.replacement()]}
@@ -253,11 +257,12 @@ defmodule Reckon.Temporal.ClockWords do
   # The 9 of `夜7時から9時` is in the evening too.
   defp far_hours(text, language) when trait?(language, :particles) do
     for [_whole, {from, near}, {start, _length} = far, whole] <-
-          Regex.scan(@far_hour, text, return: :index),
+          Regex.scan(Language.fetch!(:clock_words_far_hour, language), text, return: :index),
         first = text |> binary_part(from, near) |> String.to_integer(),
         hour = text |> binary_part(start, elem(far, 1)) |> String.to_integer(),
         first < hour and hour < @noon do
-      {start, elem(whole, 1), "#{hour + @noon}時"}
+      {start, elem(whole, 1),
+       "#{hour + @noon}#{elem(Language.fetch!(:clock_marks, language), 0)}"}
     end
   end
 
@@ -269,7 +274,7 @@ defmodule Reckon.Temporal.ClockWords do
   defp date_before?(text, start, language) when trait?(language, :month_before_day) do
     text
     |> binary_part(0, start)
-    |> String.match?(@month_before)
+    |> String.match?(Language.fetch!(:clock_words_month_before, language))
   end
 
   defp date_before?(_text, _start, _language) do
@@ -281,9 +286,9 @@ defmodule Reckon.Temporal.ClockWords do
   defp runs_on?(text, %{"part" => part, start: start}, hour) do
     before = binary_part(text, 0, start)
 
-    (part in ["夜", "深夜"] and (hour < @night or hour == @noon) and
-       String.ends_with?(before, "の")) or
-      (part in ["朝", "夜"] and String.ends_with?(before, ["今", "昨", "明"]))
+    (part in @past_midnight and (hour < @night or hour == @noon) and
+       String.ends_with?(before, @part_of)) or
+      (part in @ends_in_a_word and String.ends_with?(before, @begins_a_word))
   end
 
   defp near_parts(text, language) do
@@ -309,7 +314,7 @@ defmodule Reckon.Temporal.ClockWords do
 
   # `this morning`, `ce matin`
   defp near_day(%{"day" => day}, today) do
-    if String.downcase(day) in ["", "this", "ce", "cet"] do
+    if String.downcase(day) in @this_day do
       today
     else
       day
@@ -347,7 +352,7 @@ defmodule Reckon.Temporal.ClockWords do
     nil
   end
 
-  defp minutes(%{"half" => "半"}) do
+  defp minutes(%{"half" => half}) when half != "" do
     30
   end
 

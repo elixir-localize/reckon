@@ -1,4 +1,4 @@
-defmodule Reckon.Tokenizer.JapaneseKilos do
+defmodule Reckon.Tokenizer.Kilos do
   @moduledoc false
 
   # `キロ`, which is a kilometre in `時速80キロ` and a kilogram in `体重70キロ`.
@@ -11,9 +11,9 @@ defmodule Reckon.Tokenizer.JapaneseKilos do
   import Reckon.Language, only: [trait?: 2]
 
   alias Localize.Unit
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
-  @word "キロ"
+  @words Language.words(:kilo_word)
 
   @doc false
   @spec mark([Token.t()], Locales.tag()) :: [Token.t()]
@@ -36,15 +36,17 @@ defmodule Reckon.Tokenizer.JapaneseKilos do
       |> Enum.zip(Enum.drop(tokens, 1))
       |> Enum.any?(fn {number, word} -> number.kind == :number and kilo?(word) end)
 
-    if counted? and not MapSet.member?(variables, @word) do
-      {:error, {:several_units, @word, "km", "kg"}}
+    word = Enum.find_value(tokens, &(kilo?(&1) && &1.source))
+
+    if counted? and not MapSet.member?(variables, word) do
+      {:error, {:several_units, word, "km", "kg"}}
     else
       :ok
     end
   end
 
   defp kilo?(%Token{kind: :word, source: source}) do
-    source == @word
+    source in @words
   end
 
   defp kilo?(_token) do

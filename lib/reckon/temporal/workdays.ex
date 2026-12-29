@@ -32,7 +32,7 @@ defmodule Reckon.Temporal.Workdays do
 
   """
 
-  alias Reckon.{Lexicon, Temporal, Token}
+  alias Reckon.{Lexicon, Locales, Said, Temporal, Token}
   alias Reckon.Temporal.Recurrence.Habits
   alias Reckon.Temporal.{Relative, Within}
   alias Reckon.Tokenizer.PartsOfDay
@@ -172,7 +172,7 @@ defmodule Reckon.Temporal.Workdays do
   # A position stands straight before the word for a working day, or before the
   # `の` of `最初の営業日`.
   defp positioned?(words, locale) do
-    words = Enum.reject(words, &(&1 == "の"))
+    words = Enum.reject(words, &(Said.role(&1, Locales.language(locale)) == :of))
 
     words
     |> Enum.zip(Enum.drop(words, 1))
@@ -294,8 +294,8 @@ defmodule Reckon.Temporal.Workdays do
   end
 
   # `金曜日まで何営業日`, `金曜日までの営業日数`
-  defp asked_after?([_date, %Token{source: "まで"}, %Token{source: asked} | _rest]) do
-    asked in ["何", "の"]
+  defp asked_after?([_date, %Token{said: :until}, %Token{said: asked} | _rest]) do
+    asked in [:what, :of]
   end
 
   defp asked_after?(_tokens) do

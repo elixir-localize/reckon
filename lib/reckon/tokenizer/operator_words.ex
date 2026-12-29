@@ -40,14 +40,16 @@ defmodule Reckon.Tokenizer.OperatorWords do
   @dashes ["–", "—"]
 
   # The Japanese verb comes last, after what it is done to: `12に5を足す`.
-  @sources ["に", "から", "を", "より"]
-  @objects ["を", "で", "に"]
+  @sources Language.words(:operator_words_sources)
+  @objects Language.words(:operator_words_objects)
 
   # What Japanese counts people with: `90ユーロを3人で割る`.
-  @people ["人", "名"]
+  @people Language.words(:operator_words_people)
 
   # What it counts things with: `450円が3個`.
-  @counters ~w(個 コ こ つ 枚 本 冊 杯 台 皿 袋 箱 着 足 匹 泊 回 人 名 人分 缶 玉 切れ セット)
+  @counters Language.words(:operator_words_counters)
+
+  @of_joined Language.words(:operator_words_of_joined)
 
   @lengths ~w(minute hour day week month quarter year)
 
@@ -59,7 +61,7 @@ defmodule Reckon.Tokenizer.OperatorWords do
       names: names,
       signs: signs(locale),
       articles: Language.fetch!(:operator_words_articles, Locales.language(locale)),
-      japanese?: trait?(Locales.language(locale), :particles),
+      particles?: trait?(Locales.language(locale), :particles),
       locale: locale,
       counted?: false
     })
@@ -147,7 +149,7 @@ defmodule Reckon.Tokenizer.OperatorWords do
     minus = for {word, :minus} <- Lexicon.operator_words(locale), do: word
 
     Language.fetch!(:operator_words_signs, Locales.language(locale)) ++
-      (minus -- ["less", "weniger", "引く", "ひく"])
+      (minus -- Language.words(:operator_words_no_dash))
   end
 
   defp between(_tokens, nil, _context) do
@@ -185,7 +187,7 @@ defmodule Reckon.Tokenizer.OperatorWords do
     end
   end
 
-  defp between(tokens, before, %{japanese?: true} = context) do
+  defp between(tokens, before, %{particles?: true} = context) do
     with :error <- so_many(tokens, before),
          :error <- reversed(tokens, before, context),
          :error <- verb_last(tokens, before, context) do
@@ -342,7 +344,7 @@ defmodule Reckon.Tokenizer.OperatorWords do
     end
   end
 
-  defp name(taken, %{japanese?: true}) do
+  defp name(taken, %{particles?: true}) do
     Enum.map_join(taken, "", & &1.source)
   end
 
@@ -494,10 +496,10 @@ defmodule Reckon.Tokenizer.OperatorWords do
 
   # `450円が3個`, `450円で3個`
   defp so_many(
-         [%Token{source: source} = particle, %Token{kind: :number} = count, counter | rest],
+         [%Token{said: said} = particle, %Token{kind: :number} = count, counter | rest],
          %Token{kind: :money}
        )
-       when source in ["が", "を", "で"] do
+       when said in [:subject, :object, :by] do
     if counter.source in @counters and ends?(rest) do
       {:ok, times(particle), [count, counter | rest]}
     else
@@ -506,30 +508,25 @@ defmodule Reckon.Tokenizer.OperatorWords do
   end
 
   # `100円のりんご3個`
-  defp so_many([%Token{source: "の"} = particle | rest], %Token{kind: :money}) do
-    {things, counted} = Enum.split_while(rest, &(&1.kind == :word and &1.source != "を"))
-
-    case {things, count_after(counted)} do
-      {[_ | _], {:ok, count}} -> {:ok, times(particle), things ++ count}
-      _no_count -> :error
-    end
+  defp so_many([%Token{said: :of} | _things] = tokens, %Token{kind: :money}) do
+    things_of(tokens)
   end
 
   # The segmenter reads the `のり` of `100円のりんご3個` as a word, which is not the
   # particle and the beginning of an apple.
-  defp so_many([%Token{kind: :word, source: "の" <> _joined} | _rest] = tokens, %Token{
-         kind: :money
-       }) do
-    particle = Token.new(:word, "の", "の")
-
-    with {:ok, operator, counted} <- so_many([particle | tokens], %Token{kind: :money}) do
-      {:ok, %{operator | source: ""}, counted}
+  defp so_many([%Token{kind: :word, source: source} | _rest] = tokens, %Token{kind: :money}) do
+    if String.starts_with?(source, @of_joined) do
+      with {:ok, operator, counted} <- things_of(tokens) do
+        {:ok, %{operator | source: "", said: nil}, counted}
+      end
+    else
+      :error
     end
   end
 
   # `月100ユーロを5年`, whose rate is in months that nobody wrote.
   defp so_many(
-         [%Token{source: "を"} = particle, %Token{kind: :number}, %Token{kind: :unit} = unit | _] =
+         [%Token{said: :object} = particle, %Token{kind: :number}, %Token{kind: :unit} = unit | _] =
            tokens,
          %Token{kind: :unit, source: ""}
        ) do
@@ -544,7 +541,19 @@ defmodule Reckon.Tokenizer.OperatorWords do
     :error
   end
 
-  defp count_after([%Token{source: "を"} | counted]) do
+  defp things_of([particle | _rest] = tokens) do
+    {things, counted} =
+      tokens
+      |> Enum.drop_while(&(&1.said == :of))
+      |> Enum.split_while(&(&1.kind == :word and &1.said != :object))
+
+    case {things, count_after(counted)} do
+      {[_ | _], {:ok, count}} -> {:ok, times(particle), things ++ count}
+      _no_count -> :error
+    end
+  end
+
+  defp count_after([%Token{said: :object} | counted]) do
     count_after(counted)
   end
 
@@ -671,7 +680,7 @@ defmodule Reckon.Tokenizer.OperatorWords do
   end
 
   # `5000円から1000円引く`
-  defp object([%Token{source: "引く"} | _rest] = verb) do
+  defp object([%Token{said: :less} | _rest] = verb) do
     {:ok, nil, verb}
   end
 

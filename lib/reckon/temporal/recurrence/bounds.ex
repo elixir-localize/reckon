@@ -113,7 +113,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     tokens
     |> Enum.take(index)
     |> Enum.reverse()
-    |> Enum.drop_while(&(&1.source in ["の", "に", "まで"]))
+    |> Enum.drop_while(&(&1.said in [:of, :at, :until]))
     |> List.first()
     |> date_said?()
   end
@@ -479,7 +479,9 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   end
 
   defp listed?(_ends, tokens, index, _last, _locale) do
-    index > 0 and Enum.at(tokens, index - 1).source in ["から" | @dashes]
+    before = Enum.at(tokens, index - 1)
+
+    index > 0 and (before.said == :from or before.source in @dashes)
   end
 
   defp weekday_target?(target) do
@@ -487,7 +489,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   end
 
   defp daily?(tokens) do
-    Enum.any?(tokens, &((&1.kind == :unit and &1.value == "day") or &1.source == "毎日"))
+    Enum.any?(tokens, &((&1.kind == :unit and &1.value == "day") or &1.said == :every_day))
   end
 
   # What a bound begins, for the word that ends it.
@@ -594,7 +596,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     end
   end
 
-  defp named([%Token{kind: :number, value: day}, %Token{source: "日"} | _rest], _locale)
+  defp named([%Token{kind: :number, value: day}, %Token{said: :day} | _rest], _locale)
        when day in 1..31 do
     {%{calendar: Calendar.ISO, day: day}, 2}
   end
@@ -769,7 +771,7 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     |> Enum.with_index()
     |> Enum.map(fn {token, index} ->
       if taken?(bounds, index) do
-        %{token | kind: :word, value: "", source: ""}
+        %{token | kind: :word, value: "", source: "", said: nil}
       else
         token
       end

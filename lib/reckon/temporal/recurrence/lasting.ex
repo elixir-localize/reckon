@@ -10,7 +10,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Said, Token}
 
   @units ["day", "week", "month", "quarter", "year"]
 
@@ -18,7 +18,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   @minutes_a_day 24 * 60
 
   # `3週間ごと` and `every 3 weeks` are how far apart the dates are.
-  @apart ~w(ごと 毎 おき)
+  @apart Language.words(:lasting_apart)
 
   @most_times 10_000
   @last_year 9999
@@ -233,7 +233,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   end
 
   defp blank(token) do
-    %{token | kind: :word, value: "", source: "", alternatives: []}
+    %{token | kind: :word, value: "", source: "", said: nil, alternatives: []}
   end
 
   defp length_at(tokens, seen, context) do
@@ -343,7 +343,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   # `3週間`, whose unit has the word in it.
   defp marked?([_number, %Token{source: source} | _rest], %{language: language})
        when trait?(language, :particles) do
-    String.ends_with?(source, "間")
+    Said.ends_with?(source, :between, language)
   end
 
   defp marked?(_tokens, _context) do

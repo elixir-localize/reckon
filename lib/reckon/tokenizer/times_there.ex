@@ -21,8 +21,8 @@ defmodule Reckon.Tokenizer.TimesThere do
   # Before a time, `at 6pm` and `a las 18:00`.
 
   # Between a place and its time in Japanese, and what follows the first of two times.
-  @joiners ~w(の で 時間 は)
-  @from ~w(から より)
+  @joiners Language.words(:times_there_joiners)
+  @from Language.words(:times_there_from)
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -115,10 +115,10 @@ defmodule Reckon.Tokenizer.TimesThere do
   end
 
   # `18時にベルリンで`
-  defp place_first([%Token{} = time, %Token{source: "に"} = at, place, last], locale) do
+  defp place_first([%Token{} = time, %Token{said: :at} = at, place, last], locale) do
     zone = zone(place, locale)
 
-    if timed?(time) and last.source == "で" and is_binary(zone) do
+    if timed?(time) and last.said == :by and is_binary(zone) do
       [in_zone(time, zone, [time, at, place, last])]
     else
       [time, at, place, last]

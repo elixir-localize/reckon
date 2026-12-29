@@ -1,4 +1,4 @@
-defmodule Reckon.Tokenizer.KanjiNumerals do
+defmodule Reckon.Language.KanjiNumerals do
   @moduledoc false
 
   # Japanese numbers written in characters, put into digits: `二万五千円`,

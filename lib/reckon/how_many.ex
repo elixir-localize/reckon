@@ -14,7 +14,7 @@ defmodule Reckon.HowMany do
   alias Reckon.Temporal.Within
   alias Reckon.Tree.Build
 
-  @numbers_of %{"日数" => "day", "週数" => "week"}
+  @numbers_of Language.entries(:how_many_numbers_of)
 
   @day_long ~w(day week)
 
@@ -41,10 +41,10 @@ defmodule Reckon.HowMany do
 
   # `1週間は何時間`, `6月は何日`
   defp asked(tokens, language, context) when trait?(language, :particles) do
-    {held, rest} = Enum.split_while(tokens, &(&1.source not in ["は", "に"]))
+    {held, rest} = Enum.split_while(tokens, &(&1.said not in [:topic, :at]))
 
     case rest do
-      [_particle, %Token{source: "何"}, %Token{kind: :unit, value: unit} | rest] ->
+      [_particle, %Token{said: :what}, %Token{kind: :unit, value: unit} | rest] ->
         if Enum.all?(rest, &(&1.source in Language.fetch!(:how_many_trailing, language))) do
           held(held, unit, context)
         else
@@ -138,7 +138,7 @@ defmodule Reckon.HowMany do
   end
 
   # `2027年`, which is the year, `2 weeks`, `a week`, and `June`.
-  defp held([%Token{kind: :number, value: year} = token, %Token{source: "年"}], unit, context)
+  defp held([%Token{kind: :number, value: year} = token, %Token{said: :year}], unit, context)
        when year in @years do
     period([token], unit, context)
   end

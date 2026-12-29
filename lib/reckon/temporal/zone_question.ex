@@ -15,6 +15,8 @@ defmodule Reckon.Temporal.ZoneQuestion do
   alias Reckon.Temporal.Zones
   alias Reckon.Tree.Build
 
+  @opening_words ~r/^(?:#{Language.pattern(:zone_question_openings)}) /u
+
   @marks ["?", "？", "."]
 
   @type place :: Zones.t()
@@ -66,7 +68,7 @@ defmodule Reckon.Temporal.ZoneQuestion do
     words
     |> Enum.map_join(" ", &String.downcase(&1.source))
     |> String.replace("’", "'")
-    |> String.replace(~r/^(?:the|der|die|la|le|what is the|how many|wie viele) /u, "")
+    |> String.replace(@opening_words, "")
   end
 
   # ── One time in two places ──
@@ -83,10 +85,10 @@ defmodule Reckon.Temporal.ZoneQuestion do
   end
 
   # `ロンドン時間の15時を東京で`
-  defp carried([%Token{kind: :zone} = from, %Token{source: "時間"} | rest]) do
+  defp carried([%Token{kind: :zone} = from, %Token{said: :hours} | rest]) do
     case Enum.reject(rest, &(&1.value == :of_reversed)) do
       [%Token{kind: :temporal} = time, %Token{value: :to}, %Token{kind: :zone} = to | more] ->
-        if Enum.all?(more, &(&1.value == :to or &1.source in ["で", "に"])) do
+        if Enum.all?(more, &(&1.value == :to or &1.said in [:by, :at])) do
           in_other_place(time, from, to)
         else
           :error
@@ -103,7 +105,7 @@ defmodule Reckon.Temporal.ZoneQuestion do
 
   # `ベルリン時間9時から17時`, and `をニューヨークで` after it.
   defp span_there([%Token{kind: :zone} = place, joiner | rest]) do
-    if joiner.source == "時間" or joiner.value == :of_reversed do
+    if joiner.said == :hours or joiner.value == :of_reversed do
       span_there(place, Enum.reject(rest, &(&1.value == :of_reversed)))
     else
       :error
@@ -116,7 +118,7 @@ defmodule Reckon.Temporal.ZoneQuestion do
 
   defp span_there(place, [
          %Token{kind: :temporal} = from,
-         %Token{source: "から"},
+         %Token{said: :from},
          %Token{kind: :temporal} = to | rest
        ]) do
     if timed?(from.value) and timed?(to.value) do
@@ -133,7 +135,7 @@ defmodule Reckon.Temporal.ZoneQuestion do
   end
 
   defp on_clock(span, rest) do
-    case Enum.reject(rest, &(&1.source in ["まで", "を", "で", "に", "は"])) do
+    case Enum.reject(rest, &(&1.said in [:until, :object, :by, :at, :topic])) do
       [] -> {:ok, span}
       [%Token{kind: :zone, value: zone}] -> {:ok, {:convert, span, Build.zone(zone)}}
       _more -> :error

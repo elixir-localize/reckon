@@ -6,22 +6,23 @@ defmodule Reckon.Tokenizer.MovedDates do
   # with a word for `from`, so the line is put in the order that `3 days after
   # June 1` is read in.
 
-  alias Reckon.Token
+  alias Reckon.{Language, Token}
 
   @directions [:after, :before]
-  @from ["から", "より"]
+  @from Language.words(:moved_dates_from)
+  @lasting Language.words(:moved_dates_lasting)
   @lengths ~w(day week month year)
-  @every ~w(毎年 毎月 毎週)
+  @every Language.words(:moved_dates_every)
 
   @doc false
   @spec arrange([Token.t()]) :: [Token.t()]
   # `毎年6月5日から3日間`, `毎月5日から3日間` are how long each lasts.
   def arrange([%Token{source: every} = first, %Token{} = day | rest]) when every in @every do
-    {mark, after_day} = Enum.split_while(rest, &(day.kind == :number and &1.source == "日"))
+    {mark, after_day} = Enum.split_while(rest, &(day.kind == :number and &1.said == :day))
 
     case after_day do
-      [%Token{source: "から"}, number, %Token{kind: :unit} = unit | more] ->
-        if String.ends_with?(unit.source, "間") do
+      [%Token{said: :from}, number, %Token{kind: :unit} = unit | more] ->
+        if String.ends_with?(unit.source, @lasting) do
           [first, day | mark] ++ [number, unit | arrange(more)]
         else
           [first | arrange([day | rest])]

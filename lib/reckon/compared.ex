@@ -13,9 +13,11 @@ defmodule Reckon.Compared do
   alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Tree.Build
 
-  @of_whole ["のうち", "の中の"]
+  @of_whole Language.words(:compared_of_whole)
 
-  @adjectives ~w(prozentuale prozentualer prozentual porcentual)
+  @after_elision ~r/(?<=^#{Language.pattern(:compared_elided_article)})/u
+  @percent Language.words(:compared_percent)
+  @adjectives Language.words(:compared_adjectives)
 
   # The words that may stand around the two values of a change.
   @around Language.words(:compared_around) ++ ~w(%)
@@ -153,7 +155,7 @@ defmodule Reckon.Compared do
   end
 
   defp percent?(word, locale) do
-    word in ["%", "percent", "prozent"] or Lexicon.percent?(word, locale)
+    word == "%" or word in @percent or Lexicon.percent?(word, locale)
   end
 
   # `the price change from 50 to 60 percent` is about something else.
@@ -171,7 +173,7 @@ defmodule Reckon.Compared do
 
   # `d'augmentation`
   defp elided(word) do
-    case String.split(word, ~r/(?<=^[dl]['’])/u, parts: 2) do
+    case String.split(word, @after_elision, parts: 2) do
       [article, rest] -> [String.replace(article, "’", "'"), rest]
       [word] -> [word]
     end

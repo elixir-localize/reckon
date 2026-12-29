@@ -49,7 +49,20 @@ defmodule Reckon.Tokenizer do
   import Reckon.Language, only: [trait?: 2]
 
   alias Almanac.Text
-  alias Reckon.{Currency, Language, Lexicon, Locales, NamedValues, Plain, SalesTax, Token, Units}
+
+  alias Reckon.{
+    Currency,
+    Language,
+    Lexicon,
+    Locales,
+    NamedValues,
+    Plain,
+    Said,
+    SalesTax,
+    Token,
+    Units
+  }
+
   alias Reckon.Sky.Place
   alias Reckon.Temporal.{ClockWords, Scanner, TimeRange, Week, Zones}
 
@@ -77,7 +90,7 @@ defmodule Reckon.Tokenizer do
     HolidayNames,
     HourOrNow,
     ImpossibleDates,
-    JapaneseKilos,
+    Kilos,
     LengthMarks,
     Moments,
     MoneyPeriods,
@@ -171,6 +184,9 @@ defmodule Reckon.Tokenizer do
 
   # The days that some language names in words that each mean another: `pasado
   # mañana`, `the day before yesterday`.
+  # The day before yesterday where it is said as the side of a day and that day.
+  @days_before_yesterday Enum.map(Language.table(:day_before_yesterday), &elem(&1, 1))
+  @spans_until Language.words(:spans_until)
   @days_in_words [:day_before_yesterday, :day_after_tomorrow]
 
   # The bracket of `[€2 + €3]` and of `3 km]`, and the root of `√€16`.
@@ -243,11 +259,6 @@ defmodule Reckon.Tokenizer do
   # the week a `Tempo` holds.
   @periods %{"month" => :month, "year" => :year, "quarter" => :quarter}
 
-  # Languages written without word spaces. Splitting on whitespace yields one
-  # enormous token, so these are segmented against the locale's own vocabulary
-  # instead.
-  @unspaced ~w(ja zh th ko lo km my)a
-
   @doc """
   Tokenizes a line of text.
 
@@ -315,6 +326,7 @@ defmodule Reckon.Tokenizer do
       input
       |> Scanner.scan([{:locale, locale} | Keyword.take(options, [:reference_date])])
       |> place_chunks(locale)
+      |> Said.mark(locale)
       |> DeclaredNames.join(Keyword.get(options, :variables, []), input)
       |> NamedValues.put(Keyword.get(options, :values, %{}))
       |> HourOrNow.join(locale)
@@ -330,17 +342,19 @@ defmodule Reckon.Tokenizer do
       |> Scales.join(locale, &classify(&1, locale))
       |> mark_ranges()
       |> join_line_references(locale)
-      |> join_working_days()
+      |> join_working_days(locale)
       |> join_minutes(locale)
+      |> Said.mark(locale)
       |> join_units(locale)
       |> AskedUnits.split(locale)
       |> mark_unit_words(locale)
-      |> JapaneseKilos.mark(locale)
+      |> Kilos.mark(locale)
       |> EverydayUnits.join(locale)
       |> before_yesterday()
       |> mark_prepositions(locale)
       |> mark_inches()
       |> WrittenOrdinals.join(locale)
+      |> Said.mark(locale)
       |> HalvedMonths.mark(locale)
       |> PeriodParts.join(locale)
       |> PeriodEdges.join(locale)
@@ -352,6 +366,7 @@ defmodule Reckon.Tokenizer do
       |> NamedDays.join(locale)
       |> mark_spans(locale)
       |> PeriodDays.join(locale)
+      |> Said.mark(locale)
       # After days, since `a third of the month` is the 3rd.
       |> Shares.join(locale)
       |> WeekdayOnDay.join(locale)
@@ -363,6 +378,7 @@ defmodule Reckon.Tokenizer do
       |> PartsOfDay.join(locale, Keyword.get(options, :variables, []))
       |> TimeOfDay.join(input, locale)
       |> FromDay.join(locale)
+      |> Said.mark(locale)
       |> join_percentages(locale)
       |> join_money(locale)
       |> CurrencyNames.join(locale)
@@ -381,7 +397,9 @@ defmodule Reckon.Tokenizer do
       |> CityNames.join(locale)
       |> Moments.hours_apart()
       |> SaidWith.join(locale)
+      |> Said.mark(locale)
       |> SpokenSums.join(locale)
+      |> Said.mark(locale)
       |> AroundAmounts.join(locale)
       |> PerThing.join(locale, Keyword.get(options, :variables, []))
       |> Brackets.join(Keyword.get(options, :variables, []))
@@ -394,6 +412,7 @@ defmodule Reckon.Tokenizer do
       |> mark_currency_names(locale)
       |> mark_preferences(locale)
       |> Everyday.mark()
+      |> Said.mark(locale)
       |> place_in_original(clocks)
       |> place_in_original(spelled)
       |> place_in_originals(replaced)
@@ -544,7 +563,7 @@ defmodule Reckon.Tokenizer do
          ],
          locale
        )
-       when source in ["until", "till"] do
+       when source in @spans_until do
     [from, %{word | kind: :keyword, value: :to} | mark_spans([to | rest], locale)]
   end
 
@@ -554,8 +573,8 @@ defmodule Reckon.Tokenizer do
            %Token{kind: :temporal} = from,
            %Token{value: joiner} = word,
            %Token{kind: :temporal} = to,
-           %Token{source: "の"} = particle,
-           %Token{source: "間"} = between | rest
+           %Token{said: :of} = particle,
+           %Token{said: :between} = between | rest
          ],
          locale
        )
@@ -564,8 +583,8 @@ defmodule Reckon.Tokenizer do
       from,
       %{word | kind: :keyword, value: :to},
       to,
-      %{particle | kind: :word, value: "の"},
-      %{between | kind: :word, value: "間", alternatives: []} | mark_spans(rest, locale)
+      %{particle | kind: :word, value: particle.source},
+      %{between | kind: :word, value: between.source, alternatives: []} | mark_spans(rest, locale)
     ]
   end
 
@@ -751,7 +770,7 @@ defmodule Reckon.Tokenizer do
   end
 
   # `9時から17時` and `6月1日から6月15日`.
-  defp range_dash?(from, %Token{source: "から"}, to) do
+  defp range_dash?(from, %Token{said: :from}, to) do
     same_kind?(from.value, to.value, :hour) or same_kind?(from.value, to.value, :day) or
       (match?(%{day: _day}, from.value) and match?({:deictic, _day}, to.value))
   end
@@ -1110,22 +1129,21 @@ defmodule Reckon.Tokenizer do
   # a number, and `par` in `mètres par seconde` an operator.
   # The segmenter splits `営業日`, a working day, and its `日` would be a day.
   # `営業日数` is how many of them.
-  defp join_working_days([
-         %Token{kind: :word, source: "営業"} = working,
-         %Token{source: day_word} = day | rest
-       ])
-       when day_word in ["日", "日数"] do
-    [
-      Token.covering(Token.new(:word, "営業日", "営業日"), [working, day])
-      | join_working_days(rest)
-    ]
+  defp join_working_days(
+         [%Token{kind: :word, said: :working} = working, %Token{said: said} = day | rest],
+         locale
+       )
+       when said in [:day, :number_of_days] do
+    whole = Said.token(:business_day, Locales.language(locale))
+
+    [Token.covering(whole, [working, day]) | join_working_days(rest, locale)]
   end
 
-  defp join_working_days([token | rest]) do
-    [token | join_working_days(rest)]
+  defp join_working_days([token | rest], locale) do
+    [token | join_working_days(rest, locale)]
   end
 
-  defp join_working_days([]) do
+  defp join_working_days([], _locale) do
     []
   end
 
@@ -1312,21 +1330,33 @@ defmodule Reckon.Tokenizer do
   # is a day by itself.
   defp before_yesterday([
          %Token{kind: :unit} = unit,
-         %Token{value: {:deictic, :day_before_yesterday}, source: source, start: start} = day
+         %Token{value: {:deictic, :day_before_yesterday}, start: start} = day
          | rest
-       ])
-       when source in ["antes de ayer", "Antes de ayer"] do
-    before = %{Token.new(:keyword, :before, "antes de") | start: start, length: 8}
+       ]) do
+    case Enum.find(
+           @days_before_yesterday,
+           &(Enum.join(Tuple.to_list(&1), " ") == String.downcase(day.source))
+         ) do
+      {before, yesterday} ->
+        side = %{
+          Token.new(:keyword, :before, before)
+          | start: start,
+            length: String.length(before)
+        }
 
-    ayer = %{
-      day
-      | value: {:deictic, :yesterday},
-        source: "ayer",
-        start: start && start + 9,
-        length: 4
-    }
+        day = %{
+          day
+          | value: {:deictic, :yesterday},
+            source: yesterday,
+            start: start && start + String.length(before) + 1,
+            length: String.length(yesterday)
+        }
 
-    [unit, before, ayer | before_yesterday(rest)]
+        [unit, side, day | before_yesterday(rest)]
+
+      nil ->
+        [unit, day | before_yesterday(rest)]
+    end
   end
 
   defp before_yesterday([token | rest]) do
@@ -2198,7 +2228,7 @@ defmodule Reckon.Tokenizer do
       Map.has_key?(@operators, piece) or Map.has_key?(@fractions, piece) or piece == "->" ->
         [piece]
 
-      Locales.language(locale) in @unspaced ->
+      trait?(Locales.language(locale), :unspaced) ->
         piece
         |> String.split(~r/\s+/, trim: true)
         |> Enum.flat_map(&String.split(&1, @degrees, include_captures: true, trim: true))
@@ -2236,7 +2266,7 @@ defmodule Reckon.Tokenizer do
     case Unicode.String.split(text, break: :word, locale: language, trim: true) do
       pieces when is_list(pieces) ->
         pieces
-        |> whole_particle()
+        |> repaired(locale)
         |> Enum.flat_map(&split_compound(&1, locale))
 
       # The dictionaries are downloaded rather than vendored, so a checkout
@@ -2248,41 +2278,16 @@ defmodule Reckon.Tokenizer do
     end
   end
 
-  # `5000円から` comes back as `円か` and `ら`, since `円か` is a word.
-  defp whole_particle([before, "ら" | rest]) do
-    if String.ends_with?(before, "か") and before != "か" do
-      [String.trim_trailing(before, "か"), "から" | whole_particle(rest)]
-    else
-      [before, "ら" | whole_particle(rest)]
-    end
-  end
+  # The words that the dictionary cuts in the wrong place, `円か` and `ら` of `5000円から`.
+  # They hold no spaces, so they are repaired as one text with a space between them.
+  defp repaired(pieces, locale) do
+    repairs = Language.get(:segments_repaired, Locales.language(locale), [])
 
-  # `今まで` is a word, and in `9時から今まで` the end of a span.
-  defp whole_particle(["から", "今まで" | rest]) do
-    ["から", "今", "まで" | whole_particle(rest)]
-  end
-
-  # `5日毎週月曜日` comes back as `日毎`, `週` and `月曜日`.
-  defp whole_particle([counted, period | rest])
-       when counted in ["日毎", "週毎", "月毎", "年毎"] and period in ["日", "週", "月", "年"] do
-    [String.trim_trailing(counted, "毎"), "毎" <> period | whole_particle(rest)]
-  end
-
-  # `3か月間` comes back as `か月` and `間`, which is also an old unit of length.
-  defp whole_particle([piece, "間" | rest]) do
-    if String.ends_with?(piece, ["月", "四半期"]) do
-      [piece <> "間" | whole_particle(rest)]
-    else
-      [piece, "間" | whole_particle(rest)]
-    end
-  end
-
-  defp whole_particle([piece | rest]) do
-    [piece | whole_particle(rest)]
-  end
-
-  defp whole_particle([]) do
-    []
+    repairs
+    |> Enum.reduce(Enum.join(pieces, " "), fn {pattern, repair}, text ->
+      String.replace(text, pattern, repair)
+    end)
+    |> String.split()
   end
 
   # Repairs a compound the dictionary keeps whole.

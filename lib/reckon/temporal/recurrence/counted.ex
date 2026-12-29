@@ -7,16 +7,13 @@ defmodule Reckon.Temporal.Recurrence.Counted do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Said, Token}
   alias Reckon.Temporal.Recurrence.WeekdayList
 
+  @weekends Language.words(:counted_weekends)
+
   # `2日毎`, whose unit the dictionary joins to the word after it.
-  @joined %{
-    "日毎" => {"day", "日"},
-    "週毎" => {"week", "週"},
-    "月毎" => {"month", "月"},
-    "年毎" => {"year", "年"}
-  }
+  @joined Language.entries(:counted_unit_and_every)
 
   @doc false
   @spec arrange([Token.t()], Locales.tag()) :: [Token.t()]
@@ -106,17 +103,17 @@ defmodule Reckon.Temporal.Recurrence.Counted do
          _locale
        )
        when trait?(language, :particles) do
-    rest = Enum.reject(rest, &(&1.source == "に"))
+    rest = Enum.reject(rest, &(&1.said == :at))
 
     cond do
       # `1週間ごと100` is a hundred for each.
       amount?(rest, unit) ->
         tokens
 
-      apart.source in ["ごと", "毎"] ->
+      apart.said in [:each, :every] ->
         [every(language), count, unit | rest]
 
-      apart.source == "おき" and unit.value == "day" ->
+      apart.said == :apart and unit.value == "day" ->
         [every(language), one_more(count), unit | rest]
 
       true ->
@@ -127,23 +124,23 @@ defmodule Reckon.Temporal.Recurrence.Counted do
   # `次の3回の月曜日`
   defp arranged(
          [
-           %Token{source: next},
+           %Token{said: next},
            %Token{value: :of_reversed},
            %Token{kind: :number} = count,
-           %Token{source: "回"} = times,
+           %Token{said: :times} = times,
            %Token{value: :of_reversed},
            %Token{kind: :temporal, value: %{day_of_week: _weekday}} = weekday | rest
          ],
          language,
          _locale
        )
-       when next in ["次", "今後"] and trait?(language, :particles) do
-    [%{every(language) | source: "毎週"}, weekday, count, times | rest]
+       when next in [:next, :from_now] and trait?(language, :particles) do
+    [%{every(language) | said: :every_week}, weekday, count, times | rest]
   end
 
   # `6月1日から3日ごと`
   defp arranged(
-         [%Token{kind: :temporal} = from, %Token{source: "から"} = particle | [_ | _] = rest],
+         [%Token{kind: :temporal} = from, %Token{said: :from} = particle | [_ | _] = rest],
          language,
          locale
        )
@@ -156,11 +153,11 @@ defmodule Reckon.Temporal.Recurrence.Counted do
   end
 
   # The 15 of `2ヶ月ごとの15日` is a day of the month, and the 3 of `3回` how often.
-  defp amount?([%Token{kind: :number}, %Token{source: "日"} | rest], %Token{value: "month"} = unit) do
+  defp amount?([%Token{kind: :number}, %Token{said: :day} | rest], %Token{value: "month"} = unit) do
     amount?(rest, unit)
   end
 
-  defp amount?([%Token{kind: :number}, %Token{source: "回"} | rest], unit) do
+  defp amount?([%Token{kind: :number}, %Token{said: :times} | rest], unit) do
     amount?(rest, unit)
   end
 
@@ -214,7 +211,7 @@ defmodule Reckon.Temporal.Recurrence.Counted do
   end
 
   defp repeats?(%Token{kind: :word, source: source}) do
-    String.downcase(source) in ["week-end", "weekend"]
+    String.downcase(source) in @weekends
   end
 
   defp repeats?(%Token{kind: kind, value: value}) do
@@ -222,6 +219,8 @@ defmodule Reckon.Temporal.Recurrence.Counted do
   end
 
   defp every(language) do
-    Token.new(:word, "", Language.fetch!(:counted_every, language))
+    every = Language.fetch!(:counted_every, language)
+
+    %{Token.new(:word, "", every) | said: Said.role(every, language)}
   end
 end

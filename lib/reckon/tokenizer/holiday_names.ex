@@ -12,7 +12,7 @@ defmodule Reckon.Tokenizer.HolidayNames do
   # A holiday before another word is what that word is of, as in `Christmas dinner`,
   # and stays a word.
 
-  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Said, Token}
   alias Reckon.Temporal.Holidays
   alias Reckon.Temporal.Recurrence.{DayParts, Lasting}
 
@@ -21,16 +21,15 @@ defmodule Reckon.Tokenizer.HolidayNames do
   # The longest name that is looked for, in characters.
   @longest 40
 
-  # Punctuation, and what Japanese writes after a noun, `クリスマスまであと何日`.
-  @no_noun ~r/^(?:\p{P}+|\p{Hiragana}.*|[前後何毎今来昨].*)$/u
+  @punctuation ~r/^\p{P}+$/u
 
   # The mark before a name or after it is no part of it: `Christmas - today`.
   @whole ~r/^[\p{L}\p{N}](?:.*[\p{L}\p{N}])?$/u
 
   @with_year ~r/^(.*\D) ([1-9]\d{3})$/u
 
-  # What a day is moved by in Japanese: `母の日の翌朝`, `クリスマスの前の晩`.
-  @beside_a_day ~w(前 後 次 翌 翌日 前日 翌朝 翌晩 前夜)
+  # What a day is moved by after its name: `母の日の翌朝`, `クリスマスの前の晩`.
+  @beside_a_day Language.words(:holiday_names_beside_a_day)
 
   @doc false
   @spec join([Token.t()], Locales.tag(), keyword()) :: [Token.t()]
@@ -52,9 +51,20 @@ defmodule Reckon.Tokenizer.HolidayNames do
     end
   end
 
+  defp no_noun?(source, context) do
+    Regex.match?(@punctuation, source) or
+      case Language.fetch(:holiday_names_no_noun, Locales.language(context.locale)) do
+        {:ok, pattern} -> Regex.match?(pattern, source)
+        :error -> false
+      end
+  end
+
   # `every Christmas except 2028`
   defp excepting(locale) do
-    for {[word | _more], _kind} <- Lexicon.exceptions(locale), word != "を" do
+    language = Locales.language(locale)
+
+    for {[word | _more], _kind} <- Lexicon.exceptions(locale),
+        Said.role(word, language) != :object do
       word
     end
   end
@@ -160,7 +170,7 @@ defmodule Reckon.Tokenizer.HolidayNames do
 
   # `母の日の花`, where `母の日の3日前` and `母の日の朝` are days.
   defp day_meant?(
-         [%Token{source: "の"}, %Token{kind: :word, source: source} = word | _rest],
+         [%Token{said: :of}, %Token{kind: :word, source: source} = word | _rest],
          context
        ) do
     source in @beside_a_day or
@@ -171,7 +181,7 @@ defmodule Reckon.Tokenizer.HolidayNames do
   defp day_meant?([%Token{kind: kind, source: source} | _rest], context)
        when kind in [:word, :unit] do
     String.downcase(source) in context.follows or
-      (kind == :word and Regex.match?(@no_noun, source))
+      (kind == :word and no_noun?(source, context))
   end
 
   defp day_meant?([%Token{kind: kind} | _rest], _context) do

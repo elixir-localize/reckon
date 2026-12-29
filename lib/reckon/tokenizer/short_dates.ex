@@ -11,7 +11,7 @@ defmodule Reckon.Tokenizer.ShortDates do
   alias Reckon.{Language, Locales, Plain}
   alias Reckon.Tokenizer.Spelled
 
-  @before_day ~r/(?<![\p{L}\p{N}])(sept?)\.? (?=\d{1,2}(?!\d))/iu
+  @before_day ~r/(?<![\p{L}\p{N}])(#{Language.pattern(:short_dates_before_day)})\.? (?=\d{1,2}(?!\d))/iu
   @before_year ~r/(?<![\p{L}\p{N}])(\p{L}{3,4})\.? (?=[12]\d{3}(?!\d))/iu
 
   # `2027/06/05`, which is a date in every language. `2027/6` is a fraction.

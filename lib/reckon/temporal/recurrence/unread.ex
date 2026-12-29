@@ -21,8 +21,9 @@ defmodule Reckon.Temporal.Recurrence.Unread do
 
   @articles Language.words(:unread_articles)
 
-  @japanese_ends ~w(末 末日)
-  @period_ends ~w(月末 年末)
+  @day_articles Language.words(:unread_day_articles)
+  @ends Language.words(:unread_ends)
+  @period_ends Language.words(:unread_period_ends)
 
   @doc false
   @spec day?([Token.t()], {String.t(), pos_integer()} | nil, Locales.tag()) :: boolean()
@@ -32,7 +33,7 @@ defmodule Reckon.Temporal.Recurrence.Unread do
     yearly? = not weekday? and (is_nil(spacing) or match?({:year, _interval}, spacing))
 
     unused_day?(tokens, yearly?, locale) or misplaced?(tokens, locale) or
-      japanese?(tokens, spacing, locale)
+      by_particles?(tokens, spacing, locale)
   end
 
   # Only a repeat by the year has a use for a date.
@@ -122,7 +123,8 @@ defmodule Reckon.Temporal.Recurrence.Unread do
 
   defp without_articles(tokens, locale) do
     Enum.drop_while(tokens, fn token ->
-      word(token) in ["の", ",", "、" | Lexicon.date_articles(locale)] or word(token) in @articles
+      token.said == :of or word(token) in [",", "、" | Lexicon.date_articles(locale)] or
+        word(token) in @articles
     end)
   end
 
@@ -193,7 +195,7 @@ defmodule Reckon.Temporal.Recurrence.Unread do
          tokens
          |> Enum.chunk_every(3, 1, :discard)
          |> Enum.any?(fn [before, article, number] ->
-           word(article) in ["le", "el"] and day_number?(number) and not weekday?(before, locale)
+           word(article) in @day_articles and day_number?(number) and not weekday?(before, locale)
          end))
   end
 
@@ -228,7 +230,7 @@ defmodule Reckon.Temporal.Recurrence.Unread do
 
   # `every Monday the first Friday` is no Friday that is a 1st.
   defp nth_weekday?(tokens, locale) do
-    tokens = Enum.reject(tokens, &(&1.source in ["", "の"]))
+    tokens = Enum.reject(tokens, &(&1.source == "" or &1.said == :of))
 
     every_weekday?(tokens, locale) and
       [nil | tokens]
@@ -280,7 +282,7 @@ defmodule Reckon.Temporal.Recurrence.Unread do
     |> Enum.any?(fn [every, weekday] -> every?(every, locale) and weekday?(weekday, locale) end)
   end
 
-  defp japanese?(tokens, spacing, locale) do
+  defp by_particles?(tokens, spacing, locale) do
     trait?(Locales.language(locale), :particles) and
       (Enum.any?(tokens, &(&1.source in @period_ends)) or weekday_of_a_week?(tokens, locale) or
          by_the_week?(tokens, spacing, locale))
@@ -288,7 +290,7 @@ defmodule Reckon.Temporal.Recurrence.Unread do
 
   defp by_the_week?(tokens, spacing, locale) do
     match?({unit, _} when unit in [:day, :week], spacing) and
-      (Enum.any?(tokens, &(&1.source in @japanese_ends)) or day_before?(tokens, locale))
+      (Enum.any?(tokens, &(&1.source in @ends)) or day_before?(tokens, locale))
   end
 
   # `来週の金曜日毎週月曜日`, whose week has been read as the one the repeat keeps to.
@@ -297,17 +299,17 @@ defmodule Reckon.Temporal.Recurrence.Unread do
       tokens
       |> Enum.chunk_every(3, 1, :discard)
       |> Enum.any?(fn [week, of, weekday] ->
-        week.source == "" and of.source == "の" and weekday?(weekday, locale)
+        week.source == "" and of.said == :of and weekday?(weekday, locale)
       end)
   end
 
   # `5日毎週月曜日`, where `毎週月曜日5日` is a Monday the 5th.
   defp day_before?(tokens, locale) do
     tokens
-    |> Enum.reject(&(&1.source in ["の", "に"]))
+    |> Enum.reject(&(&1.said in [:of, :at]))
     |> Enum.chunk_every(3, 1, :discard)
     |> Enum.any?(fn [number, day, every] ->
-      number.kind == :number and day.source == "日" and every?(every, locale)
+      number.kind == :number and day.said == :day and every?(every, locale)
     end)
   end
 

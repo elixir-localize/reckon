@@ -47,7 +47,7 @@ defmodule Reckon.Temporal.Occasions do
   defp asked(tokens, %{language: language} = context) when trait?(language, :particles) do
     text = Enum.map_join(tokens, & &1.source)
 
-    if String.contains?(text, ["何回", "の数"]) do
+    if String.contains?(text, Language.fetch!(:occasions_asked, language)) do
       tokens
       |> Enum.with_index()
       |> Enum.find_value(:error, &named_at(&1, tokens, context))

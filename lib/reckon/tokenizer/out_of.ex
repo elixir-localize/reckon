@@ -17,8 +17,8 @@ defmodule Reckon.Tokenizer.OutOf do
   # `10 m sur 12 m` is how large a room is.
   @sides ~w(meter centimeter millimeter kilometer foot inch yard)
 
-  # Words that English may have before the first.
-  @plainly ["out", "of"]
+  # Words that may be before the first.
+  @plainly Language.words(:out_of_plainly)
 
   @doc false
   @spec arrange([Token.t()], Locales.tag()) :: [Token.t()]
@@ -31,7 +31,7 @@ defmodule Reckon.Tokenizer.OutOf do
   end
 
   defp arranged(tokens, words, language) do
-    index = index_of(tokens, words)
+    index = index_of(tokens, words, language)
 
     if is_nil(index) do
       nil
@@ -43,8 +43,8 @@ defmodule Reckon.Tokenizer.OutOf do
     end
   end
 
-  defp index_of(tokens, words) do
-    said = Enum.map(tokens, &spoken/1)
+  defp index_of(tokens, words, language) do
+    said = Enum.map(tokens, &spoken(&1, language))
 
     Enum.find(1..(length(tokens) - length(words))//1, fn index ->
       Enum.slice(said, index, length(words)) == words
@@ -52,15 +52,22 @@ defmodule Reckon.Tokenizer.OutOf do
   end
 
   # `120人中30人`, whose counter is one word with what follows it.
-  defp spoken(%Token{kind: :word, source: source}) do
-    if source =~ ~r/^\p{Han}中$/u do
-      "中"
-    else
-      String.downcase(source)
+  defp spoken(%Token{kind: :word, source: source}, language) do
+    case Language.fetch(:out_of_in_a_word, language) do
+      {:ok, pattern} -> last_in(Regex.run(pattern, source), source)
+      :error -> String.downcase(source)
     end
   end
 
-  defp spoken(%Token{source: source}) do
+  defp spoken(%Token{source: source}, _language) do
+    String.downcase(source)
+  end
+
+  defp last_in([_word, last], _source) do
+    last
+  end
+
+  defp last_in(nil, source) do
     String.downcase(source)
   end
 

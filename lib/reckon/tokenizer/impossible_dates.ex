@@ -91,9 +91,9 @@ defmodule Reckon.Tokenizer.ImpossibleDates do
   # `6月31日`
   defp written([
          %Token{kind: :number, value: month},
-         %Token{source: "月"},
+         %Token{said: :month},
          %Token{kind: :number, value: day},
-         %Token{source: "日"} | _rest
+         %Token{said: :day} | _rest
        ])
        when month in 1..12 and day in 29..31 do
     {fields(%{month: month}, day), 4}

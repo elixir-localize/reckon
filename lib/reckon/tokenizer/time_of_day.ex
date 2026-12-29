@@ -14,15 +14,16 @@ defmodule Reckon.Tokenizer.TimeOfDay do
   # `tomorrow at 14.30` has a time where `at 2.30` alone may have a price, so a
   # number with a point is one only here.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.PointedTime
 
   @days [:today, :tomorrow, :yesterday, :day_after_tomorrow, :day_before_yesterday]
 
   # The words for an hour of the clock, `24 Uhr`, of which French says its own of a
   # length of time as well.
-  @clock_hours ~w(Uhr uhr 時)
-  @hours ~w(h heures)
+  @clock_hours Language.words(:time_of_day_clock_hours)
+  @no_hour Language.words(:time_of_day_no_hour)
+  @hours Language.words(:time_of_day_hours_after_at)
 
   @date_fields [:year, :quarter, :month, :week, :day, :day_of_week]
 
@@ -158,7 +159,7 @@ defmodule Reckon.Tokenizer.TimeOfDay do
 
   # `tomorrow at 9`, `morgen um 9`
   defp hour_on_day([%Token{kind: :number, value: hour} = number | rest] = tokens, phrase)
-       when hour in 0..23 and phrase != ["の"] do
+       when hour in 0..23 and phrase not in @no_hour do
     if number.length <= 2 and ends?(rest) and not match?([%Token{kind: :temporal} | _], rest) do
       [%{number | kind: :temporal, value: %{hour: hour, minute: 0}} | rest]
     else

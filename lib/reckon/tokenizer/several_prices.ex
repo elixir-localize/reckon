@@ -15,7 +15,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
   alias Reckon.{Language, Lexicon, Locales, Token}
 
   # What Japanese counts things with.
-  @counters ~w(個 杯 本 枚 冊 つ 皿 缶 袋 箱 匹 台 切れ 人 泊 パック 点 玉 丁)
+  @counters Language.words(:several_prices_counters)
 
   @commas ["、", "，", ","]
 
@@ -229,7 +229,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
 
   # `3 for €10`, `3 coffees at €4.50`
   defp counted(before, count, rest, %{language: language}) when trait?(language, :particles) do
-    japanese(before, count, rest)
+    by_particles(before, count, rest)
   end
 
   defp counted(before, count, rest, context) do
@@ -325,7 +325,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
   # ── Japanese ────────────────────────────────────────────────────────────
 
   # `1個30円の卵3個`
-  defp japanese(
+  defp by_particles(
          before,
          %Token{value: 1} = one,
          [%Token{source: counter} = each, %Token{kind: :money} = money | rest]
@@ -334,7 +334,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
     case Enum.split_while(rest, &(&1.kind != :number)) do
       {of, [%Token{kind: :number} = count, %Token{source: counted} = with | words]}
       when counted in @counters ->
-        if words?(Enum.reject(of, &(&1.source == "の"))) do
+        if words?(Enum.reject(of, &(&1.said == :of))) do
           remarks(before ++ [one, each], [money, times(of), count], [with | words])
         else
           :error
@@ -348,18 +348,18 @@ defmodule Reckon.Tokenizer.SeveralPrices do
     end
   end
 
-  defp japanese(before, count, [%Token{source: counter} = each | rest])
+  defp by_particles(before, count, [%Token{source: counter} = each | rest])
        when counter in @counters do
     priced_count(before, {count, each}, rest)
   end
 
-  defp japanese(_before, _count, _rest) do
+  defp by_particles(_before, _count, _rest) do
     :error
   end
 
   # `卵3個で1個30円`
   defp priced_count(before, {count, each}, [
-         %Token{source: "で"} = by,
+         %Token{said: :by} = by,
          %Token{value: 1} = one,
          %Token{source: counter} = apiece,
          %Token{kind: :money} = money | rest
@@ -370,7 +370,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
 
   # `3個で450円`
   defp priced_count(before, {count, each}, [
-         %Token{source: "で"} = by,
+         %Token{said: :by} = by,
          %Token{kind: :money} = money | rest
        ]) do
     remarks(before ++ [count, each, by], [money], rest)
@@ -386,7 +386,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
   end
 
   defp remarks(before, sum, rest) do
-    if Enum.all?(rest, &(&1.kind in [:word, :number] or &1.source == "の")) and
+    if Enum.all?(rest, &(&1.kind in [:word, :number] or &1.said == :of)) and
          not Enum.any?(rest, &(lower(&1) in Language.words(:several_prices_each))) do
       {:ok, Enum.map(before, &word/1) ++ sum ++ Enum.map(rest, &word/1)}
     else

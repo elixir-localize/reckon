@@ -13,14 +13,16 @@ defmodule Reckon.Tokenizer.AroundAmounts do
 
   alias Reckon.{Language, Locales, Token}
 
+  @on Language.words(:about_portion)
+
   # Between a dozen and what it is a dozen of.
   @of_things Language.words(:around_amounts_of_things)
 
   # `a tip of 20% on $50`
   @linking Language.words(:around_amounts_linking)
 
-  @bare ["split", "shared", "divided"]
-  @ways ["ways", "equal", "parts"]
+  @bare Language.words(:split_words)
+  @ways Language.words(:split_ways)
 
   @amounts [:number, :money, :line_ref, :unit]
   @longest 5
@@ -203,11 +205,11 @@ defmodule Reckon.Tokenizer.AroundAmounts do
 
   # `1人5000円で4人` is so much for each of four.
   defp portion(
-         [%Token{kind: :number, value: 1} = one, %Token{source: "人"} = person | rest],
+         [%Token{kind: :number, value: 1} = one, %Token{said: :person} = person | rest],
          _names
        ) do
     case Enum.split_while(rest, &(&1.kind != :money)) do
-      {each, [money, %Token{source: "で"} = by, %Token{kind: :number} = people | rest]} ->
+      {each, [money, %Token{said: :by} = by, %Token{kind: :number} = people | rest]} ->
         Enum.map([one, person | each], &word/1) ++ [money, multiplied(by), people | rest]
 
       _another ->
@@ -230,7 +232,7 @@ defmodule Reckon.Tokenizer.AroundAmounts do
   end
 
   defp of?(%Token{value: value, source: source}) do
-    value in [:on, :to, :of] or String.downcase(source) in ["auf", "sur", "sobre"]
+    value in [:on, :to, :of] or String.downcase(source) in @on
   end
 
   defp word(%Token{source: source} = token) do

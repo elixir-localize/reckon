@@ -17,7 +17,7 @@ defmodule Reckon.Tokenizer.Scales do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Reckon.{Currency, Lexicon, Locales, Token}
+  alias Reckon.{Currency, Language, Lexicon, Locales, Token}
 
   @thousand 1000
   @million 1_000_000
@@ -32,15 +32,13 @@ defmodule Reckon.Tokenizer.Scales do
   }
 
   # `2 M€` and `3 Mrd€`, which are one word.
-  @before_symbol ~r/^(k|M|Mio\.?|Md|Mrd\.?)(\p{Sc})$/u
+  @written_scales Enum.join(Map.keys(Language.entries(:scales_before_symbol)), "|")
+  @before_symbol ~r/^(k|M|(?:#{@written_scales})\.?)(\p{Sc})$/u
 
-  @symbol_scales %{
-    "k" => @thousand,
-    "M" => @million,
-    "Mio" => @million,
-    "Md" => 1_000_000_000,
-    "Mrd" => 1_000_000_000
-  }
+  @symbol_scales Map.merge(
+                   %{"k" => @thousand, "M" => @million},
+                   Language.entries(:scales_before_symbol)
+                 )
 
   @doc false
   @spec join([Token.t()], Locales.tag(), (String.t() -> Token.t())) :: [Token.t()]

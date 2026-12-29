@@ -106,9 +106,11 @@ defmodule Reckon.Sky.Phases do
   end
 
   defp split(line, language) when trait?(language, :particles) do
+    parted = Language.fetch!(:phases_parted, language)
+
     line
     |> String.split()
-    |> Enum.flat_map(&String.split(&1, ~r/(?=の|は|が)|(?<=の|は|が)/u, trim: true))
+    |> Enum.flat_map(&String.split(&1, parted, trim: true))
   end
 
   defp split(line, _language) do

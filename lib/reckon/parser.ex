@@ -69,7 +69,7 @@ defmodule Reckon.Parser do
     EveryOther,
     Factorials,
     FromUntil,
-    JapaneseKilos,
+    Kilos,
     LetterTimes,
     MixedUnits,
     Moments,
@@ -446,7 +446,7 @@ defmodule Reckon.Parser do
          :ok <- CityNames.check(tokens, locale),
          tokens = with_prices(tokens, variables, locale),
          :ok <- numbers_read(UnreadSums.mark(tokens, locale), names),
-         :ok <- JapaneseKilos.check(tokens, variables),
+         :ok <- Kilos.check(tokens, variables),
          :ok <- Magnitude.check_tokens(tokens),
          {:ok, tokens} <- NestedWeekday.arrange(tokens, options),
          :none <- DatedRates.match(tokens, locale) do
@@ -479,7 +479,7 @@ defmodule Reckon.Parser do
   # as `3 m` does with `m = 5`.
   defp measured([%Token{kind: :number} = number, %Token{kind: :unit} = unit | rest], variables) do
     if MapSet.member?(variables, unit.source) and String.length(unit.source) > 2 do
-      [number, %{unit | source: ""} | measured(rest, variables)]
+      [number, %{unit | source: "", said: nil} | measured(rest, variables)]
     else
       [number | measured([unit | rest], variables)]
     end
@@ -500,7 +500,7 @@ defmodule Reckon.Parser do
   defp without_stop(tokens) do
     last = List.last(tokens)
 
-    if match?(%Token{source: end_mark} when end_mark in [".", "は"], last) or
+    if match?(%Token{source: "."}, last) or match?(%Token{said: :topic}, last) or
          (match?(%Token{source: "="}, last) and match?([_, _ | _], tokens)) do
       Enum.drop(tokens, -1)
     else
@@ -754,7 +754,7 @@ defmodule Reckon.Parser do
 
   # `2時間後を東京で`
   defp without_particle(tokens) do
-    if match?(%Token{source: "で"}, List.last(tokens)) do
+    if match?(%Token{said: :by}, List.last(tokens)) do
       Enum.drop(tokens, -1)
     else
       tokens

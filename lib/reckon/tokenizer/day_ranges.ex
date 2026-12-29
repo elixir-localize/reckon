@@ -15,7 +15,7 @@ defmodule Reckon.Tokenizer.DayRanges do
   alias Reckon.Tokenizer.Spelled
 
   # What joins the days where it is no word for `to`, and the word that is.
-  @unlike_to ~r/^\s*(?:[-–—~〜～]|(?:through|thru|until|till)(?!\p{L}).*|jusqu.*)\s*$/iu
+  @unlike_to ~r/^\s*(?:[-–—~〜～]|#{Language.pattern(:day_ranges_unlike_to)})\s*$/iu
 
   @doc false
   @spec digits(String.t(), Locales.tag()) :: {String.t(), [Plain.replacement()]}

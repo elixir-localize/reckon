@@ -5,10 +5,10 @@ defmodule Reckon.Tokenizer.UncountedLengths do
   # June 5` does not say. A unit alone is one of itself, so each of them would be
   # answered with the day beside the date. `day before June 5` is that day.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   # French `mois` is one of them as well.
-  @one_or_more ~w(mois)
+  @one_or_more Language.words(:uncounted_one_or_more)
 
   @doc false
   @spec refuse([Token.t()], MapSet.t(String.t()), Locales.tag()) :: [Token.t()]

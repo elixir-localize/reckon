@@ -19,7 +19,8 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
   @years 1000..9999
   @begins_with_number ~r/^\d/
   # `金曜日` of `13日金曜日`, and `vendredi` of `vendredi 13`.
-  @weekday ~r/[月火水木金土日](?:曜日?)?$|^\p{L}+/u
+  @weekday ~r/(?:#{Enum.join(Language.words(:weekday_on_day_last), "|")})$|^\p{L}+/u
+  @day_mark Language.words(:scanner_day_mark)
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -90,7 +91,7 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
   @spec apart(Token.t()) :: [Token.t()]
   def apart(%Token{value: %{day_of_week: _, day: day} = fields, source: source} = token)
       when not is_map_key(fields, :month) do
-    numbered? = source =~ @begins_with_number and not String.contains?(source, "日")
+    numbered? = source =~ @begins_with_number and not String.contains?(source, @day_mark)
 
     case Regex.run(@weekday, source) do
       [weekday] when not numbered? ->
@@ -230,14 +231,14 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
 
   # `15日の金曜日`, `15日金曜日`
   defp said(
-         [%Token{kind: :number, value: day} = number, %Token{source: "日"} = unit | rest],
+         [%Token{kind: :number, value: day} = number, %Token{said: :day} = unit | rest],
          language,
          locale
        )
        when day in @days and trait?(language, :particles) do
     {of, rest} = Enum.split_while(rest, &(&1.value == :of_reversed))
 
-    with {:ok, weekday, rest} <- japanese_weekday(rest, locale) do
+    with {:ok, weekday, rest} <- weekday_by_particles(rest, locale) do
       on_day(weekday, day, [number, unit | of] ++ [weekday], rest)
     end
   end
@@ -295,7 +296,7 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
   end
 
   # A weekday is a word in a line that repeats.
-  defp japanese_weekday(
+  defp weekday_by_particles(
          [%Token{value: %{day_of_week: _} = fields} = weekday | rest],
          _locale
        )
@@ -303,13 +304,13 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
     {:ok, weekday, rest}
   end
 
-  defp japanese_weekday([%Token{kind: :word, source: source} = word | rest], locale) do
+  defp weekday_by_particles([%Token{kind: :word, source: source} = word | rest], locale) do
     with {:ok, weekday} <- Weekdays.resolve(source, locale) do
       {:ok, named(word, weekday), rest}
     end
   end
 
-  defp japanese_weekday(_tokens, _locale) do
+  defp weekday_by_particles(_tokens, _locale) do
     :error
   end
 

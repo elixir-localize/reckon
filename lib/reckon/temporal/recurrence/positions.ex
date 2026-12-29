@@ -15,7 +15,7 @@ defmodule Reckon.Temporal.Recurrence.Positions do
 
   # An ordinal written in digits — `4th`, `13th`. No locale spells these, and
   # the date scanner hands `4th Thursday` over as one token.
-  @written_ordinal ~r/^(\d+)(?:st|nd|rd|th)$/u
+  @written_ordinal ~r/^(\d+)(?:#{Language.pattern(:ordinal_suffixes)})$/u
 
   @type named :: {value :: integer(), first :: non_neg_integer(), width :: 1 | 2}
 

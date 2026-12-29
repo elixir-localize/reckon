@@ -42,9 +42,13 @@ A line is read in its language, and what comes out is a `Reckon.Tree`, the same 
 
 A tree with names in it is given their values with `prewalk/2` before it is evaluated.
 
-## What differs from the proposal
+## What a word does is on its token
 
-* **Words of Japanese grammar are still in the shared modules** — a clause for the particles of `月曜日から金曜日まで` has `から` in it, and asks for the trait `:particles` and not for Japanese. Some patterns that find the edges of a time have the words of several languages in one expression. Both only read a line, and nothing after the parser has them. A language with particles of its own would need them made tables first.
+A Japanese particle stands after its noun and says what the noun does, so the clauses that read `月曜日から金曜日まで` had the particles written in them. Now the table `:said_as` of a language says what each such word does, `from: ["から"]`, and `Reckon.Said` puts that on the token as it is made. A clause asks for `said: :from`, and has no word in it.
+
+* **Patterns are made from tables** — the expressions that find the edges of a time or a date had the words of several languages in them. Each piece is in the table of its own language, and `Reckon.Language.pattern/1` joins them.
+
+* **Tests hold it** — no shared module has a Japanese character, a word that only a language's tables have, a function named for a language, or the code of one. What is left in them is the name of a unit, or a notation such as `am` and `GMT`.
 
 ## Italian
 
@@ -70,6 +74,6 @@ Italian is the acceptance test of the first part, and was added as a module and 
 
 * [x] **No language named outside its module** — 159 clauses ask for a trait or a table. 2026-12-29.
 
-* [ ] **Particles as tables** — for a second language that has them.
+* [x] **Particles as tables** — with every other word that the shared modules had, in English as well. 2026-12-29.
 
 * [ ] **A language of a host's own** — the behaviour is internal. To make it public its tables need documentation, one by one.

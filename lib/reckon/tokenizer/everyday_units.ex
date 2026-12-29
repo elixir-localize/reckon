@@ -14,6 +14,8 @@ defmodule Reckon.Tokenizer.EverydayUnits do
   alias Localize.Unit
   alias Reckon.{Language, Locales, Token}
 
+  @by Language.words(:everyday_units_by)
+
   @squares ~w(sq sq.)
   @cubes ~w(cu cu.)
   @powers %{"2" => "square-", "3" => "cubic-"}
@@ -43,7 +45,7 @@ defmodule Reckon.Tokenizer.EverydayUnits do
   @power_units ~w(watt kilowatt megawatt horsepower metric-horsepower)
 
   # Before its number: `大さじ2`.
-  @spoons ~w(大さじ 小さじ)
+  @spoons Language.words(:everyday_units_spoons)
 
   # CLDR 48 gives the Japanese foot as 4/121 of a metre where it is 10/33, and all
   # of these are worked out from it.
@@ -343,14 +345,14 @@ defmodule Reckon.Tokenizer.EverydayUnits do
   # The French `3 m par 4 m`
   defp read(
          [
-           %Token{source: "par"} = by,
+           %Token{source: by_word} = by,
            %Token{kind: :number} = number,
            %Token{kind: :unit, value: length} = unit | rest
          ],
          %Token{kind: :unit, value: length},
          _context
        )
-       when length in @lengths do
+       when length in @lengths and by_word in @by do
     # `20 km par 30 km/h` is no area.
     if match?([%Token{value: :divide} | _rest], rest) do
       {:ok, [%{by | kind: :malformed}, number, unit], rest}
@@ -383,7 +385,7 @@ defmodule Reckon.Tokenizer.EverydayUnits do
 
   # `2時間で100km` and `10分で8GB`, which say the time first.
   defp read(
-         [%Token{source: "で"} = word, %Token{kind: :number} = number, unit | rest],
+         [%Token{said: :by} = word, %Token{kind: :number} = number, unit | rest],
          %Token{kind: :unit, value: time},
          %{language: language}
        )

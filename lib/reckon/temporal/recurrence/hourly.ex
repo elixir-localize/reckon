@@ -29,8 +29,8 @@ defmodule Reckon.Temporal.Recurrence.Hourly do
   @half_hours Language.words(:hourly_half_hours)
   @articles Language.words(:hourly_articles)
 
-  @apart ~w(ごと ごとに 毎 毎に おき おきに)
-  @particle ~w(に)
+  @apart Language.words(:hourly_apart_after)
+  @particle Language.words(:hourly_after_apart)
 
   # The words that only join a time to the one before them.
 
@@ -93,7 +93,7 @@ defmodule Reckon.Temporal.Recurrence.Hourly do
     in_a_word = Map.get(Language.get(:hourly_in_a_word, context.language, %{}), spoken(first))
 
     cond do
-      not is_nil(in_a_word) -> {:ok, in_a_word, Enum.drop_while(rest, &(&1.source == "間"))}
+      not is_nil(in_a_word) -> {:ok, in_a_word, Enum.drop_while(rest, &(&1.said == :between))}
       trait?(context.language, :particles) -> apart(tokens)
       true -> tokens |> marked(context) |> length_of(context)
     end
@@ -210,7 +210,7 @@ defmodule Reckon.Temporal.Recurrence.Hourly do
 
   defp ends(tokens, length, context) do
     with {:ok, tokens, lasting} <- Lasting.split(tokens, context.locale),
-         words = tokens |> Enum.reject(&(&1.source == "")) |> TimesOfDay.french_hours(),
+         words = tokens |> Enum.reject(&(&1.source == "")) |> TimesOfDay.hours_from(),
          {:ok, rest, times} <- TimesOfDay.split(words, context.locale, :one_end),
          {zone, times} = Keyword.split(times, [:zone]),
          zone = zone_said(zone, words),
@@ -312,7 +312,7 @@ defmodule Reckon.Temporal.Recurrence.Hourly do
   end
 
   defp bounds([during: [_one]] = during, _words, rest, _context) do
-    nothing_left(during, Enum.reject(rest, &(spoken(&1) in ["の"])))
+    nothing_left(during, Enum.reject(rest, &(&1.said == :of)))
   end
 
   defp bounds([at: [time]], words, _rest, context) do

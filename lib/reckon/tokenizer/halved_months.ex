@@ -10,7 +10,7 @@ defmodule Reckon.Tokenizer.HalvedMonths do
   alias Reckon.{Language, Locales, Token}
   alias Reckon.Tokenizer.PeriodParts
 
-  @japanese ~w(前半 後半)
+  @by_particles Language.words(:halved_months_in_one_word)
 
   @doc false
   @spec mark([Token.t()], Locales.tag()) :: [Token.t()]
@@ -30,7 +30,7 @@ defmodule Reckon.Tokenizer.HalvedMonths do
   end
 
   # The scanner leaves `6月` in two.
-  defp amount?([%Token{kind: :number}, %Token{source: "月"} | rest]) do
+  defp amount?([%Token{kind: :number}, %Token{said: :month} | rest]) do
     amount?(rest)
   end
 
@@ -47,8 +47,8 @@ defmodule Reckon.Tokenizer.HalvedMonths do
   end
 
   defp marked([%Token{} = month, %Token{source: part} = word | rest], language, locale)
-       when part in @japanese and trait?(language, :particles) do
-    if month?(month) or month.source in ["月", "今月", "来月", "先月"] do
+       when part in @by_particles and trait?(language, :particles) do
+    if month?(month) or month.said in [:month, :this_month, :next_month, :last_month] do
       [month, refused(word) | marked(rest, language, locale)]
     else
       [month | marked([word | rest], language, locale)]

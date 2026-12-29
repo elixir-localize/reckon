@@ -91,7 +91,7 @@ defmodule Reckon.Temporal.Within do
       [%Token{kind: :unit, value: unit}] when is_map_key(@periods, unit) ->
         whole(Token.new(:temporal, {:deictic, {@periods[unit], 0}}, unit), context)
 
-      [%Token{kind: :number} = year, %Token{source: "年"}] ->
+      [%Token{kind: :number} = year, %Token{said: :year}] ->
         whole(year, context)
 
       [%Token{} = named] ->

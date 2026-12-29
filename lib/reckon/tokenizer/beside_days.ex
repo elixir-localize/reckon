@@ -12,16 +12,7 @@ defmodule Reckon.Tokenizer.BesideDays do
   alias Reckon.{Language, Lexicon, Locales, Token}
 
   # `2027年6月1日の翌日`
-  @japanese %{
-    "翌日" => {1, "day", :after},
-    "翌々日" => {2, "day", :after},
-    "前日" => {1, "day", :before},
-    "前々日" => {2, "day", :before},
-    "翌週" => {1, "week", :after},
-    "前週" => {1, "week", :before},
-    "翌月" => {1, "month", :after},
-    "翌年" => {1, "year", :after}
-  }
+  @by_particles Language.entries(:beside_days_in_one_word)
 
   @lengths ~w(second minute hour day week month quarter year)
   @longest 4
@@ -36,11 +27,11 @@ defmodule Reckon.Tokenizer.BesideDays do
     cond do
       trait?(language, :particles) and repeats? ->
         tokens
-        |> japanese()
-        |> japanese_repeat()
+        |> by_particles()
+        |> repeat_by_particles()
 
       trait?(language, :particles) ->
-        japanese(tokens)
+        by_particles(tokens)
 
       repeats? ->
         in_repeat(tokens, Language.fetch!(:beside_days_beside, language), locale)
@@ -140,26 +131,26 @@ defmodule Reckon.Tokenizer.BesideDays do
   end
 
   # `毎月末の前日`, `毎年クリスマスの翌日`
-  defp japanese_repeat([%Token{source: "の"} = of, %Token{} = side | rest]) do
-    case Map.fetch(@japanese, side.source) do
+  defp repeat_by_particles([%Token{said: :of} = of, %Token{} = side | rest]) do
+    case Map.fetch(@by_particles, side.source) do
       {:ok, {count, unit, role}} ->
         [
           of,
           Token.new(:number, count, ""),
           Token.new(:unit, unit, ""),
-          %{side | kind: :keyword, value: role, alternatives: []} | japanese_repeat(rest)
+          %{side | kind: :keyword, value: role, alternatives: []} | repeat_by_particles(rest)
         ]
 
       :error ->
-        [of | japanese_repeat([side | rest])]
+        [of | repeat_by_particles([side | rest])]
     end
   end
 
-  defp japanese_repeat([token | rest]) do
-    [token | japanese_repeat(rest)]
+  defp repeat_by_particles([token | rest]) do
+    [token | repeat_by_particles(rest)]
   end
 
-  defp japanese_repeat([]) do
+  defp repeat_by_particles([]) do
     []
   end
 
@@ -169,8 +160,8 @@ defmodule Reckon.Tokenizer.BesideDays do
     |> Lexicon.every?(locale)
   end
 
-  defp japanese([%Token{kind: :temporal} = date, %Token{source: "の"} = of, %Token{} = side]) do
-    case Map.fetch(@japanese, side.source) do
+  defp by_particles([%Token{kind: :temporal} = date, %Token{said: :of} = of, %Token{} = side]) do
+    case Map.fetch(@by_particles, side.source) do
       {:ok, {count, unit, role}} ->
         [
           Token.new(:number, count, ""),
@@ -184,11 +175,11 @@ defmodule Reckon.Tokenizer.BesideDays do
     end
   end
 
-  defp japanese([token | rest]) do
-    [token | japanese(rest)]
+  defp by_particles([token | rest]) do
+    [token | by_particles(rest)]
   end
 
-  defp japanese([]) do
+  defp by_particles([]) do
     []
   end
 

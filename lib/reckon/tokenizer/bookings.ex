@@ -7,6 +7,9 @@ defmodule Reckon.Tokenizer.Bookings do
 
   alias Reckon.{Language, Lexicon, Locales, Token}
 
+  # `item #3` and `article n° 3`
+  @number_signs ["#", "°", "º", "№" | Language.words(:number_signs)]
+
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
@@ -34,7 +37,7 @@ defmodule Reckon.Tokenizer.Bookings do
   # them.
   # `item #3 €20` and `article n° 3 20 €` have the number of a thing.
   defp priced([%Token{source: sign} = mark, %Token{kind: :number} = number, next | rest], _for)
-       when next.kind == :money and sign in ["#", "°", "º", "№", "n°", "n.º", "nº", "n."] do
+       when next.kind == :money and sign in @number_signs do
     [mark, word(number), next | rest]
   end
 

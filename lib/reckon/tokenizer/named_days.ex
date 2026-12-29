@@ -14,8 +14,10 @@ defmodule Reckon.Tokenizer.NamedDays do
   import Reckon.Language, only: [trait?: 2]
 
   alias Almanac.Weekdays
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Tokenizer.PeriodDays
+
+  @until Language.words(:spans_until)
 
   @date_fields [:year, :month, :day]
 
@@ -290,7 +292,7 @@ defmodule Reckon.Tokenizer.NamedDays do
   end
 
   defp counted?([%Token{source: until}, %Token{kind: :temporal, value: %{hour: _} = time} | _])
-       when until in ["until", "till"] and not is_map_key(time, :day) and
+       when until in @until and not is_map_key(time, :day) and
               not is_map_key(time, :day_of_week) do
     false
   end

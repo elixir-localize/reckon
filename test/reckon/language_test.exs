@@ -8,6 +8,14 @@ defmodule Reckon.LanguageTest do
 
   @so Tables.traits()
 
+  # What is written the same in every language: the names of CLDR's units and their
+  # symbols, the notations of a clock, a zone and a currency, and the engine's own marks.
+  @notation ~w(
+    square meter cubic kilobyte megabyte gigabyte terabyte megabit gigabit volt bar
+    centimeter millimeter kilogram decade part und en au locale ps
+    mother father may
+  )
+
   test "every language has every table, or says that it has no use for it" do
     for language <- Language.codes(), name <- Tables.names() do
       assert Language.fetch(name, language) == :error or
@@ -90,6 +98,64 @@ defmodule Reckon.LanguageTest do
     assert named == []
   end
 
+  test "no shared module has a word that is written without spaces" do
+    written =
+      for {file, line, text} <- shared_texts(),
+          bare = Regex.replace(~r/\\[pP]\{\w+\}|\\x\{\w+\}/, text, " "),
+          [word] <- Regex.scan(~r/[\p{Han}\p{Hiragana}\p{Katakana}]+/u, bare),
+          word =~ ~r/[\x{3041}-\x{3096}\x{30A1}-\x{30FA}\x{4E00}-\x{9FFF}]/u do
+        {file, line, word}
+      end
+
+    assert written == []
+  end
+
+  # A word that English has as well may be the name of a unit, so it is not looked for.
+  test "no shared module has a word of a language in it" do
+    english = words_of(:en)
+
+    others =
+      for code <- Language.codes() -- [:en], word <- words_of(code), into: MapSet.new(), do: word
+
+    foreign =
+      others
+      |> MapSet.difference(english)
+      |> MapSet.difference(MapSet.new(@notation))
+
+    written =
+      for {file, line, text} <- shared_texts(),
+          bare = Regex.replace(~r/\\[pP]\{\w+\}|\\.|\[[^\]]*\]/, text, " "),
+          [word] <- Regex.scan(~r/\p{L}{2,}/u, String.downcase(bare)),
+          word in foreign do
+        {file, line, word}
+      end
+
+    assert written == []
+  end
+
+  # `Reckon.Locales.english/0` is the tag that a caller is given.
+  test "no function of a shared module is named for a language" do
+    named =
+      for file <- shared_files() -- ["lib/reckon/locales.ex"],
+          {:ok, tree} = Code.string_to_quoted(File.read!(file)),
+          {name, line} <- defined(tree),
+          name |> to_string() |> String.match?(~r/english|french|german|italian|japanese|spanish/) do
+        {file, line, name}
+      end
+
+    assert named == []
+  end
+
+  test "a table of words may be asked for as the alternatives of a pattern" do
+    assert "until" in String.split(Language.pattern(:spans_until), "|")
+  end
+
+  test "the entries of a table are those of every language" do
+    entries = Language.entries(:scales_before_symbol)
+
+    assert entries["Mrd"] == entries["Md"]
+  end
+
   test "words that no language has cannot be asked for" do
     asks = """
     defmodule Reckon.LanguageTest.AsksWords do
@@ -125,6 +191,113 @@ defmodule Reckon.LanguageTest do
     assert module.said(:de, "am")
     refute module.said(:en, "am")
     refute module.said(:fr, "the")
+  end
+
+  defp shared_files do
+    "lib/**/*.ex"
+    |> Path.wildcard()
+    |> Enum.reject(&(&1 =~ ~r{^lib/(reckon/(language|grammar|cli|repl)|mix)[/.]}))
+  end
+
+  # Every text in the shared modules but their documentation and the sentences that are
+  # translated.
+  defp shared_texts do
+    for file <- shared_files(), {line, text} <- texts_in(File.read!(file)) do
+      {file, line, text}
+    end
+  end
+
+  defp texts_in(source) do
+    {:ok, tree} =
+      Code.string_to_quoted(source,
+        literal_encoder: fn literal, meta -> {:ok, {:__block__, meta, [literal]}} end
+      )
+
+    {_tree, found} = Macro.prewalk(tree, [], &text/2)
+
+    found
+  end
+
+  defp text({:@, _, [{name, _, _}]}, found) when name in [:moduledoc, :doc, :typedoc] do
+    {nil, found}
+  end
+
+  defp text({:sigil_t, _, _}, found) do
+    {nil, found}
+  end
+
+  defp text({:__block__, meta, [text]} = node, found) when is_binary(text) do
+    {node, [{meta[:line], text} | found]}
+  end
+
+  defp text({:<<>>, meta, parts} = node, found) do
+    {node, for(part <- parts, is_binary(part), do: {meta[:line], part}) ++ found}
+  end
+
+  defp text(node, found) do
+    {node, found}
+  end
+
+  defp defined(tree) do
+    {_tree, found} =
+      Macro.prewalk(tree, [], fn
+        {kind, meta, [head | _]} = node, found when kind in [:def, :defp, :defmacro] ->
+          {node, [{name_of(head), meta[:line]} | found]}
+
+        {:@, meta, [{name, _, [_value]}]} = node, found ->
+          {node, [{name, meta[:line]} | found]}
+
+        node, found ->
+          {node, found}
+      end)
+
+    found
+  end
+
+  defp name_of({:when, _, [head | _]}) do
+    name_of(head)
+  end
+
+  defp name_of({name, _, _}) do
+    name
+  end
+
+  defp words_of(code) do
+    for name <- Tables.names(),
+        {:ok, table} <- [Language.fetch(name, code)],
+        text <- texts_of(table),
+        [word] <- Regex.scan(~r/\p{L}+/u, String.downcase(text)),
+        into: MapSet.new() do
+      word
+    end
+  end
+
+  defp texts_of(text) when is_binary(text) do
+    [text]
+  end
+
+  defp texts_of(%Regex{}) do
+    []
+  end
+
+  defp texts_of(%{} = table) do
+    table
+    |> Map.to_list()
+    |> texts_of()
+  end
+
+  defp texts_of(table) when is_list(table) do
+    Enum.flat_map(table, &texts_of/1)
+  end
+
+  defp texts_of(table) when is_tuple(table) do
+    table
+    |> Tuple.to_list()
+    |> texts_of()
+  end
+
+  defp texts_of(_other) do
+    []
   end
 
   defp languages_in(source) do

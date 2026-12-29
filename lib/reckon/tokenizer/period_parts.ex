@@ -27,16 +27,11 @@ defmodule Reckon.Tokenizer.PeriodParts do
 
   @years 1000..2999
 
-  @middle ~r/(?<![\p{L}\p{N}-])(mid|mi)-(\p{L}+|[12]\d{3}(?!\d))/iu
+  @middle ~r/(?<![\p{L}\p{N}-])(#{Language.pattern(:period_parts_middle)})-(\p{L}+|[12]\d{3}(?!\d))/iu
 
-  @japanese_halves %{
-    "年上半期" => 1,
-    "年前半" => 1,
-    "年下半期" => 2,
-    "年後半" => 2
-  }
+  @halves_by_particles Language.entries(:period_parts_halves_in_one_word)
 
-  @japanese_weeks ["週", "週目"]
+  @weeks_by_particles Language.words(:period_parts_weeks_counted)
   @most_weeks_of_a_month 6
 
   @doc false
@@ -196,7 +191,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
   # `第1四半期`, and `2027年3月8日の週`.
   defp part(
          [
-           %Token{source: "第"},
+           %Token{said: :ordinal},
            %Token{kind: :number, value: quarter},
            %Token{kind: :unit, value: "quarter"} | _rest
          ],
@@ -211,7 +206,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
          [
            %Token{kind: :temporal} = day,
            %Token{value: :of_reversed},
-           %Token{source: "週"} | _rest
+           %Token{said: :week} | _rest
          ],
          language,
          locale
@@ -223,9 +218,9 @@ defmodule Reckon.Tokenizer.PeriodParts do
   end
 
   # `第10週`, where `第2週の月曜日` is of each month.
-  defp part([%Token{source: "第"}, %Token{kind: :number} | _] = tokens, language, locale)
+  defp part([%Token{said: :ordinal}, %Token{kind: :number} | _] = tokens, language, locale)
        when trait?(language, :particles) do
-    with {:ok, position, 3} <- japanese_week(tokens, locale) do
+    with {:ok, position, 3} <- week_by_particles(tokens, locale) do
       if length(tokens) == 3 or position > @most_weeks_of_a_month do
         {:ok, week_of(:year, position, locale), 3}
       else
@@ -269,7 +264,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
   defp part_in(
          year,
          [
-           %Token{source: "第"},
+           %Token{said: :ordinal},
            %Token{kind: :number, value: quarter},
            %Token{kind: :unit, value: "quarter"} | _rest
          ],
@@ -302,7 +297,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
   # `最初の週末`, and `第2週`.
   defp week_in(
          period,
-         [%Token{} = position, %Token{value: :of_reversed}, %Token{source: "週末"} | _rest],
+         [%Token{} = position, %Token{value: :of_reversed}, %Token{said: :weekend} | _rest],
          locale
        ) do
     with {:ok, position} <- position(position, locale) do
@@ -312,14 +307,18 @@ defmodule Reckon.Tokenizer.PeriodParts do
 
   defp week_in(
          period,
-         [%Token{source: "第"}, %Token{kind: :number, value: position}, %Token{source: "週末"} | _],
+         [
+           %Token{said: :ordinal},
+           %Token{kind: :number, value: position},
+           %Token{said: :weekend} | _
+         ],
          locale
        ) do
     {:ok, {:weekend_of, period, position, Week.weekend(locale)}, 3}
   end
 
   defp week_in(period, rest, locale) do
-    with {:ok, position, count} <- japanese_week(rest, locale) do
+    with {:ok, position, count} <- week_by_particles(rest, locale) do
       {:ok, week_of(period, position, locale), count}
     end
   end
@@ -360,7 +359,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
 
   defp numbered([%Token{kind: :number, value: year} | rest], locale) when year in @years do
     if trait?(Locales.language(locale), :particles) do
-      japanese_half(year, rest)
+      half_by_particles(year, rest)
     else
       :error
     end
@@ -371,7 +370,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
   end
 
   # `2027年上半期`, which the dictionary cuts into `年上` and `半期`.
-  defp japanese_half(year, tokens) do
+  defp half_by_particles(year, tokens) do
     1..4
     |> Enum.find_value(:error, fn count ->
       name =
@@ -379,7 +378,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
         |> Enum.take(count)
         |> Enum.map_join(& &1.source)
 
-      with half when is_integer(half) <- Map.get(@japanese_halves, name) do
+      with half when is_integer(half) <- Map.get(@halves_by_particles, name) do
         {:ok, %{calendar: Calendar.ISO, year: year, half: half}, count + 1}
       end
     end)
@@ -482,25 +481,25 @@ defmodule Reckon.Tokenizer.PeriodParts do
   end
 
   # The scanner reads `第` and its number apart from each other.
-  defp japanese_week([%Token{source: "第"} | rest], locale) do
-    with {:ok, position, count} <- japanese_week(rest, locale) do
+  defp week_by_particles([%Token{said: :ordinal} | rest], locale) do
+    with {:ok, position, count} <- week_by_particles(rest, locale) do
       {:ok, position, count + 1}
     end
   end
 
-  defp japanese_week([%Token{kind: :number, value: week}, %Token{source: name} | _], _locale)
-       when name in @japanese_weeks and is_integer(week) do
+  defp week_by_particles([%Token{kind: :number, value: week}, %Token{source: name} | _], _locale)
+       when name in @weeks_by_particles and is_integer(week) do
     {:ok, week, 2}
   end
 
-  defp japanese_week([%Token{} = position, %Token{source: name} | _], locale)
-       when name in @japanese_weeks do
+  defp week_by_particles([%Token{} = position, %Token{source: name} | _], locale)
+       when name in @weeks_by_particles do
     with {:ok, position} <- position(position, locale) do
       {:ok, position, 2}
     end
   end
 
-  defp japanese_week(_tokens, _locale) do
+  defp week_by_particles(_tokens, _locale) do
     :error
   end
 

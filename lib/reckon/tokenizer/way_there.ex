@@ -30,14 +30,14 @@ defmodule Reckon.Tokenizer.WayThere do
   end
 
   # `東京まで3時間` has the place first, and is turned round.
-  defp without_first([%Token{kind: :zone} = place, %Token{source: "まで"} = to | length], language)
+  defp without_first([%Token{kind: :zone} = place, %Token{said: :until} = to | length], language)
        when trait?(language, :particles) do
     [place, to | Enum.reverse(length)]
   end
 
   # `東京へのフライト9時間`
   defp without_first(
-         [%Token{kind: :zone} = place, %Token{source: "へ"} = to, %Token{source: "の"} | length],
+         [%Token{kind: :zone} = place, %Token{said: :toward} = to, %Token{said: :of} | length],
          language
        )
        when trait?(language, :particles) do

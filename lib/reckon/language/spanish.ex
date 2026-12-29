@@ -1463,4 +1463,420 @@ defmodule Reckon.Language.Spanish do
   table(:own_units_written, %{
     "metric-horsepower" => %{one: "{0} CV", other: "{0} CV"}
   })
+
+  none(:said_as)
+
+  none(:compared_of_whole)
+
+  none(:how_many_numbers_of)
+
+  none(:countdown_numbers_of)
+
+  none(:nested_weekday_ends)
+
+  none(:hourly_apart_after)
+
+  none(:hourly_after_apart)
+
+  none(:kinds_every_other_in_one_word)
+
+  none(:kinds_last)
+
+  none(:lasting_apart)
+
+  none(:year_days_until_after)
+
+  none(:times_of_day_until_after)
+
+  none(:times_of_day_one_end_after)
+
+  none(:unread_ends)
+
+  none(:unread_period_ends)
+
+  none(:beside_days_in_one_word)
+
+  none(:bare_days_links)
+
+  none(:city_names_now)
+
+  none(:every_period_in_one_word)
+
+  none(:everyday_units_spoons)
+
+  none(:halved_months_in_one_word)
+
+  none(:holiday_names_beside_a_day)
+
+  none(:moments_until_after)
+
+  none(:moved_dates_from)
+
+  none(:moved_dates_every)
+
+  none(:operator_words_sources)
+
+  none(:operator_words_objects)
+
+  none(:operator_words_people)
+
+  none(:operator_words_counters)
+
+  none(:period_days_in_one_word)
+
+  none(:period_days_ends)
+
+  none(:period_parts_weeks_counted)
+
+  none(:places_now)
+
+  none(:places_asking)
+
+  none(:several_prices_counters)
+
+  none(:several_times_after)
+
+  none(:stated_tax_added)
+
+  none(:times_each_speeds)
+
+  none(:times_there_joiners)
+
+  none(:times_there_from)
+
+  none(:unread_periods_every_day)
+
+  none(:wages_every)
+
+  none(:left_out_until_after)
+
+  none(:told_sums_verbs)
+
+  none(:told_sums_compared_with)
+
+  none(:period_parts_halves_in_one_word)
+
+  none(:period_ends_after)
+
+  none(:period_ends_every)
+
+  none(:remaining_asked)
+
+  none(:day_question_after)
+
+  none(:phases_parted)
+
+  none(:calendar_fact_polite)
+
+  none(:countdown_marks)
+
+  none(:occasions_asked)
+
+  none(:week_last_in_a_word)
+
+  none(:counted_unit_and_every)
+
+  none(:year_days_month_mark)
+
+  none(:remaining_question)
+
+  none(:scanner_day_mark)
+
+  none(:time_range_halves)
+
+  none(:nested_weekday_before_time)
+
+  none(:segments_repaired)
+
+  none(:asked_units_counters)
+
+  none(:asked_units_hours)
+
+  none(:holiday_names_no_noun)
+
+  none(:kilo_word)
+
+  none(:moved_dates_lasting)
+
+  none(:operator_words_no_dash)
+
+  none(:operator_words_of_joined)
+
+  none(:out_of_in_a_word)
+
+  none(:parts_of_day_short_weekday)
+
+  none(:parts_of_day_beside_days)
+
+  none(:remainders_after)
+
+  none(:said_lengths_asked)
+
+  none(:several_days_another)
+
+  none(:several_days_more)
+
+  none(:several_days_weekdays)
+
+  none(:several_places_asked)
+
+  none(:shares_between)
+
+  none(:time_of_day_clock_hours)
+
+  none(:time_of_day_no_hour)
+
+  none(:times_each_degrees)
+
+  none(:unread_sums_until)
+
+  none(:weekday_on_day_last)
+
+  none(:clock_marks)
+
+  none(:named_values_beside)
+
+  none(:holidays_unlisted)
+
+  table(:clock_words_times, ~w(veces vez))
+
+  table(:clock_words_runs_on, ["al?", "hasta"])
+
+  table(:clock_words_runs_to, ["hasta(?: el| la)?"])
+
+  table(:clock_words_runs_to_after_time, ~w(media cuarto mediodía medianoche mañana tarde noche))
+
+  none(:clock_words_runs_to_joined)
+
+  table(:clock_words_no_hour_after, ["cada"])
+
+  none(:clock_words_hour_written)
+
+  table(:clock_words_joining_hours, ["a", "y"])
+
+  none(:clock_words_month_before)
+
+  none(:clock_words_far_hour)
+
+  table(:clock_words_today_after, ["esta (?:mañana|tarde|noche)"])
+
+  none(:clock_words_past_midnight)
+
+  none(:clock_words_part_of)
+
+  none(:clock_words_ends_in_a_word)
+
+  none(:clock_words_begins_a_word)
+
+  table(:clock_words_hours_after, ["\\s*horas?(?!\\p{L})"])
+
+  table(:clock_words_range_joining, ["a", "y", "hasta"])
+
+  table(:clock_words_range_opening, ["de", "entre"])
+
+  table(:clock_words_and_hour, ["y"])
+
+  none(:scanner_year_mark)
+
+  none(:scanner_month_mark)
+
+  none(:time_range_hour)
+
+  none(:time_range_no_measure)
+
+  table(:several_days_time_before, ["a las?"])
+
+  none(:several_days_time_marks)
+
+  none(:scanner_after_month)
+
+  none(:scanner_before_month)
+
+  none(:scanner_after_year)
+
+  none(:scanner_time_in_a_run)
+
+  none(:compared_percent)
+
+  table(:span_many, ["cuántas", "cuántos"])
+
+  table(:span_long, ["cuánto", "cuánto tiempo"])
+
+  none(:span_time)
+
+  none(:span_shared_rise)
+
+  table(:clock_words_hour_articles, ["las "])
+
+  table(:clock_words_range_articles, ["las\\s+", "la\\s+"])
+
+  table(:clock_words_runs_to_short, ["al?"])
+
+  table(:clock_words_minutes_after, ["minutos?"])
+
+  table(:clock_words_day_articles, ~w(el))
+
+  table(:clock_words_distance_from, ["de"])
+
+  table(:clock_words_not_alone, ~w(por a en de))
+
+  table(:clock_words_is_time, ["cuando son las", "cuando es la"])
+
+  none(:clock_words_counted_from)
+
+  table(:clock_words_at_place, ~w(en))
+
+  table(:clock_words_after_place, ~w(a en y))
+
+  table(:clock_words_to_place, ~w(a en))
+
+  table(:clock_words_to_now, ~w(a hasta))
+
+  table(:clock_words_now, ~w(ahora))
+
+  table(:clock_words_before_a_length, [
+    "en",
+    "hace",
+    "dentro de",
+    "desde hace",
+    "durante",
+    "por",
+    "(?:viaje|trayecto|camino) de"
+  ])
+
+  table(:clock_words_hour_of_place, ["hora de"])
+
+  none(:clock_words_this_day)
+
+  table(:nested_weekday_date_articles, ~w(de del el))
+
+  none(:recurrence_next_workday)
+
+  none(:distance_in_a_word)
+
+  none(:kinds_weekday_articles)
+
+  table(:left_out_in, ~w(en))
+
+  none(:times_of_day_from_hour)
+
+  table(:unread_day_articles, ~w(el))
+
+  table(:time_range_of_month, ["de"])
+
+  table(:zone_question_openings, ["la"])
+
+  table(:day_before_yesterday, {"antes de", "ayer"})
+
+  table(:about_portion, ~w(sobre))
+
+  table(:bare_days_to, ~w(al))
+
+  none(:day_ranges_unlike_to)
+
+  none(:everyday_units_by)
+
+  table(:moments_of_the_day, ~w(del))
+
+  none(:parts_of_day_at)
+
+  table(:period_edges_to_the_end, {"hasta", "finales", "final"})
+
+  none(:period_edges_articles)
+
+  none(:placed_weekdays_year)
+
+  none(:places_into)
+
+  table(:relative_months_coming, {"que", ["viene", "entra"]})
+
+  table(:remainders_between, ~w(módulo))
+
+  none(:scales_before_symbol)
+
+  none(:sentence_before_time)
+
+  none(:sentence_at_time)
+
+  none(:several_days_this)
+
+  table(:spelled_sign, ~w(menos negativo))
+
+  none(:spelled_also_words)
+
+  table(:spelled_into, ~w(en))
+
+  table(:spelled_hundred_alone, "cien")
+
+  none(:time_of_day_hours_after_at)
+
+  table(:times_each_every, ~w(cada))
+
+  none(:uncounted_one_or_more)
+
+  table(:unread_sums_bases, ~w(hexadecimal binario octal decimal romano letras))
+
+  table(:wages_per, ~w(al))
+
+  none(:wages_of_each)
+
+  none(:written_ordinals_genitives)
+
+  table(:compared_adjectives, ~w(prozentual porcentual))
+
+  none(:compared_elided_article)
+
+  none(:notes_out)
+
+  none(:countdown_nights)
+
+  none(:ordinal_suffixes)
+
+  none(:ordinal_suffixes_of_a_day)
+
+  none(:counted_weekends)
+
+  none(:the)
+
+  table(:scanner_of_a_month, ["de"])
+
+  table(:scanner_era_next, ["[ad]\\.\\s?C\\."])
+
+  none(:scanner_eras)
+
+  none(:scanner_eras_last)
+
+  table(:sentence_era, ["d\\.\\sC\\."])
+
+  none(:spans_until)
+
+  none(:split_words)
+
+  none(:split_ways)
+
+  none(:one_and_people)
+
+  table(:number_signs, ~w(n.º nº))
+
+  none(:city_names_clock)
+
+  none(:moments_now)
+
+  none(:money_periods_adverbs)
+
+  none(:out_of_plainly)
+
+  none(:period_parts_middle)
+
+  none(:short_dates_before_day)
+
+  none(:spelled_qualifiers)
+
+  none(:spelled_to_hour)
+
+  none(:spoken_sums_weekdays)
+
+  none(:scanner_at)
+
+  none(:sky_day_ago)
 end

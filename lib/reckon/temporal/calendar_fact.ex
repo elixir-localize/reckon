@@ -21,8 +21,8 @@ defmodule Reckon.Temporal.CalendarFact do
 
   @marks ["?", "？", "."]
 
-  # What makes a Japanese question polite.
-  @polite "ですか"
+  # What makes a question polite.
+  @polite Language.words(:calendar_fact_polite)
 
   @type part :: :week | :iso_week | :day
   @type fact :: {:place_in_year, part(), [Token.t()]} | {:leap_year, integer()}
@@ -219,10 +219,12 @@ defmodule Reckon.Temporal.CalendarFact do
 
   # `ですか` is one word on some lines and two on others.
   defp without_polite(tokens) do
-    case taken(Enum.reverse(tokens), @polite, :last) do
-      {:ok, rest} -> Enum.reverse(rest)
-      :error -> tokens
-    end
+    Enum.find_value(@polite, tokens, fn polite ->
+      case taken(Enum.reverse(tokens), polite, :last) do
+        {:ok, rest} -> Enum.reverse(rest)
+        :error -> nil
+      end
+    end)
   end
 
   defp written(tokens) do

@@ -24,7 +24,7 @@ defmodule Reckon.Tokenizer.SeveralTimes do
   @beside ["、", ",", ""]
 
   # What is said of a time after it in Japanese, `9時と17時の3時間前`.
-  @after_times ~w(の まで)
+  @after_times Language.words(:several_times_after)
 
   @doc false
   @spec split([Token.t()], Locales.tag()) ::
@@ -104,7 +104,7 @@ defmodule Reckon.Tokenizer.SeveralTimes do
 
   # `8時間、時給20ユーロ`, and `8 hours at $20/hour`, whose word says it.
   defp at_a_rate([], length, [%Token{source: "、"}, %Token{kind: :word} | rate]) do
-    length ++ [Token.new(:operator, :times, "で") | rate]
+    length ++ [Token.new(:operator, :times, "") | rate]
   end
 
   defp at_a_rate([], length, rest) do
@@ -170,8 +170,8 @@ defmodule Reckon.Tokenizer.SeveralTimes do
     asked = Enum.reverse(after_last)
 
     if match?(
-         [%Token{source: word}, %Token{source: next} | _]
-         when word in @after_times and next != "間",
+         [%Token{source: word}, %Token{said: next} | _]
+         when word in @after_times and next != :between,
          asked
        ) and
          not Enum.any?(asked, &(&1.kind == :money)) do

@@ -13,7 +13,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Said, Token}
   alias Reckon.Temporal.Recurrence.{Bounds, Distance, Moved, PeriodEnds}
   alias Reckon.Tokenizer.BesideDays
 
@@ -60,8 +60,10 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
   # Japanese has the count last, `毎年6月5日の3日前`.
   defp in_order(counted, day, locale) do
-    if trait?(Locales.language(locale), :particles) do
-      day ++ [Token.new(:keyword, :of_reversed, "の") | counted]
+    language = Locales.language(locale)
+
+    if trait?(language, :particles) do
+      day ++ [%{Said.token(:of, language) | kind: :keyword, value: :of_reversed} | counted]
     else
       counted ++ day
     end
@@ -198,7 +200,8 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
 
     0..(length(tokens) - 1)//1
     |> Enum.find_value(:error, fn index ->
-      taken = Lexicon.weekend(Enum.drop(words, index), locale) || japanese_weekend(tokens, index)
+      taken =
+        Lexicon.weekend(Enum.drop(words, index), locale) || weekend_by_particles(tokens, index)
 
       if not is_nil(taken) do
         {before, rest} = Enum.split(tokens, index)
@@ -209,15 +212,15 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   end
 
   # `毎週末` is cut after the `週`.
-  defp japanese_weekend(tokens, index) when index > 0 do
+  defp weekend_by_particles(tokens, index) when index > 0 do
     before = Enum.at(tokens, index - 1)
 
-    if Enum.at(tokens, index).source == "末" and before.source in ["毎週", "隔週"] do
+    if Enum.at(tokens, index).said == :end and before.said in [:every_week, :every_other_week] do
       1
     end
   end
 
-  defp japanese_weekend(_tokens, _first) do
+  defp weekend_by_particles(_tokens, _first) do
     nil
   end
 
@@ -299,7 +302,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   # Japanese has the day first, `毎月10日の3日前`, and what it runs from or to after that.
   defp side(rest, before, locale) do
     if trait?(Locales.language(locale), :particles) do
-      japanese_side(rest, before)
+      side_by_particles(rest, before)
     else
       case Bounds.side(rest, locale) do
         {:ok, sign, _with_article} -> {:ok, sign, without_side(rest, locale)}
@@ -308,18 +311,18 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
     end
   end
 
-  defp japanese_side([%Token{value: side} | rest], [%Token{source: "の"} | _day])
+  defp side_by_particles([%Token{value: side} | rest], [%Token{said: :of} | _day])
        when side in [:before, :after] do
     {:ok, sign(side), rest}
   end
 
   # `Reckon.Tokenizer.MovedDates` has put the 6月5日 of `毎年6月5日の3日前` last.
-  defp japanese_side([%Token{value: side} | [%Token{kind: :temporal} | _] = rest], _before)
+  defp side_by_particles([%Token{value: side} | [%Token{kind: :temporal} | _] = rest], _before)
        when side in [:before, :after] do
     {:ok, sign(side), rest}
   end
 
-  defp japanese_side(_rest, _before) do
+  defp side_by_particles(_rest, _before) do
     :error
   end
 
@@ -349,7 +352,7 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
     end
   end
 
-  defp without_of([%Token{source: "の"} | before]) do
+  defp without_of([%Token{said: :of} | before]) do
     before
   end
 

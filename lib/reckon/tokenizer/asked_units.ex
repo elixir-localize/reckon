@@ -8,22 +8,12 @@ defmodule Reckon.Tokenizer.AskedUnits do
   import Reckon.Language, only: [trait?: 2]
 
   alias Almanac.Units
-  alias Reckon.{Lexicon, Locales, Token}
-
-  @what "何"
+  alias Reckon.{Language, Lexicon, Locales, Said, Token}
 
   # `何時間` arrives as `何時` and `間`.
-  @hours ["何時", "間"]
+  @hours Language.words(:asked_units_hours)
 
-  @counters %{
-    "何秒" => "second",
-    "何分" => "minute",
-    "何時間" => "hour",
-    "何日間" => "day",
-    "何週間" => "week",
-    "何年" => "year",
-    "何年間" => "year"
-  }
+  @counters Language.entries(:asked_units_counters)
 
   @doc false
   @spec split([Token.t()], Locales.tag()) :: [Token.t()]
@@ -31,31 +21,34 @@ defmodule Reckon.Tokenizer.AskedUnits do
     language = Locales.language(locale)
 
     cond do
-      trait?(language, :particles) -> counters(tokens)
+      trait?(language, :particles) -> counters(tokens, language)
       trait?(language, :elided_articles) -> elided(tokens, locale)
       true -> tokens
     end
   end
 
-  defp counters([%Token{source: first} = what, %Token{source: second} = unit | rest])
+  defp counters([%Token{source: first} = what, %Token{source: second} = unit | rest], language)
        when [first, second] == @hours do
-    counter(Token.covering(%{what | source: "何時間"}, [what, unit]), "hour") ++ counters(rest)
+    whole = Token.covering(%{what | source: first <> second}, [what, unit])
+
+    counter(whole, "hour", language) ++ counters(rest, language)
   end
 
-  defp counters([%Token{source: source} = word | rest]) when is_map_key(@counters, source) do
-    counter(word, Map.fetch!(@counters, source)) ++ counters(rest)
+  defp counters([%Token{source: source} = word | rest], language)
+       when is_map_key(@counters, source) do
+    counter(word, Map.fetch!(@counters, source), language) ++ counters(rest, language)
   end
 
-  defp counters([token | rest]) do
-    [token | counters(rest)]
+  defp counters([token | rest], language) do
+    [token | counters(rest, language)]
   end
 
-  defp counters([]) do
+  defp counters([], _language) do
     []
   end
 
-  defp counter(word, unit) do
-    apart(word, @what, unit)
+  defp counter(word, unit, language) do
+    apart(word, Said.word(:what, language), unit)
   end
 
   defp elided([%Token{kind: :word, source: source} = word | rest], locale) do

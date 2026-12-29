@@ -128,8 +128,8 @@ defmodule Reckon.Finance do
   end
 
   # `100万円の利息 2%` asks for the interest of the amount.
-  defp named_before?([%Token{} = interest, %Token{source: source} | _before], vocabulary) do
-    source != "の" and interest?(interest, vocabulary)
+  defp named_before?([%Token{} = interest, %Token{said: said} | _before], vocabulary) do
+    said != :of and interest?(interest, vocabulary)
   end
 
   defp named_before?(_amount, _vocabulary) do

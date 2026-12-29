@@ -41,6 +41,7 @@ defmodule Reckon.Temporal.Scanner do
   alias Reckon.Temporal.{PointedTime, TimeRange, Zones}
 
   # `14:30Uhr`, which the parser reads with a space and not without one.
+  @day_mark Language.words(:scanner_day_mark)
   @joined_marker ~r/^\d{1,2}:\d{2}(?=(\p{L}+))/u
 
   # Longest candidate window, in words. The binding case is Spanish:
@@ -56,7 +57,10 @@ defmodule Reckon.Temporal.Scanner do
   @month_and_number ~r/\p{L}\.?\s+\d+$/u
 
   # `6年` is six years and no year of the calendar.
-  @years_long ~r/^\d{1,3}\s*年$/u
+  @year_mark Language.pattern(:scanner_year_mark)
+  @month_mark Language.pattern(:scanner_month_mark)
+  @a_day Language.pattern(:scanner_day_mark)
+  @years_long ~r/^\d{1,3}\s*(?:#{@year_mark})$/u
 
   # The most words that finish a time: `Uhr abends`.
   @time_words 2
@@ -100,16 +104,16 @@ defmodule Reckon.Temporal.Scanner do
   # Calendrical parses these; this filter is only what decides whether to hand
   # it the string. Leaving them out was why a Japanese sheet could not answer
   # a question about a Japanese date.
-  @date_cjk ~r/\d+\s*[年月日]/u
+  @date_cjk ~r/\d+\s*(?:#{@year_mark}|#{@month_mark}|#{@a_day})/u
   # An era-marked year: Han characters immediately before `年`, as in
   # `令和8年`. CLDR knows all 236 Japanese era names and this deliberately does
   # not enumerate them — the question is only whether to *offer* the string to
   # a calendar that knows eras, and Calendrical refusing it is a cheaper and
   # more accurate answer than a regex of every era since 645 AD.
-  @era_year ~r/\p{Han}+\s*\d+\s*年/u
+  @era_year ~r/\p{Han}+\s*\d+\s*(?:#{@year_mark})/u
 
   # `15th at 3pm` is a day of no month, which `Reckon.Tokenizer.BareDays` reads.
-  @bare_day ~r/^\d{1,2}(?:st|nd|rd|th)(?:(?:,|\s+at\b).*)?$/iu
+  @bare_day ~r/^\d{1,2}(?:#{Language.pattern(:ordinal_suffixes)})(?:(?:,|\s+(?:#{Language.pattern(:scanner_at)})\b).*)?$/iu
 
   # A digit, a quarter marker, or Han — the last because a CJK date may open
   # with its era name.
@@ -146,7 +150,7 @@ defmodule Reckon.Temporal.Scanner do
   # A time is carved out as well, since `18時に` is otherwise one word that no
   # parser reads, and the line answered 18. `3時間` is three hours, and `18時半`
   # is half past, so it keeps its half.
-  @date_cjk_span ~r/\d+\s*年\s*\d+\s*月\s*\d+\s*日|\d+\s*月\s*\d+\s*日|(?:\d+\s*年\s*)?\d+\s*月(?=の|に|末|最終|最後|最初|から|まで|以降|以外|を除|は|と|、|・|第|[上中下初]旬|初め|半ば|頭)|(?<=から|と|、|・|次の|前の|今度の|この)\d+\s*月(?![\p{Han}\d]|\s*\d)|(?<!\d)\d{4}\s*年(?=の|に|末|最終|最初|最後|から|まで|以降|以外|を除|第)|(?<![\d\/-])\d{4}([\/-])\d{1,2}\1\d{1,2}(?=[#{@cjk}])|(?<=[#{@cjk}])\d{4}([\/-])\d{1,2}\2\d{1,2}(?!\d)|(?:午[前後]\s*)?\d+\s*時(?:\s*半|\s*\d+\s*分)?(?![間半]|\d(?!\d*\s*回))|(?<=[#{@cjk}])\d+:\d+|\d+:\d+(?=[#{@cjk}])/u
+  @date_cjk_span ~r/\d+\s*(?:#{@year_mark})\s*\d+\s*(?:#{@month_mark})\s*\d+\s*(?:#{@a_day})|\d+\s*(?:#{@month_mark})\s*\d+\s*(?:#{@a_day})|(?:\d+\s*(?:#{@year_mark})\s*)?\d+\s*(?:#{@month_mark})(?=#{Language.pattern(:scanner_after_month)})|(?<=#{Language.pattern(:scanner_before_month)})\d+\s*(?:#{@month_mark})(?![\p{Han}\d]|\s*\d)|(?<!\d)\d{4}\s*(?:#{@year_mark})(?=#{Language.pattern(:scanner_after_year)})|(?<![\d\/-])\d{4}([\/-])\d{1,2}\1\d{1,2}(?=[#{@cjk}])|(?<=[#{@cjk}])\d{4}([\/-])\d{1,2}\2\d{1,2}(?!\d)|(?:#{Language.pattern(:scanner_time_in_a_run)})|(?<=[#{@cjk}])\d+:\d+|\d+:\d+(?=[#{@cjk}])/u
 
   # A bracket, or the comma of `9:00,17:00`. One with a space after it may be
   # part of a date, `June 15, 2026`.
@@ -154,7 +158,7 @@ defmodule Reckon.Temporal.Scanner do
 
   # What joins two dates in full that have no space between them, whose own
   # hyphens are why the words of the line do not part them.
-  @joined_dates ~r/(?<=\d{4}|\d{4}\s|日|日\s)[–—〜～](?=\s?(?:\p{L}{3,}\.?\s\d|\d{1,2}(?:\.|er|st|nd|rd|th)?\s(?:de\s)?\p{L}{3}|\d{1,4}\s*[年月]|\d{4}[\/-]\d|\d{1,2}[.\/]\d{1,2}[.\/]\d))|(?<=\d{4}[\/-]\d\d[\/-]\d\d|\d{4}[\/-]\d\d[\/-]\d\d\s)[–—〜～]|(?<=\d{4}-\d\d-\d\d|T\d\d:\d\d)[-–—−~](?=\d{4}-\d\d-\d\d)|(?<=[.\/]\d{4})[-–—−~](?=\d{1,2}[.\/]\d{1,2}[.\/]\d)/u
+  @joined_dates ~r/(?<=\d{4}|\d{4}\s|#{@a_day}|#{@a_day}\s)[–—〜～](?=\s?(?:\p{L}{3,}\.?\s\d|\d{1,2}(?:\.|#{Language.pattern(:ordinal_suffixes_of_a_day)}|#{Language.pattern(:ordinal_suffixes)})?\s(?:(?:#{Language.pattern(:scanner_of_a_month)})\s)?\p{L}{3}|\d{1,4}\s*(?:#{@year_mark}|#{@month_mark})|\d{4}[\/-]\d|\d{1,2}[.\/]\d{1,2}[.\/]\d))|(?<=\d{4}[\/-]\d\d[\/-]\d\d|\d{4}[\/-]\d\d[\/-]\d\d\s)[–—〜～]|(?<=\d{4}-\d\d-\d\d|T\d\d:\d\d)[-–—−~](?=\d{4}-\d\d-\d\d)|(?<=[.\/]\d{4})[-–—−~](?=\d{1,2}[.\/]\d{1,2}[.\/]\d)/u
 
   # An operator written against a date or a time: `5pm*2`, `2026-12-26+3 days`,
   # `5pm-1 hour`. The plus of `18:00+02:00` and `GMT+2` is of a time zone, and
@@ -166,15 +170,15 @@ defmodule Reckon.Temporal.Scanner do
   @opening ~r/^["'“”‘’«„「『\[{¿¡]+/u
   @closing ~r/["'“”‘’»」』\]},;:!?…，、。；：！？]+$/u
 
-  @closing_article ~r/^\D+\s(?:\d{1,2}(?:st|nd|rd|th)?|\d{4})\s+[ab]$/u
+  @closing_article ~r/^\D+\s(?:\d{1,2}(?:#{Language.pattern(:ordinal_suffixes)})?|\d{4})\s+[ab]$/u
 
   # The 3 of `June 5 3 tickets`, which is no year. `8年7月3日` has one.
   @one_digit_last ~r/\s\d$/u
 
   # An era that a language writes after the year in more words than one, and English's that stands before the year.
-  @era_next ~r/^[ad]\.\s?C\./u
-  @month_before_era ~r/^(\p{L}+\.?)\s(\d{1,2})(?:st|nd|rd|th)?,?\s(\d{1,4}\s(?:AD|CE|BCE?))$/u
-  @era_first ~r/\b(AD|A\.D\.|CE)\s(\d{1,4})$/u
+  @era_next ~r/^(?:#{Language.pattern(:scanner_era_next)})/u
+  @month_before_era ~r/^(\p{L}+\.?)\s(\d{1,2})(?:#{Language.pattern(:ordinal_suffixes)})?,?\s(\d{1,4}\s(?:#{Language.pattern(:scanner_eras_last)}))$/u
+  @era_first ~r/\b(#{Language.pattern(:scanner_eras)})\s(\d{1,4})$/u
 
   @decimal_first ~r/^\d+[.,]\d+(?![.\d])/u
 
@@ -186,7 +190,7 @@ defmodule Reckon.Temporal.Scanner do
 
   # A number of one or two digits, or a decimal, and what a date has before it.
   @amount_after_day ~r/^\d{1,2}(?:[.,]\d{1,2})?$/u
-  @day_and_number ~r/(?:^\p{L}+\.?,?|\d(?:st|nd|rd|th|er|\.)?,?|\d\s+\p{L}+\.?)\s+\S+$/u
+  @day_and_number ~r/(?:^\p{L}+\.?,?|\d(?:\.|#{Language.pattern(:ordinal_suffixes_of_a_day)}|#{Language.pattern(:ordinal_suffixes)})?,?|\d\s+\p{L}+\.?)\s+\S+$/u
 
   # An abbreviation at the end of a time, `18 Uhr EST`.
   @closing_abbreviation ~r/[A-Z]{2,5}$/
@@ -684,7 +688,7 @@ defmodule Reckon.Temporal.Scanner do
   # that it is a day.
   defp of_a_day({:ok, %{hour: _hour, day: _day} = fields} = parsed, source)
        when not is_map_key(fields, :month) do
-    if String.contains?(source, "日") do
+    if String.contains?(source, @day_mark) do
       parsed
     else
       :error

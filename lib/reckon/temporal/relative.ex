@@ -162,7 +162,7 @@ defmodule Reckon.Temporal.Relative do
   end
 
   # `期限は30日後`
-  defp noted([%Token{source: "は"} | rest], locale) do
+  defp noted([%Token{said: :topic} | rest], locale) do
     leading(rest, locale) || trailing(rest, locale)
   end
 
@@ -172,7 +172,7 @@ defmodule Reckon.Temporal.Relative do
 
   # `3日後に`, `3日前に支払い`
   defp without_particle(tokens) do
-    {date, rest} = Enum.split_while(tokens, &(&1.source != "に"))
+    {date, rest} = Enum.split_while(tokens, &(&1.said != :at))
 
     if match?([_ | _], rest) and Enum.all?(rest, &(&1.kind == :word)) do
       date
@@ -221,7 +221,7 @@ defmodule Reckon.Temporal.Relative do
   end
 
   # `会議は90分` is how long it lasts, and `期限は30日後` when it is.
-  defp direction([%Token{source: "は"} | _rest], _locale, :leading) do
+  defp direction([%Token{said: :topic} | _rest], _locale, :leading) do
     nil
   end
 

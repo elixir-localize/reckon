@@ -14,12 +14,16 @@ defmodule Reckon.Tokenizer.Moments do
   alias Reckon.{Language, Locales, Token}
   alias Reckon.Tokenizer.SeveralDays
 
+  @now Language.words(:moments_now)
+
+  @of_the_day Language.words(:moments_of_the_day)
+
   # Between two moments, and before the first of them.
   @until Language.words(:moments_until)
   @only_until Language.words(:moments_only_until)
   @from Language.words(:moments_from)
   @articles Language.words(:moments_articles)
-  @last ~w(まで)
+  @last Language.words(:moments_until_after)
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
@@ -73,12 +77,12 @@ defmodule Reckon.Tokenizer.Moments do
   end
 
   # `明日のベルリンの9時` is `ベルリンの明日の9時`, whose day is beside its time.
-  defp places_first([%Token{} = day, %Token{source: "の"} = of | rest] = tokens, language)
+  defp places_first([%Token{} = day, %Token{said: :of} = of | rest] = tokens, language)
        when trait?(language, :particles) do
     {places, others} = Enum.split_while(rest, &(&1.kind == :zone or &1.value == :intersect))
 
     if SeveralDays.day?(day) and match?([_ | _], places) and
-         match?([%Token{source: "の"} | _], others) do
+         match?([%Token{said: :of} | _], others) do
       [last | time] = others
 
       places ++ [last, day, of | time]
@@ -218,7 +222,7 @@ defmodule Reckon.Tokenizer.Moments do
   end
 
   # `now at 3pm`, where three days from now are counted first.
-  defp timed(%Token{source: "now"}, _link, _rest, _language) do
+  defp timed(%Token{source: now}, _link, _rest, _language) when now in @now do
     :error
   end
 
@@ -253,7 +257,7 @@ defmodule Reckon.Tokenizer.Moments do
   # `a las 9 del lunes`
   defp hour_of_day(article, %Token{kind: :number, value: hour} = number, [of | rest])
        when hour in 0..23 do
-    if word(of) == "del" do
+    if word(of) in @of_the_day do
       time = %{number | kind: :temporal, value: %{hour: hour}}
 
       with {:ok, moment, rest} <- dated(time, [of], rest) do
@@ -307,7 +311,7 @@ defmodule Reckon.Tokenizer.Moments do
 
   # `時給20ユーロで9時から17時まで` is a rate from one to the other.
   defp until?(%Token{} = until, before) do
-    word(until) in @until and (word(until) != "から" or Enum.all?(before, &beside?/1))
+    word(until) in @until and (until.said != :from or Enum.all?(before, &beside?/1))
   end
 
   defp beside?(token) do

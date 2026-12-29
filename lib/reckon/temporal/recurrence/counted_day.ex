@@ -10,7 +10,7 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Said, Token}
   alias Reckon.Temporal.Recurrence.Bounds
 
   @units %{"day" => :day, "week" => :week, "month" => :month, "year" => :year}
@@ -27,7 +27,7 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
 
     cond do
       not Enum.any?(tokens, &every?(&1, locale)) -> tokens
-      trait?(language, :particles) -> japanese(tokens, [], context)
+      trait?(language, :particles) -> by_particles(tokens, [], context)
       true -> bounded(tokens, context)
     end
   end
@@ -98,51 +98,54 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
   end
 
   # `before` holds the tokens that have been passed, the latest first.
-  defp japanese(
+  defp by_particles(
          [%Token{kind: :number}, _unit, %Token{kind: :keyword, value: side} | rest] = tokens,
          before,
          context
        )
        when side in [:after, :before] do
     case amount(tokens, context.locale) do
-      {:ok, amount, _side} -> japanese_day(amount, sign(side), {tokens, rest}, before, context)
-      :error -> japanese(tl(tokens), [hd(tokens) | before], context)
+      {:ok, amount, _side} ->
+        day_by_particles(amount, sign(side), {tokens, rest}, before, context)
+
+      :error ->
+        by_particles(tl(tokens), [hd(tokens) | before], context)
     end
   end
 
   # `2027年毎週月曜日`
-  defp japanese(
-         [%Token{kind: :number, value: year} = number, %Token{source: "年"} | rest],
+  defp by_particles(
+         [%Token{kind: :number, value: year} = number, %Token{said: :year} = mark | rest],
          before,
          context
        )
        when is_integer(year) and year in 1901..@last_year do
     fields = %{calendar: Calendar.ISO, year: year}
-    token = Token.new(:temporal, fields, number.source <> "年")
+    token = Token.new(:temporal, fields, number.source <> mark.source)
 
-    japanese(rest, [token | before], context)
+    by_particles(rest, [token | before], context)
   end
 
-  defp japanese([token | rest], before, context) do
-    japanese(rest, [token | before], context)
+  defp by_particles([token | rest], before, context) do
+    by_particles(rest, [token | before], context)
   end
 
-  defp japanese([], before, _context) do
+  defp by_particles([], before, _context) do
     Enum.reverse(before)
   end
 
-  defp japanese_day(amount, sign, {tokens, rest}, [%Token{source: "の"} = of | day], context) do
+  defp day_by_particles(amount, sign, {tokens, rest}, [%Token{said: :of} = of | day], context) do
     if comes_round?(day, rest, context) or left_out?(rest, context) do
       {side, _rest} = Enum.split(tokens, 3)
 
-      japanese(rest, Enum.reverse(side, [of | day]), context)
+      by_particles(rest, Enum.reverse(side, [of | day]), context)
     else
-      japanese_from(amount, sign, rest, day, context)
+      from_by_particles(amount, sign, rest, day, context)
     end
   end
 
   # `毎年クリスマスの前日`, whose day has been put last.
-  defp japanese_day(
+  defp day_by_particles(
          _amount,
          _sign,
          {tokens, [%Token{kind: :temporal, value: %{day: _day}} | _] = rest},
@@ -152,24 +155,24 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
     {side, _rest} = Enum.split(tokens, 3)
 
     if every?(every, context.locale) do
-      japanese(rest, Enum.reverse(side, before), context)
+      by_particles(rest, Enum.reverse(side, before), context)
     else
-      japanese_from_today(tokens, rest, before, context)
+      from_today_by_particles(tokens, rest, before, context)
     end
   end
 
-  defp japanese_day(_amount, _sign, {tokens, rest}, before, context) do
-    japanese_from_today(tokens, rest, before, context)
+  defp day_by_particles(_amount, _sign, {tokens, rest}, before, context) do
+    from_today_by_particles(tokens, rest, before, context)
   end
 
-  defp japanese_from_today([token | others] = tokens, rest, before, context) do
+  defp from_today_by_particles([token | others] = tokens, rest, before, context) do
     [_count, _unit, %Token{value: side} | _] = tokens
 
     {:ok, amount, _side} = amount(tokens, context.locale)
 
     case shift(context.today, amount, sign(side)) do
-      {:ok, date} -> japanese(rest, [dated(date) | before], context)
-      :error -> japanese(others, [token | before], context)
+      {:ok, date} -> by_particles(rest, [dated(date) | before], context)
+      :error -> by_particles(others, [token | before], context)
     end
   end
 
@@ -185,13 +188,20 @@ defmodule Reckon.Temporal.Recurrence.CountedDay do
   # `毎月末の3日前` is a day of every month, which `DaysAway` reads.
   defp comes_round?(day, rest, context) do
     Enum.any?(day, &every?(&1, context.locale)) and
-      not match?([%Token{source: source} | _] when source in ["から", "まで"], rest)
+      not match?([%Token{said: said} | _] when said in [:from, :until], rest)
   end
 
-  defp japanese_from(amount, sign, rest, before, context) do
+  defp from_by_particles(amount, sign, rest, before, context) do
     case from_before(amount, sign, before, context) do
-      {:ok, date, length} -> japanese(rest, [dated(date) | Enum.drop(before, length)], context)
-      :error -> japanese(rest, [Token.new(:malformed, "後", "後") | before], context)
+      {:ok, date, length} ->
+        by_particles(rest, [dated(date) | Enum.drop(before, length)], context)
+
+      :error ->
+        by_particles(
+          rest,
+          [%{Said.token(:after, Locales.language(context.locale)) | kind: :malformed} | before],
+          context
+        )
     end
   end
 

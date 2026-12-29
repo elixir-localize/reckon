@@ -21,9 +21,9 @@ defmodule Reckon.Tokenizer.CityNames do
 
   # What makes a line one about two clocks, and what follows the name of one.
   @differences Language.words(:city_names_differences)
-  @clocks ~w(time)
+  @clocks Language.words(:city_names_clock)
 
-  @now ~w(時刻 時間 現在 現在時刻 今 何時)
+  @now Language.words(:city_names_now)
 
   @type refusal ::
           {:unknown_place, String.t()} | {:several_places, String.t(), String.t()}
@@ -221,9 +221,9 @@ defmodule Reckon.Tokenizer.CityNames do
     String.downcase(article) in Lexicon.date_articles(locale)
   end
 
-  defp ends?([%Token{kind: kind, source: source} | _rest], locale) do
+  defp ends?([%Token{kind: kind, source: source, said: said} | _rest], locale) do
     if trait?(Locales.language(locale), :unspaced) do
-      source in ~w(の は で に を と 時間)
+      said in [:of, :topic, :by, :at, :object, :and, :hours]
     else
       kind in @kinds or source in ["?", "." | @clocks]
     end

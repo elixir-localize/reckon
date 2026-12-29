@@ -13,6 +13,9 @@ defmodule Reckon.Token do
   tokenizer reports both and `Reckon.Parser` chooses by position — keyword
   where an operator is expected, unit where an operand is expected.
 
+  `:said` is what a word does in its sentence, such as `:from` or `:of`, where the
+  language of the line names it. It is `nil` for any other token.
+
   A `:malformed` token is digits and points that are no number, such as `1.2.3`.
   A line with one in it is refused.
 
@@ -42,6 +45,7 @@ defmodule Reckon.Token do
           kind: kind(),
           value: term(),
           source: String.t(),
+          said: atom(),
           alternatives: keyword(),
           start: non_neg_integer() | nil,
           length: non_neg_integer() | nil
@@ -50,7 +54,7 @@ defmodule Reckon.Token do
   # Beside a day these may be counted from it, `2 weeks June 1`.
   @lengths_of_time ~w(second minute hour day week fortnight month quarter year decade)
 
-  defstruct [:kind, :value, :source, :start, :length, alternatives: []]
+  defstruct [:kind, :value, :source, :said, :start, :length, alternatives: []]
 
   @doc """
   Builds a token.

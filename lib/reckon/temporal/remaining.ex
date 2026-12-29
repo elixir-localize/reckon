@@ -15,19 +15,7 @@ defmodule Reckon.Temporal.Remaining do
   @marks ["?", "？"]
 
   # What follows the period in Japanese.
-  @asked %{
-    "はあと何日" => "day",
-    "あと何日" => "day",
-    "の残り日数" => "day",
-    "の残りの日数" => "day",
-    "は残り何日" => "day",
-    "はあと何週間" => "week",
-    "はあと何か月" => "month",
-    "はあと何ヶ月" => "month",
-    "はあと何時間" => "hour",
-    "の残り時間" => "hour",
-    "はあと何分" => "minute"
-  }
+  @asked Language.entries(:remaining_asked)
 
   @days ~w(day week month)
   @clock ~w(hour minute second)
@@ -54,7 +42,7 @@ defmodule Reckon.Temporal.Remaining do
   # Whether a word says that what is left is asked for.
   @spec left?(String.t(), Locales.tag()) :: boolean()
   def left?(word, locale) do
-    word in Language.get(:remaining_left, Locales.language(locale), ["残り"])
+    word in Language.get(:remaining_left, Locales.language(locale), [])
   end
 
   defp left([%Token{kind: :temporal} = period | rest], language, _locale)
@@ -62,7 +50,7 @@ defmodule Reckon.Temporal.Remaining do
     asked =
       rest
       |> Enum.map_join(& &1.source)
-      |> String.replace(~r/(ですか|です|ありますか|か)$/u, "")
+      |> String.replace(Language.fetch!(:remaining_question, language), "")
 
     with {:ok, unit} <- Map.fetch(@asked, asked) do
       {:ok, unit, period}
