@@ -114,11 +114,27 @@ defmodule Reckon.LocalesTest do
   # The host chooses which languages Localize has data for. One that Reckon has no words
   # of raised on every line, `2 + 3` too, where the host had its data (2026-12-29).
   describe "a language that Reckon does not read" do
-    test "leaves a line to be read in the current locale" do
+    test "is an error where a line, a tree or its answer is asked for in it" do
       {:ok, dutch} = Localize.validate_locale("nl")
 
       for locale <- ["nl", :pt, "nl-BE", dutch] do
         assert {:error, {:unsupported, _language}} = Locales.resolve(locale)
+        assert {:error, {:unsupported, _language}} = Reckon.calculate("2 + 3", locale: locale)
+        assert {:error, {:unsupported, _language}} = Reckon.parse("2 + 3", locale: locale)
+        assert {:error, {:unsupported, _}} = Reckon.evaluate({:number, 5}, locale: locale)
+      end
+    end
+
+    test "is no error in a sheet, which is read in the current locale" do
+      assert Enum.map(Reckon.Sheet.new("2 + 3", locale: "nl").lines, & &1.formatted) == ["5"]
+    end
+
+    test "is told apart from what is no locale, and from none" do
+      for locale <- ["not a locale", 5, %{}, {:en}] do
+        assert Reckon.calculate("2 + 3", locale: locale) == {:error, :unknown_locale}
+      end
+
+      for locale <- [nil, "", " ", :""] do
         assert Reckon.calculate("2 + 3", locale: locale) == {:ok, "5"}
       end
     end

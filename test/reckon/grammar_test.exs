@@ -117,6 +117,7 @@ for section <- Reckon.Grammar.sections(), locale <- Reckon.Grammar.languages() d
 
     @section section
     @locale locale
+    @moduletag language: locale
 
     test "#{section} in #{locale}: every phrase has the tree of its rule" do
       assert GrammarCase.wrong_trees(@section, @locale) == []
@@ -172,6 +173,7 @@ for section <- Reckon.Grammar.sections(),
 
     @section section
     @locale locale
+    @moduletag language: locale
     @share share
 
     test "#{section} in #{locale}: a day beside another phrase is that day, share #{share}" do
@@ -192,6 +194,7 @@ for section <- Reckon.Grammar.sections(), {locale, name} <- ["en-GB": "GB", "en-
 
     @section section
     @locale locale
+    @moduletag language: locale
 
     test "#{section} in #{locale}: every answer is the one worked out apart" do
       assert GrammarCase.wrong_answers(@section, @locale) == []

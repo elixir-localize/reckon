@@ -19,6 +19,7 @@ defmodule Reckon.Language.English do
       :day_and_length
     ],
     not_so: [
+      :weekdays_alike_in_plural,
       :day_before_number,
       :for_is_times,
       :hour_of_a_place,
@@ -1244,9 +1245,11 @@ defmodule Reckon.Language.English do
   table(:everyday_units_stones, ~w(stone st))
   none(:everyday_units_at_speed)
 
-  # Reckon.Tokenizer.Elisions
+  # Reckon.Tokenizer.Rephrased
 
-  none(:elisions)
+  table(:rephrased, [
+    {~r/^\s*\K(?:what(?:['’]s| is) the time|what time is it)(?: now)?(?=\s*\??\s*$)/iu, "now"}
+  ])
 
   # Reckon.Tokenizer.HourOrNow
 

@@ -61,6 +61,7 @@ defmodule Reckon.Parser do
   alias Reckon.Temporal.Recurrence.{CountedDay, DayParts}
 
   alias Reckon.Tokenizer.{
+    AskedMoney,
     AtRate,
     BesideBrackets,
     Brackets,
@@ -660,6 +661,7 @@ defmodule Reckon.Parser do
   defp recognise(tokens, variables, options) do
     options = Keyword.take(options, [:locale, :reference_date, :zone])
     locale = Keyword.fetch!(options, :locale)
+    tokens = AskedMoney.turned(tokens, locale)
 
     case whole_line(tokens, variables, options) do
       {:ok, node} -> all_read(node, tokens, locale, &whole_line(&1, variables, options))

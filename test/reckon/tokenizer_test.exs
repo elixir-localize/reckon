@@ -418,7 +418,7 @@ defmodule Reckon.TokenizerTest do
     end
 
     test "an unknown locale does not raise" do
-      assert Reckon.calculate("2 + 2", locale: :"zz-nonsense") == {:ok, "4"}
+      assert Reckon.calculate("2 + 2", locale: :"zz-nonsense") == {:error, :unknown_locale}
     end
   end
 

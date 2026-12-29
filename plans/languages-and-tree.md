@@ -58,7 +58,23 @@ Italian is the acceptance test of the first part, and was added as a module and 
 
 * **Faults in the other languages** — `zweihunderttausend` was 1,200, `20 más de 30 km` was 600 kilometers, and `los lunes y los jueves` was refused. All are read or refused as they should be, and are tested.
 
-* **`Reckon.Tokenizer.Elisions`** is the one new pass. It writes `dell'anno` and `un'ora` apart, and a few Italian phrases in the form that is read.
+* **`Reckon.Tokenizer.Rephrased`** is the one new pass. It writes `dell'anno` and `un'ora` apart, and a few Italian phrases in the form that is read.
+
+### What parity took
+
+Italian passed every law and still misread about one everyday line in six: 120 of 759. The laws check what the grammar's phrases say, and those were written by whoever wrote the module, so a way of saying something that nobody thought of was in neither. What was changed for the next language:
+
+* **A corpus compared by tree** — `test/parallel/every_language.txt` has one meaning to a block, said in every language, and each has to have the tree of its English line. It has no expected answers to write, so a language is added by translating it.
+
+* **It checks the other languages too** — `50 € mensuels` was €50, `segunda mitad de 2027` was the number 2027, `los lunes a las 9` was one Monday, and `月の最終営業日` was every Monday. None broke a law.
+
+* **`mix reckon.language it`** — reports what a language has still to say. An empty table is only a question: most were things that Italian says another way, and ten were not.
+
+* **`:rephrased` first** — nearly every gap was closed by a pattern in the module of the language. What stands in its place may have the groups of the pattern in it, `\\1`.
+
+* **`mix test --only language:it`** — runs the laws of one language, in about a quarter of the time of all.
+
+* **A host has to configure the language** — LocalizePad did not have `:it` in `:supported_locales`, so Italian there was read as English and looked like a fault of the module. It is an error now.
 
 ## Tasks
 

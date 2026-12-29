@@ -5,6 +5,7 @@ defmodule Reckon.Language.Spanish do
 
   traits(
     so: [
+      :weekdays_alike_in_plural,
       :day_before_number,
       :hour_of_a_place,
       :for_is_times,
@@ -1077,9 +1078,26 @@ defmodule Reckon.Language.Spanish do
   none(:everyday_units_stones)
   none(:everyday_units_at_speed)
 
-  # Reckon.Tokenizer.Elisions
+  # Reckon.Tokenizer.Rephrased
 
-  none(:elisions)
+  table(:rephrased, [
+    # `el 15 del mes` is that day of it.
+    {~r/^\s*el \d{1,2}\K(?= del mes(?!\p{L}))/iu, "º día"},
+    {~r/¿/u, ""},
+    # So much for each day, week, month or year, said with one word.
+    {~r/(?:€|euros?|\$) \Kdiarios(?!\p{L})/iu, "por día"},
+    {~r/(?:€|euros?|\$) \Ksemanales(?!\p{L})/iu, "por semana"},
+    {~r/(?:€|euros?|\$) \Kmensuales(?!\p{L})/iu, "por mes"},
+    {~r/(?:€|euros?|\$) \Kanuales(?!\p{L})/iu, "por año"},
+    # An hour alone, or with a place after it.
+    {~r/^\s*\Klas (\d{1,2})(?=\s*$| en \p{Lu})/u, "\\1:00"},
+    # `los lunes a las 9` is of every week, and `un lunes sí y otro no` of every other.
+    {~r/^\s*\Klos(?= (?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados|domingos)(?!\p{L}))/iu,
+     "todos los"},
+    {~r/(?<!\p{L})un (\p{L}+) sí y otro no(?!\p{L})/iu, "cada 2 \\1"},
+    {~r/(?<!\p{L})(primer|segund)a mitad(?= (?:del año |del? )?\d{4}(?!\d))/iu, "\\1o semestre"},
+    {~r/^\s*\K(?:¿?qué hora es)(?: ahora)?(?=\s*\??\s*$)/iu, "ahora"}
+  ])
 
   # Reckon.Tokenizer.HourOrNow
 

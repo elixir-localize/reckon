@@ -594,7 +594,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["[a] quarter past midnight"],
           de: ["Viertel nach Mitternacht"],
           fr: ["minuit et quart"],
-          it: {:not_said, "said with the figures of a clock"},
+          it: ["mezzanotte e un quarto"],
           es: {:not_said, "said with the figures of a clock, `las doce y media`"},
           ja: {:not_said, "said as an hour of the clock, `12時半`"}
         },
@@ -608,7 +608,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["[a] quarter to noon"],
           de: {:not_said, "said as an hour of the clock, `halb eins`"},
           fr: ["midi moins le quart"],
-          it: {:not_said, "said with the figures of a clock"},
+          it: ["mezzogiorno meno un quarto"],
           es: {:not_said, "said with the figures of a clock, `las doce y media`"},
           ja: {:not_said, "said as an hour of the clock, `12時半`"}
         },
@@ -622,7 +622,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["(10|ten) [minutes] to midnight"],
           de: ["(10|zehn) [Minuten] vor Mitternacht"],
           fr: ["minuit moins dix"],
-          it: {:not_said, "said with the figures of a clock"},
+          it: ["mezzanotte meno dieci"],
           es: {:not_said, "said with the figures of a clock, `las doce y media`"},
           ja: {:not_said, "said as an hour of the clock, `12時半`"}
         },
@@ -636,7 +636,7 @@ defmodule Reckon.Grammar.Everyday do
           en: ["(10|ten) [minutes] past noon"],
           de: {:not_said, "said as an hour of the clock, `halb eins`"},
           fr: ["midi dix"],
-          it: {:not_said, "said with the figures of a clock"},
+          it: ["mezzogiorno e dieci"],
           es: {:not_said, "said with the figures of a clock, `las doce y media`"},
           ja: {:not_said, "said as an hour of the clock, `12時半`"}
         },

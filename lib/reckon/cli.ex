@@ -17,7 +17,7 @@ defmodule Reckon.CLI do
   """
 
   alias Reckon.CLI.{Archive, Rates, Reader}
-  alias Reckon.{Locales, Refusal, Repl, Tree}
+  alias Reckon.{Detection, Locales, Refusal, Repl, Tree}
 
   @version Mix.Project.config()[:version]
 
@@ -44,7 +44,8 @@ defmodule Reckon.CLI do
   interactive session on a terminal.
 
   Options:
-    -l, --locale <id>   The language to read and answer in: en, en-GB, en-AU, de, fr, es, ja
+    -l, --locale <id>   The language to read and answer in: en, en-GB, en-AU, de, fr, es, it, ja.
+                        Without it, the language of the line
     -z, --zone <name>   Your time zone, such as Europe/Berlin
         --local         Answer in the units that are used where the locale is
     -t, --tree          Show how the line is read, and not its answer
@@ -57,7 +58,7 @@ defmodule Reckon.CLI do
   Examples:
     reckon "$25/hour * 14 hours"
     reckon "1 hour before sunset in Munich"
-    reckon --locale de "20 % von 700"
+    reckon "20 % von 700"
     printf 'hotel = $120\\nhotel * 3\\n' | reckon
   """
 
@@ -180,12 +181,16 @@ defmodule Reckon.CLI do
   end
 
   defp answer([_ | _] = words, reader, options) do
-    [line] = Rates.sheet(Enum.join(words, " "), reader).lines
+    source = Enum.join(words, " ")
 
-    case said(line, reader, options) do
-      {:ok, answer} -> IO.puts(answer)
-      {:error, message} -> {:error, 1, message}
-      :none -> {:error, 1, "there is no calculation in that"}
+    with {:ok, reader} <- in_its_language(source, reader, options) do
+      [line] = Rates.sheet(source, reader).lines
+
+      case said(line, reader, options) do
+        {:ok, answer} -> IO.puts(answer)
+        {:error, message} -> {:error, 1, message}
+        :none -> {:error, 1, "there is no calculation in that"}
+      end
     end
   end
 
@@ -198,19 +203,39 @@ defmodule Reckon.CLI do
   end
 
   defp sheet(source, reader, options) when is_binary(source) do
-    for line <- Rates.sheet(source, reader).lines do
-      case said(line, reader, options) do
-        {:ok, answer} -> IO.puts(answer)
-        {:error, message} -> IO.puts(:stderr, "reckon: line #{line.index + 1}: #{message}")
-        :none -> :ok
-      end
+    with {:ok, reader} <- in_its_language(source, reader, options) do
+      Enum.each(Rates.sheet(source, reader).lines, &write(&1, reader, options))
     end
-
-    :ok
   end
 
   defp sheet(_nothing, _reader, _options) do
     :ok
+  end
+
+  defp write(line, reader, options) do
+    case said(line, reader, options) do
+      {:ok, answer} -> IO.puts(answer)
+      {:error, message} -> IO.puts(:stderr, "reckon: line #{line.index + 1}: #{message}")
+      :none -> :ok
+    end
+  end
+
+  # `--locale` is what the reader says. Without it the words do, and the machine's own
+  # locale where they do not.
+  defp in_its_language(source, reader, options) do
+    if is_nil(options[:locale]) do
+      detected(Detection.locale(source, Keyword.delete(reader, :rates)), reader)
+    else
+      {:ok, reader}
+    end
+  end
+
+  defp detected({:ok, locale}, reader) do
+    {:ok, Keyword.put(reader, :locale, locale)}
+  end
+
+  defp detected({:error, {:unsupported, language}}, _reader) do
+    {:error, 1, "that is in a language that is not configured: #{language}"}
   end
 
   @doc false

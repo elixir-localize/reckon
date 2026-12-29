@@ -80,7 +80,6 @@ defmodule Reckon.Tokenizer do
     DayRanges,
     Decades,
     DeclaredNames,
-    Elisions,
     Everyday,
     EverydayUnits,
     EveryOther,
@@ -106,6 +105,7 @@ defmodule Reckon.Tokenizer do
     Points,
     Punctuation,
     RelativeMonths,
+    Rephrased,
     SaidLengths,
     SaidWith,
     Scales,
@@ -439,8 +439,8 @@ defmodule Reckon.Tokenizer do
       |> Plain.plain()
       |> LengthMarks.words()
 
-    {elided, elisions} = Elisions.digits(marked, locale)
-    {monthly, days} = MonthDaySpans.digits(elided, locale)
+    {plainer, rephrased} = Rephrased.replaced(marked, locale)
+    {monthly, days} = MonthDaySpans.digits(plainer, locale)
     {told, lengths} = SaidLengths.digits(monthly, locale)
     {said, sentence} = Sentence.digits(told, locale, Keyword.get(options, :variables, []))
     {dated, months} = ShortDates.digits(said, locale)
@@ -458,7 +458,7 @@ defmodule Reckon.Tokenizer do
        sentence,
        lengths,
        days,
-       elisions,
+       rephrased,
        marks,
        Plain.replaced(written)
      ]}

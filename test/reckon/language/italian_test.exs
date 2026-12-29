@@ -1,6 +1,8 @@
 defmodule Reckon.Language.ItalianTest do
   use ExUnit.Case, async: true
 
+  @moduletag language: :it
+
   import Reckon.Answers
 
   test "a number is one word however long it is" do

@@ -356,7 +356,7 @@ defmodule Reckon.Grammar.Times do
           en: ["9am to 5pm London in (New York|New York time)"],
           de: ["9 bis 17 Uhr London in New York"],
           fr: ["9h à 17h Londres à New York"],
-          it: {:not_said, "`a New York` is where the hours are"},
+          it: ["dalle 9 alle 17 Londra a New York", "dalle 9 alle 17 di Londra a New York"],
           es: ["9:00 a 17:00 Londres en Nueva York"],
           ja: ["ロンドン時間9時から17時をニューヨークで", "ロンドンの9時から17時をニューヨークで"]
         },
@@ -386,7 +386,7 @@ defmodule Reckon.Grammar.Times do
           en: ["9am to 5pm in London in New York"],
           de: ["9 bis 17 Uhr in London in New York"],
           fr: ["9h à 17h à Londres à New York"],
-          it: {:not_said, "`a New York` is where the hours are"},
+          it: ["dalle 9 alle 17 a Londra a New York"],
           es: ["9:00 a 17:00 en Londres en Nueva York"],
           ja: ["ロンドンの9時から17時をニューヨークで"]
         },
@@ -518,7 +518,7 @@ defmodule Reckon.Grammar.Times do
           en: ["{time} to now"],
           de: ["{time} bis jetzt"],
           fr: ["{time} à maintenant"],
-          it: {:not_said, "said with `fino a`"},
+          it: ["dalle {time} (ad adesso|a ora|fino ad ora)"],
           es: ["{time} a ahora"],
           ja: ["{time}から今まで"]
         },
@@ -532,7 +532,7 @@ defmodule Reckon.Grammar.Times do
           en: ["now to 6pm (in |)Tokyo"],
           de: ["jetzt bis 18 Uhr (in |)Tokio"],
           fr: ["maintenant à 18h (à |)Tokyo"],
-          it: {:not_said, "said with `fino a`"},
+          it: ["(da |)adesso alle 18 a Tokyo"],
           es: ["ahora a 18:00 (en |)Tokio"],
           ja: ["今から東京の18時まで"]
         },

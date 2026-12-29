@@ -103,7 +103,8 @@ defmodule Reckon.Sheet do
   ### Options
 
   * `:locale` is the locale that governs how numbers and units are read and
-    written. Defaults to `Localize.get_locale/0`. Changing it and rebuilding
+    written. Defaults to `Localize.get_locale/0`, which also stands in for one that
+    `Reckon.Locales.resolve/1` refuses, so ask that first. Changing it and rebuilding
     re-reads the sheet, which is the point: `1.234,5` is a different number in
     `:de` than in `:en`.
 

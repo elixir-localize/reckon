@@ -1,0 +1,1512 @@
+# More ways that Italian has of saying a thing, beside the English line it means.
+# See `every_language.txt` for how it is written.
+
+# percentages and shares
+
+20% of €700
+  it il 20% di 700 € ; 20% di 700 € ; il 20 per cento di 700 euro ; il 20 percento di 700 € ; quanto è il 20% di 700 € ; quant'è il 20% di 700 €? ; calcola il 20% di 700 €
+
+8% of 50
+  it l'8% di 50 ; l'8 per cento di 50
+
+€50 + 10%
+  it 50 € + 10% ; 50 € più il 10% ; 50 € più 10 per cento
+
+€50 - 10%
+  it 50 € - 10% ; 50 € meno il 10%
+
+€80 with 15% off
+  it 80 € con il 15% di sconto ; 80 € con lo sconto del 15% ; 80 € scontato del 15% ; 80 € meno il 15% di sconto
+
+what percentage is 50 of 200
+  it che percentuale è 50 di 200 ; che percentuale di 200 è 50 ; quale percentuale è 50 su 200
+
+half of 50
+  it la metà di 50 ; metà di 50
+
+three quarters of 80
+  it tre quarti di 80 ; i tre quarti di 80
+
+a tenth of 50
+  it un decimo di 50
+
+a third of 90
+  it un terzo di 90
+
+15 out of 20
+  it 15 su 20
+
+square root of 16
+  it radice quadrata di 16 ; la radice quadrata di 16
+
+cube of 3
+  it il cubo di 3 ; 3 al cubo
+
+10 squared
+  it 10 al quadrato ; il quadrato di 10
+
+2 to the power of 10
+  it 2 elevato a 10 ; 2 alla decima ; 2 elevato alla 10
+
+12 divided by 4
+  it 12 diviso 4 ; 12 diviso per 4 ; dividi 12 per 4
+
+12 times 4
+  it 12 per 4 ; 12 volte 4 ; 12 moltiplicato per 4 ; moltiplica 12 per 4
+
+12 plus 4
+  it 12 più 4 ; quanto fa 12 più 4 ; quanto fa 12 + 4?
+
+12 minus 4
+  it 12 meno 4 ; quanto fa 12 meno 4
+
+17 mod 5
+  it 17 mod 5 ; 17 modulo 5 ; il resto di 17 diviso 5
+
+average of 10 and 20
+  it media di 10 e 20 ; la media di 10 e 20 ; la media tra 10 e 20
+
+twice 50
+  it il doppio di 50 ; due volte 50
+
+triple 50
+  it il triplo di 50
+
+# amounts
+
+€1000
+  it mille euro ; 1.000 € ; 1000 euro
+
+€250
+  it duecentocinquanta euro
+
+2 million euros
+  it due milioni di euro ; 2 milioni di euro ; 2 mln di euro ; 2 mln €
+
+3 billion euros
+  it 3 miliardi di euro ; tre miliardi di euro ; 3 mld €
+
+99
+  it novantanove
+
+21
+  it ventuno
+
+35
+  it trentacinque
+
+2500
+  it duemilacinquecento
+
+€2
+  it 2 euro ; due euro
+
+€2.50
+  it 2,50 € ; 2 euro e 50 ; due euro e cinquanta ; 2 euro e 50 centesimi
+
+100 USD in GBP
+  it 100 USD in sterline ; 100 dollari americani in sterline ; 100 USD in sterline britanniche
+
+€100 in Swiss francs
+  it 100 € in franchi svizzeri ; 100 euro in franchi svizzeri
+
+€100 in US dollars
+  it 100 € in dollari americani ; quanti dollari americani sono 100 € ; quanto fanno 100 € in dollari americani
+
+€10 per hour
+  it 10 € all'ora ; 10 € l'ora ; 10 €/ora ; 10 € per ora ; 10 euro all'ora
+
+8 hours at €20/hour
+  it 8 ore a 20 €/ora ; 8 ore a 20 € all'ora ; 8 ore a 20 € l'ora ; 8 ore da 20 € l'ora
+
+3 days at €200/day
+  it 3 giorni a 200 €/giorno ; 3 giorni a 200 € al giorno
+
+€1000 a month for a year
+  it 1.000 € al mese per un anno
+
+€100 per day
+  it 100 € al giorno
+
+€20 a week
+  it 20 € alla settimana ; 20 € a settimana
+
+€600 a year
+  it 600 € all'anno ; 600 € l'anno
+
+3 apples at €2
+  it 3 mele a 2 € ; 3 mele a 2 € l'una ; 3 mele da 2 € ; 3 mele a 2 € ciascuna
+
+€120 split 4 ways
+  it 120 € diviso 4 ; 120 € diviso in 4 ; 120 € diviso fra 4 persone
+
+€1200 split between 3 people
+  it 1.200 € divisi tra 3 persone ; 1200 € diviso tra 3 persone ; dividi 1200 € tra 3 persone ; 1.200 € divisi in 3
+
+10% tip on €50
+  it mancia del 10% su 50 € ; 10% di mancia su 50 € ; una mancia del 10% su 50 €
+
+€50 + 22% VAT
+  it 50 € + 22% IVA ; 50 € + IVA al 22% ; 50 € più IVA al 22% ; 50 € più il 22% di IVA
+
+# units
+
+3 metres in feet
+  it 3 metri in piedi ; 3 m in piedi ; quanti piedi sono 3 metri ; quanti piedi in 3 metri
+
+10 inches in cm
+  it 10 pollici in cm ; 10 pollici in centimetri ; quanti centimetri sono 10 pollici
+
+1234.5 metres in kilometres
+  it 1.234,5 metri in chilometri ; 1.234,5 metri in km
+
+3 square metres in square feet
+  it 3 metri quadri in piedi quadri ; 3 metri quadrati in piedi quadrati ; 3 mq in piedi quadrati
+
+3 cubic metres in litres
+  it 3 metri cubi in litri
+
+3 nautical miles in kilometres
+  it 3 miglia nautiche in chilometri
+
+7 litres per 100 km
+  it 7 litri per 100 km ; 7 litri ogni 100 km ; 7 l/100 km
+
+500 grams
+  it 500 grammi
+
+half a kilogram
+  it mezzo chilo ; mezzo chilogrammo
+
+5 kg
+  it 5 chili ; 5 kg ; 5 chilogrammi ; cinque chili
+
+€20 per kilo
+  it 20 € al chilo ; 20 € al kg ; 20 €/kg
+
+half a litre
+  it mezzo litro
+
+1.5 litres
+  it un litro e mezzo ; 1 litro e mezzo
+
+100 km at 50 km/h
+  it 100 km a 50 km/h ; 100 km a 50 chilometri all'ora
+
+how many metres in a kilometre
+  it quanti metri ci sono in un chilometro ; quanti metri in un chilometro ; quanti metri ha un chilometro
+
+6 bottles of 750 ml
+  it 6 bottiglie da 750 ml ; 6 bottiglie di 750 ml
+
+5 weeks of 38 hours
+  it 5 settimane di 38 ore ; 5 settimane da 38 ore
+
+25 °C in Fahrenheit
+  it 25 gradi in Fahrenheit ; 25 °C in Fahrenheit ; 25 gradi Celsius in Fahrenheit
+
+# lengths of time
+
+2 hours 30 minutes
+  it 2 ore e 30 minuti ; 2 ore 30 minuti ; 2 h 30 min ; due ore e trenta minuti
+
+2.5 hours
+  it due ore e mezza ; 2 ore e mezza ; 2 ore e mezzo
+
+half an hour
+  it mezz'ora ; mezza ora ; una mezz'ora
+
+an hour and a half
+  it un'ora e mezza ; un'ora e mezzo
+
+a quarter of an hour
+  it un quarto d'ora
+
+3 quarters of an hour
+  it tre quarti d'ora
+
+half a day
+  it mezza giornata ; mezzo giorno
+
+2 days in hours
+  it 2 giorni in ore ; quante ore sono 2 giorni ; quante ore ci sono in 2 giorni
+
+a dozen eggs at €3
+  it una dozzina di uova a 3 €
+
+# days
+
+today
+  it oggi ; la data di oggi
+
+tomorrow
+  it domani
+
+yesterday
+  it ieri
+
+the day after tomorrow
+  it dopodomani ; dopo domani
+
+the day before yesterday
+  it l'altro ieri ; ieri l'altro ; l'altroieri ; avantieri
+
+in 3 days
+  it tra 3 giorni ; fra 3 giorni ; fra tre giorni ; in 3 giorni
+
+3 days ago
+  it 3 giorni fa ; tre giorni fa
+
+in 2 weeks
+  it tra 2 settimane ; fra due settimane ; fra 2 settimane
+
+in 15 days
+  it tra 15 giorni ; fra 15 giorni
+
+3 weeks from today
+  it 3 settimane da oggi ; tra 3 settimane da oggi ; fra 3 settimane
+
+2 weeks 3 days ago
+  it 2 settimane e 3 giorni fa ; 2 settimane 3 giorni fa
+
+in 1 month 3 days
+  it fra 1 mese e 3 giorni ; tra un mese e 3 giorni
+
+2 hours 30 minutes ago
+  it 2 ore e 30 minuti fa
+
+2 and a half hours ago
+  it due ore e mezza fa
+
+June 10, 2027
+  it 10 giugno 2027 ; il 10 giugno 2027 ; 10/6/2027 ; il 10/06/2027
+
+June 1, 2027
+  it 1 giugno 2027 ; 1º giugno 2027 ; 1° giugno 2027 ; il primo giugno 2027 ; primo giugno 2027 ; l'1 giugno 2027 ; il 1° giugno 2027
+
+June 8, 2027
+  it l'8 giugno 2027 ; 8 giugno 2027
+
+June 11, 2027
+  it l'11 giugno 2027
+
+3 weeks after June 10, 2027
+  it 3 settimane dopo il 10 giugno 2027 ; 3 settimane dal 10 giugno 2027 ; tre settimane dopo il 10 giugno 2027 ; 3 settimane a partire dal 10 giugno 2027
+
+3 weeks after June 8, 2027
+  it 3 settimane dopo l'8 giugno 2027 ; 3 settimane dall'8 giugno 2027
+
+3 days before June 10, 2027
+  it 3 giorni prima del 10 giugno 2027 ; tre giorni prima del 10 giugno 2027
+
+3 days before June 8, 2027
+  it 3 giorni prima dell'8 giugno 2027
+
+June 10, 2027 + 3 weeks
+  it 10 giugno 2027 + 3 settimane ; il 10 giugno 2027 più 3 settimane
+
+3 days before Christmas
+  it 3 giorni prima di Natale ; tre giorni prima di Natale
+
+the day after Christmas
+  it il giorno dopo Natale
+
+the day before June 1, 2027
+  it il giorno prima del 1° giugno 2027 ; la vigilia del 1 giugno 2027 ; il giorno prima del 1 giugno 2027
+
+the day after June 1, 2027
+  it il giorno dopo il 1° giugno 2027
+
+1 month 3 days after June 1, 2026
+  it 1 mese e 3 giorni dopo il 1° giugno 2026
+
+Friday
+  it venerdì ; venerdi
+
+next Friday
+  it venerdì prossimo ; il prossimo venerdì ; prossimo venerdì
+
+last Friday
+  it venerdì scorso ; lo scorso venerdì ; scorso venerdì
+
+Friday at 6pm
+  it venerdì alle 18 ; venerdì alle 18:00 ; venerdì ore 18 ; venerdì alle ore 18
+
+! Monday, June 5
+  it lunedì 5 giugno
+
+the 15th
+  it il 15 ; il giorno 15
+
+is the 15th a business day
+  it il 15 è un giorno lavorativo ; il 15 è lavorativo
+
+is July 3, 2026 a business day
+  it il 3 luglio 2026 è un giorno lavorativo ; il 3 luglio 2026 è lavorativo?
+
+this week
+  it questa settimana
+
+next week
+  it la prossima settimana ; la settimana prossima ; settimana prossima
+
+last week
+  it la settimana scorsa ; la scorsa settimana
+
+this month
+  it questo mese
+
+next month
+  it il mese prossimo ; il prossimo mese
+
+last month
+  it il mese scorso ; lo scorso mese
+
+next year
+  it l'anno prossimo ; il prossimo anno
+
+last year
+  it l'anno scorso ; lo scorso anno
+
+this year
+  it quest'anno
+
+next quarter
+  it il prossimo trimestre ; il trimestre prossimo
+
+next June
+  it giugno prossimo ; il prossimo giugno
+
+last June
+  it giugno scorso ; lo scorso giugno
+
+June 1 last year
+  it 1 giugno dell'anno scorso ; il 1° giugno dell'anno scorso
+
+June 1 next year
+  it 1 giugno dell'anno prossimo ; il 1° giugno dell'anno prossimo
+
+Monday next week
+  it lunedì della settimana prossima ; lunedì della prossima settimana ; lunedì prossima settimana
+
+last day of the month
+  it ultimo giorno del mese ; l'ultimo giorno del mese
+
+first day of the month
+  it primo giorno del mese ; il primo giorno del mese
+
+last day of June
+  it ultimo giorno di giugno ; l'ultimo giorno di giugno
+
+last day of next month
+  it ultimo giorno del mese prossimo ; l'ultimo giorno del prossimo mese
+
+first Monday of next month
+  it primo lunedì del mese prossimo ; il primo lunedì del prossimo mese
+
+last day of 2027
+  it ultimo giorno del 2027 ; l'ultimo giorno dell'anno 2027 ; l'ultimo giorno del 2027
+
+first Monday of June 2027
+  it primo lunedì di giugno 2027 ; il primo lunedì di giugno 2027 ; 1° lunedì di giugno 2027
+
+second Monday of June 2027
+  it secondo lunedì di giugno 2027 ; 2° lunedì di giugno 2027 ; 2º lunedì di giugno 2027 ; il secondo lunedì di giugno del 2027
+
+fourth Thursday of November
+  it quarto giovedì di novembre ; il quarto giovedì di novembre
+
+21st day of the year
+  it 21° giorno dell'anno ; il ventunesimo giorno dell'anno
+
+first Monday after June 2, 2027
+  it primo lunedì dopo il 2 giugno 2027 ; il primo lunedì dopo il 2 giugno 2027
+
+last Friday before June 1, 2027
+  it ultimo venerdì prima del 1 giugno 2027 ; l'ultimo venerdì prima del 1° giugno 2027
+
+end of March 2027
+  it fine marzo 2027 ; la fine di marzo 2027 ; alla fine di marzo 2027
+
+beginning of March 2027
+  it inizio marzo 2027 ; l'inizio di marzo 2027
+
+mid March 2027
+  it metà marzo 2027 ; la metà di marzo 2027
+
+end of the month
+  it fine mese ; la fine del mese
+
+end of the year
+  it fine anno ; la fine dell'anno
+
+! first half of June
+  it prima metà di giugno ; la prima metà di giugno ; prima quindicina di giugno
+
+Christmas 2027
+  it Natale 2027 ; il Natale 2027
+
+Easter 2027
+  it Pasqua 2027
+
+Easter Monday 2027
+  it Pasquetta 2027 ; lunedì dell'Angelo 2027 ; lunedì di Pasqua 2027
+
+Good Friday 2027
+  it Venerdì Santo 2027
+
+New Year's Eve
+  it San Silvestro ; vigilia di Capodanno
+
+New Year's Day 2027
+  it Capodanno 2027
+
+Christmas Eve
+  it vigilia di Natale ; la vigilia di Natale
+
+Mother's Day 2027
+  it festa della mamma 2027 ; la festa della mamma 2027
+
+Father's Day 2027
+  it festa del papà 2027
+
+Friday the 13th
+  it venerdì 13
+
+Friday the 13th in 2027
+  it venerdì 13 nel 2027
+
+week number of June 5, 2027
+  it numero della settimana del 5 giugno 2027 ; in che settimana cade il 5 giugno 2027
+
+what week is today
+  it che settimana è oggi ; che settimana è
+
+is 2028 a leap year
+  it il 2028 è bisestile ; il 2028 è un anno bisestile ; 2028 è bisestile
+
+what day of the week is January 24, 1984
+  it che giorno della settimana è il 24 gennaio 1984 ; che giorno è il 24 gennaio 1984 ; che giorno era il 24 gennaio 1984 ; che giorno della settimana era il 24/01/1984
+
+what day is in 100 days
+  it che giorno è tra 100 giorni ; che giorno sarà tra 100 giorni
+
+the 1990s
+  it gli anni 1990 ; gli anni novanta ; anni '90 ; gli anni '90 ; gli anni Novanta
+
+circa 1955
+  it circa 1955 ; verso il 1955 ; intorno al 1955 ; circa nel 1955
+
+June 5, 44 BC
+  it 5 giugno 44 a.C. ; 5 giugno 44 a. C.
+
+June 5, 325 AD
+  it 5 giugno 325 d.C.
+
+June 2027
+  it giugno 2027 ; giugno del 2027 ; nel giugno 2027 ; a giugno 2027
+
+from the 1st to the 5th of June
+  it dal 1 al 5 giugno ; dall'1 al 5 giugno ; dal 1° al 5 giugno
+
+from Friday to Monday
+  it da venerdì a lunedì ; dal venerdì al lunedì
+
+June 5 and July 10
+  it il 5 giugno e il 10 luglio ; 5 giugno e 10 luglio
+
+tomorrow morning
+  it domani mattina ; domattina
+
+tomorrow evening
+  it domani sera
+
+this evening
+  it stasera ; questa sera
+
+tonight
+  it stanotte ; questa notte
+
+this morning
+  it stamattina ; questa mattina ; stamani
+
+this afternoon
+  it questo pomeriggio ; oggi pomeriggio
+
+yesterday evening
+  it ieri sera
+
+Friday evening
+  it venerdì sera
+
+Friday evening at 8
+  it venerdì sera alle 8
+
+# counting
+
+how many days until Friday
+  it quanti giorni fino a venerdì ; quanti giorni mancano a venerdì
+
+how many days until June 1, 2029
+  it quanti giorni fino al 1 giugno 2029 ; quanti giorni mancano al 1° giugno 2029 ; giorni fino al 1 giugno 2029 ; quanti giorni al 1 giugno 2029
+
+days until Christmas
+  it giorni a Natale ; quanti giorni a Natale ; quanti giorni mancano a Natale ; giorni fino a Natale
+
+days since June 1, 2020
+  it giorni dal 1 giugno 2020 ; quanti giorni dal 1° giugno 2020 ; quanti giorni sono passati dal 1 giugno 2020
+
+years since June 1, 2020
+  it anni dal 1 giugno 2020 ; quanti anni dal 1 giugno 2020
+
+days between June 1, 2027 and June 5, 2027
+  it giorni tra il 1 giugno 2027 e il 5 giugno 2027 ; quanti giorni ci sono tra il 1 giugno 2027 e il 5 giugno 2027 ; quanti giorni tra l'1 giugno 2027 e il 5 giugno 2027 ; quanti giorni dal 1 giugno 2027 al 5 giugno 2027
+
+June 1, 2027 to June 5, 2027
+  it dal 1 giugno 2027 al 5 giugno 2027
+
+how many Mondays in June 2027
+  it quanti lunedì a giugno 2027 ; quanti lunedì ci sono a giugno 2027 ; quanti lunedì in giugno 2027 ; quanti lunedì ci sono nel giugno 2027
+
+business days in June 2026
+  it giorni lavorativi a giugno 2026 ; giorni lavorativi in giugno 2026 ; quanti giorni lavorativi ci sono a giugno 2026
+
+business days until January 15, 2027
+  it giorni lavorativi fino al 15 gennaio 2027 ; quanti giorni lavorativi fino al 15 gennaio 2027
+
+3 business days ago
+  it 3 giorni lavorativi fa
+
+in 3 business days
+  it tra 3 giorni lavorativi ; fra 3 giorni lavorativi
+
+3 business days after June 4, 2027
+  it 3 giorni lavorativi dopo il 4 giugno 2027
+
+how many nights from June 1 to June 5, 2027
+  it quante notti dal 1 al 5 giugno 2027
+
+how long until 6pm
+  it quanto manca alle 18 ; quanto tempo manca alle 18 ; quanto manca alle 18:00
+
+hours until 6pm
+  it ore fino alle 18 ; quante ore mancano alle 18 ; quante ore fino alle 18
+
+how old is someone born June 5, 1990
+  it età di chi è nato il 5 giugno 1990 ; quanti anni ha chi è nato il 5 giugno 1990
+
+# times
+
+6pm
+  it le 18 ; alle 18 ; 18:00 ; ore 18 ; ore 18:00 ; alle 18.00 ; le 6 di sera ; alle sei di sera ; le 6 del pomeriggio ; alle 6 di sera
+
+9:30am
+  it 9:30 ; alle 9:30 ; alle 9.30 ; le nove e mezza ; alle nove e mezza ; le 9 e mezza ; alle 9 e mezzo ; le 9 e 30
+
+9:15am
+  it le 9 e un quarto ; alle nove e un quarto ; le nove e quindici
+
+8:45am
+  it le nove meno un quarto ; alle 9 meno un quarto ; un quarto alle nove
+
+8:50am
+  it le nove meno dieci ; le 9 meno 10
+
+9:20am
+  it le nove e venti ; alle 9 e 20
+
+1pm
+  it l'una del pomeriggio ; all'una del pomeriggio ; le 13 ; le tredici
+
+2am
+  it le 2 di notte ; alle due di notte ; le due del mattino
+
+noon
+  it mezzogiorno ; a mezzogiorno
+
+midnight
+  it mezzanotte ; a mezzanotte
+
+12:30pm
+  it mezzogiorno e mezza ; mezzogiorno e mezzo
+
+9am to 5pm
+  it dalle 9 alle 17 ; dalle 9:00 alle 17:00 ; 9:00-17:00 ; dalle nove alle diciassette ; dalle ore 9 alle ore 17 ; tra le 9 e le 17 ; dalle 9 di mattina alle 5 di pomeriggio
+
+9:30am to 5pm
+  it dalle 9.30 alle 17 ; dalle 9 e mezza alle 17
+
+tomorrow at 9am
+  it domani alle 9 ; domani alle 9:00 ; alle 9 di domani ; domani alle nove ; domani mattina alle 9
+
+tomorrow at 2:30pm
+  it domani alle 14:30 ; domani alle 14.30 ; alle 14.30 di domani ; domani alle due e mezza del pomeriggio
+
+tomorrow from 9am to 5pm
+  it domani dalle 9 alle 17
+
+Monday 9am to 11am
+  it lunedì dalle 9 alle 11
+
+2 hours after 6pm
+  it 2 ore dopo le 18 ; due ore dopo le 18
+
+2 hours before 6pm
+  it 2 ore prima delle 18
+
+2 hours before 1pm
+  it 2 ore prima dell'una del pomeriggio
+
+6pm + 90 minutes
+  it 18:00 + 90 minuti ; alle 18 più 90 minuti ; 90 minuti dopo le 18
+
+in 2 hours
+  it tra 2 ore ; fra due ore ; tra due ore
+
+in half an hour
+  it tra mezz'ora ; fra mezz'ora
+
+in an hour
+  it tra un'ora ; fra un'ora
+
+in a quarter of an hour
+  it tra un quarto d'ora ; fra un quarto d'ora
+
+an hour ago
+  it un'ora fa
+
+half an hour ago
+  it mezz'ora fa
+
+2 hours ago
+  it 2 ore fa ; due ore fa
+
+9am to 5pm minus 1 hour
+  it dalle 9 alle 17 meno 1 ora
+
+9am to 5pm with a 1 hour break
+  it dalle 9 alle 17 con 1 ora di pausa ; dalle 9 alle 17 con un'ora di pausa
+
+9am to 5pm at €20/hour
+  it dalle 9 alle 17 a 20 €/ora ; dalle 9 alle 17 a 20 € l'ora
+
+June 15, 2026 at 6pm
+  it 15 giugno 2026 alle 18:00 ; il 15 giugno 2026 alle 18 ; alle 18 del 15 giugno 2026 ; il 15 giugno 2026 alle ore 18
+
+now
+  it adesso ; ora ; che ore sono ; che ora è
+
+now + 2 hours
+  it adesso + 2 ore ; ora + 2 ore
+
+# clocks
+
+time in Tokyo
+  it ora a Tokyo ; che ore sono a Tokyo ; che ora è a Tokyo ; l'ora a Tokyo ; ora di Tokyo ; orario a Tokyo
+
+time in Japan
+  it che ore sono in Giappone ; ora in Giappone
+
+6pm in Berlin
+  it alle 18 a Berlino ; 18:00 a Berlino ; le 18 a Berlino
+
+6pm Sydney in Berlin
+  it 18:00 Sydney a Berlino ; le 18 di Sydney a Berlino ; alle 18 di Sydney a Berlino ; 18:00 di Sydney a Berlino ; 18:00 ora di Sydney a Berlino
+
+6pm Berlin time in Tokyo
+  it le 18 ora di Berlino a Tokyo ; 18:00 ora di Berlino a Tokyo
+
+now in New York
+  it adesso a New York
+
+9:00-12:00 London and 9:00-12:00 Tokyo
+  it 9:00-12:00 Londra e 9:00-12:00 Tokyo
+
+time difference between London and Tokyo
+  it differenza di fuso orario tra Londra e Tokyo ; differenza oraria tra Londra e Tokyo ; fuso orario tra Londra e Tokyo ; la differenza di orario tra Londra e Tokyo ; quante ore di differenza ci sono tra Londra e Tokyo
+
+6pm tomorrow in Berlin
+  it domani alle 18 a Berlino ; alle 18 di domani a Berlino
+
+2 hours ago in Tokyo
+  it 2 ore fa a Tokyo
+
+6pm UTC+2 in Tokyo
+  it 18:00 UTC+2 a Tokyo
+
+# sky
+
+sunrise in Sydney on June 21, 2026
+  it alba a Sydney il 21 giugno 2026 ; l'alba a Sydney il 21 giugno 2026 ; a che ora sorge il sole a Sydney il 21 giugno 2026
+
+sunset in Paris on June 21, 2027
+  it tramonto a Parigi il 21 giugno 2027 ; il tramonto a Parigi il 21 giugno 2027 ; a che ora tramonta il sole a Parigi il 21 giugno 2027
+
+sunset in Paris
+  it tramonto a Parigi ; a che ora è il tramonto a Parigi
+
+1 hour before sunset in Paris
+  it 1 ora prima del tramonto a Parigi ; un'ora prima del tramonto a Parigi
+
+1 hour before sunrise in Paris
+  it un'ora prima dell'alba a Parigi
+
+day length in Paris
+  it durata del giorno a Parigi ; lunghezza del giorno a Parigi
+
+next full moon
+  it prossima luna piena ; la prossima luna piena
+
+next new moon
+  it prossima luna nuova ; la prossima luna nuova
+
+moon phase on December 24, 2026
+  it fase lunare il 24 dicembre 2026 ; fase della luna il 24 dicembre 2026 ; la fase della luna il 24 dicembre 2026
+
+! moonrise in Paris
+  it sorgere della luna a Parigi
+
+sunrise to sunset in Paris
+  it dall'alba al tramonto a Parigi
+
+# repeats
+
+every day
+  it ogni giorno ; tutti i giorni
+
+every week
+  it ogni settimana ; tutte le settimane
+
+every month
+  it ogni mese ; tutti i mesi
+
+every year
+  it ogni anno ; tutti gli anni
+
+every quarter
+  it ogni trimestre ; tutti i trimestri
+
+every Monday
+  it ogni lunedì ; tutti i lunedì ; il lunedì di ogni settimana
+
+every Sunday
+  it ogni domenica ; tutte le domeniche
+
+every business day
+  it ogni giorno lavorativo ; tutti i giorni lavorativi ; tutti i giorni feriali
+
+every weekend
+  it ogni fine settimana ; tutti i fine settimana ; ogni weekend
+
+every Monday and Wednesday
+  it ogni lunedì e mercoledì ; tutti i lunedì e i mercoledì ; tutti i lunedì e mercoledì ; il lunedì e il mercoledì di ogni settimana
+
+every Monday to Friday
+  it dal lunedì al venerdì di ogni settimana ; ogni settimana dal lunedì al venerdì ; ogni giorno dal lunedì al venerdì
+
+every Monday at 9am
+  it ogni lunedì alle 9 ; tutti i lunedì alle 9:00 ; ogni lunedì alle ore 9
+
+every Monday at 9am for 2 hours
+  it ogni lunedì alle 9 per 2 ore ; ogni lunedì dalle 9 per 2 ore
+
+every Monday from 9am to 5pm
+  it ogni lunedì dalle 9 alle 17 ; tutti i lunedì dalle 9 alle 17
+
+every Monday for 3 weeks
+  it ogni lunedì per 3 settimane
+
+every Monday 3 times
+  it ogni lunedì 3 volte ; ogni lunedì per 3 volte
+
+every Monday until June
+  it ogni lunedì fino a giugno
+
+every Monday until the end of June
+  it ogni lunedì fino alla fine di giugno ; ogni lunedì fino a fine giugno
+
+every Monday until June 15, 2027
+  it ogni lunedì fino al 15 giugno 2027
+
+every Monday from June 2027
+  it ogni lunedì da giugno 2027 ; ogni lunedì a partire da giugno 2027
+
+every Monday from June 1, 2027
+  it ogni lunedì dal 1 giugno 2027 ; ogni lunedì a partire dal 1° giugno 2027
+
+every Monday from March to June
+  it ogni lunedì da marzo a giugno
+
+every Monday in June 2027
+  it ogni lunedì di giugno 2027 ; ogni lunedì a giugno 2027
+
+every Monday in June and July
+  it ogni lunedì di giugno e luglio ; ogni lunedì a giugno e luglio
+
+every Monday next month
+  it ogni lunedì del mese prossimo ; ogni lunedì del prossimo mese
+
+every Monday except January 4
+  it ogni lunedì tranne il 4 gennaio ; ogni lunedì eccetto il 4 gennaio ; ogni lunedì salvo il 4 gennaio ; ogni lunedì escluso il 4 gennaio
+
+every day except Sunday
+  it ogni giorno tranne la domenica ; tutti i giorni tranne la domenica ; tutti i giorni eccetto la domenica ; tutti i giorni escluso la domenica ; tutti i giorni a eccezione della domenica
+
+every day in August
+  it ogni giorno di agosto ; tutti i giorni di agosto ; ogni giorno d'agosto
+
+every two weeks
+  it ogni due settimane ; ogni 2 settimane
+
+every two months
+  it ogni due mesi ; ogni 2 mesi
+
+every two weeks on Monday
+  it ogni due settimane il lunedì ; ogni due settimane di lunedì
+
+every other Monday
+  it un lunedì sì e uno no ; ogni due lunedì ; un lunedì su due ; a lunedì alterni
+
+every other day
+  it un giorno sì e uno no ; ogni due giorni ; a giorni alterni ; un giorno sì e un giorno no
+
+every second Monday of the month
+  it ogni secondo lunedì del mese ; il secondo lunedì di ogni mese ; il secondo lunedì del mese
+
+last Friday of the month
+  it ultimo venerdì del mese ; l'ultimo venerdì del mese ; l'ultimo venerdì di ogni mese
+
+last day of every month
+  it ultimo giorno di ogni mese ; l'ultimo giorno di ogni mese
+
+first and third Monday of the month
+  it primo e terzo lunedì del mese ; il primo e il terzo lunedì del mese ; il primo e il terzo lunedì di ogni mese
+
+the 15th of every month
+  it il 15 di ogni mese ; ogni 15 del mese
+
+the 1st and 15th of every month
+  it il 1 e il 15 di ogni mese ; il 1° e il 15 di ogni mese ; il primo e il 15 di ogni mese
+
+every December 25
+  it ogni 25 dicembre ; ogni anno il 25 dicembre ; il 25 dicembre di ogni anno
+
+every Christmas
+  it ogni Natale ; tutti i Natali
+
+every Friday the 13th
+  it ogni venerdì 13 ; tutti i venerdì 13
+
+every Friday the 13th in 2027
+  it ogni venerdì 13 nel 2027 ; ogni venerdì 13 del 2027
+
+3 days before every Christmas
+  it 3 giorni prima di ogni Natale
+
+every 3 hours
+  it ogni 3 ore ; ogni tre ore
+
+every half hour
+  it ogni mezz'ora ; ogni mezzora
+
+every hour from 9am to 5pm
+  it ogni ora dalle 9 alle 17
+
+every quarter of an hour from 9am to 10am
+  it ogni quarto d'ora dalle 9 alle 10
+
+every evening at 8
+  it ogni sera alle 8 ; tutte le sere alle 8
+
+! €50 every Monday
+  it 50 € ogni lunedì ; 50 € tutti i lunedì
+
+€30 every month
+  it 30 € ogni mese ; 30 € tutti i mesi
+
+every Monday of the first week of March 2027
+  it ogni lunedì della prima settimana di marzo 2027
+
+every month from the 1st to the 5th
+  it ogni mese dal 1 al 5 ; ogni mese dal 1° al 5
+
+# notes and people
+
+dinner €45 at 8pm
+  it cena 45 € alle 20 ; cena da 45 € alle 20
+
+table for 5 at 6pm
+  it tavolo per 5 alle 18
+
+€100 of food + €20 of wine
+  it 100 € di cibo + 20 € di vino
+
+5 kg of apples at €2/kg
+  it 5 kg di mele a 2 €/kg ; 5 kg di mele a 2 € al kg ; 5 chili di mele a 2 € al chilo
+
+6pm Monday
+  it alle 18 di lunedì ; lunedì alle 18
+
+monthly payment on €10000 over 6 years at 6%
+  it rata mensile su 10.000 € in 6 anni al 6% ; rata mensile di 10.000 € per 6 anni al 6% ; rata mensile su 10.000 € per 6 anni al 6 %
+
+€1000 for 5 years at 3%
+  it 1.000 € per 5 anni al 3%
+
+present value of €1000 after 20 years at 10%
+  it valore attuale di 1.000 € dopo 20 anni al 10%
+
+# more notes, prices and money
+
+3 coffees for €10
+  it 3 caffè per 10 € ; tre caffè per 10 €
+
+3 tickets at €12 each
+  it 3 biglietti a 12 € ciascuno ; 3 biglietti a 12 € l'uno ; 3 biglietti da 12 € l'uno ; tre biglietti da 12 €
+
+€10 per ticket × 3
+  it 10 € a biglietto × 3 ; 10 € per biglietto × 3
+
+hotel €50
+  it hotel 50 € ; l'hotel 50 € ; albergo 50 €
+
+a coffee €3
+  it un caffè 3 €
+
+€12 in total
+  it 12 € in totale ; 12 € totali ; totale 12 €
+
+€90 between two
+  it 90 € diviso due ; 90 € in due ; 90 € tra due
+
+about €50
+  it circa 50 € ; 50 € circa ; intorno ai 50 € ; più o meno 50 €
+
+€100 in bananas
+  it 100 € in banane
+
+! 100 EUR in pesos
+  it 100 EUR in pesos ; 100 € in pesos
+
+€100 in yen
+  it 100 € in yen ; 100 € in yen giapponesi
+
+€100 in pounds sterling
+  it 100 € in lire sterline ; 100 € in sterline
+
+100 Hong Kong dollars
+  it 100 dollari di Hong Kong
+
+2 US dollars
+  it 2 dollari americani ; 2 dollari statunitensi ; 2 dollari USA
+
+€0.50
+  it 50 centesimi ; 50 cent
+
+€2.50 + 30 cents
+  it 2,50 € + 30 centesimi
+
+€20 per hour
+  it 20 € orari ; 20 € all'ora ; 20 euro l'ora
+
+€50 a month
+  it 50 € mensili ; 50 € al mese
+
+€1500 gross a month
+  it 1.500 € al mese
+
+20% off €100
+  it 20% di sconto su 100 € ; il 20% di sconto su 100 € ; 20% in meno di 100 €
+
+20% more than €100
+  it 20% in più di 100 € ; il 20% in più di 100 € ; 20% più di 100 €
+
+€100 + 22%
+  it 100 € + 22% ; 100 € più il 22%
+
+€100 plus VAT
+  it 100 € più IVA
+
+# numbers
+
+two hundred
+  it duecento ; due centinaia
+
+105
+  it centocinque
+
+1955
+  it millenovecentocinquantacinque
+
+4 times 5
+  it 4 volte 5 ; 4 per 5 ; quattro per cinque ; quanto fa 4 per 5
+
+100 divided by 8
+  it 100 diviso 8 ; cento diviso otto
+
+add 5 and 10
+  it somma 5 e 10
+
+subtract 5 from 10
+  it sottrai 5 da 10 ; togli 5 da 10
+
+multiply 12 by 4
+  it moltiplica 12 per 4
+
+divide 12 by 4
+  it dividi 12 per 4
+
+sum of 10, 20 and 30
+  it somma di 10, 20 e 30 ; la somma di 10, 20 e 30
+
+the maximum of 3, 9 and 4
+  it massimo tra 3, 9 e 4 ; il massimo di 3, 9 e 4 ; massimo di 3, 9 e 4
+
+the minimum of 3, 9 and 4
+  it minimo tra 3, 9 e 4 ; il minimo di 3, 9 e 4
+
+5 factorial
+  it 5 fattoriale ; fattoriale di 5 ; il fattoriale di 5
+
+half of €50
+  it metà di 50 € ; la metà di 50 €
+
+1/2 hour
+  it 1/2 ora
+
+5 dozen
+  it 5 dozzine ; cinque dozzine
+
+! 12 in binary
+  it 12 in binario
+
+! 9 to 5
+  it 9 fino 5
+
+# lengths
+
+90 minutes in hours
+  it 90 minuti in ore ; quante ore sono 90 minuti
+
+90 minutes in hours and minutes
+  it 90 minuti in ore e minuti
+
+5 feet 10 inches in cm
+  it 5 piedi 10 pollici in cm ; 5 piedi e 10 pollici in cm
+
+180 cm in feet and inches
+  it 180 cm in piedi e pollici
+
+60 mph in km/h
+  it 60 mph in chilometri all'ora
+
+100 km at 5 min/km
+  it 100 km a 5 min/km
+
+100 km in 2 hours
+  it 100 km in 2 ore ; 100 km in due ore
+
+2 hours at 50 km/h
+  it 2 ore a 50 km/h ; due ore a 50 km all'ora
+
+10 miles in km
+  it 10 miglia in km ; 10 miglia in chilometri ; quanti km sono 10 miglia
+
+3 pounds in kg
+  it 3 libbre in kg
+
+2 tonnes in kg
+  it 2 tonnellate in kg
+
+3 tablespoons in ml
+  it 3 cucchiai in ml
+
+3 teaspoons in ml
+  it 3 cucchiaini in ml
+
+1 GB in MB
+  it 1 GB in MB
+
+2 hours a day for 5 days
+  it 2 ore al giorno per 5 giorni
+
+8 hours a day for 5 days
+  it 8 ore al giorno per 5 giorni ; 8 ore al giorno per cinque giorni
+
+how many minutes in a day
+  it quanti minuti ci sono in un giorno ; quanti minuti in un giorno
+
+how many days in June
+  it quanti giorni ha giugno ; quanti giorni ci sono a giugno
+
+how many weeks in 2028
+  it quante settimane ci sono nel 2028 ; quante settimane ha il 2028
+
+how many days left this month
+  it quanti giorni restano questo mese ; quanti giorni mancano alla fine del mese
+
+# days
+
+June 5
+  it 5 giugno ; il 5 giugno ; 5 giu ; 5 giu.
+
+September 5, 2027
+  it 5 set 2027 ; 5 sett 2027 ; 5 sett. 2027 ; 5 settembre 2027
+
+Saturday, June 5, 2027
+  it sabato 5 giugno 2027 ; sabato, 5 giugno 2027
+
+June 5, 2027 in the Chinese calendar
+  it 5 giugno 2027 nel calendario cinese
+
+! February 29, 2027
+  it 29 febbraio 2027 ; il 29 febbraio 2027
+
+! June 31
+  it 31 giugno
+
+Friday and Monday
+  it venerdì e lunedì
+
+Friday or Monday
+  it venerdì o lunedì
+
+the 13th and 25th of June
+  it il 13 e il 25 giugno ; 13 e 25 giugno
+
+Friday in 2 weeks
+  it venerdì tra 2 settimane ; venerdì fra due settimane
+
+2 weeks from Friday
+  it 2 settimane da venerdì ; due settimane dopo venerdì
+
+a week from Friday
+  it una settimana da venerdì ; venerdì tra una settimana ; venerdì a otto
+
+! three Fridays from now
+  it tra tre venerdì
+
+Christmas next year
+  it Natale dell'anno prossimo ; Natale prossimo anno
+
+last Christmas
+  it Natale scorso ; lo scorso Natale
+
+next Christmas
+  it prossimo Natale ; il prossimo Natale
+
+day before Christmas
+  it il giorno prima di Natale
+
+a week before Christmas
+  it una settimana prima di Natale
+
+two weeks after Easter 2027
+  it due settimane dopo Pasqua 2027 ; 2 settimane dopo la Pasqua 2027
+
+this Friday
+  it questo venerdì
+
+this weekend
+  it questo weekend ; questo fine settimana
+
+next weekend
+  it il prossimo weekend ; il prossimo fine settimana ; il weekend prossimo
+
+last weekend
+  it lo scorso weekend ; lo scorso fine settimana
+
+Monday next week at 9am
+  it lunedì della settimana prossima alle 9
+
+Wednesday of last week
+  it mercoledì della settimana scorsa ; mercoledì della scorsa settimana
+
+end of next month
+  it fine del mese prossimo ; la fine del mese prossimo ; fine mese prossimo
+
+start of next year
+  it inizio dell'anno prossimo ; l'inizio del prossimo anno
+
+last working day of the month
+  it ultimo giorno lavorativo del mese ; l'ultimo giorno lavorativo del mese
+
+first working day of June 2027
+  it primo giorno lavorativo di giugno 2027 ; il primo giorno lavorativo di giugno 2027
+
+! next working day
+  it prossimo giorno lavorativo ; il prossimo giorno lavorativo
+
+90 days before June 1, 2027
+  it 90 giorni prima del 1° giugno 2027
+
+6 months from June 1, 2027
+  it 6 mesi dal 1° giugno 2027 ; 6 mesi a partire dal 1° giugno 2027 ; sei mesi dopo il 1° giugno 2027
+
+18 months ago
+  it 18 mesi fa ; diciotto mesi fa
+
+a year ago
+  it un anno fa
+
+a year from now
+  it tra un anno ; fra un anno ; un anno da oggi
+
+a week ago
+  it una settimana fa
+
+in a week
+  it tra una settimana ; fra una settimana
+
+in a month
+  it tra un mese ; fra un mese
+
+in 10 years
+  it tra 10 anni ; fra dieci anni
+
+Q3 2027
+  it T3 2027 ; Q3 2027 ; terzo trimestre 2027 ; terzo trimestre del 2027 ; il terzo trimestre del 2027
+
+second half of 2027
+  it secondo semestre 2027 ; secondo semestre del 2027 ; seconda metà del 2027
+
+week 10 of 2027
+  it settimana 10 del 2027 ; la settimana 10 del 2027
+
+last day of week 10 of 2027
+  it ultimo giorno della settimana 10 del 2027
+
+spring 2027
+  it primavera 2027
+
+in the 1990s
+  it negli anni 1990 ; negli anni '90 ; negli anni novanta
+
+in 1955
+  it nel 1955
+
+since 2020
+  it dal 2020
+
+early March 2027
+  it ai primi di marzo 2027
+
+late March 2027
+  it tardo marzo 2027 ; verso la fine di marzo 2027
+
+3 days after 600 BC
+  it 3 giorni dopo 600 a.C.
+
+June 5, 2027 at noon
+  it 5 giugno 2027 a mezzogiorno ; il 5 giugno 2027 a mezzogiorno
+
+Christmas at 6pm
+  it Natale alle 18 ; a Natale alle 18
+
+Christmas from 9am until 2:45pm
+  it Natale dalle 9 alle 14:45 ; Natale dalle 9 fino alle 14:45
+
+from tomorrow until Friday
+  it da domani a venerdì ; da domani fino a venerdì
+
+from Monday 9am to Friday 5pm
+  it da lunedì alle 9 a venerdì alle 17 ; dal lunedì alle 9 al venerdì alle 17
+
+# times
+
+quarter to 9
+  it 8:45
+
+9am and 5pm
+  it alle 9 e alle 17 ; le 9 e le 17
+
+Monday at 9am and 5pm
+  it lunedì alle 9 e alle 17
+
+noon to midnight
+  it da mezzogiorno a mezzanotte
+
+Monday noon
+  it lunedì a mezzogiorno
+
+6pm tomorrow
+  it alle 18 di domani ; domani alle 18
+
+tomorrow at 7:15
+  it domani alle sette e un quarto ; domani alle 7:15 ; domani alle 7.15
+
+tomorrow at 6:45pm
+  it domani alle sette meno un quarto di sera ; domani alle 18:45
+
+until 5pm
+  it fino alle 17
+
+from 9am until 5pm
+  it dalle 9 fino alle 17
+
+9 to 5pm
+  it dalle 9 alle 17 ; 9-17:00
+
+! from 9am for 2 hours
+  it dalle 9 per 2 ore ; alle 9 per 2 ore
+
+2 hours from 9am
+  it 2 ore dalle 9
+
+3 hours before midnight
+  it 3 ore prima di mezzanotte ; tre ore prima di mezzanotte
+
+half an hour before noon
+  it mezz'ora prima di mezzogiorno
+
+18 hours from now
+  it tra 18 ore ; 18 ore da adesso
+
+how long from 9am to 5:30pm
+  it quanto tempo dalle 9 alle 17:30 ; quanto c'è dalle 9 alle 17:30
+
+from 9am to now
+  it dalle 9 ad adesso ; dalle 9 a ora ; dalle 9 fino ad ora ; dalle 9 fino ad adesso
+
+from now to 6pm in Tokyo
+  it da adesso alle 18 a Tokyo ; da ora alle 18 a Tokyo
+
+9am to 5pm London in New York
+  it dalle 9 alle 17 Londra a New York ; 9:00-17:00 Londra a New York ; dalle 9 alle 17 di Londra a New York ; dalle 9 alle 17 ora di Londra a New York
+
+9am to 5pm in London in New York
+  it dalle 9 alle 17 a Londra a New York
+
+6pm in Berlin and Tokyo
+  it alle 18 a Berlino e Tokyo
+
+6pm Berlin time
+  it le 18 ora di Berlino ; le 18 di Berlino
+
+noon in Tokyo in Rome
+  it mezzogiorno a Tokyo a Roma
+
+time in New York and Tokyo
+  it ora a New York e Tokyo ; che ore sono a New York e a Tokyo
+
+time in Madrid tomorrow at 6pm
+  it alle 18 di domani a Madrid ; domani alle 18 a Madrid
+
+when it is 6pm in Tokyo, what time is it in Rome
+  it quando a Tokyo sono le 18 che ore sono a Roma ; quando sono le 18 a Tokyo che ora è a Roma
+
+3 hours ago in Tokyo
+  it 3 ore fa a Tokyo
+
+time in Turin
+  it ora a Torino
+
+time in Rome
+  it ora a Roma ; che ore sono a Roma ; che ora è a Roma?
+
+sunset tomorrow in Rome
+  it tramonto domani a Roma ; il tramonto di domani a Roma
+
+sunset in Rome tomorrow
+  it tramonto a Roma domani ; tramonto a Roma di domani
+
+2 hours after sunrise in Rome
+  it 2 ore dopo l'alba a Roma ; due ore dopo l'alba a Roma
+
+daylight in Rome on June 21, 2027
+  it ore di luce a Roma il 21 giugno 2027 ; durata del giorno a Roma il 21 giugno 2027
+
+last full moon
+  it ultima luna piena ; l'ultima luna piena
+
+full moon in June 2027
+  it luna piena a giugno 2027 ; luna piena di giugno 2027
+
+# repeats
+
+every Friday at 6pm except Christmas
+  it ogni venerdì alle 18 tranne Natale ; ogni venerdì alle 18 tranne a Natale
+
+every weekday at 9am
+  it ogni giorno lavorativo alle 9 ; nei giorni feriali alle 9 ; tutti i giorni feriali alle 9
+
+weekdays
+  it nei giorni feriali ; giorni feriali
+
+every day at 9am and 5pm
+  it ogni giorno alle 9 e alle 17 ; tutti i giorni alle 9 e alle 17
+
+every Tuesday and Thursday at 6pm
+  it ogni martedì e giovedì alle 18 ; tutti i martedì e giovedì alle 18
+
+Mondays
+  it i lunedì
+
+Mondays at 9am
+  it i lunedì alle 9 ; di lunedì alle 9
+
+every June 5 and July 10
+  it ogni 5 giugno e 10 luglio
+
+every June 5 to July 10
+  it ogni anno dal 5 giugno al 10 luglio
+
+every 15th until March
+  it ogni 15 fino a marzo
+
+every other month
+  it ogni due mesi ; un mese sì e uno no ; a mesi alterni ; un mese su due
+
+every other week
+  it una settimana sì e una no ; a settimane alterne ; ogni due settimane
+
+every third Monday
+  it ogni terzo lunedì
+
+every Monday twice
+  it ogni lunedì 2 volte ; ogni lunedì due volte
+
+every Monday once
+  it ogni lunedì una volta
+
+every 10 minutes from 9am to 10am
+  it ogni 10 minuti dalle 9 alle 10
+
+every two hours from 9am to 5pm
+  it ogni due ore dalle 9 alle 17
+
+every Monday at 9am in Berlin
+  it ogni lunedì alle 9 a Berlino
+
+every Easter until 2030
+  it ogni Pasqua fino al 2030
+
+every Monday except in August
+  it ogni lunedì tranne ad agosto ; ogni lunedì tranne in agosto ; ogni lunedì eccetto agosto ; ogni lunedì escluso agosto
+
+every Monday except the first of the month
+  it ogni lunedì tranne il primo del mese
+
+every weekday except Wednesday
+  it ogni giorno lavorativo tranne il mercoledì ; tutti i giorni feriali tranne il mercoledì
+
+! Monday to Friday 9am to 5pm
+  it dal lunedì al venerdì dalle 9 alle 17 ; da lunedì a venerdì dalle 9 alle 17
+
+last Friday of every quarter
+  it ultimo venerdì di ogni trimestre ; l'ultimo venerdì di ogni trimestre
+
+every Monday starting June 1, 2027
+  it ogni lunedì a partire dal 1° giugno 2027 ; ogni lunedì dal 1° giugno 2027
+
+every Monday until Christmas
+  it ogni lunedì fino a Natale
+
+every Monday between March and June
+  it ogni lunedì tra marzo e giugno
+
+next 3 Mondays
+  it i prossimi 3 lunedì ; prossimi 3 lunedì ; i prossimi tre lunedì
+
+first Monday of every month
+  it primo lunedì di ogni mese ; il primo lunedì di ogni mese ; ogni primo lunedì del mese

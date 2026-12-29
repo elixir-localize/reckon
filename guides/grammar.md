@@ -5042,7 +5042,7 @@ The hours of a day in one place, on the clock of another.
 
 * **Spanish** — `9:00 a 17:00 Londres en Nueva York`.
 
-* **Italian** — not said: `a New York` is where the hours are.
+* **Italian** — `dalle 9 alle 17 Londra a New York`; `dalle 9 alle 17 di Londra a New York`.
 
 * **Japanese** — `ロンドン時間9時から17時をニューヨークで`; `ロンドンの9時から17時をニューヨークで`.
 
@@ -5083,7 +5083,7 @@ The hours of a day in a place that `in` names, on the clock of another.
 
 * **Spanish** — `9:00 a 17:00 en Londres en Nueva York`.
 
-* **Italian** — not said: `a New York` is where the hours are.
+* **Italian** — `dalle 9 alle 17 a Londra a New York`.
 
 * **Japanese** — `ロンドンの9時から17時をニューヨークで`.
 
@@ -5276,7 +5276,7 @@ How long it is since the last time a clock had an hour.
 
 * **Spanish** — `{time} a ahora`.
 
-* **Italian** — not said: said with `fino a`.
+* **Italian** — `dalle {time} (ad adesso|a ora|fino ad ora)`.
 
 * **Japanese** — `{time}から今まで`.
 
@@ -5296,7 +5296,7 @@ How long it is until a time in a place.
 
 * **Spanish** — `ahora a 18:00 (en |)Tokio`.
 
-* **Italian** — not said: said with `fino a`.
+* **Italian** — `(da |)adesso alle 18 a Tokyo`.
 
 * **Japanese** — `今から東京の18時まで`.
 
@@ -12657,7 +12657,7 @@ Two hundred, as a word for a hundred of something.
 
 * **Spanish** — `dos centenares`.
 
-* **Italian** — not said: in one word, `duecento`.
+* **Italian** — `due centinaia`.
 
 * **Japanese** — `二百`.
 
@@ -13535,7 +13535,7 @@ A quarter of an hour after midnight.
 
 * **Spanish** — not said: said with the figures of a clock, `las doce y media`.
 
-* **Italian** — not said: said with the figures of a clock.
+* **Italian** — `mezzanotte e un quarto`.
 
 * **Japanese** — not said: said as an hour of the clock, `12時半`.
 
@@ -13555,7 +13555,7 @@ A quarter of an hour before noon.
 
 * **Spanish** — not said: said with the figures of a clock, `las doce y media`.
 
-* **Italian** — not said: said with the figures of a clock.
+* **Italian** — `mezzogiorno meno un quarto`.
 
 * **Japanese** — not said: said as an hour of the clock, `12時半`.
 
@@ -13575,7 +13575,7 @@ Some minutes before midnight.
 
 * **Spanish** — not said: said with the figures of a clock, `las doce y media`.
 
-* **Italian** — not said: said with the figures of a clock.
+* **Italian** — `mezzanotte meno dieci`.
 
 * **Japanese** — not said: said as an hour of the clock, `12時半`.
 
@@ -13595,7 +13595,7 @@ Some minutes after noon.
 
 * **Spanish** — not said: said with the figures of a clock, `las doce y media`.
 
-* **Italian** — not said: said with the figures of a clock.
+* **Italian** — `mezzogiorno e dieci`.
 
 * **Japanese** — not said: said as an hour of the clock, `12時半`.
 

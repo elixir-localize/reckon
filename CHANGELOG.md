@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.1.1] — Unreleased
+
+### Breaking changes
+
+* `Reckon.calculate/2`, `parse/2` and `evaluate/2` return `{:error, {:unsupported, language}}` for a `:locale` that is not read or not configured, and `{:error, :unknown_locale}` for one that is no locale.
+
+### Added
+
+* `Reckon.calculate/2`, `parse/2` and the `reckon` command read a line in the language it is written in where no `:locale` is given. The current locale is used where the words do not say.
+
+* Italian reads what the other languages do, such as `un lunedì sì e uno no`, `dalle 9 ad adesso`, `20 € al chilo` and `le 18 di Berlino a Tokyo`.
+
+* `how many dollars is €100` converts the money, and `what time is it` is the time, in every language.
+
+* `€50 a month` is read from one word, `50 € monatlich`, `mensuels`, `mensuales` and `mensili`.
+
+### Fixed
+
+* `second half of 2027` was the number 2027 in German and Spanish, and `first working day of June` was refused in French, Spanish and Italian.
+
+* `los lunes a las 9` is every Monday, `tres viernes` and `3 jours ouvrables` alone are refused, and `月の最終営業日` is the last working day of the month.
+
+* `in a month and 3 days` was refused in every language, and Italian `tonnellate` were short tons.
+
 ## [v0.1.0] — 2026-12-29
 
 ### Highlights

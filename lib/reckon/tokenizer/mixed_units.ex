@@ -42,7 +42,49 @@ defmodule Reckon.Tokenizer.MixedUnits do
   @doc false
   @spec join([Token.t()], MapSet.t(String.t()), Locales.tag()) :: [Token.t()]
   def join(tokens, variables, locale) do
-    join_parts(tokens, dated?(tokens, locale), {variables, @joining})
+    tokens
+    |> with_ones(locale)
+    |> join_parts(dated?(tokens, locale), {variables, @joining})
+    |> Enum.map(&as_written/1)
+  end
+
+  # The article of `a month and 3 days` counts one, where it opens the line or a word such
+  # as `in` is before it. `€20 a month and 3 days` is a rate.
+  defp with_ones([article, %Token{kind: :unit} = unit | rest], locale) do
+    [one(article, locale), unit | with_ones(rest, locale)]
+  end
+
+  defp with_ones([%Token{kind: :keyword, value: value} = before, article | rest], locale)
+       when value in [:to, :after] do
+    case with_ones([article | rest], locale) do
+      [%Token{kind: :one} | _more] = counted -> [before | counted]
+      others -> [before | others]
+    end
+  end
+
+  defp with_ones(tokens, _locale) do
+    tokens
+  end
+
+  defp one(%Token{kind: kind, source: source} = token, locale) when kind in [:word, :keyword] do
+    if Lexicon.article?(String.downcase(source), locale) do
+      %{token | kind: :one, alternatives: [{kind, token.value}]}
+    else
+      token
+    end
+  end
+
+  defp one(token, _locale) do
+    token
+  end
+
+  # One that was the first of nothing is the word that it was.
+  defp as_written(%Token{kind: :one, alternatives: [{kind, value}]} = token) do
+    %{token | kind: kind, value: value, alternatives: []}
+  end
+
+  defp as_written(token) do
+    token
   end
 
   # The same in a list, `the sum of 1h 30m and 45m`, where what stands between
@@ -120,6 +162,13 @@ defmodule Reckon.Tokenizer.MixedUnits do
        when is_number(amount) and amount >= 0 do
     with {:ok, name} <- own_unit(unit, larger, rest, variables) do
       fitting({amount, name}, larger, rest)
+    end
+  end
+
+  # `a month and 3 days`: only the first of them can be one with an article.
+  defp part([%Token{kind: :one}, %Token{} = unit | rest], nil, variables) do
+    with {:ok, name} <- own_unit(unit, nil, rest, variables) do
+      {:ok, {1, name}, rest}
     end
   end
 

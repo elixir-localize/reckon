@@ -1221,7 +1221,7 @@ defmodule Reckon.Grammar.Spoken do
           en: ["two hundred"],
           de: ["zweihundert"],
           fr: ["deux centaines"],
-          it: {:not_said, "in one word, `duecento`"},
+          it: ["due centinaia"],
           es: ["dos centenares"],
           ja: ["二百"]
         },

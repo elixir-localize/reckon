@@ -1028,9 +1028,9 @@ defmodule Reckon.Language.Tables do
     # The words between a decade and its year, `la década de los 1990`.
     :decade_links,
 
-    # Reckon.Tokenizer.Elisions
-    # Each with what is written in its place, before the line is read.
-    :elisions,
+    # Reckon.Tokenizer.Rephrased
+    # A way of saying something, and what is read in its place.
+    :rephrased,
 
     # Reckon.Tokenizer.EverydayUnits
     :everyday_units_for,
@@ -1412,6 +1412,8 @@ defmodule Reckon.Language.Tables do
     # A period needs no word before it to be of another, `erste Woche nächsten Monats`.
     :genitive_periods,
     # An article is one word with what follows it, `l'heure`.
+    # `tre venerdì` and `tres viernes` are written as one of them is.
+    :weekdays_alike_in_plural,
     :elided_articles
   ]
 

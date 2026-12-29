@@ -12,6 +12,7 @@ for locale <- Reckon.JoinedDays.locales(),
     @moduletag timeout: 600_000
 
     @locale locale
+    @moduletag language: locale
     @now now
 
     test "days that come round are joined to each other in #{locale} at #{now}" do

@@ -8,26 +8,39 @@ defmodule Reckon.Language do
 
   ## Adding a language
 
-  * Write its module, with `use Reckon.Language, code: :it`, and add it to the list of
-    this one.
+  * Copy the module of the nearest language, Spanish for Portuguese, and translate it
+    table by table. It has `use Reckon.Language, code: :pt`, and goes in the list of this
+    module. It does not compile until every table that `lib/reckon/language/tables.ex`
+    names is there and every trait is `:so` or `:not_so`. A table it has no use for is
+    `none`.
 
-  * Give it every table that `lib/reckon/language/tables.ex` names. A table it has no use for
-    is written as `none`, so that nothing is left out unsaid. The module does not
-    compile until each is there.
+  * Say each meaning of `test/parallel/every_language.txt` in it. The tree of a line has no
+    language in it, so each has to have the tree of its English line. This is where to
+    begin, since it is short and is what readers say every day.
 
-  * Say of every trait that it names whether it is `:so` or `:not_so`, such as whether
-    words are written with no space between them. A general feature of a language is a
-    trait, and the engine asks for that and not for the language.
+  * Run `mix reckon.language pt`. It lists the lines that are not read as their English,
+    the meanings and the rules that are not said, and the tables that are `none` though
+    most other languages fill them.
+
+  * Where the language says a thing in a way of its own, write it in one that is read, in
+    the table `:rephrased`: `un lunedì sì e uno no` is `ogni 2 lunedì`. It is a pattern and
+    what stands in its place, and no shared module changes.
 
   * Where a short word after its noun says what the noun does, as `から` and `まで` do in
     Japanese, say what each of them does in the table `:said_as`: `from: ["から"]`. The
     engine asks a token for what it does, `:from`, and never for the word.
 
-  * Write a pattern in pieces where a table asks for one. No other module has a word of
-    a language in it or names one, which the tests hold.
+  * Give the rules of `Reckon.Grammar` their phrases in it, or the reason that a rule is
+    not said. A reason is a claim to check: five of those Italian first had were wrong.
 
-  * Give the rules of `Reckon.Grammar` their phrases in it. The tests hold every law
-    for each language in the list.
+  * Run `mix test --only language:pt`, which holds every law for that language alone, and
+    then the whole suite, since a word of one language can be in the way of another.
+
+  * Put it in `:supported_locales` of Localize, in `config/config.exs` and in each host. A
+    line in a language that the host has not configured is refused with
+    `{:unsupported, "pt"}`, and a `Reckon.Sheet` in one is read in the current locale.
+
+  No other module has a word of a language in it or names one, which the tests hold.
 
   """
 

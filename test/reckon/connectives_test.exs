@@ -11,6 +11,7 @@ defmodule Reckon.ConnectivesTest do
   alias Reckon.Connectives
 
   for locale <- Connectives.locales() do
+    @tag language: locale
     test "each pair in #{locale} is joined as its connective says, or is refused" do
       assert Connectives.wrong(unquote(locale)) == []
     end

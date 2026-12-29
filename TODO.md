@@ -18,6 +18,10 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **The language of a line is detected** — where no locale is given, and a locale that is not read is an error. 2026-12-30.
+
+* [x] **Italian reads what the others do** — a corpus of the same meanings in every language is compared by tree, `mix reckon.language` reports what one has still to say, and the faults it found in German, French, Spanish and Japanese are fixed. 2026-12-30.
+
 * [x] **Publish 0.1.0** — LocalizePad depends on the hex package and no longer on this checkout. 2026-12-30, v0.1.0.
 
 * [x] **No word of a language outside its module** — particles are roles on a token, and patterns are made from the tables of each language. Tests read the source of every other module and fail at a word. 2026-12-29.

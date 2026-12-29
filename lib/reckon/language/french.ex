@@ -26,6 +26,7 @@ defmodule Reckon.Language.French do
       :elided_articles
     ],
     not_so: [
+      :weekdays_alike_in_plural,
       :day_before_number,
       :for_is_times,
       :particles,
@@ -1091,9 +1092,22 @@ defmodule Reckon.Language.French do
   none(:everyday_units_stones)
   none(:everyday_units_at_speed)
 
-  # Reckon.Tokenizer.Elisions
+  # Reckon.Tokenizer.Rephrased
 
-  none(:elisions)
+  table(:rephrased, [
+    {~r/combien \Kd['’](?=euros(?!\p{L}))/iu, "de "},
+    # `le 15 du mois` is that day of it.
+    {~r/^\s*le \d{1,2}\K(?= du mois(?!\p{L}))/iu, "e jour"},
+    # So much for each day, week, month or year, said with one word.
+    {~r/(?:€|euros?|\$) \Kjournaliers(?!\p{L})/iu, "par jour"},
+    {~r/(?:€|euros?|\$) \Khebdomadaires(?!\p{L})/iu, "par semaine"},
+    {~r/(?:€|euros?|\$) \Kmensuels(?!\p{L})/iu, "par mois"},
+    {~r/(?:€|euros?|\$) \Kannuels(?!\p{L})/iu, "par an"},
+    {~r/(?<!\p{L})((?:premi|deuxi|second)\p{L}*) moitié(?= (?:de l['’]année |de )?\d{4}(?!\d))/iu,
+     "\\1 semestre"},
+    {~r/^\s*\K(?:quelle heure est[- ]il|il est quelle heure)(?: maintenant)?(?=\s*\??\s*$)/iu,
+     "maintenant"}
+  ])
 
   # Reckon.Tokenizer.HourOrNow
 

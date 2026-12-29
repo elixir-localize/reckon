@@ -50,6 +50,9 @@ defmodule Reckon.Temporal.Holidays do
     },
     FR: %{
       "Father’s Day" => "3rd sunday in June"
+    },
+    IT: %{
+      "Father’s Day" => "03-19"
     }
   }
 

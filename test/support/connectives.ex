@@ -249,7 +249,7 @@ defmodule Reckon.Connectives do
       convert: ["a"],
       in: ["in"],
       after: ["dopo"],
-      starting: ["da"],
+      starting_or_each: ["da"],
       before: ["prima di"],
       more: ["più di"],
       beside: ["o", "con", "senza"],
@@ -663,6 +663,12 @@ defmodule Reckon.Connectives do
     {:span, left, right}
   end
 
+  # Italian has one word for `from` and for what each of something costs: `20 ore da
+  # 30 €/ora`.
+  defp other(:starting_or_each, :"time-rate", left, right) do
+    {:at_price, left, right}
+  end
+
   defp other(:for, :"speed-length", left, right) do
     {:at_price, left, right}
   end
@@ -682,7 +688,8 @@ defmodule Reckon.Connectives do
   end
 
   defp other(role, pair, left, right)
-       when role in [:after, :starting] and pair in [:"time-clock", :"time-date"] do
+       when role in [:after, :starting, :starting_or_each] and
+              pair in [:"time-clock", :"time-date"] do
     {:add, right, left}
   end
 
@@ -706,12 +713,14 @@ defmodule Reckon.Connectives do
   end
 
   defp other(role, pair, left, _right)
-       when role in [:at, :for, :by, :surface, :starting, :beside, :pause] and pair in @first do
+       when role in [:at, :for, :by, :surface, :starting, :starting_or_each, :beside, :pause] and
+              pair in @first do
     left
   end
 
   defp other(role, pair, _left, right)
-       when role in [:at, :for, :by, :surface, :starting, :beside, :pause] and pair in @second do
+       when role in [:at, :for, :by, :surface, :starting, :starting_or_each, :beside, :pause] and
+              pair in @second do
     right
   end
 

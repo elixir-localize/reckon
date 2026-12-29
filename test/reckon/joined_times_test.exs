@@ -12,6 +12,7 @@ for locale <- Reckon.JoinedDays.locales(),
     @moduletag timeout: 600_000
 
     @locale locale
+    @moduletag language: locale
     @now now
 
     test "times with no day are read in every phrase in #{locale} at #{now}" do

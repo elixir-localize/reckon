@@ -6,6 +6,7 @@ defmodule Reckon.Language.Japanese do
   traits(
     so: [:particles, :unspaced, :kanji, :metric_horsepower],
     not_so: [
+      :weekdays_alike_in_plural,
       :day_before_number,
       :for_is_times,
       :hour_of_a_place,
@@ -892,9 +893,17 @@ defmodule Reckon.Language.Japanese do
   none(:everyday_units_stones)
   none(:everyday_units_at_speed)
 
-  # Reckon.Tokenizer.Elisions
+  # Reckon.Tokenizer.Rephrased
 
-  none(:elisions)
+  table(:rephrased, [
+    {~r/^\s*\K(?:今)?何時(?:です)?か?(?=\s*[?？]?\s*$)/u, "今"},
+    # `90ユーロを2人で`
+    {~r/(?<=ユーロ|[円€]|ドル)を(\d{1,2})人で(?=\s*$)/u, "÷\\1"},
+    {~r/(?<=\d)、(?=[\d、.]+の(?:合計|平均|最大|最小))/u, "と"},
+    {~r/(?<!\p{L}|\d)月の最終営業日/u, "毎月の最後の営業日"},
+    {~r/最終営業日/u, "最後の営業日"},
+    {~r/\d年\K(?=イースター|復活祭|クリスマス|元日|元旦|大晦日|ハロウィン|バレンタイン)/u, "の"}
+  ])
 
   # Reckon.Tokenizer.HourOrNow
 

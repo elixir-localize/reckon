@@ -25,6 +25,11 @@ defmodule Reckon.CLITest do
     assert run(["-l", "de", "1.234,5 Meter in Kilometer"]) == {:ok, "1,2345 Kilometer\n"}
   end
 
+  test "with no locale a line is read in its own language" do
+    assert with_io(fn -> CLI.run(["1.234,5 Meter in Kilometer"]) end) ==
+             {:ok, "1,2345 Kilometer\n"}
+  end
+
   test "the zone is where the reader is" do
     here = ["--zone", "Asia/Tokyo", "how long until 6pm"]
     before = run(here)

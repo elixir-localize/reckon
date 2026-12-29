@@ -1,0 +1,669 @@
+# What a reader says every day, one meaning to a block, in every language that is read.
+# The first line is the English, and under it each language has its ways of saying it, with
+# ` ; ` between two. A language that has no way of its own says so: `- why`.
+# `!` before the English is a line that every language has to refuse.
+
+# Money and prices
+
+€20 + €30
+  de 20 € + 30 € ; 20 € plus 30 €
+  fr 20 € + 30 € ; 20 € plus 30 €
+  es 20 € + 30 € ; 20 € más 30 €
+  it 20 € + 30 € ; 20 € più 30 €
+  ja 20ユーロ + 30ユーロ
+
+€100 - 20%
+  de 100 € - 20 % ; 100 € minus 20 %
+  fr 100 € - 20 % ; 100 € moins 20 %
+  es 100 € - 20 % ; 100 € menos el 20 %
+  it 100 € - 20% ; 100 € meno il 20%
+  ja 100ユーロ - 20%
+
+20% of €700
+  de 20 % von 700 €
+  fr 20 % de 700 €
+  es 20 % de 700 € ; el 20 % de 700 €
+  it 20% di 700 € ; il 20% di 700 €
+  ja 700ユーロの20%
+
+20% off €100
+  de 20 % Rabatt auf 100 €
+  fr 20 % de réduction sur 100 €
+  es 20 % de descuento sobre 100 €
+  it 20% di sconto su 100 € ; il 20% di sconto su 100 €
+  ja 100ユーロの20%引き ; 100ユーロの20%オフ
+
+half of €50
+  de die Hälfte von 50 €
+  fr la moitié de 50 €
+  es la mitad de 50 €
+  it la metà di 50 € ; metà di 50 €
+  ja 50ユーロの半分
+
+8 hours at €20/hour
+  de 8 Stunden à 20 €/Stunde
+  fr 8 heures à 20 €/heure
+  es 8 horas a 20 €/hora
+  it 8 ore a 20 €/ora ; 8 ore a 20 € all'ora
+  ja - says the wage first
+
+€20 per hour
+  de 20 € pro Stunde ; 20 € die Stunde
+  fr 20 € par heure ; 20 € de l'heure
+  es 20 € por hora ; 20 € la hora
+  it 20 € all'ora ; 20 € l'ora ; 20 € orari
+  ja 時給20ユーロ ; 1時間20ユーロ
+
+€50 a month
+  de 50 € im Monat ; 50 € pro Monat ; 50 € monatlich
+  fr 50 € par mois ; 50 € mensuels
+  es 50 € al mes ; 50 € por mes ; 50 € mensuales
+  it 50 € al mese ; 50 € mensili
+  ja 月50ユーロ
+
+3 tickets at €12 each
+  de 3 Karten à 12 €
+  fr 3 billets à 12 €
+  es 3 entradas a 12 €
+  it 3 biglietti a 12 € ; 3 biglietti da 12 €
+  ja - multiplies the price, 12ユーロの切符を3枚
+
+€90 between two
+  de 90 € durch zwei
+  fr 90 € divisé par deux
+  es 90 € entre dos
+  it 90 € diviso due ; 90 € in due
+  ja 90ユーロを2人で
+
+€2.50 + 30 cents
+  de 2,50 € + 30 Cent
+  fr 2,50 € + 30 centimes
+  es 2,50 € + 30 céntimos
+  it 2,50 € + 30 centesimi ; 2,50 € + 30 cent
+  ja - counts a セント as a dollar's
+
+how many dollars is €100?
+  de wie viele Dollar sind 100 €?
+  fr combien de dollars font 100 € ?
+  es ¿cuántos dólares son 100 €?
+  it quanti dollari sono 100 €?
+  ja 100ユーロは何ドル？
+
+# Numbers
+
+2 million
+  de 2 Millionen ; zwei Millionen
+  fr 2 millions ; deux millions
+  es 2 millones ; dos millones
+  it 2 milioni ; due milioni
+  ja 200万
+
+one hundred and five
+  de hundertfünf ; einhundertfünf
+  fr cent cinq
+  es ciento cinco
+  it centocinque
+  ja 百五
+
+100 divided by 8
+  de 100 geteilt durch 8
+  fr 100 divisé par 8
+  es 100 dividido por 8 ; 100 entre 8
+  it 100 diviso 8
+  ja 100割る8 ; 100÷8
+
+sum of 10, 20 and 30
+  de Summe von 10, 20 und 30
+  fr somme de 10, 20 et 30
+  es suma de 10, 20 y 30
+  it somma di 10, 20 e 30
+  ja 10、20、30の合計
+
+average of 10, 20 and 30
+  de Durchschnitt von 10, 20 und 30
+  fr moyenne de 10, 20 et 30
+  es media de 10, 20 y 30 ; promedio de 10, 20 y 30
+  it media di 10, 20 e 30
+  ja 10、20、30の平均
+
+# Lengths and units
+
+90 minutes in hours
+  de 90 Minuten in Stunden
+  fr 90 minutes en heures
+  es 90 minutos en horas
+  it 90 minuti in ore ; quante ore sono 90 minuti
+  ja 90分を時間で
+
+2 hours 30 minutes
+  de 2 Stunden 30 Minuten ; 2 Stunden und 30 Minuten
+  fr 2 heures 30 minutes ; 2 heures et 30 minutes
+  es 2 horas 30 minutos ; 2 horas y 30 minutos
+  it 2 ore 30 minuti ; 2 ore e 30 minuti
+  ja 2時間30分
+
+2 and a half hours
+  de zweieinhalb Stunden
+  fr deux heures et demie
+  es dos horas y media
+  it due ore e mezza ; due ore e mezzo
+  ja 2時間半
+
+5 km in miles
+  de 5 km in Meilen
+  fr 5 km en miles
+  es 5 km en millas
+  it 5 km in miglia ; quante miglia sono 5 km
+  ja 5kmをマイルで
+
+2 tonnes in kg
+  de 2 Tonnen in kg
+  fr 2 tonnes en kg
+  es 2 toneladas en kg
+  it 2 tonnellate in kg
+  ja 2トンをkgで
+
+3 teaspoons in ml
+  de 3 Teelöffel in ml
+  fr 3 cuillères à café en ml
+  es 3 cucharaditas en ml
+  it 3 cucchiaini in ml
+  ja - has a spoon of its own, 小さじ
+
+3 tablespoons in ml
+  de 3 Esslöffel in ml
+  fr 3 cuillères à soupe en ml
+  es 3 cucharadas en ml
+  it 3 cucchiai in ml
+  ja - has a spoon of its own, 大さじ
+
+100 km in 2 hours
+  de 100 km in 2 Stunden
+  fr 100 km en 2 heures
+  es 100 km en 2 horas
+  it 100 km in 2 ore ; 100 km in due ore
+  ja 100kmを2時間で
+
+30 °C in °F
+  de 30 °C in °F
+  fr 30 °C en °F
+  es 30 °C en °F
+  it 30 °C in °F
+  ja 30°Cを°Fで
+
+how many days in June
+  de wie viele Tage hat der Juni
+  fr combien de jours en juin
+  es cuántos días tiene junio
+  it quanti giorni ha giugno
+  ja 6月は何日
+
+how many weeks in 2028
+  de wie viele Wochen hat 2028
+  fr combien de semaines en 2028
+  es cuántas semanas tiene 2028
+  it quante settimane ha il 2028
+  ja 2028年は何週間
+
+# Days
+
+today
+  de heute
+  fr aujourd'hui
+  es hoy
+  it oggi
+  ja 今日
+
+the day after tomorrow
+  de übermorgen
+  fr après-demain
+  es pasado mañana
+  it dopodomani ; dopo domani
+  ja 明後日
+
+June 5, 2027
+  de 5. Juni 2027
+  fr 5 juin 2027 ; le 5 juin 2027
+  es 5 de junio de 2027 ; el 5 de junio de 2027
+  it 5 giugno 2027 ; il 5 giugno 2027
+  ja 2027年6月5日
+
+June 1, 2027
+  de 1. Juni 2027
+  fr 1er juin 2027
+  es 1 de junio de 2027 ; 1º de junio de 2027
+  it 1 giugno 2027 ; 1° giugno 2027 ; primo giugno 2027
+  ja 2027年6月1日
+
+Saturday, June 5, 2027
+  de Samstag, 5. Juni 2027 ; Samstag, den 5. Juni 2027
+  fr samedi 5 juin 2027
+  es sábado 5 de junio de 2027 ; sábado, 5 de junio de 2027
+  it sabato 5 giugno 2027
+  ja 2027年6月5日土曜日
+
+next Friday
+  de nächsten Freitag
+  fr vendredi prochain
+  es el próximo viernes
+  it venerdì prossimo ; il prossimo venerdì
+  ja 次の金曜日
+
+last Friday
+  de letzten Freitag
+  fr vendredi dernier
+  es el viernes pasado
+  it venerdì scorso ; lo scorso venerdì
+  ja 前の金曜日
+
+in 2 weeks
+  de in 2 Wochen ; in zwei Wochen
+  fr dans 2 semaines ; dans deux semaines
+  es en 2 semanas ; dentro de dos semanas
+  it tra 2 settimane ; fra due settimane
+  ja 2週間後
+
+in a month
+  de in einem Monat
+  fr dans un mois
+  es en un mes ; dentro de un mes
+  it tra un mese ; fra un mese
+  ja 1か月後
+
+in a month and 3 days
+  de in einem Monat und 3 Tagen
+  fr dans un mois et 3 jours
+  es en un mes y 3 días
+  it tra un mese e 3 giorni
+  ja 1か月と3日後
+
+3 days ago
+  de vor 3 Tagen ; vor drei Tagen
+  fr il y a 3 jours ; il y a trois jours
+  es hace 3 días ; hace tres días
+  it 3 giorni fa ; tre giorni fa
+  ja 3日前
+
+3 weeks after June 10, 2027
+  de 3 Wochen nach dem 10. Juni 2027
+  fr 3 semaines après le 10 juin 2027
+  es 3 semanas después del 10 de junio de 2027
+  it 3 settimane dopo il 10 giugno 2027
+  ja 2027年6月10日の3週間後
+
+2 weeks before Christmas
+  de 2 Wochen vor Weihnachten
+  fr 2 semaines avant Noël
+  es 2 semanas antes de Navidad
+  it 2 settimane prima di Natale
+  ja クリスマスの2週間前
+
+days until Christmas
+  de Tage bis Weihnachten ; wie viele Tage bis Weihnachten
+  fr combien de jours jusqu'à Noël ; jours avant Noël
+  es días hasta Navidad ; cuántos días faltan para Navidad
+  it giorni fino a Natale ; quanti giorni mancano a Natale ; quanti giorni a Natale
+  ja クリスマスまで何日
+
+next week
+  de nächste Woche
+  fr la semaine prochaine
+  es la próxima semana ; la semana que viene
+  it la settimana prossima ; la prossima settimana
+  ja 来週
+
+next weekend
+  de nächstes Wochenende
+  fr le week-end prochain
+  es el próximo fin de semana
+  it il prossimo weekend ; il weekend prossimo ; il prossimo fine settimana
+  ja 来週末
+
+the end of next month
+  de Ende nächsten Monats
+  fr fin du mois prochain ; la fin du mois prochain
+  es final del próximo mes ; fin del próximo mes
+  it fine del mese prossimo ; fine mese prossimo
+  ja 来月末 ; 来月の末
+
+third quarter of 2027
+  de drittes Quartal 2027
+  fr troisième trimestre 2027
+  es tercer trimestre de 2027
+  it terzo trimestre 2027 ; terzo trimestre del 2027
+  ja 2027年第3四半期
+
+second half of 2027
+  de zweites Halbjahr 2027 ; zweite Hälfte 2027
+  fr deuxième semestre 2027 ; seconde moitié de 2027
+  es segundo semestre de 2027 ; segunda mitad de 2027
+  it secondo semestre 2027 ; seconda metà del 2027
+  ja 2027年下半期
+
+week 10 of 2027
+  de Woche 10 2027 ; KW 10 2027
+  fr semaine 10 de 2027
+  es semana 10 de 2027
+  it settimana 10 del 2027
+  ja 2027年第10週
+
+first Monday of June 2027
+  de erster Montag im Juni 2027
+  fr premier lundi de juin 2027
+  es primer lunes de junio de 2027
+  it primo lunedì di giugno 2027
+  ja 2027年6月の第1月曜日
+
+first working day of June 2027
+  de erster Arbeitstag im Juni 2027
+  fr premier jour ouvrable de juin 2027
+  es primer día laborable de junio de 2027
+  it primo giorno lavorativo di giugno 2027
+  ja 2027年6月の最初の営業日
+
+last working day of June 2027
+  de letzter Arbeitstag im Juni 2027
+  fr dernier jour ouvrable de juin 2027
+  es último día laborable de junio de 2027
+  it ultimo giorno lavorativo di giugno 2027
+  ja 2027年6月の最後の営業日
+
+last working day of the month
+  de letzter Arbeitstag des Monats
+  fr dernier jour ouvrable du mois
+  es último día laborable del mes
+  it ultimo giorno lavorativo del mese
+  ja 月の最終営業日
+
+10 working days after June 1, 2027
+  de 10 Arbeitstage nach dem 1. Juni 2027
+  fr 10 jours ouvrables après le 1er juin 2027
+  es 10 días laborables después del 1 de junio de 2027
+  it 10 giorni lavorativi dopo il 1° giugno 2027
+  ja 2027年6月1日の10営業日後
+
+Easter 2027
+  de Ostern 2027
+  fr Pâques 2027
+  es Pascua 2027
+  it Pasqua 2027
+  ja 2027年のイースター ; 2027年イースター
+
+New Year's Eve
+  de Silvester
+  fr Saint-Sylvestre
+  es Nochevieja
+  it San Silvestro
+  ja 大晦日
+
+Friday the 13th
+  de Freitag, der 13. ; Freitag der 13.
+  fr vendredi 13
+  es viernes 13
+  it venerdì 13
+  ja 13日の金曜日
+
+what day is June 5, 2027
+  de welcher Wochentag ist der 5. Juni 2027
+  fr quel jour est le 5 juin 2027
+  es qué día es el 5 de junio de 2027
+  it che giorno è il 5 giugno 2027
+  ja 2027年6月5日は何曜日
+
+days between June 1 and June 10, 2027
+  de Tage zwischen dem 1. und dem 10. Juni 2027
+  fr jours entre le 1er et le 10 juin 2027
+  es días entre el 1 y el 10 de junio de 2027
+  it giorni tra il 1° e il 10 giugno 2027
+  ja 2027年6月1日から10日まで何日
+
+# Times
+
+what time is it
+  de wie spät ist es ; wie viel Uhr ist es
+  fr quelle heure est-il
+  es qué hora es
+  it che ore sono ; che ora è
+  ja 今何時
+
+quarter past 9
+  de Viertel nach 9 ; Viertel nach neun
+  fr neuf heures et quart ; 9 heures et quart
+  es las nueve y cuarto
+  it le nove e un quarto
+  ja 9時15分
+
+quarter to 9
+  de Viertel vor 9 ; Viertel vor neun
+  fr neuf heures moins le quart
+  es las nueve menos cuarto
+  it le nove meno un quarto ; un quarto alle nove
+  ja 9時15分前
+
+half past 8
+  de halb neun
+  fr à huit heures et demie ; à 8h30
+  es las ocho y media
+  it le otto e mezza ; le otto e mezzo
+  ja 8時半
+
+tomorrow at 6pm
+  de morgen um 18 Uhr
+  fr demain à 18h ; demain à 18 heures
+  es mañana a las 18 ; mañana a las 18:00
+  it domani alle 18 ; domani alle 18:00
+  ja 明日18時 ; 明日の18時
+
+9am to 5pm
+  de 9 bis 17 Uhr ; von 9 bis 17 Uhr
+  fr de 9h à 17h
+  es de 9:00 a 17:00 ; de 9 a 17 h
+  it dalle 9 alle 17
+  ja 9時から17時まで
+
+9am to now
+  de 9 Uhr bis jetzt
+  fr de 9h à maintenant
+  es de 9:00 a ahora
+  it dalle 9 ad adesso ; dalle 9 fino ad ora
+  ja 9時から今まで
+
+2 hours after 9am
+  de 2 Stunden nach 9 Uhr
+  fr 2 heures après 9h
+  es 2 horas después de las 9:00
+  it 2 ore dopo le 9 ; 2 ore dalle 9
+  ja 9時の2時間後
+
+noon
+  de Mittag
+  fr midi
+  es mediodía
+  it mezzogiorno
+  ja 正午
+
+6pm in Berlin
+  de 18 Uhr in Berlin
+  fr 18h à Berlin
+  es 18:00 en Berlín ; las 18 en Berlín
+  it le 18 a Berlino ; alle 18 a Berlino ; le 18 di Berlino
+  ja ベルリンの18時
+
+6pm Berlin in Tokyo
+  de 18 Uhr Berlin in Tokio
+  fr 18h Berlin à Tokyo ; 18h heure de Berlin à Tokyo
+  es 18:00 Berlín en Tokio
+  it le 18 di Berlino a Tokyo ; le 18 ora di Berlino a Tokyo
+  ja ベルリンの18時を東京で
+
+time in Tokyo
+  de Uhrzeit in Tokio ; wie spät ist es in Tokio
+  fr heure à Tokyo ; quelle heure est-il à Tokyo
+  es hora en Tokio ; qué hora es en Tokio
+  it ora a Tokyo ; che ore sono a Tokyo ; orario a Tokyo
+  ja 東京の時間 ; 東京は今何時
+
+time difference between Rome and Tokyo
+  de Zeitunterschied zwischen Rom und Tokio
+  fr décalage horaire entre Rome et Tokyo
+  es diferencia horaria entre Roma y Tokio
+  it differenza di fuso orario tra Roma e Tokyo ; differenza di orario tra Roma e Tokyo
+  ja ローマと東京の時差
+
+tomorrow evening
+  de morgen Abend
+  fr demain soir
+  es - has one word for afternoon and evening
+  it domani sera
+  ja 明日の夕方
+
+sunset in Rome
+  de Sonnenuntergang in Rom
+  fr coucher du soleil à Rome
+  es puesta de sol en Roma ; atardecer en Roma
+  it tramonto a Roma ; il tramonto a Roma
+  ja ローマの日没 ; ローマの日の入り
+
+next full moon
+  de nächster Vollmond
+  fr prochaine pleine lune
+  es próxima luna llena
+  it prossima luna piena ; la prossima luna piena
+  ja 次の満月
+
+last full moon
+  de letzter Vollmond
+  fr dernière pleine lune
+  es última luna llena
+  it ultima luna piena ; l'ultima luna piena
+  ja 前回の満月
+
+# Repeats
+
+every Monday
+  de jeden Montag
+  fr tous les lundis ; chaque lundi
+  es todos los lunes ; cada lunes
+  it ogni lunedì ; tutti i lunedì ; di lunedì
+  ja 毎週月曜日
+
+Mondays at 9am
+  de montags um 9 Uhr
+  fr les lundis à 9h
+  es los lunes a las 9 ; los lunes a las 9:00
+  it i lunedì alle 9 ; di lunedì alle 9
+  ja 毎週月曜日9時
+
+every other Monday
+  de jeden zweiten Montag
+  fr un lundi sur deux
+  es un lunes sí y otro no
+  it un lunedì sì e uno no ; ogni due lunedì ; un lunedì su due
+  ja 隔週月曜日
+
+every 2 weeks
+  de alle 2 Wochen ; alle zwei Wochen
+  fr toutes les 2 semaines ; toutes les deux semaines
+  es cada 2 semanas ; cada dos semanas
+  it ogni 2 settimane ; ogni due settimane
+  ja 2週間ごと
+
+every weekday at 9am
+  de jeden Werktag um 9 Uhr
+  fr tous les jours ouvrables à 9h ; chaque jour ouvrable à 9h
+  es cada día laborable a las 9:00 ; todos los días laborables a las 9
+  it ogni giorno lavorativo alle 9 ; tutti i giorni feriali alle 9
+  ja 毎平日9時
+
+every Monday except in August
+  de jeden Montag außer im August
+  fr tous les lundis sauf en août
+  es todos los lunes excepto en agosto
+  it ogni lunedì tranne ad agosto ; ogni lunedì tranne in agosto
+  ja 8月を除く毎週月曜日
+
+every Monday until June
+  de jeden Montag bis Juni
+  fr tous les lundis jusqu'en juin
+  es todos los lunes hasta junio
+  it ogni lunedì fino a giugno
+  ja - has the month in it, 6月まで
+
+last Friday of every month
+  de letzter Freitag jedes Monats ; jeden letzten Freitag im Monat
+  fr dernier vendredi de chaque mois
+  es último viernes de cada mes
+  it ultimo venerdì di ogni mese
+  ja 毎月の最終金曜日 ; 毎月最終金曜日
+
+the 15th of every month
+  de am 15. jedes Monats ; jeden 15.
+  fr le 15 de chaque mois
+  es el 15 de cada mes
+  it il 15 di ogni mese
+  ja 毎月15日
+
+the 15th of the month
+  de der 15. des Monats
+  fr le 15 du mois
+  es el 15 del mes
+  it il 15 del mese
+  ja 今月15日
+
+every June 5
+  de jeden 5. Juni
+  fr chaque 5 juin ; tous les 5 juin
+  es cada 5 de junio
+  it ogni 5 giugno
+  ja 毎年6月5日
+
+next 3 Mondays
+  de nächste 3 Montage ; die nächsten 3 Montage
+  fr les 3 prochains lundis
+  es los próximos 3 lunes
+  it prossimi 3 lunedì ; i prossimi tre lunedì
+  ja 次の3回の月曜日
+
+# What has no answer
+
+! June 31
+  de 31. Juni
+  fr 31 juin
+  es 31 de junio
+  it 31 giugno
+  ja 6月31日
+
+! February 29, 2027
+  de 29. Februar 2027
+  fr 29 février 2027
+  es 29 de febrero de 2027
+  it 29 febbraio 2027
+  ja 2027年2月29日
+
+! 5 km in kg
+  de 5 km in kg
+  fr 5 km en kg
+  es 5 km en kg
+  it 5 km in kg
+  ja 5kmをkgで
+
+! three Fridays
+  de drei Freitage
+  fr trois vendredis
+  es tres viernes
+  it tre venerdì
+  ja - counts them with 回
+
+! 3 working days
+  de - has them in one word, which is a number of things
+  fr 3 jours ouvrables
+  es 3 días laborables
+  it 3 giorni lavorativi
+  ja - has them in one word, which is a number of things
+
+! €5 + 3 km
+  de 5 € + 3 km
+  fr 5 € + 3 km
+  es 5 € + 3 km
+  it 5 € + 3 km
+  ja 5ユーロ + 3km

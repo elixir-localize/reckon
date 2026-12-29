@@ -225,7 +225,8 @@ defmodule Reckon.Tokenizer.TimesThere do
       not is_map_key(fields, :of_now)
   end
 
-  defp joins?(%Token{value: :to, source: source}, there) do
+  # `le 18 di Berlino` has the word of `of`.
+  defp joins?(%Token{value: role, source: source}, there) when role in [:to, :of] do
     String.downcase(source) in there
   end
 

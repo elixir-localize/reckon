@@ -17,6 +17,7 @@ defmodule Reckon.Language.German do
       :genitive_periods
     ],
     not_so: [
+      :weekdays_alike_in_plural,
       :day_before_number,
       :for_is_times,
       :hour_of_a_place,
@@ -1195,9 +1196,22 @@ defmodule Reckon.Language.German do
   # The word between a distance and a speed, `100 km mit 50 km/h`.
   table(:everyday_units_at_speed, ~w(mit))
 
-  # Reckon.Tokenizer.Elisions
+  # Reckon.Tokenizer.Rephrased
 
-  none(:elisions)
+  table(:rephrased, [
+    # So much for each hour, day, week, month or year, said with one word.
+    {~r/(?:€|euro|\$) \Kstündlich(?!\p{L})/iu, "pro Stunde"},
+    {~r/(?:€|euro|\$) \Ktäglich(?!\p{L})/iu, "pro Tag"},
+    {~r/(?:€|euro|\$) \Kwöchentlich(?!\p{L})/iu, "pro Woche"},
+    {~r/(?:€|euro|\$) \Kmonatlich(?!\p{L})/iu, "pro Monat"},
+    {~r/(?:€|euro|\$) \Kjährlich(?!\p{L})/iu, "pro Jahr"},
+    {~r/^\s*\KMittag(?=\s*$| in \p{Lu})/u, "12 Uhr"},
+    {~r/^\s*\Knächste(?= (?:\d{1,2}|zwei|drei|vier|fünf|sechs) \p{L}+tage\s*$)/iu,
+     "die nächsten"},
+    {~r/(?:erste|zweite)n? \KHälfte(?= (?:des Jahres |von )?\d{4}(?!\d))/iu, "Halbjahr"},
+    {~r/^\s*\K(?:wie spät ist es|wie viel uhr ist es|wieviel uhr ist es)(?: jetzt)?(?=\s*\??\s*$)/iu,
+     "jetzt"}
+  ])
 
   # Reckon.Tokenizer.HourOrNow
 

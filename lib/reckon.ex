@@ -29,7 +29,7 @@ defmodule Reckon do
 
   """
 
-  alias Reckon.{Line, Options, Sheet}
+  alias Reckon.{Detection, Line, Locales, Options, Sheet}
 
   @sheet_options [:locale, :prefer_local, :zone, :reference_datetime]
 
@@ -45,9 +45,9 @@ defmodule Reckon do
   ### Options
 
   * `:locale` is the locale the line is read and answered in: a string, an atom
-    or a `t:Localize.LanguageTag.t/0`. The default is `Localize.get_locale/0`,
-    which is also used for a locale that `Reckon.Locales.resolve/1` refuses. A line
-    is read in English where Reckon does not read that one either.
+    or a `t:Localize.LanguageTag.t/0`. One that `Reckon.Locales.resolve/1` refuses is
+    an error. The default is the language that the line is written in, where its words
+    say so, and otherwise `Localize.get_locale/0`.
 
   * `:zone` is the reader's own IANA time zone, which is the clock `today` and
     `now` are read on and the place `sunrise` is asked about. The default is
@@ -68,7 +68,10 @@ defmodule Reckon do
     calculates nothing, `:not_one_line` for text of several lines or for
     anything that is not text, `{:too_long, limit}` for a line of more
     characters than `limit`, and `:out_of_range` for a number too large or too
-    close to zero to work with.
+    close to zero to work with. It is `{:unsupported, language}` for a `:locale` whose
+    language Reckon does not read or is not in the `:supported_locales` of Localize, for
+    a line with no `:locale` that is written in such a language, and
+    `:unknown_locale` for one that is no locale.
 
   ### Examples
 
@@ -81,14 +84,22 @@ defmodule Reckon do
       iex> Reckon.calculate("a note to myself", locale: :en)
       {:error, :no_expression}
 
+      iex> Reckon.calculate("20 % von 700 €")
+      {:ok, "140,00\u00A0€"}
+
+      iex> Reckon.calculate("2 + 3", locale: :nl)
+      {:error, {:unsupported, "nl"}}
+
   """
   @spec calculate(String.t(), Keyword.t()) :: {:ok, String.t()} | {:error, term()}
   def calculate(source, options \\ [])
 
   def calculate(source, options) when is_binary(source) do
-    sheet = Sheet.new(source, Options.take(options, @sheet_options))
+    with {:ok, options} <- to_read(source, options) do
+      sheet = Sheet.new(source, options)
 
-    answer(sheet.lines)
+      answer(sheet.lines)
+    end
   end
 
   def calculate(_source, _options) do
@@ -132,9 +143,11 @@ defmodule Reckon do
   def parse(source, options \\ [])
 
   def parse(source, options) when is_binary(source) do
-    sheet = Sheet.new(source, Options.take(options, @sheet_options))
+    with {:ok, options} <- to_read(source, options) do
+      sheet = Sheet.new(source, options)
 
-    tree(sheet.lines)
+      tree(sheet.lines)
+    end
   end
 
   def parse(_source, _options) do
@@ -182,7 +195,32 @@ defmodule Reckon do
   """
   @spec evaluate(Reckon.Tree.t(), Keyword.t()) :: {:ok, String.t()} | {:error, term()}
   def evaluate(tree, options \\ []) do
-    Sheet.tree_answer(tree, options)
+    with {:ok, options} <- stated(options) do
+      Sheet.tree_answer(tree, options)
+    end
+  end
+
+  # A caller who names no locale is asking in the language of the line.
+  defp to_read(source, options) do
+    with {:ok, options} <- stated(options) do
+      if Keyword.has_key?(options, :locale) do
+        {:ok, options}
+      else
+        detected(source, options)
+      end
+    end
+  end
+
+  defp detected(source, options) do
+    with {:ok, locale} <- Detection.locale(source, options) do
+      {:ok, Keyword.put(options, :locale, locale)}
+    end
+  end
+
+  defp stated(options) do
+    options
+    |> Options.take(@sheet_options)
+    |> Locales.stated()
   end
 
   defp tree([%Line{tree: nil, error: nil}]) do

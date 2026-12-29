@@ -42,9 +42,7 @@ defmodule ReckonTest do
 
   test "nothing about the options makes it raise" do
     for options <- [
-          [locale: "not a locale"],
           [locale: nil],
-          [locale: 7],
           [zone: "Nowhere/Atlantis"],
           [zone: 7],
           [prefer_local: nil],
@@ -56,6 +54,10 @@ defmodule ReckonTest do
           nil
         ] do
       assert Reckon.calculate("2 + 2", options) == {:ok, "4"}, inspect(options)
+    end
+
+    for locale <- ["not a locale", 7] do
+      assert Reckon.calculate("2 + 2", locale: locale) == {:error, :unknown_locale}
     end
 
     assert Reckon.calculate(<<"2 + 2 ", 0xFF>>, locale: :en) == {:ok, "4"}

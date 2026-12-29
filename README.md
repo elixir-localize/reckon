@@ -84,11 +84,13 @@ iex> Reckon.calculate("$25/hour * 14 hours", locale: :en)
 {:ok, "$350.00"}
 iex> Reckon.calculate("1.234,5 Meter in Kilometer", locale: :de)
 {:ok, "1,2345 Kilometer"}
-iex> Reckon.calculate("20 % von 700", locale: :de)
+iex> Reckon.calculate("20 % von 700")
 {:ok, "140"}
 iex> Reckon.calculate("a note to myself", locale: :en)
 {:error, :no_expression}
 ```
+
+With no `:locale` the line is read in the language it is written in, among those you have configured, and in the current locale where its words do not say.
 
 A line about time is read now, in UTC, unless you say when and where the reader is:
 
@@ -129,7 +131,7 @@ reckon "1 hour before sunset in Munich"
 ```
 
 ```bash
-reckon --locale de "1.234,5 Meter in Kilometer"
+reckon "1.234,5 Meter in Kilometer"
 ```
 
 ```bash
@@ -138,7 +140,7 @@ printf 'hotel = $120\nhotel * 3\n' | reckon
 
 A line that converts a currency needs an [Open Exchange Rates](https://openexchangerates.org) app id in the environment variable `OPEN_EXCHANGE_RATES_APP_ID`. The rates are asked for the first time a line needs one, and no other line uses the network.
 
-With neither, on a terminal, it starts a session in which each line can use the ones above it. `@2` is the answer to the second, `help` says what else it takes, and the lines are kept in `~/.reckon_history`. The language and the time zone are those of the machine unless `--locale` and `--zone` give others.
+With neither, on a terminal, it starts a session in which each line can use the ones above it. `@2` is the answer to the second, `help` says what else it takes, and the lines are kept in `~/.reckon_history`. A line is read in the language it is written in, and a session in that of the machine, unless `--locale` gives another. The time zone is that of the machine unless `--zone` does.
 
 The first run unpacks the escript into the user's cache folder, about 70 MB, which takes a few seconds; a new build replaces it. An application that uses Reckon can start the same session with [`Reckon.Repl.start/1`](https://hexdocs.pm/reckon/Reckon.Repl.html#start/1).
 

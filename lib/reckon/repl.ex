@@ -34,7 +34,7 @@ defmodule Reckon.Repl do
 
     sheet            Show the lines so far, with their answers
     clear            Begin again
-    locale <id>      Read and answer in another language: en, en-GB, en-AU, de, fr, es, ja
+    locale <id>      Read and answer in another language: en, en-GB, en-AU, de, fr, es, it, ja
     zone <name>      Set your time zone, such as Europe/Berlin
     help             Show this help
     quit             End the session, as exit and Ctrl-D do

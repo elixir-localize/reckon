@@ -28,4 +28,20 @@ defmodule Reckon.Tokenizer.UncountedLengthsTest do
       {:en, "how many days are there until June 5, 2027", "160 days"}
     ])
   end
+
+  test "several of a weekday are no day, where one is written the same" do
+    assert_answers([
+      {:es, "tres viernes", :refused},
+      {:it, "tra tre venerdì", :refused},
+      {:it, "venerdì", "1 gennaio 2027"}
+    ])
+  end
+
+  test "working days alone are no length" do
+    assert_answers([
+      {:fr, "3 jours ouvrables", :refused},
+      {:it, "3 giorni lavorativi", :refused},
+      {:it, "3 giorni", "3 giorni"}
+    ])
+  end
 end

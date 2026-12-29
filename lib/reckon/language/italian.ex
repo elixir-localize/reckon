@@ -5,6 +5,7 @@ defmodule Reckon.Language.Italian do
 
   traits(
     so: [
+      :weekdays_alike_in_plural,
       :for_is_times,
       :hour_of_a_place,
       :bare_day_numbers,
@@ -237,8 +238,20 @@ defmodule Reckon.Language.Italian do
         "esclusa",
         "a eccezione di",
         "a eccezione del",
+        "a eccezione della",
+        "a eccezione dell'",
+        "a eccezione dei",
+        "a eccezione delle",
         "ad eccezione di",
         "ad eccezione del",
+        "ad eccezione della",
+        "ad eccezione dell'",
+        "ad eccezione dei",
+        "ad eccezione delle",
+        "fatta eccezione per",
+        "a parte",
+        "esclusi",
+        "escluse",
         "ma non"
       ],
       maybe: ["meno"]
@@ -281,12 +294,17 @@ defmodule Reckon.Language.Italian do
   table(:subtotals, ["subtotale"])
 
   table(:sky, %{
-    sunrise: ["alba", "sorgere del sole", "levata del sole"],
-    sunset: ["tramonto", "tramonto del sole", "calar del sole"],
+    sunrise: ["alba", "sorgere del sole", "levata del sole", "sorge il sole"],
+    sunset: ["tramonto", "tramonto del sole", "calar del sole", "tramonta il sole"],
     moonrise: ["sorgere della luna", "levata della luna"],
     moonset: ["tramonto della luna"],
     moon_phase: ["fase lunare", "fase della luna"],
-    daylight: ["durata del giorno", "ore di luce"]
+    daylight: [
+      "durata del giorno",
+      "lunghezza del giorno",
+      "durata della giornata",
+      "ore di luce"
+    ]
   })
 
   table(:trip, %{
@@ -376,7 +394,7 @@ defmodule Reckon.Language.Italian do
   })
 
   table(:counting, %{
-    until: ["fino", "mancano", "manca"],
+    until: ["fino", "mancano", "manca", "a", "al", "all'"],
     since: ["dal", "dall'", "da"],
     before: ["prima"],
     between: ["tra", "fra", "dal", "da", "dall'"],
@@ -449,7 +467,9 @@ defmodule Reckon.Language.Italian do
       "l’altro ieri",
       "altro ieri",
       "avantieri",
-      "ieri l'altro"
+      "l'altroieri",
+      "l’altroieri",
+      "altroieri"
     ],
     :day_after_tomorrow => ["dopodomani"],
     {:weekend, -1} => [
@@ -458,7 +478,8 @@ defmodule Reckon.Language.Italian do
       "lo scorso fine settimana",
       "weekend scorso",
       "scorso weekend",
-      "lo scorso weekend"
+      "lo scorso weekend",
+      "il weekend scorso"
     ],
     {:weekend, 0} => [
       "questo fine settimana",
@@ -474,7 +495,8 @@ defmodule Reckon.Language.Italian do
       "fine settimana prossimo",
       "prossimo weekend",
       "il prossimo weekend",
-      "weekend prossimo"
+      "weekend prossimo",
+      "il weekend prossimo"
     ],
     {:week, -1} => ["settimana scorsa", "scorsa settimana", "la scorsa settimana"],
     {:week, 1} => [
@@ -520,8 +542,19 @@ defmodule Reckon.Language.Italian do
     "decenni" => "decade",
     "cucchiaio" => "tablespoon",
     "cucchiai" => "tablespoon",
+    "cucchiaino" => "teaspoon",
+    "cucchiaini" => "teaspoon",
+    "tonnellata" => "tonne",
+    "tonnellate" => "tonne",
     "cv" => "metric-horsepower",
-    "cavalli" => "metric-horsepower"
+    "cavalli" => "metric-horsepower",
+    "chilo" => "kilogram",
+    "chili" => "kilogram",
+    "etto" => "hectogram",
+    "etti" => "hectogram",
+    "mq" => "square-meter",
+    "mc" => "cubic-meter",
+    "kmq" => "square-kilometer"
   })
 
   none(:kilos_of)
@@ -543,8 +576,8 @@ defmodule Reckon.Language.Italian do
     20 => ~w(ventina),
     100 => ~w(centinaio centinaia),
     1_000 => ~w(mille mila migliaio migliaia),
-    1_000_000 => ~w(milione milioni),
-    1_000_000_000 => ~w(miliardo miliardi),
+    1_000_000 => ~w(milione milioni mln),
+    1_000_000_000 => ~w(miliardo miliardi mld),
     1_000_000_000_000 => ~w(bilione bilioni)
   })
 
@@ -647,7 +680,7 @@ defmodule Reckon.Language.Italian do
   })
 
   table(:phases_last, ~w(ultima ultimo scorsa))
-  table(:phases_around, ~w(prossima prossimo la il quando è era in a di del della dopo alla ?))
+  table(:phases_around, ~w(prossima prossimo la il l' quando è era in a di del della dopo alla ?))
 
   # Reckon.Sky.Side
 
@@ -718,7 +751,7 @@ defmodule Reckon.Language.Italian do
     {~r/(?<![\p{L}\p{N}])mezzanotte e mezz[ao](?!\p{L})/iu, "0:30"},
     {~r/(?<![\p{L}\p{N}])mezzogiorno(?![\p{L}\p{N}-])/iu, "12:00"},
     {~r/(?<![\p{L}\p{N}])mezzanotte(?![\p{L}\p{N}-])/iu, "0:00"},
-    {~r/(?<=ll' |dell' |dall' )una(?=\s*(?:$|[-–,.;?!])| (?:alle|e|di|del|a|in|il|domani|oggi)(?!\p{L}))/iu,
+    {~r/(?:(?<=ll' |dell' |dall' )|(?<=^l' ))una(?=\s*(?:$|[-–,.;?!])| (?:alle|e|di|del|a|in|il|domani|oggi)(?!\p{L}))/iu,
      "1:00"}
   ])
 
@@ -735,6 +768,8 @@ defmodule Reckon.Language.Italian do
   table(:clock_words_near_days, {"oggi", " alle "})
 
   table(:clock_words_spoken, [
+    {~r/(?<![\p{L}\p{N}] )(?<![\p{L}\p{N}])(?:un|1) quarto alle (?<hour>\d{1,2}|\p{L}+)(?![\p{L}\p{N}:])/iu,
+     -15},
     {~r/(?:(?<=alle )|(?<= e le )|(?<=^le ))(?<hour>\d{1,2})(?= a \p{Lu})/u, 0},
     {~r/(?<=\ble |alle |delle |ll' )(?<hour>\d{1,2}|\p{L}+) e mezz[ao](?!\p{L})/iu, 30},
     {~r/(?<=\ble |alle |delle |ll' )(?<hour>\d{1,2}|\p{L}+) e (?:un|1) quarto(?!\p{L})/iu, 15},
@@ -744,7 +779,13 @@ defmodule Reckon.Language.Italian do
      0}
   ])
 
-  none(:clock_words_beside_middles)
+  table(:clock_words_beside_middles, [
+    {~r/(?<![\p{L}\p{N}-])(?:a )?(?:(?<noon>mezzogiorno)|mezzanotte) e un quarto(?!\p{L})/iu, 15},
+    {~r/(?<![\p{L}\p{N}-])(?:a )?(?:(?<noon>mezzogiorno)|mezzanotte) (?<way>meno) un quarto(?!\p{L})/iu,
+     15},
+    {~r/(?<![\p{L}\p{N}-])(?:a )?(?:(?<noon>mezzogiorno)|mezzanotte) (?:(?<way>meno)|e) (?<count>cinque|dieci|venti|venticinque)(?![\p{L}\p{N}-])(?! \p{L})/iu,
+     0}
+  ])
 
   table(:clock_words_minutes_past, [
     ~r/(?<=\ble |alle |delle |ll' )(?<hour>\d{1,2}|\p{L}+) (?<way>e|meno) (?<count>\d{1,2}|cinque|dieci|venti|venticinque)(?![\p{L}\p{N}:])(?! (?:minut[oi]|or[ae]|giorn[oi])(?!\p{L}))/iu
@@ -756,7 +797,7 @@ defmodule Reckon.Language.Italian do
 
   table(
     :clock_words_bare_hours,
-    ~r/(?<=\b[Aa]lle |[Dd]alle |[Dd]elle |ll' |[Dd]all' |lle ore |\b[Oo]re |[Tt]ra le |[Ff]ra le |dopo le |fino le |sono le |erso le |[\s,]e le )(?<hour>[01]?\d|2[0-4])(?:[.:](?<minute>[0-5]\d))?(?![\d:%\/])(?![.,]\d)(?=\s*(?:$|[-–—,.;?!)+])| (?:alle|all'|e|ed|o|a|ad|in|il|l'|del|dal|di|da|fino|con|ogni|tutti|tutte|ora|domani|oggi|ieri|dopodomani|stasera|\p{L}+dì|sabato|domenica|per|meno|tranne|\p{Lu}\p{L}+|\d)(?!\p{L}))/u
+    ~r/(?<=\b[Aa]lle |[Dd]alle |[Dd]elle |ll' |[Dd]all' |lle ore |\b[Oo]re |[Tt]ra le |[Ff]ra le |dopo le |fino le |sono le |erso le |[\s,]e le )(?<hour>[01]?\d|2[0-4])(?:[.:](?<minute>[0-5]\d))?(?![\d:%\/])(?![.,]\d)(?=\s*(?:$|[-–—,.;?!)+])| (?:alle|all'|e|ed|o|a|ad|in|il|l'|del|dal|di|da|fino|con|più|ogni|tutti|tutte|ora|domani|oggi|ieri|dopodomani|stasera|\p{L}+dì|sabato|domenica|per|meno|tranne|\p{Lu}\p{L}+|\d)(?!\p{L}))/u
   )
 
   table(:clock_words_mornings, ["mattina", "mattino"])
@@ -791,8 +832,8 @@ defmodule Reckon.Language.Italian do
     "Ash Wednesday" => ["mercoledì delle ceneri"],
     "Good Friday" => ["venerdì santo"],
     "Easter Sunday" => ["pasqua", "domenica di pasqua"],
-    "Easter Monday" => ["pasquetta", "lunedì dell'angelo", "lunedì di pasqua"],
-    "Ascension Day" => ["ascensione", "giorno dell'ascensione"],
+    "Easter Monday" => ["pasquetta", "lunedì dell' angelo", "lunedì di pasqua"],
+    "Ascension Day" => ["ascensione", "giorno dell' ascensione"],
     "Pentecost" => ["pentecoste"],
     "Whit Monday" => ["lunedì di pentecoste"],
     "Halloween" => ["halloween"],
@@ -806,7 +847,6 @@ defmodule Reckon.Language.Italian do
   table(:holidays_called, %{
     "festa del lavoro" => "Labour Day",
     "festa dei lavoratori" => "Labour Day",
-    "festa del papà" => "Saint Joseph",
     "immacolata" => "Immaculate Conception",
     "immacolata concezione" => "Immaculate Conception"
   })
@@ -951,6 +991,9 @@ defmodule Reckon.Language.Italian do
   # Reckon.Temporal.ZoneQuestion
 
   table(:zone_question_differences, [
+    "quante ore di differenza ci sono tra",
+    "quante ore di differenza tra",
+    "ore di differenza tra",
     "differenza oraria tra",
     "differenza oraria fra",
     "differenza di fuso orario tra",
@@ -973,9 +1016,18 @@ defmodule Reckon.Language.Italian do
      ["di sconto", "di ribasso", "di riduzione", "in meno"]},
     {["con", "con il", "con una", "e", "più il", ""], :plus, :percentage,
      ["di mancia", "di sovrapprezzo", "di aumento", "in più"]},
-    {["aumentato del", "aumentati del", "incrementato del", "incrementati del"], :plus,
-     :percentage, []},
     {[
+       "con un aumento del",
+       "aumentato del",
+       "aumentati del",
+       "aumentata del",
+       "aumentate del",
+       "incrementato del",
+       "incrementati del"
+     ], :plus, :percentage, []},
+    {[
+       "con una riduzione del",
+       "con un ribasso del",
        "ridotto del",
        "ridotti del",
        "scontato del",
@@ -1103,14 +1155,95 @@ defmodule Reckon.Language.Italian do
   none(:everyday_units_stones)
   none(:everyday_units_at_speed)
 
-  # Reckon.Tokenizer.Elisions
+  # Reckon.Tokenizer.Rephrased
 
   # `dell'anno` is `del` and `anno`, and `fino alle 17` is said as `hasta las 17` is.
-  table(:elisions, [
+  table(:rephrased, [
+    {~r/(?<!\p{L})lir[ae](?= sterlin[ae](?!\p{L}))/iu, ""},
+    # `quando a Tokyo sono le 18 che ore sono a Roma`
+    {~r/^\s*(?i:quando) \Ka (\p{Lu}[\p{L} ]*?) (sono le|è l') ?(\d{1,2}(?:[:.]\d\d)?|una)(?!\p{L})/u,
+     "\\2 \\3 a \\1"},
+    # `da adesso alle 18 a Tokyo`
+    {~r/^\s*\K(?i:da )?(?i:adesso|ora) (?:fino )?alle (\d{1,2})(?![\d:.])(?= (?:a|di) \p{Lu}|\s*$)/u,
+     "adesso a \\1:00"},
+    {~r/^\s*\K(?i:da )?(?i:adesso|ora) (?:fino )?alle (\d{1,2})[:.](\d\d)(?= (?:a|di) \p{Lu}|\s*$)/u,
+     "adesso a \\1:\\2"},
+    {~r/(?<!\p{L})ad(?= (?:adesso|ora|agosto|aprile|ottobre)(?!\p{L}))/iu, "a"},
+    # `2 ore dalle 9`
+    {~r/(?<=\d ore |\d minuti |mezz['’]ora |mezzora )dalle(?= \d{1,2}(?:[:.]\d\d)?\s*$)/iu,
+     "dopo le"},
+    # `i lunedì alle 9` and `di sabato` are of every week.
+    {~r/^\s*\K(?:i|di|le)(?= (?:lunedì|martedì|mercoledì|giovedì|venerdì|sabat[oi]|domenic(?:a|he))(?!\p{L}))/iu,
+     "ogni"},
+    {~r/(?<=dì |sabato |domenica )a otto(?!\p{L})/iu, "tra 1 settimana"},
+    {~r/(?<!\p{L})(second|prim)a metà(?= (?:del |dell['’] ?anno )?\d{4}(?!\d))/iu,
+     "\\1o semestre"},
+    # So much for each hour, week, month or year, said with one word.
+    {~r/(?:€|euro|\$) \Korari(?!\p{L})/iu, "all' ora"},
+    {~r/(?:€|euro|\$) \Kgiornalieri(?!\p{L})/iu, "al giorno"},
+    {~r/(?:€|euro|\$) \Ksettimanali(?!\p{L})/iu, "a settimana"},
+    {~r/(?:€|euro|\$) \Kmensili(?!\p{L})/iu, "al mese"},
+    {~r/(?:€|euro|\$) \Kannu(?:i|ali)(?!\p{L})/iu, "all' anno"},
+    {~r/(?<=miglia )orarie(?!\p{L})/iu, "all' ora"},
+    # `90 € in due`, `120 € tra 3 persone`
+    {~r/(?:€|euro) \K(?:in|tra|fra)(?= (?:(?:due|tre|quattro|cinque|sei|sette|otto|nove|dieci)(?: persone| amici)?|\d{1,2} (?:persone|amici))\s*\??\s*$)/iu,
+     "diviso"},
+    {~r/(?<!\p{L})nr\.?(?= ?\d)/iu, "n."},
+    {~r/(?<!\d )(?<!\d)(?<!\p{L})(?:due|tre|quattro|cinque|sei|sette|otto|nove|dieci) \p{L}+ \Kda(?= \d+(?:[.,]\d+)* ?(?:€|euro(?!\p{L})))/iu,
+     "a"},
+    # `le 9 e le 17`, `le 18 di Berlino`
+    {~r/^\s*\Kle(?= \d{1,2}(?:[:.]\d\d)? e (?:al)?le \d)/iu, "alle"},
+    {~r/(?<=\d )ora di(?= \p{Lu})/u, "a"},
+    {~r/^\s*\Kche or[ae] (?:sono|è)(?: adesso| ora)?(?=\s*\??\s*$)/iu, "adesso"},
+    {~r/(?<!\p{L})(?i:orario)(?= (?:a|di|in) \p{Lu})/u, "ora"},
+    # An hour alone, or with a place after it.
+    {~r/^\s*\Kle(?= (?:\d{1,2}|una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|quindici|sedici|diciassette|diciotto|diciannove|venti|ventuno|ventidue|ventitré|ventitre|ventiquattro)\s*\??\s*$| \d{1,2} (?:a|in|di|ora di) \p{Lu})/iu,
+     "alle"},
+    # A length with an article, before what it is of.
+    {~r/(?<!\p{L})un['’] ?(?=ora di (?:pausa|pranzo))/iu, "1 "},
+    {~r/\p{L}dì \d{1,2} \K(?:nel|del)(?= [12]\d{3}(?!\d))/iu, "in"},
+    # `il 15 del mese` is that day of it.
+    {~r/^\s*il \d{1,2}\K[°º]?(?= del mese(?!\p{L}))/iu, "° giorno"},
+    # What is typed without its accent.
+    {~r/(?<!\p{L})(?:lune|marte|mercole|giove|vener)\Kdi(?!\p{L})/iu, "dì"},
+    {~r/(?<!\p{L})piu(?!\p{L})/iu, "più"},
+    {~r/(?<!\p{L})ieri l['’] ?altro(?!\p{L})/iu, "altroieri"},
+    # `3 giorni dopo domani` counts from tomorrow.
+    {~r/^\s*\Kdopo domani(?!\p{L})/iu, "dopodomani"},
+    # `un lunedì sì e uno no` and `a lunedì alterni` are every other Monday.
+    {~r/(?<!\p{L})una?(?= \p{L}+ sì e una? (?:\p{L}+ )?no(?!\p{L})| \p{L}+ sì e uno no(?!\p{L}))/iu,
+     "ogni 2"},
+    {~r/(?<=\p{L}) sì e un[oa]? (?:\p{L}+ )?no(?!\p{L})/iu, ""},
+    {~r/(?<!\p{L})a(?= \p{L}+ altern[ie](?!\p{L}))/iu, "ogni 2"},
+    {~r/(?<=\p{L}) altern[ie](?!\p{L})/iu, ""},
+    # The first of the month, where more than its month comes after it.
+    {~r/(?<!\p{L})(?:il |dal |al |l['’])\K(?:1[°º]|primo)(?= (?:(?:al|e il|e l['’]) ?\d{1,2}(?![\d°º])|di ogni mese(?!\p{L})))/iu,
+     "1"},
+    # `gli anni novanta`
+    {~r/(?<=anni )venti(?!\p{L})/iu, "1920"},
+    {~r/(?<=anni )trenta(?!\p{L})/iu, "1930"},
+    {~r/(?<=anni )quaranta(?!\p{L})/iu, "1940"},
+    {~r/(?<=anni )cinquanta(?!\p{L})/iu, "1950"},
+    {~r/(?<=anni )sessanta(?!\p{L})/iu, "1960"},
+    {~r/(?<=anni )settanta(?!\p{L})/iu, "1970"},
+    {~r/(?<=anni )ottanta(?!\p{L})/iu, "1980"},
+    {~r/(?<=anni )novanta(?!\p{L})/iu, "1990"},
+    # `metri quadri` is said as often as `metri quadrati`.
+    {~r/(?<!\p{L})(?:metr|chilometr|centimetr|ettometr|pied|pollic|migli|iard)\p{L} \Kquadr[oi](?!\p{L})/iu,
+     "quadrati"},
+    # `20 € al chilo` and `7 litri ogni 100 km` are a rate, and `3 mele da 2 €` a price.
+    {~r/(?:€|euro|\$) \K(?:al(?= )|all(?=['’])['’]) ?(?=(?:chilo|kg|chilogrammo|litro|metro|etto|ettogrammo|grammo|quintale|mq|m²|l|g|km|chilometro|pezzo)(?![\p{L}\p{N}]))/iu,
+     "per "},
+    {~r/(?<!\p{L})ogni(?= 100 ?(?:km|chilometri)(?!\p{L}))/iu, "per"},
+    {~r/(?<![\p{L}\p{N}])\d+ \p{L}+ \Kda(?= \d+(?:[.,]\d+)* ?(?:€|euro(?!\p{L})))/iu, "a"},
+    {~r/(?<!\p{L})sono (?:passat|trascors)[ie](?= da)/iu, ""},
+    {~r/(?<!\p{L})Natali(?!\p{L})/u, "Natale"},
+    # `ogni giorno d'agosto`
+    {~r/(?<!\p{L})d['’] ?(?=(?!ora(?!\p{L}))\p{L})/iu, "di "},
     # `quanti giorni mancano questo mese` asks what is left of it.
     {~r/(?<!\p{L})mancano(?= (?:in |nel(?:la|l['’])? ?)?quest)/iu, "restano"},
     # `a testa` and `a notte` are for each, and no conversion.
-    {~r/(?<!\p{L})a(?= (?:notte|testa)(?!\p{L}))/iu, "per"},
+    {~r/(?<!\p{L})a(?= (?:notte|testa|biglietto|copia|pezzo)(?!\p{L}))/iu, "per"},
     {~r/(?<=\d\/\d) di(?= (?:miglio|litro|chilo|metro|ora|tazza|cucchiaio|cucchiaino)(?!\p{L}))/iu,
      ""},
     {~r/(?<=anni )['’](?=[3-9]0(?!\d))/iu, "19"},
@@ -1145,7 +1278,7 @@ defmodule Reckon.Language.Italian do
   # Reckon.Tokenizer.HourOrNow
 
   table(:hour_or_now, %{
-    said: ["ora"],
+    said: ["ora", "orario"],
     after_words: ~w(da fino a e = tra fra),
     of_a_place: ~w(di a in)
   })
@@ -1305,7 +1438,7 @@ defmodule Reckon.Language.Italian do
   table(:said_lengths_lengths, [
     {~r/(?<![\p{L}\p{N}])(?:tre|3) quarti d['’]ora(?!\p{L})/iu, "45 minuti"},
     {~r/(?<![\p{L}\p{N}])(?:(?:un|1) )?quarto d['’]ora(?!\p{L})/iu, "15 minuti"},
-    {~r/(?<![\p{L}\p{N}])mezz['’] ?ora(?!\p{L})/iu, "mezza ora"},
+    {~r/(?<![\p{L}\p{N}])mezz['’]? ?ora(?!\p{L})/iu, "mezza ora"},
     {~r/(?<![\p{L}\p{N}])mezza giornata(?!\p{L})/iu, "mezzo giorno"},
     {~r/(?<![\p{L}\p{N}])un['’] ?(?=ora(?!\p{L}))/iu, "una "}
   ])
@@ -1367,7 +1500,12 @@ defmodule Reckon.Language.Italian do
 
   # Reckon.Tokenizer.SmallChange
 
-  table(:small_change_hundredths, %{"centesimo" => [:EUR], "centesimi" => [:EUR]})
+  table(:small_change_hundredths, %{
+    "centesimo" => [:EUR],
+    "centesimi" => [:EUR],
+    "cent" => [:EUR]
+  })
+
   none(:small_change_thousands)
   none(:small_change_everyday)
 
@@ -1402,7 +1540,20 @@ defmodule Reckon.Language.Italian do
     "√" => :root
   })
 
-  table(:spoken_sums_after_number, %{"al quadrato" => {:power, 2}, "al cubo" => {:power, 3}})
+  table(:spoken_sums_after_number, %{
+    "al quadrato" => {:power, 2},
+    "al cubo" => {:power, 3},
+    "alla seconda" => {:power, 2},
+    "alla terza" => {:power, 3},
+    "alla quarta" => {:power, 4},
+    "alla quinta" => {:power, 5},
+    "alla sesta" => {:power, 6},
+    "alla settima" => {:power, 7},
+    "alla ottava" => {:power, 8},
+    "all' ottava" => {:power, 8},
+    "alla nona" => {:power, 9},
+    "alla decima" => {:power, 10}
+  })
 
   table(:spoken_sums_verbs, [
     {~w(dividere dividi), ~w(tra fra per), :divide},
@@ -1436,7 +1587,7 @@ defmodule Reckon.Language.Italian do
 
   # Reckon.Tokenizer.TimesThere
 
-  table(:times_there_there, ~w(a ad))
+  table(:times_there_there, ~w(a ad di))
 
   # Reckon.Tokenizer.ToldSums
 
@@ -1666,7 +1817,7 @@ defmodule Reckon.Language.Italian do
 
   none(:named_values_beside)
 
-  none(:holidays_unlisted)
+  table(:holidays_unlisted, %{"Father’s Day" => "festa del papà"})
 
   table(:clock_words_times, ~w(volt[ae]))
 
@@ -1717,7 +1868,7 @@ defmodule Reckon.Language.Italian do
 
   none(:time_range_no_measure)
 
-  none(:several_days_time_before)
+  table(:several_days_time_before, ["alle?"])
 
   none(:several_days_time_marks)
 
@@ -1731,9 +1882,9 @@ defmodule Reckon.Language.Italian do
 
   none(:compared_percent)
 
-  none(:span_many)
+  table(:span_many, ["quante", "quanti"])
 
-  none(:span_long)
+  table(:span_long, ["quanto tempo", "quanto"])
 
   none(:span_time)
 
@@ -1781,7 +1932,7 @@ defmodule Reckon.Language.Italian do
 
   none(:kinds_weekday_articles)
 
-  none(:left_out_in)
+  table(:left_out_in, ~w(in a ad))
 
   none(:times_of_day_from_hour)
 
@@ -1789,11 +1940,11 @@ defmodule Reckon.Language.Italian do
 
   none(:time_range_of_month)
 
-  none(:zone_question_openings)
+  table(:zone_question_openings, ["la", "qual è la", "quale è la"])
 
   none(:day_before_yesterday)
 
-  none(:about_portion)
+  table(:about_portion, ~w(su))
 
   none(:bare_days_to)
 
@@ -1815,9 +1966,9 @@ defmodule Reckon.Language.Italian do
 
   none(:relative_months_coming)
 
-  none(:remainders_between)
+  table(:remainders_between, ~w(modulo))
 
-  none(:scales_before_symbol)
+  table(:scales_before_symbol, %{"mln" => 1_000_000, "mld" => 1_000_000_000})
 
   none(:sentence_before_time)
 
@@ -1829,7 +1980,7 @@ defmodule Reckon.Language.Italian do
 
   none(:spelled_also_words)
 
-  none(:spelled_into)
+  table(:spelled_into, ~w(in))
 
   none(:spelled_hundred_alone)
 
@@ -1839,7 +1990,7 @@ defmodule Reckon.Language.Italian do
 
   none(:uncounted_one_or_more)
 
-  none(:unread_sums_bases)
+  table(:unread_sums_bases, ~w(esadecimale binario ottale decimale romano lettere))
 
   none(:wages_per)
 

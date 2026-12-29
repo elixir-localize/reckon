@@ -32,6 +32,7 @@ defmodule Reckon.Temporal.Workdays do
 
   """
 
+  alias Almanac.Units
   alias Reckon.{Lexicon, Locales, Said, Temporal, Token}
   alias Reckon.Temporal.Recurrence.Habits
   alias Reckon.Temporal.{Relative, Within}
@@ -170,9 +171,13 @@ defmodule Reckon.Temporal.Workdays do
   end
 
   # A position stands straight before the word for a working day, or before the
-  # `の` of `最初の営業日`.
+  # `の` of `最初の営業日`. The day itself is between the two in `premier jour ouvrable`.
   defp positioned?(words, locale) do
-    words = Enum.reject(words, &(Said.role(&1, Locales.language(locale)) == :of))
+    words =
+      Enum.reject(words, fn word ->
+        Said.role(word, Locales.language(locale)) == :of or
+          Units.resolve(word, locale) == {:ok, "day"}
+      end)
 
     words
     |> Enum.zip(Enum.drop(words, 1))

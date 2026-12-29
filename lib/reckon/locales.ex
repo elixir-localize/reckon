@@ -23,7 +23,7 @@ defmodule Reckon.Locales do
   So a tag is accepted here only when its *language* has data, and is one that
   Reckon has the words of. A host may well support more languages than that. Territory
   variants inherit it, which is what makes `en-AU` and `de-AT` work while
-  `it` is refused rather than silently answered in English.
+  `nl` is refused rather than silently answered in English.
 
   """
 
@@ -136,7 +136,7 @@ defmodule Reckon.Locales do
       {:ok, language_tag} ->
         # The *language* subtag, not `cldr_locale_id`. The latter is the data
         # file CLDR resolved to, and for a language never downloaded it is the
-        # default — `it` resolves to `:en`, so testing it would accept Italian
+        # default — `nl` resolves to `:en`, so testing it would accept Dutch
         # and then read the sheet in English.
         if reads?(language_tag) and language_tag.language in Localize.supported_locales() do
           {:ok, language_tag}
@@ -207,6 +207,42 @@ defmodule Reckon.Locales do
     |> Keyword.get(:locale)
     |> resolve()
     |> or_current()
+  end
+
+  @doc false
+  # The options with their locale resolved, where the caller named one, and an error for
+  # one that is not read. It is what a function that can return an error asks. `from/1` is
+  # for the ones that always return a sheet. A locale that is `nil` or blank is not named.
+  @spec stated(Keyword.t()) ::
+          {:ok, Keyword.t()} | {:error, :unknown_locale | {:unsupported, String.t()}}
+  def stated(options) do
+    locale = Keyword.get(options, :locale)
+
+    if blank?(locale) do
+      {:ok, Keyword.delete(options, :locale)}
+    else
+      named(resolve(locale), options)
+    end
+  end
+
+  defp blank?(locale) when is_binary(locale) do
+    String.trim(locale) == ""
+  end
+
+  defp blank?(locale) do
+    locale in [nil, :""]
+  end
+
+  defp named({:ok, tag}, options) do
+    {:ok, Keyword.put(options, :locale, tag)}
+  end
+
+  defp named({:error, :unknown}, _options) do
+    {:error, :unknown_locale}
+  end
+
+  defp named({:error, _unsupported} = error, _options) do
+    error
   end
 
   @doc """
