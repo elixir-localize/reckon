@@ -1,7 +1,5 @@
 # Status
 
-**Status:** active, 2026-12-29
+**Status:** active, 2026-12-30
 
-**Next release:** 0.1.0
-
-Taken from LocalizePad and not yet published. Functional work is tracked in `TODO.md`.
+The engine of LocalizePad, taken out of it and published on its own. Functional work is tracked in `TODO.md`.

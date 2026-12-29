@@ -4,8 +4,6 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Open
 
-* [ ] **Publish 0.1.0** — LocalizePad then depends on the hex package and no longer on this checkout.
-
 * [ ] **A language of a host's own** — the behaviour that a language module has is internal, and its tables need documentation before another library can give one. Design in [plans/languages-and-tree.md](plans/languages-and-tree.md).
 
 ## Blocked
@@ -19,6 +17,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 * [ ] **Prove the grammar with Lynx** — the rules and trees are in the form a proof would start from. Design in [plans/grammar.md](plans/grammar.md).
 
 ## Done
+
+* [x] **Publish 0.1.0** — LocalizePad depends on the hex package and no longer on this checkout. 2026-12-30, v0.1.0.
 
 * [x] **No word of a language outside its module** — particles are roles on a token, and patterns are made from the tables of each language. Tests read the source of every other module and fail at a word. 2026-12-29.
 
