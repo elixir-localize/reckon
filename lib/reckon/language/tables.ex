@@ -1032,6 +1032,10 @@ defmodule Reckon.Language.Tables do
     # A way of saying something, and what is read in its place.
     :rephrased,
 
+    # Reckon.Detection
+    # Words that say which language a line is in and are read as no part of a calculation.
+    :telling_words,
+
     # Reckon.Tokenizer.EverydayUnits
     :everyday_units_for,
     # `un lundi sur deux` and `un lunes de cada dos`: what is before the day, what is

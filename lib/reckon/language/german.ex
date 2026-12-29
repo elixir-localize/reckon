@@ -2025,4 +2025,8 @@ defmodule Reckon.Language.German do
   none(:scanner_at)
 
   none(:sky_day_ago)
+
+  table(:telling_words, ~w(
+    der die das den dem des ein eine einen einem einer ist sind war wie viel viele was welche mein meine mit für von aus bei zum zur ins im amerikanische amerikanischen britische britischen kanadische kanadischen schweizer frühling sommer herbst winter
+  ))
 end

@@ -32,6 +32,9 @@ defmodule Reckon.Detection do
   # How many words more settle it, where some of the words are of no language.
   @sure 2
 
+  # The most words of the name of a unit or a currency that is looked up.
+  @longest_name 4
+
   # A shorter one is a symbol, which is written alike everywhere: `m`, `kg`.
   @shortest_unit 3
 
@@ -168,18 +171,48 @@ defmodule Reckon.Detection do
   end
 
   defp words(source) do
+    source
+    |> every_word()
+    |> Enum.uniq()
+  end
+
+  defp every_word(source) do
     @word
     |> Regex.scan(String.downcase(source))
     |> List.flatten()
-    |> Enum.uniq()
   end
 
   # A word that a language writes another way before it reads the line is one it knows,
   # such as `mensuels`, which is in a pattern and in no table.
   defp known(language, words, source) do
-    rephrased = rephrased(resolved(language), source)
+    tag = resolved(language)
+    rephrased = rephrased(tag, source)
+    unknown = Enum.reject(words, &(knows?(language, &1) or &1 not in rephrased))
 
-    Enum.count(words, &(knows?(language, &1) or (is_list(rephrased) and &1 not in rephrased)))
+    length(words) - length(unknown -- in_names(unknown, tag, source))
+  end
+
+  # The words of a name of several, `metri cubi` or `sterline britanniche`, which are
+  # looked up together since none of them has to be a name alone.
+  defp in_names([_ | _], {:ok, tag}, source) do
+    language = Locales.language(tag)
+    line = every_word(source)
+
+    for count <- 2..@longest_name,
+        name <- Enum.chunk_every(line, count, 1, :discard),
+        name?(Enum.join(name, " "), language),
+        word <- name do
+      word
+    end
+  end
+
+  defp in_names(_words, _tag, _source) do
+    []
+  end
+
+  defp name?(name, language) do
+    match?({:ok, _unit}, Almanac.Units.resolve(name, language)) or
+      match?({:ok, _currency}, Almanac.Currencies.resolve(name, language))
   end
 
   defp rephrased({:ok, tag}, source) do
@@ -188,8 +221,8 @@ defmodule Reckon.Detection do
     words(text)
   end
 
-  defp rephrased({:error, _reason}, _source) do
-    :unknown
+  defp rephrased({:error, _reason}, source) do
+    words(source)
   end
 
   defp knows?(language, word) do
@@ -260,7 +293,7 @@ defmodule Reckon.Detection do
 
     cond do
       answers?(own) and (not settled? or is_nil(other)) -> line.current
-      answers?(own) and same?(own, trees(other, line)) -> line.current
+      answers?(own) and same?(own, trees(other, line), line.source) -> line.current
       not is_nil(other) -> other
       settled? -> first
       true -> line.current
@@ -271,9 +304,14 @@ defmodule Reckon.Detection do
     Enum.any?(trees, &(not is_nil(&1)))
   end
 
-  # A `$` is of the reader's place, so whose it is says nothing of the language.
-  defp same?(own, other) do
-    Enum.map(own, &unplaced/1) == Enum.map(other, &unplaced/1)
+  # A `$` is of the reader's place, so whose it is says nothing of the language. A currency
+  # that is named does: `2 dollars canadiens`.
+  defp same?(own, other, source) do
+    if source =~ ~r/\p{Sc}/u do
+      Enum.map(own, &unplaced/1) == Enum.map(other, &unplaced/1)
+    else
+      own == other
+    end
   end
 
   defp unplaced(nil) do

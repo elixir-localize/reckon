@@ -1881,4 +1881,8 @@ defmodule Reckon.Language.French do
   none(:scanner_at)
 
   none(:sky_day_ago)
+
+  table(:telling_words, ~w(
+    le la les un une des du au aux ce cette ces est sont était combien quel quelle quels mon ma mes avec pour dans chez américains américain britanniques canadiens canadien suisses chinois printemps été automne hiver
+  ))
 end

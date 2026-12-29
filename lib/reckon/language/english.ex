@@ -2086,4 +2086,8 @@ defmodule Reckon.Language.English do
   table(:scanner_at, ~w(at))
 
   table(:sky_day_ago, ~w(ago))
+
+  table(:telling_words, ~w(
+    the this these those is are was were how what which my our your with for from about total cost costs buy american british canadian australian swiss chinese spring summer autumn winter
+  ))
 end

@@ -2055,4 +2055,8 @@ defmodule Reckon.Language.Italian do
   none(:scanner_at)
 
   none(:sky_day_ago)
+
+  table(:telling_words, ~w(
+    il lo la gli le un uno una del dello della dei degli delle al allo alla ai agli alle dal dallo dalla dai dagli dalle nel nello nella nei negli nelle sul sullo sulla sui sugli sulle questo questa questi queste è sono era quanto quanti quant fanno calcola mio mia con per americani americano britanniche canadesi svizzeri giapponesi cinese totali primavera estate autunno inverno
+  ))
 end

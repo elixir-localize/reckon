@@ -59,6 +59,29 @@ defmodule Reckon.DetectionTest do
     end
   end
 
+  test "a name of several words, and words that calculate nothing, say the language" do
+    for {language, line} <- [
+          {:it, "2 dollari americani"},
+          {:it, "2 dollari statunitensi"},
+          {:it, "3 metri cubi in litri"},
+          {:it, "negli anni 1990"},
+          {:it, "negli anni '90"},
+          {:es, "2 dólares americanos"},
+          {:fr, "2 dollars canadiens"},
+          {:en, "2 Canadian dollars"},
+          {:de, "2 kanadische Dollar"}
+        ],
+        reader <- Language.codes() do
+      assert {reader, misread({language, line, reader})} == {reader, []}
+    end
+  end
+
+  test "a few foreign words in a reader's own line change nothing" do
+    for line <- ["a la carte $30 * 2", "del taco $12", "das auto $20000 + 10%", "die 20"] do
+      assert {line, detected(line, "en")} == {line, {:ok, "en"}}
+    end
+  end
+
   test "a line with no locale is read in its own, and one with a locale in that" do
     assert Reckon.parse("3 Stunden") == {:ok, {:quantity, 3, "hour"}}
     assert Reckon.parse("明日", @moment) == Reckon.parse("tomorrow", @moment)

@@ -1829,4 +1829,7 @@ defmodule Reckon.Language.Japanese do
   none(:scanner_at)
 
   none(:sky_day_ago)
+
+  # Its letters say it.
+  none(:telling_words)
 end
