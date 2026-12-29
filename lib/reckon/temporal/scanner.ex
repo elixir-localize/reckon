@@ -460,7 +460,7 @@ defmodule Reckon.Temporal.Scanner do
 
   # The `5 am` of `Tisch für 5 am Freitag` is five people on a day.
   defp not_on_a_day({:ok, %{hour: _hour}, source, window} = match, text, words, locale) do
-    if Locales.language(locale) == :de and String.ends_with?(source, " am") and
+    if trait?(Locales.language(locale), :on_is_am) and String.ends_with?(source, " am") and
          match?([_ | _], Enum.drop(words, window)) and String.trim_trailing(text) != source do
       nil
     else

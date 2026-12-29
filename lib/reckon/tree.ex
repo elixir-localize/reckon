@@ -55,14 +55,17 @@ defmodule Reckon.Tree do
   * `{:stretch, part, period}` is the `:early`, `:middle` or `:late` part of a
     period. It is no one day, so it is answered with the period.
 
-  * `{:day_part, part, day}` is a part of a day, `:morning`, `:afternoon`,
-    `:evening` or `:night`, and what some languages have besides. It names no hour.
+  * `{:day_part, {part, from, before}, day}` is a part of a day, `:morning`,
+    `:afternoon`, `:evening` or `:night`, and what some languages have besides, with the
+    times it begins and ends at. They are those of the language that the line is in.
 
   * `{:weekday_in, day, week}` is a weekday of a week.
 
   * `{:week_of, day}` is the week a day is in.
 
-  * `:now` is the moment the line is read.
+  * `:now` is the moment the line is read, and `{:here, moment}` one that is counted
+    from it, on the reader's own clock: `start in Berlin`, where the sheet has `start =
+    now + 2 hours`.
 
   * `{:time, hour, minute, second}` is a time of day. The hour is 24 at the end of
     a day, and more in a night that runs on into the next: `Friday night at 1` is
@@ -132,7 +135,7 @@ defmodule Reckon.Tree do
     as a number and a unit, and how many `:times` it comes.
 
     It has the time it is `:at`, the pair it lasts `:during`, or the `:part` of the
-    day, `:morning`, and a list where there are several. The `:zone` is that of the
+    day, with its hours, and a list where there are several. The `:zone` is that of the
     clock they are on. A repeat of a unit shorter than a day has times for the days
     it runs `:from` and `:until`.
 
@@ -170,12 +173,8 @@ defmodule Reckon.Tree do
 
   """
 
-  alias Reckon.{Percentage, Rate, SalesTax}
   alias Reckon.Sky.Phases
   alias Reckon.Temporal.Recurrence.DayParts
-  alias Reckon.Temporal.Zones
-
-  @powers %{2 => "square-", 3 => "cubic-"}
 
   @arithmetic [:add, :sub, :mul, :div, :mod, :pow]
   @proportions [:of, :on, :off]
@@ -200,13 +199,14 @@ defmodule Reckon.Tree do
     :time,
     :at,
     :in_zone,
-    :in_calendar
+    :in_calendar,
+    :here
   ]
   @pairs [:span, :both, :together, :at_price, :lasting]
 
   # Those with one part that is a node, those whose second part alone is one, and those with
   # two.
-  @one_part [:neg, :factorial, :week_of, :workday?, :weekday_of, :leap_year?, :approximate]
+  @one_part [:here, :neg, :factorial, :week_of, :workday?, :weekday_of, :leap_year?, :approximate]
   @named_parts [:until, :since, :workdays, :place_in_year, :stretch, :day_part] ++
                  [:weekday_in, :named_day, :in_calendar]
   @two_parts @arithmetic ++
@@ -275,12 +275,13 @@ defmodule Reckon.Tree do
           | {:nth, integer(), :day | :week | :iso_week | :weekend | {:weekday, 1..7}, t()}
           | {:weekday_in, 1..7, t()}
           | {:stretch, :early | :middle | :late, t()}
-          | {:day_part, atom(), t()}
+          | {:day_part, day_part(), t()}
           | {:week_of, t()}
           | {:time, 0..29, 0..59, 0..59}
           | {:at, t(), t()}
           | {:in_zone, t(), String.t()}
           | {:in_calendar, module(), t()}
+          | {:here, t()}
           | {:decade, integer()}
           | {:approximate, {:year, integer()}}
 
@@ -340,6 +341,15 @@ defmodule Reckon.Tree do
           | {:place, integer(), :all | [1..7]}
 
   @typedoc """
+  A part of a day, `:morning` or `:night`, with the times it begins and ends at.
+
+  The hours are those of the language that the line was read in: the evening begins at
+  six in English and at four in Japanese. A night that ends before it begins ends on the
+  next day, and one from hour 24 is in the small hours of it.
+  """
+  @type day_part :: {atom(), clock(), clock()}
+
+  @typedoc """
   When a repeat begins and ends, and what is said of each of its days.
 
   Each is said once, and there is one at the most of `:at`, `:during` and `:part`.
@@ -350,7 +360,7 @@ defmodule Reckon.Tree do
           | {:times, pos_integer()}
           | {:at, clock() | [clock()]}
           | {:during, {clock(), clock()} | [{clock(), clock()}]}
-          | {:part, atom() | [atom()]}
+          | {:part, day_part() | [day_part()]}
           | {:zone, String.t()}
           | {:except, [left_out()]}
         ]
@@ -406,14 +416,6 @@ defmodule Reckon.Tree do
           | {:finance, atom(), map()}
           | {:sky, atom(), t() | :next | :last | nil,
              String.t() | {:point, {float(), float()}, String.t()} | nil}
-
-  @doc false
-  # The tree of what `Reckon.Parser.parse/2` gives. `today` is taken out of the
-  # rule of a repeat, whose days are counted from it.
-  @spec from_ast(Reckon.Parser.ast(), Date.t()) :: t()
-  def from_ast(ast, today) do
-    node(ast, today)
-  end
 
   @doc false
   # The tree with a name where it has the value of the name, for a line that was
@@ -724,7 +726,7 @@ defmodule Reckon.Tree do
   end
 
   def valid?({:day_part, part, day}) do
-    part in DayParts.parts() and valid?(day)
+    DayParts.hours?(part) and valid?(day)
   end
 
   def valid?({:weekday_in, day, week}) do
@@ -764,7 +766,8 @@ defmodule Reckon.Tree do
     valid?(left) and valid?(right)
   end
 
-  def valid?({kind, value}) when kind in [:neg, :factorial, :week_of, :workday?, :weekday_of] do
+  def valid?({kind, value})
+      when kind in [:here, :neg, :factorial, :week_of, :workday?, :weekday_of] do
     valid?(value)
   end
 
@@ -882,7 +885,7 @@ defmodule Reckon.Tree do
   end
 
   defp bound?({:part, parts}) do
-    Enum.all?(List.wrap(parts), &(&1 in DayParts.parts()))
+    Enum.all?(List.wrap(parts), &DayParts.hours?/1)
   end
 
   defp bound?({:zone, zone}) do
@@ -997,821 +1000,5 @@ defmodule Reckon.Tree do
 
   defp year?(year) do
     is_integer(year) or year in [:nearest, :next, :last]
-  end
-
-  # ── From what the parser gives ──
-
-  defp node({:number, number}, _today) do
-    {:number, plain(number)}
-  end
-
-  defp node({:percentage, number}, _today) do
-    {:percent, plain(number)}
-  end
-
-  defp node({:share, part, parts}, _today) do
-    {:div, {:number, part}, {:number, parts}}
-  end
-
-  # `a third of 90` is a third of 90 however the parser works it out.
-  defp node({:binary, :div, {:binary, :mul, value, {:number, part}}, {:number, parts}}, today)
-       when is_integer(part) and is_integer(parts) and part < parts do
-    {:of, {:div, {:number, part}, {:number, parts}}, node(value, today)}
-  end
-
-  defp node({:binary, :mul, {:number, number}, {:unit, unit}}, _today) do
-    {:quantity, plain(number), unit}
-  end
-
-  defp node({:binary, :mul, {:number, number}, {:unit_or_currency, unit, _code}}, _today) do
-    {:quantity, plain(number), unit}
-  end
-
-  # `50 m²`
-  defp node(
-         {:binary, :mul, {:number, number}, {:binary, :pow, {:unit, unit}, {:number, power}}},
-         _
-       )
-       when is_map_key(@powers, power) do
-    {:quantity, plain(number), @powers[power] <> unit}
-  end
-
-  # `start in Berlin`, where the value of the name says whether it has a place already.
-  defp node({:binary, :there, value, {:zone, %Zones{name: zone}}}, today) do
-    {:in_zone, node(value, today), zone}
-  end
-
-  # A place beside a time says where the time is.
-  defp node({:binary, :mul, value, {:zone, %Zones{name: zone}}}, today) do
-    {:in_zone, node(value, today), zone}
-  end
-
-  defp node({:binary, operator, left, right}, today) when operator in [:add, :sub] do
-    {operator, one(node(left, today)), one(node(right, today))}
-  end
-
-  defp node({:binary, :at, count, price}, today) do
-    {:at_price, node(count, today), node(price, today)}
-  end
-
-  defp node({:binary, :intersect, left, right}, today) do
-    {:both, node(left, today), node(right, today)}
-  end
-
-  defp node({:lasting, moment, minutes}, today) do
-    length =
-      if rem(minutes, 60) == 0 do
-        {:quantity, div(minutes, 60), "hour"}
-      else
-        {:quantity, minutes, "minute"}
-      end
-
-    {:lasting, node(moment, today), length}
-  end
-
-  defp node({:together, one, another}, today) do
-    {:together, node(one, today), node(another, today)}
-  end
-
-  defp node({:binary, :to, from, to}, today) do
-    {:span, node(from, today), node(to, today)}
-  end
-
-  # `minus 5 km`
-  defp node({:binary, :mul, {:neg, {:number, number}}, {:unit, _name} = unit}, today) do
-    node({:binary, :mul, {:number, negative(number)}, unit}, today)
-  end
-
-  defp node({:binary, operator, left, right}, today) do
-    {operator, node(left, today), node(right, today)}
-  end
-
-  # `9am to 5pm - 30 minutes` ends in a time, less a break.
-  defp node({:convert, value, target}, today) do
-    value = node(value, today)
-    target = target(target, today)
-
-    if moment?(target) do
-      {:span, value, target}
-    else
-      converted(value, unambiguous(target, value))
-    end
-  end
-
-  defp node({:phrase, preposition, rate, value}, today) do
-    {preposition, node(rate, today), node(value, today)}
-  end
-
-  defp node({:neg, {:number, number}}, _today) do
-    {:number, plain(negative(number))}
-  end
-
-  defp node({:neg, value}, today) do
-    {:neg, node(value, today)}
-  end
-
-  defp node({:duration, parts}, _today) do
-    {:length, parts}
-  end
-
-  defp node({:money, money}, _today) do
-    money(money)
-  end
-
-  defp node({:tax, %SalesTax{name: name, rate: rate}}, _today) do
-    {:tax, name, rate && rate.value}
-  end
-
-  defp node({:line_ref, line}, _today) do
-    {:line, line}
-  end
-
-  defp node({:temporal, value}, _today) do
-    moment(value)
-  end
-
-  defp node({:uncertain, year: {:mask, digits}}, _today) do
-    {:decade, 10 * Integer.undigits(Enum.drop(digits, -1))}
-  end
-
-  defp node({:uncertain, year: year}, _today) do
-    {:year, year}
-  end
-
-  defp node({:uncertain, year: year, qualifications: _approximate}, _today) do
-    {:approximate, {:year, year}}
-  end
-
-  defp node({:countdown, :between, %{unit: unit, from: nil, to: to}}, _today) do
-    {:until, unit, moment(to)}
-  end
-
-  defp node({:countdown, :between, %{unit: unit, from: from, to: nil}}, _today) do
-    {:since, unit, moment(from)}
-  end
-
-  defp node({:countdown, :between, %{unit: :length, from: {:sky, _, _} = from} = slots}, _today) do
-    if slots.either? do
-      {:sub, moment(from), moment(slots.to)}
-    else
-      {:span, moment(from), moment(slots.to)}
-    end
-  end
-
-  defp node({:countdown, :between, %{unit: unit, from: from, to: to, either?: true}}, _today) do
-    {:convert, {:sub, moment(from), moment(to)}, {:unit, unit}}
-  end
-
-  defp node({:countdown, :between, %{unit: unit, from: from, to: to}}, _today) do
-    {:convert, {:span, moment(from), moment(to)}, {:unit, unit}}
-  end
-
-  defp node({:countdown, :within, %{unit: unit, period: year}}, _today) when is_integer(year) do
-    {:convert, {:year, year}, {:unit, unit}}
-  end
-
-  defp node({:countdown, :within, %{unit: unit, period: period}}, _today) do
-    {:convert, moment(period), {:unit, unit}}
-  end
-
-  defp node({:workdays, :shift, %{count: count, date: date}}, _today) do
-    {:workdays, count, moment(date)}
-  end
-
-  defp node({:occasions, weekday, %{said: {from, to}}}, _today) do
-    {:weekdays_between, weekday, moment(from), moment(to)}
-  end
-
-  defp node({:workdays, :between, %{said: {from, to}}}, _today) do
-    {:workdays_between, moment(from), moment(to)}
-  end
-
-  defp node({:workdays, :between, %{from: from, to: to}}, _today) do
-    {:workdays_between, moment(from), moment(to)}
-  end
-
-  defp node({:at_time, day, {:temporal, time}}, today) do
-    {:at, node(day, today), time(time)}
-  end
-
-  defp node({:place_in_year, part, day}, today) do
-    {:place_in_year, part, node(day, today)}
-  end
-
-  defp node({:leap_year, year}, _today) do
-    {:leap_year?, {:year, year}}
-  end
-
-  defp node({:weekday_of, day}, today) do
-    {:weekday_of, node(day, today)}
-  end
-
-  defp node({:workdays, :workday?, %{date: date}}, _today) do
-    {:workday?, moment(date)}
-  end
-
-  defp node({:workdays, :day_of_week, %{date: date}}, _today) do
-    {:weekday_of, moment(date)}
-  end
-
-  defp node({:recurrence, rule, _from, stated}, _today) do
-    repeat(rule, stated)
-  end
-
-  defp node({:inversion, :proportion, %{a: a, b: b, c: c}}, _today) do
-    {:proportion, amount(a), amount(b), amount(c)}
-  end
-
-  defp node({:inversion, :whole, %{part: part, percentage: percentage}}, _today) do
-    {:whole, amount(part), amount(percentage)}
-  end
-
-  defp node({:inversion, :rate, %{rate: rate, target: target}}, _today) do
-    {:per, amount(rate), unit_name(target)}
-  end
-
-  defp node({:inversion, :difference, %{part: a, whole: b}}, _today) do
-    {:difference, amount(a), amount(b)}
-  end
-
-  defp node({:inversion, kind, %{part: part, whole: whole}}, _today) do
-    {:what_percent, kind, amount(part), amount(whole)}
-  end
-
-  defp node({:factorial, value}, today) do
-    {:factorial, node(value, today)}
-  end
-
-  defp node({:aggregate, _wanted, {:through, _from, _to}} = aggregate, _today) do
-    aggregate
-  end
-
-  defp node({:aggregate, wanted, values}, today) do
-    {:aggregate, wanted, Enum.map(values, &node(&1, today))}
-  end
-
-  defp node({:zone_difference, %Zones{name: a}, %Zones{name: b}}, _today) do
-    {:zone_difference, a, b}
-  end
-
-  defp node({:finance, kind, slots}, _today) do
-    amounts =
-      slots
-      |> Enum.reject(fn {_name, value} -> is_nil(value) end)
-      |> Map.new(fn {name, value} -> {name, financial(value)} end)
-
-    {:finance, kind, amounts}
-  end
-
-  defp node({:sky, event, %{date: side, zone: zone}}, _today) when side in [:next, :last] do
-    {:sky, event, side, zone}
-  end
-
-  defp node({:sky, event, %{date: date, zone: zone}}, _today) do
-    {:sky, event, date && moment(date), zone}
-  end
-
-  # A unit, a variable, and what only a conversion takes.
-  defp node(other, _today) do
-    other
-  end
-
-  # `a week from Friday` has one week, though it is written with no number.
-  defp one({:unit, unit}) do
-    {:quantity, 1, unit}
-  end
-
-  defp one(node) do
-    node
-  end
-
-  defp target({:zone, %Zones{name: zone}}, _today) do
-    {:zone, zone}
-  end
-
-  defp target({:preference, _locale, usage}, _today) do
-    {:preferred, usage}
-  end
-
-  defp target(target, today) do
-    node(target, today)
-  end
-
-  # `pounds` are a weight after a weight, and money after money.
-  # `€30/日は年にいくら` asks for a rate by another unit, as `€30/day is what per
-  # year` does.
-  defp converted({:div, {:money, _code, _amount}, {:unit, _per}} = rate, {:unit, unit}) do
-    {:per, rate, unit}
-  end
-
-  defp converted(value, target) do
-    {:convert, value, target}
-  end
-
-  defp unambiguous({:unit_or_currency, unit, _code}, {:quantity, _number, _unit}) do
-    {:unit, unit}
-  end
-
-  defp unambiguous({:unit_or_currency, _unit, code}, {:money, _code, _number}) do
-    {:currency, code}
-  end
-
-  defp unambiguous(target, _value) do
-    target
-  end
-
-  defp moment?({operator, left, _right}) when operator in [:add, :sub] do
-    moment?(left)
-  end
-
-  defp moment?({:weekday_in, _day, _week}) do
-    true
-  end
-
-  defp moment?({:day, _side, _day}) do
-    true
-  end
-
-  defp moment?({:nth, _position, _part, _period}) do
-    true
-  end
-
-  defp moment?(tree) when is_tuple(tree) do
-    elem(tree, 0) in @moments
-  end
-
-  defp moment?(tree) do
-    tree == :now
-  end
-
-  defp financial(value) when is_atom(value) do
-    value
-  end
-
-  defp financial(value) do
-    amount(value)
-  end
-
-  defp amount(%Percentage{value: value}) do
-    {:percent, plain(value)}
-  end
-
-  defp amount(%Money{} = money) do
-    money(money)
-  end
-
-  defp amount(%Rate{amount: amount, per: per}) do
-    {:div, money(amount), {:unit, per.name}}
-  end
-
-  defp amount(%Localize.Unit{name: name, value: value}) do
-    {:quantity, plain(value), name}
-  end
-
-  defp amount(number) do
-    {:number, plain(number)}
-  end
-
-  defp unit_name(%Localize.Unit{name: name}) do
-    name
-  end
-
-  defp unit_name(name) do
-    name
-  end
-
-  defp money(%Money{currency: code, amount: amount}) do
-    {:money, code, plain(amount)}
-  end
-
-  # A whole number is an integer, whatever it was written as.
-  defp plain(%Decimal{} = number) do
-    if Decimal.integer?(number) do
-      Decimal.to_integer(number)
-    else
-      Decimal.normalize(number)
-    end
-  end
-
-  defp plain(number) when is_float(number) do
-    if number == trunc(number) do
-      trunc(number)
-    else
-      number
-    end
-  end
-
-  defp plain(number) do
-    number
-  end
-
-  defp negative(%Decimal{} = number) do
-    Decimal.negate(number)
-  end
-
-  defp negative(number) do
-    -number
-  end
-
-  # ── Days and times ──
-
-  defp moment({:deictic, :now}) do
-    :now
-  end
-
-  defp moment({:deictic, {unit, offset}}) do
-    {:relative, unit, offset}
-  end
-
-  defp moment({:deictic, day}) do
-    offsets = %{
-      day_before_yesterday: -2,
-      yesterday: -1,
-      today: 0,
-      tomorrow: 1,
-      day_after_tomorrow: 2
-    }
-
-    {:relative, :day, offsets[day]}
-  end
-
-  defp moment({:week, offset, _first_day}) do
-    {:relative, :week, offset}
-  end
-
-  defp moment({:weekend, offset, _days}) do
-    {:relative, :weekend, offset}
-  end
-
-  defp moment({:weekend_of, {period, offset}, position, _days}) do
-    {:nth, position, :weekend, {:relative, period, offset}}
-  end
-
-  defp moment({:weekend_of, period, position, _days}) do
-    {:nth, position, :weekend, moment(period)}
-  end
-
-  defp moment({:week_of, :year, position, _week}) do
-    {:nth, position, :week, {:year, :nearest}}
-  end
-
-  defp moment({:week_of, period, position, :iso}) do
-    {:nth, position, :iso_week, moment(period)}
-  end
-
-  defp moment({:week_of, period, position, _week}) do
-    {:nth, position, :week, moment(period)}
-  end
-
-  defp moment({:week_with, day, _first_day}) do
-    {:week_of, moment(day)}
-  end
-
-  defp moment({:period_day, {{:week, _first_day}, offset}, {:weekday, day}}) do
-    {:weekday_in, day, {:relative, :week, offset}}
-  end
-
-  defp moment({:period_day, {period, offset}, {:weekday, position, weekday}}) do
-    {:nth, position, {:weekday, weekday}, {:relative, period, offset}}
-  end
-
-  defp moment({:period_day, period, {:weekday, position, weekday}}) do
-    {:nth, position, {:weekday, weekday}, moment(period)}
-  end
-
-  defp moment({:period_day, {{:week, _first_day}, offset}, position}) do
-    {:nth, position, :day, {:relative, :week, offset}}
-  end
-
-  defp moment({:period_day, {period, offset}, position}) do
-    {:nth, position, :day, {:relative, period, offset}}
-  end
-
-  defp moment({:period_day, period, position}) do
-    {:nth, position, :day, moment(period)}
-  end
-
-  defp moment({:day_before, period}) do
-    {:sub, moment(period), {:quantity, 1, "day"}}
-  end
-
-  defp moment({:stretch, part, period}) do
-    {:stretch, part, moment(period)}
-  end
-
-  defp moment({:sky, _event, _slots} = event) do
-    node(event, nil)
-  end
-
-  defp moment({:counted, side, day, count, unit}) do
-    {side, moment(day), {:quantity, count, unit}}
-  end
-
-  defp moment({:day_part, day, part}) do
-    {:day_part, part, moment(day)}
-  end
-
-  defp moment({:at, day, time}) do
-    {zone, time} = Map.pop(time, :time_zone)
-
-    in_zone({:at, moment(day), moment(time)}, zone)
-  end
-
-  defp moment(%{time_zone: zone} = fields) do
-    fields
-    |> Map.drop([:time_zone, :zone_abbr, :utc_offset, :std_offset])
-    |> moment()
-    |> in_zone(zone)
-  end
-
-  # What `Reckon.NamedValues` says of a name's value.
-  defp moment(%{of_now: true} = fields) do
-    moment(Map.delete(fields, :of_now))
-  end
-
-  defp moment(%{hour: _hour} = fields) do
-    {time, day} = Map.split(fields, [:hour, :minute, :second, :end_of_day])
-    day = Map.delete(day, :calendar)
-
-    if map_size(day) == 0 do
-      time(time)
-    else
-      {:at, moment(Map.put(day, :calendar, fields[:calendar])), time(time)}
-    end
-  end
-
-  # The period that a week or a day is counted in.
-  defp moment({unit, offset}) when unit in @periods do
-    {:relative, unit, offset}
-  end
-
-  defp moment(fields) when is_map(fields) do
-    {calendar, fields} = Map.pop(fields, :calendar)
-    day = day(fields)
-
-    if calendar in [nil, Calendar.ISO, Calendrical.Gregorian] do
-      day
-    else
-      {:in_calendar, calendar, day}
-    end
-  end
-
-  defp in_zone(value, nil) do
-    value
-  end
-
-  defp in_zone(value, zone) do
-    {:in_zone, value, zone}
-  end
-
-  defp time(%{hour: hour} = fields) do
-    hour =
-      if fields[:end_of_day] do
-        24
-      else
-        hour
-      end
-
-    {:time, hour, fields[:minute] || 0, fields[:second] || 0}
-  end
-
-  # `3rd Friday` is a place in a month, and no day where the month is not said.
-  defp day(%{repeats: true} = fields) do
-    {:repeats, day(Map.delete(fields, :repeats))}
-  end
-
-  defp day(%{holiday: {name, _territory}} = fields) do
-    {:holiday, year(fields), name}
-  end
-
-  defp day(%{day_of_week: day, day: _day} = fields) do
-    {:named_day, day, day(Map.delete(fields, :day_of_week))}
-  end
-
-  defp day(%{day_of_week: day, relative: side}) do
-    {:weekday, side(side), day}
-  end
-
-  defp day(%{day: day} = fields)
-       when not is_map_key(fields, :month) and not is_map_key(fields, :year) do
-    {:day, fields[:relative] || :coming, day}
-  end
-
-  defp day(%{month: month, day: -1} = fields) do
-    {:nth, -1, :day, {:month, year(fields), month}}
-  end
-
-  defp day(%{month: month, day: day} = fields) do
-    {:date, year(fields), month, day}
-  end
-
-  defp day(%{month: month} = fields) do
-    {:month, year(fields), month}
-  end
-
-  defp day(%{quarter: quarter} = fields) do
-    {:quarter, year(fields), quarter}
-  end
-
-  defp day(%{half: half} = fields) do
-    {:half, year(fields), half}
-  end
-
-  defp day(%{} = fields) do
-    {:year, year(fields)}
-  end
-
-  defp side(:this) do
-    :coming
-  end
-
-  defp side(side) do
-    side
-  end
-
-  defp year(%{year: year}) do
-    year
-  end
-
-  defp year(%{relative: {:year, offset}}) do
-    {:relative, offset}
-  end
-
-  defp year(%{relative: :this}) do
-    {:relative, 0}
-  end
-
-  defp year(%{relative: side}) do
-    side
-  end
-
-  defp year(_fields) do
-    :nearest
-  end
-
-  # ── What repeats ──
-
-  # What comes round within a day has times for its ends.
-  defp repeat({:clock, every}, stated) do
-    {:repeat, every, [], Enum.map(stated, &bound/1)}
-  end
-
-  defp repeat({:moved, rule, away}, stated) do
-    {:repeat, every, which, bounds} = repeat(rule, stated)
-
-    {:repeat, every, which ++ [away: how_far(away)], bounds}
-  end
-
-  defp repeat({:from, rule, _first}, stated) do
-    repeat(rule, stated)
-  end
-
-  defp repeat({:several, rules}, stated) do
-    [{:repeat, every, _which, bounds} | _more] = repeats = Enum.map(rules, &repeat(&1, stated))
-
-    if Enum.all?(repeats, &(elem(&1, 1) == every)) do
-      {:repeat, every, [any: Enum.map(repeats, &elem(&1, 2))], bounds}
-    else
-      {:repeat, :several, [any: Enum.flat_map(repeats, &kinds/1)], bounds}
-    end
-  end
-
-  defp repeat({:stretch, rule, {:for, length, _from_when}}, stated) do
-    {:repeat, every, which, bounds} = repeat(rule, stated)
-
-    {:repeat, every, which ++ [lasts: length], bounds}
-  end
-
-  defp repeat({:stretch, rule, last}, stated) do
-    {:repeat, every, which, bounds} = repeat(rule, stated)
-
-    {:repeat, every, which ++ [through: every_year(last)], bounds}
-  end
-
-  defp repeat({:holiday, {name, _territory}, interval, bound}, stated) do
-    until =
-      case bound do
-        {:until, date} -> date
-        {:count, _count} -> nil
-      end
-
-    {:repeat, {interval, "year"}, [holiday: name], bounds(until, stated)}
-  end
-
-  defp repeat(rule, stated) do
-    which =
-      for {name, key} <- [
-            weekdays: :byday,
-            days: :bymonthday,
-            months: :bymonth,
-            position: :bysetpos
-          ],
-          is_map_key(rule, key) do
-        {name, Map.fetch!(rule, key)}
-      end
-
-    every = {Map.get(rule, :interval, 1), Atom.to_string(rule.freq)}
-
-    {:repeat, every, which, bounds(rule[:until], stated)}
-  end
-
-  defp kinds({:repeat, :several, [any: kinds], _bounds}) do
-    kinds
-  end
-
-  defp kinds({:repeat, every, [any: several], _bounds}) do
-    Enum.map(several, &{every, &1})
-  end
-
-  defp kinds({:repeat, every, which, _bounds}) do
-    [{every, which}]
-  end
-
-  defp how_far(days) when is_integer(days) do
-    days
-  end
-
-  defp how_far({:workday, count, _territory}) do
-    {count, "workday"}
-  end
-
-  defp how_far({unit, count}) do
-    {count, Atom.to_string(unit)}
-  end
-
-  defp every_year({month, day}) when is_integer(month) do
-    {:date, :every, month, day}
-  end
-
-  defp every_year({name, _territory}) do
-    {:holiday, :every, name}
-  end
-
-  # The end that a named year has is in the rule alone. The one that a length has
-  # follows from the length.
-  defp bounds(until, stated) do
-    stated = Enum.map(stated, &bound/1)
-
-    if is_nil(until) or Keyword.has_key?(stated, :until) or Keyword.has_key?(stated, :for) do
-      stated
-    else
-      stated ++ [until: until]
-    end
-  end
-
-  defp bound({:at, times}) do
-    {:at, one_or_more(Enum.map(times, &clock/1))}
-  end
-
-  defp bound({:during, spans}) do
-    {:during, one_or_more(for {from, to} <- spans, do: {clock(from), clock(to)})}
-  end
-
-  defp bound({:part, parts}) do
-    {:part, one_or_more(parts)}
-  end
-
-  defp bound({name, {_hour, _minute, _second} = time}) when name in [:from, :until] do
-    {name, clock(time)}
-  end
-
-  defp bound({:except, days}) do
-    {:except, Enum.map(days, &left_out/1)}
-  end
-
-  defp bound(stated) do
-    stated
-  end
-
-  defp clock({hour, minute, second}) do
-    {:time, hour, minute, second}
-  end
-
-  defp one_or_more([one]) do
-    one
-  end
-
-  defp one_or_more(several) do
-    several
-  end
-
-  defp left_out({:through, from, to}) do
-    {:through, left_out(from), left_out(to)}
-  end
-
-  defp left_out({:away, away, day}) do
-    {:away, how_far(away), left_out(day)}
-  end
-
-  defp left_out(%Date{} = date) do
-    {:date, date.year, date.month, date.day}
-  end
-
-  defp left_out({:holiday, :every, {name, _territory}}) do
-    {:holiday, :every, name}
-  end
-
-  defp left_out(day) do
-    day
   end
 end

@@ -11,7 +11,7 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
   import Reckon.Language, only: [trait?: 2]
 
   alias Almanac.Weekdays
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.WeekdayList
   alias Reckon.Tokenizer.BareDays
 
@@ -40,10 +40,10 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
   # has an `h` in French, and `lundi de 9 à 11h` has a word before its first.
   defp no_hour(
          [%Token{value: %{day_of_week: _, hour: day} = fields} = weekday, to, time | rest],
-         :fr
+         language
        )
-       when not is_map_key(fields, :day) do
-    if day in @days and at?(to, time) and weekday.source =~ ~r/\p{L} \d{1,2}$/u do
+       when not is_map_key(fields, :day) and trait?(language, :hour_in_h) do
+    if day in @days and at?(to, time, language) and weekday.source =~ ~r/\p{L} \d{1,2}$/u do
       {:ok, on_day, rest} = on_day(weekday, day, [weekday], rest)
 
       [on_day, to, time | rest]
@@ -59,12 +59,13 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
            to,
            time | rest
          ],
-         :fr
+         language
        )
-       when not is_map_key(fields, :day) and not is_map_key(fields, :hour) do
+       when not is_map_key(fields, :day) and not is_map_key(fields, :hour) and
+              trait?(language, :hour_in_h) do
     case Integer.parse(number.source) do
       {day, ""} when day in @days ->
-        if at?(to, time) do
+        if at?(to, time, language) do
           [weekday, %{number | kind: :ordinal, value: day}, to, time | rest]
         else
           [weekday, number, to, time | rest]
@@ -79,8 +80,9 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
     tokens
   end
 
-  defp at?(%Token{source: to}, %Token{value: value}) do
-    to == "à" and is_map(value) and is_map_key(value, :hour)
+  defp at?(%Token{source: to}, %Token{value: value}, language) do
+    to in Language.fetch!(:weekday_on_day_at, language) and is_map(value) and
+      is_map_key(value, :hour)
   end
 
   @doc false
@@ -229,10 +231,10 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
   # `15日の金曜日`, `15日金曜日`
   defp said(
          [%Token{kind: :number, value: day} = number, %Token{source: "日"} = unit | rest],
-         :ja,
+         language,
          locale
        )
-       when day in @days do
+       when day in @days and trait?(language, :particles) do
     {of, rest} = Enum.split_while(rest, &(&1.value == :of_reversed))
 
     with {:ok, weekday, rest} <- japanese_weekday(rest, locale) do
@@ -278,7 +280,8 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
   # the rest of the line tells. That of `Freitag, den 13.` is always written, and `am`
   # begins another day.
   defp with_comma(day, between, number, language) do
-    one? = language == :de and Enum.any?(between, &(&1.source in ~w(der den dem)))
+    articles = Language.get(:weekday_on_day_articles, language, [])
+    one? = Enum.any?(between, &(&1.source in articles))
 
     if Enum.any?(between, &(&1.value == :comma)) and not one? do
       %{day | source: "#{day.source}, #{number}"}

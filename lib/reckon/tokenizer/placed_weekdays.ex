@@ -47,7 +47,7 @@ defmodule Reckon.Tokenizer.PlacedWeekdays do
   end
 
   # The period is first in Japanese.
-  defp placed([%Token{} = period | rest], :ja, locale) do
+  defp placed([%Token{} = period | rest], language, locale) when trait?(language, :particles) do
     {of, rest} = Enum.split_while(rest, &(&1.value == :of_reversed))
 
     with {:ok, period} <- period(period),

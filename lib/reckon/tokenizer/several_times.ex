@@ -10,6 +10,8 @@ defmodule Reckon.Tokenizer.SeveralTimes do
   #
   # `Monday at 9am for 2 hours` is the hours from nine to eleven, as in a repeat.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Recurrence.{Lasting, TimesOfDay}
   alias Reckon.Tokenizer.SeveralDays
@@ -159,7 +161,7 @@ defmodule Reckon.Tokenizer.SeveralTimes do
   end
 
   # Japanese has what is asked of the times after the last of them.
-  defp asked_after(tokens, :ja) do
+  defp asked_after(tokens, language) when trait?(language, :particles) do
     {after_last, before} =
       tokens
       |> Enum.reverse()

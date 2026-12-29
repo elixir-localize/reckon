@@ -235,6 +235,30 @@ defmodule Reckon.Locales do
     language
   end
 
+  @doc false
+  # The place a locale is of, with no language of its own: `und-CH` for `fr-CH` and
+  # `de-CH` alike, with what the locale says of its week, its currency and its units.
+  # A tree is run in one, so no answer depends on the language that it was read in.
+  @spec region(tag()) :: tag()
+  def region(%Localize.LanguageTag{canonical_locale_id: "und-" <> _territory} = region) do
+    region
+  end
+
+  def region(%Localize.LanguageTag{} = tag) do
+    case of_its_territory(Localize.Territory.territory_from_locale(tag)) do
+      {:ok, region} -> %{region | locale: tag.locale}
+      {:error, _no_territory} -> tag
+    end
+  end
+
+  defp of_its_territory({:ok, territory}) do
+    Localize.validate_locale("und-#{territory}")
+  end
+
+  defp of_its_territory({:error, _reason} = error) do
+    error
+  end
+
   defp or_current({:ok, tag}) do
     tag
   end

@@ -36,13 +36,12 @@ defmodule Reckon.Temporal.Workdays do
   alias Reckon.Temporal.Recurrence.Habits
   alias Reckon.Temporal.{Relative, Within}
   alias Reckon.Tokenizer.PartsOfDay
+  alias Reckon.Tree.Build
   alias Tempo.IntervalEndpointsError
 
   # The most days counted, which is some hundreds of years. Tempo steps through
   # them one at a time, so a line asking for more would hold up the sheet.
   @most_days 100_000
-
-  @type node_type :: {:workdays, atom(), map()}
 
   @doc """
   Recognises a workday phrase.
@@ -60,7 +59,7 @@ defmodule Reckon.Temporal.Workdays do
 
   ### Returns
 
-  * `{:ok, {:workdays, kind, slots}}` when the line asks a workday question.
+  * `{:ok, tree}` when the line asks a workday question.
 
   * `:error` otherwise.
 
@@ -68,12 +67,11 @@ defmodule Reckon.Temporal.Workdays do
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("20 workdays after June 1, 2026", locale: english)
-      iex> {:ok, {:workdays, kind, slots}} = Reckon.Temporal.Workdays.match(tokens, locale: english)
-      iex> {kind, slots.count, slots.territory}
-      {:shift, 20, :US}
+      iex> Reckon.Temporal.Workdays.match(tokens, locale: english)
+      {:ok, {:workdays, 20, {:date, 2026, 6, 1}}}
 
   """
-  @spec match([Token.t()], keyword()) :: {:ok, node_type()} | {:error, term()} | :error
+  @spec match([Token.t()], keyword()) :: {:ok, Reckon.Tree.t()} | {:error, term()} | :error
   def match(tokens, options) when is_list(tokens) do
     tokens = PartsOfDay.whole_days(tokens)
     locale = Keyword.fetch!(options, :locale)
@@ -81,9 +79,7 @@ defmodule Reckon.Temporal.Workdays do
     dates = Enum.filter(tokens, &(&1.kind == :temporal))
 
     if day_of_week?(words, dates, tokens, locale) do
-      {:ok,
-       {:workdays, :day_of_week,
-        %{date: hd(dates).value, territory: territory(locale), locale: locale}}}
+      {:ok, {:weekday_of, Build.moment(hd(dates).value)}}
     else
       counted(words, dates, tokens, options)
     end
@@ -123,7 +119,7 @@ defmodule Reckon.Temporal.Workdays do
 
       true ->
         with :error <- within_period(tokens, locale, options) do
-          build(words, tokens, dates, territory(locale), locale)
+          build(words, tokens, dates, locale)
         end
     end
   end
@@ -158,31 +154,19 @@ defmodule Reckon.Temporal.Workdays do
       |> Enum.split_with(&day?/1)
 
     if length(days) == 1 do
-      counted_within(Within.days(rest, locale, today), locale)
+      counted_within(Within.days(rest, locale, today))
     else
       :error
     end
   end
 
-  defp counted_within({:ok, %{first: first, last: last, said: said}}, locale) do
-    {:ok,
-     {:workdays, :between,
-      %{
-        from: fields(first),
-        to: fields(last),
-        said: said,
-        territory: territory(locale),
-        locale: locale
-      }}}
+  defp counted_within({:ok, %{said: {from, to}}}) do
+    {:ok, {:workdays_between, Build.moment(from), Build.moment(to)}}
   end
 
   # A line that names no such days asks something else about a working day.
-  defp counted_within(not_counted, _locale) do
+  defp counted_within(not_counted) do
     not_counted
-  end
-
-  defp fields(%Date{year: year, month: month, day: day}) do
-    %{calendar: Calendar.ISO, year: year, month: month, day: day}
   end
 
   # A position stands straight before the word for a working day, or before the
@@ -204,55 +188,36 @@ defmodule Reckon.Temporal.Workdays do
 
   # `3 workdays ago`, `dans 3 jours ouvrables`, `3営業日後`: the line that `3
   # days ago` is, with working days for its days.
-  defp build(_words, tokens, [], territory, locale) do
-    with {:ok, {:binary, direction, today, {:binary, :mul, {:number, count}, _day}}} <-
+  defp build(_words, tokens, [], locale) do
+    with {:ok, {direction, today, {:quantity, count, _day}}} <-
            tokens
            |> plain_days(locale)
            |> Relative.match(locale: locale),
          {:ok, count} <- whole(count, direction) do
-      {:temporal, date} = today
-
-      {:ok,
-       {:workdays, :shift, %{date: date, count: count, territory: territory, locale: locale}}}
+      {:ok, {:workdays, count, today}}
     end
   end
 
   # `workdays from April 12 to June 15` — how many there are between.
-  defp build(_words, _tokens, [from, to | _more], territory, locale) do
-    {:ok,
-     {:workdays, :between,
-      %{from: from.value, to: to.value, territory: territory, locale: locale}}}
+  defp build(_words, _tokens, [from, to | _more], _locale) do
+    {:ok, {:workdays_between, Build.moment(from.value), Build.moment(to.value)}}
   end
 
-  defp build(words, tokens, [date], territory, locale) do
+  defp build(words, tokens, [date], locale) do
     count = find_count(tokens) || counted_position(words, locale)
 
     cond do
       # `December 24 + 2 workdays` — the date that many working days on.
       is_integer(count) ->
-        {:ok,
-         {:workdays, :shift,
-          %{
-            date: date.value,
-            count: signed(count, tokens, words, locale),
-            territory: territory,
-            locale: locale
-          }}}
+        {:ok, {:workdays, signed(count, tokens, words, locale), Build.moment(date.value)}}
 
       # `workdays until June 15` — how many there are from today.
       runs_up_to?(tokens, locale) ->
-        {:ok,
-         {:workdays, :between,
-          %{
-            from: {:deictic, :today},
-            to: date.value,
-            territory: territory,
-            locale: locale
-          }}}
+        {:ok, {:workdays_between, {:relative, :day, 0}, Build.moment(date.value)}}
 
       # `is Friday a workday` — yes or no.
       true ->
-        {:ok, {:workdays, :workday?, %{date: date.value, territory: territory, locale: locale}}}
+        {:ok, {:workday?, Build.moment(date.value)}}
     end
   end
 
@@ -383,20 +348,12 @@ defmodule Reckon.Temporal.Workdays do
     end)
   end
 
-  # The working week follows the reader, not the author of this file.
-  defp territory(locale) do
-    case Localize.Territory.territory_from_locale(locale) do
-      {:ok, territory} -> territory
-      _other -> :"001"
-    end
-  end
-
   @doc """
   Evaluates a matched workday phrase.
 
   ### Arguments
 
-  * `kind` is the question, from `match/2`.
+  * `kind` is the question: `:shift`, `:between` or `:workday?`.
 
   * `slots` are the dates, count and territory.
 
@@ -409,8 +366,7 @@ defmodule Reckon.Temporal.Workdays do
 
   ### Returns
 
-  * `{:ok, value}` — a `Tempo` date, an integer count, a boolean, or a
-    localized weekday name.
+  * `{:ok, value}` — a `Tempo` date, an integer count, or a boolean.
 
   * `{:error, :too_many_days}` when more than 100,000 days would be counted.
 
@@ -418,10 +374,8 @@ defmodule Reckon.Temporal.Workdays do
 
   ### Example
 
-      iex> {:ok, english} = Reckon.Locales.resolve("en")
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("20 workdays after June 1, 2026", locale: english)
-      iex> {:ok, {:workdays, kind, slots}} = Reckon.Temporal.Workdays.match(tokens, locale: english)
-      iex> {:ok, date} = Reckon.Temporal.Workdays.evaluate(kind, slots)
+      iex> slots = %{date: %{year: 2026, month: 6, day: 1}, count: 20, territory: :US}
+      iex> {:ok, date} = Reckon.Temporal.Workdays.evaluate(:shift, slots)
       iex> Tempo.to_date(date)
       {:ok, ~D[2026-06-29]}
 
@@ -451,13 +405,6 @@ defmodule Reckon.Temporal.Workdays do
   def evaluate(:workday?, slots, options) do
     with {:ok, date} <- resolve(slots.date, options) do
       {:ok, Tempo.workday?(date, slots.territory)}
-    end
-  end
-
-  def evaluate(:day_of_week, slots, options) do
-    with {:ok, tempo} <- resolve(slots.date, options),
-         {:ok, date} <- Tempo.to_date(tempo) do
-      Localize.Calendar.localize(date, :day_of_week, locale: slots.locale)
     end
   end
 
@@ -491,7 +438,7 @@ defmodule Reckon.Temporal.Workdays do
     with {:ok, resolved} <-
            fields
            |> Temporal.without_zone()
-           |> Temporal.resolve(Keyword.take(options, [:reference_date])) do
+           |> Temporal.resolve(Keyword.take(options, [:reference_date, :reference_datetime])) do
       day(resolved)
     end
   end
@@ -505,7 +452,7 @@ defmodule Reckon.Temporal.Workdays do
            Temporal.resolve_end(
              Temporal.without_zone(fields),
              start,
-             Keyword.take(options, [:reference_date])
+             Keyword.take(options, [:reference_date, :reference_datetime])
            ) do
       day(resolved)
     end

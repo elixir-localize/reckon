@@ -56,6 +56,13 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
 
   @minutes_in_a_day 1440
 
+  @parts :day_parts_parts
+         |> Language.table()
+         |> Map.values()
+         |> Enum.concat()
+         |> Enum.map(&elem(&1, 0))
+         |> Enum.uniq()
+
   @type part ::
           :small_hours
           | :morning
@@ -66,14 +73,74 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
           | :night
           | :late_night
 
+  @type clock :: {:time, 0..30, 0..59, 0}
+  @type hours :: {part(), from :: clock(), before :: clock()}
+
   @doc false
   # Every part of the day a tree may have.
-  @spec parts() :: [part()]
+  @spec parts() :: [part(), ...]
   def parts do
-    for {_language, parts} <- Language.table(:day_parts_parts),
-        {part, _name, _words} <- parts,
-        uniq: true,
-        do: part
+    @parts
+  end
+
+  @doc false
+  # The parts of the day in a tree, each with the hours that it has in the language the
+  # line is in: the evening begins at six in English and at four in Japanese. What is
+  # done with the tree afterwards needs no language.
+  @spec with_hours(term(), Locales.tag()) :: term()
+  def with_hours({:day_part, part, day}, locale) when is_atom(part) do
+    {:day_part, hours(part, locale), with_hours(day, locale)}
+  end
+
+  def with_hours({:part, part}, locale) when is_atom(part) do
+    {:part, hours(part, locale)}
+  end
+
+  def with_hours({:part, [part | _others] = parts}, locale) when is_atom(part) do
+    {:part, Enum.map(parts, &hours(&1, locale))}
+  end
+
+  def with_hours(tuple, locale) when is_tuple(tuple) do
+    tuple
+    |> Tuple.to_list()
+    |> with_hours(locale)
+    |> List.to_tuple()
+  end
+
+  def with_hours(list, locale) when is_list(list) do
+    Enum.map(list, &with_hours(&1, locale))
+  end
+
+  def with_hours(%{} = map, locale) when not is_struct(map) do
+    Map.new(map, fn {key, value} -> {key, with_hours(value, locale)} end)
+  end
+
+  def with_hours(leaf, _locale) do
+    leaf
+  end
+
+  @doc false
+  # A part with the times it begins and ends at, as a tree has it.
+  @spec hours(part(), Locales.tag()) :: hours()
+  def hours(part, locale) do
+    {from, before} = minutes(part, locale)
+
+    {part, clock(from), clock(before)}
+  end
+
+  defp clock(minutes) do
+    {:time, div(minutes, 60), rem(minutes, 60), 0}
+  end
+
+  @doc false
+  @spec hours?(term()) :: boolean()
+  def hours?({part, {:time, from, minute, 0}, {:time, before, before_minute, 0}}) do
+    part in parts() and from in 0..30 and before in 0..30 and minute in 0..59 and
+      before_minute in 0..59
+  end
+
+  def hours?(_other) do
+    false
   end
 
   @doc false
@@ -87,11 +154,9 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
     end
   end
 
-  @doc false
   # The minutes of the day a part begins and ends at. One that ends before it
   # begins ends on the next day, and one that is after 1440 is on it.
-  @spec minutes(part(), Locales.tag()) :: {0..1800, 0..1800}
-  def minutes(part, locale) do
+  defp minutes(part, locale) do
     {from, before} = clock_minutes(part, locale)
 
     if part == :night and from < @small_hours do
@@ -325,21 +390,30 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
   end
 
   # `Montagabend` and `毎朝` are a day and its part in one word.
-  defp apart(%Token{kind: :word, source: source} = token, %{language: :de} = context) do
-    case Regex.run(~r/^(\p{L}+tag|\p{L}+woch|\p{L}+abend)(\p{L}+)$/iu, source) do
-      [_all, day, rest] -> weekday_and_part(token, day, rest, context)
-      nil -> [token]
-    end
-  end
-
-  defp apart(%Token{kind: :word, source: "毎" <> rest} = token, %{language: :ja} = context) do
+  defp apart(%Token{kind: :word, source: "毎" <> rest} = token, %{language: language} = context)
+       when trait?(language, :particles) do
     case named(rest, context) do
       nil -> [token]
       _part -> [Token.new(:word, "毎日", "毎日"), %{token | value: rest, source: rest}]
     end
   end
 
+  defp apart(%Token{kind: :word, source: source} = token, context) do
+    case Language.fetch(:day_parts_day_and_part, context.language) do
+      {:ok, pattern} -> in_two(Regex.run(pattern, source), token, context)
+      :error -> [token]
+    end
+  end
+
   defp apart(token, _context) do
+    [token]
+  end
+
+  defp in_two([_all, day, rest], token, context) do
+    weekday_and_part(token, day, rest, context)
+  end
+
+  defp in_two(nil, token, _context) do
     [token]
   end
 

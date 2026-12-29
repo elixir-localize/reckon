@@ -39,7 +39,7 @@ defmodule Reckon.SkyTest do
     {:ok, tokens} = Tokenizer.tokenize(line, options)
 
     case Sky.match(tokens, options) do
-      {:ok, {:sky, _event, slots}} -> slots.zone
+      {:ok, {:sky, _event, _day, place}} -> place
       :error -> :error
     end
   end
@@ -190,6 +190,11 @@ defmodule Reckon.SkyTest do
     test "and the name agrees with the emoji, sector for sector" do
       assert answer("moon phase on December 31, 2026") =~ "Last quarter"
       assert answer("moon phase on December 31, 2026") =~ "🌗"
+    end
+
+    test "is the same in a place that nobody knows" do
+      assert answer("moon phase in Atlantis on December 24, 2026") ==
+               answer("moon phase on December 24, 2026")
     end
 
     test "needs no place, because a phase has none" do

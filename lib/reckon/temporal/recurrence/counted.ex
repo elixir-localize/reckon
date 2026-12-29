@@ -89,30 +89,38 @@ defmodule Reckon.Temporal.Recurrence.Counted do
 
   defp arranged(
          [%Token{kind: :number} = count, %Token{source: joined} | rest],
-         :ja,
+         language,
          locale
        )
-       when is_map_key(@joined, joined) do
+       when is_map_key(@joined, joined) and trait?(language, :particles) do
     {unit, source} = Map.fetch!(@joined, joined)
 
-    arranged([count, Token.new(:unit, unit, source), every(:ja) | rest], :ja, locale)
+    arranged([count, Token.new(:unit, unit, source), every(language) | rest], language, locale)
   end
 
   # `2日ごと`. `1日おき` leaves one day out, so it is every second one.
   defp arranged(
          [%Token{kind: :number} = count, %Token{kind: :unit} = unit, %Token{} = apart | rest] =
            tokens,
-         :ja,
+         language,
          _locale
-       ) do
+       )
+       when trait?(language, :particles) do
     rest = Enum.reject(rest, &(&1.source == "に"))
 
     cond do
       # `1週間ごと100` is a hundred for each.
-      amount?(rest, unit) -> tokens
-      apart.source in ["ごと", "毎"] -> [every(:ja), count, unit | rest]
-      apart.source == "おき" and unit.value == "day" -> [every(:ja), one_more(count), unit | rest]
-      true -> tokens
+      amount?(rest, unit) ->
+        tokens
+
+      apart.source in ["ごと", "毎"] ->
+        [every(language), count, unit | rest]
+
+      apart.source == "おき" and unit.value == "day" ->
+        [every(language), one_more(count), unit | rest]
+
+      true ->
+        tokens
     end
   end
 
@@ -126,20 +134,21 @@ defmodule Reckon.Temporal.Recurrence.Counted do
            %Token{value: :of_reversed},
            %Token{kind: :temporal, value: %{day_of_week: _weekday}} = weekday | rest
          ],
-         :ja,
+         language,
          _locale
        )
-       when next in ["次", "今後"] do
-    [%{every(:ja) | source: "毎週"}, weekday, count, times | rest]
+       when next in ["次", "今後"] and trait?(language, :particles) do
+    [%{every(language) | source: "毎週"}, weekday, count, times | rest]
   end
 
   # `6月1日から3日ごと`
   defp arranged(
          [%Token{kind: :temporal} = from, %Token{source: "から"} = particle | [_ | _] = rest],
-         :ja,
+         language,
          locale
-       ) do
-    [from, particle | arranged(rest, :ja, locale)]
+       )
+       when trait?(language, :particles) do
+    [from, particle | arranged(rest, language, locale)]
   end
 
   defp arranged(tokens, _language, _locale) do

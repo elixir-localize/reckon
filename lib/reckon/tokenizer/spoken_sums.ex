@@ -10,6 +10,8 @@ defmodule Reckon.Tokenizer.SpokenSums do
   #
   # An operator that nobody wrote has an empty source and no place.
 
+  import Reckon.Language, only: [said?: 3, trait?: 2]
+
   alias Reckon.{Language, Lexicon, Locales, Token}
 
   @base ~r/^[xob]/iu
@@ -135,21 +137,25 @@ defmodule Reckon.Tokenizer.SpokenSums do
   end
 
   # `週に2回` is how often, and not two.
-  defp often([%Token{source: each} = length, %Token{source: "に"} = particle, count, times], :ja)
-       when each in ["日", "週", "月", "年"] and times.source == "回" do
+  defp often(
+         [%Token{source: each} = length, %Token{source: "に"} = particle, count, times],
+         language
+       )
+       when each in ["日", "週", "月", "年"] and times.source == "回" and trait?(language, :particles) do
     [length, particle, count, %{times | kind: :malformed}]
   end
 
   # `the 80s`, which are no seconds.
   defp often(
          [
-           %Token{} = the,
+           %Token{source: article} = the,
            %Token{value: tens_of, kind: :number} = tens,
            %Token{source: "s"} = years | rest
          ],
-         :en
-       ) do
-    if String.downcase(the.source) == "the" and tens_of < 100 and Token.flush?(tens, years) do
+         language
+       )
+       when said?(language, article, :spoken_sums_decade_articles) do
+    if tens_of < 100 and Token.flush?(tens, years) do
       [the, %{tens | kind: :malformed}, years | rest]
     else
       [the, tens, years | rest]
@@ -168,11 +174,15 @@ defmodule Reckon.Tokenizer.SpokenSums do
     end
   end
 
-  defp often([first | rest] = tokens, :fr) do
-    case {String.downcase(first.source), rest} do
-      {"il", _rest} -> [first | often(rest, :fr)]
-      {"reste", [_, _ | _]} -> days_left(tokens)
-      _no_rest -> tokens
+  # `il reste 5 jours avant juin`
+  defp often([first | rest] = tokens, language) do
+    {openings, left} = Language.get(:spoken_sums_there_is_left, language, {[], []})
+    word = String.downcase(first.source)
+
+    cond do
+      word in openings -> [first | often(rest, language)]
+      word in left and match?([_, _ | _], rest) -> days_left(tokens, language)
+      true -> tokens
     end
   end
 
@@ -181,9 +191,9 @@ defmodule Reckon.Tokenizer.SpokenSums do
   end
 
   # `reste 5 jours avant juin`, and not `reste de 10 divisé par 3`.
-  defp days_left([first, number, unit | rest] = tokens) do
+  defp days_left([first, number, unit | rest] = tokens, language) do
     if Enum.any?(rest, &(&1.kind == :temporal)) do
-      often([number, unit, first | rest], :fr)
+      often([number, unit, first | rest], language)
     else
       tokens
     end
@@ -272,7 +282,7 @@ defmodule Reckon.Tokenizer.SpokenSums do
     end
   end
 
-  defp holds?(words, name, :ja) do
+  defp holds?(words, name, language) when trait?(language, :particles) do
     String.contains?(words, name)
   end
 
@@ -385,9 +395,9 @@ defmodule Reckon.Tokenizer.SpokenSums do
            %Token{kind: :number} = by,
            %Token{source: "倍"} = verb | rest
          ],
-         %{language: :ja} = context
+         %{language: language} = context
        )
-       when kind in [:unit, :money] do
+       when kind in [:unit, :money] and trait?(language, :particles) do
     [amount, operator(of, :times), by, %{verb | kind: :word} | joined(rest, context)]
   end
 
@@ -432,8 +442,9 @@ defmodule Reckon.Tokenizer.SpokenSums do
   # `5の2乗` is five to the second power, and `40の2倍` twice forty.
   defp times_itself(
          [number, %Token{source: "の"} = of, %Token{kind: :number} = by, verb | rest],
-         %{language: :ja} = context
-       ) do
+         %{language: language} = context
+       )
+       when trait?(language, :particles) do
     case verb.source do
       "乗" -> [number, operator(of, :power), by, %{verb | kind: :word} | joined(rest, context)]
       "倍" -> [number, operator(of, :times), by, %{verb | kind: :word} | joined(rest, context)]
@@ -461,7 +472,7 @@ defmodule Reckon.Tokenizer.SpokenSums do
     end)
   end
 
-  defp named(tokens, :ja) do
+  defp named(tokens, language) when trait?(language, :particles) do
     Enum.map_join(tokens, &String.downcase(&1.source))
   end
 

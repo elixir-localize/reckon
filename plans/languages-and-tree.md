@@ -14,7 +14,7 @@ A review of the grammar, the tree and the evaluator asked two things: whether so
 
 ## A language is one module
 
-`Reckon.Language.German` has every word that the engine knows of German, by the name of the table that it is in, and the traits of the language. The engine asks `Reckon.Language` for a table, and names no language but for the idioms below.
+`Reckon.Language.German` has every word that the engine knows of German, by the name of the table that it is in, and the traits of the language. The engine asks `Reckon.Language` for a table, and names no language itself. A test reads the source of every other module and fails when one does.
 
 * **Completeness is checked while compiling** — `Reckon.Language.Tables` lists every table and trait. A module that has not given one does not compile, and neither does one that gives a table that is not listed. What a language has no way to say is `none(:name)`.
 
@@ -22,7 +22,19 @@ A review of the grammar, the tree and the evaluator asked two things: whether so
 
 * **The list of languages is the list of modules** — `Reckon.Grammar.languages/0` and `Reckon.Language.codes/0` are held together by a test.
 
+* **A clause for one idiom asks for its words** — `Language.said?/3` is a guard that a word is in a table of the line's own language, so a clause that reads `100 km mit 50 km/h` has neither `mit` nor German in it.
+
 * **Two ways to look for a word** — `Language.word?/3` looks in the line's own language, and `Language.words/1` has the words of all of them, for a sheet in two languages. A short word that means another thing elsewhere has to be looked for in its own: the Italian `le` of `le 9:00` is the French article of a day.
+
+## One tree, and one executor
+
+A line is read in its language, and what comes out is a `Reckon.Tree`, the same for every language. The parser makes it with `Reckon.Tree.Build`, and `Reckon.Evaluator` runs it. There is no other tree.
+
+* **The executor has a region and no language** — `Reckon.Locales.region/1` makes `und-CH` of `fr-CH` and of `de-CH`. The first day of the week, the currency and the units come from there. Only `Reckon.Value` writes words, after the answer is known.
+
+* **What a language decides is decided by the parser** — the evening begins at six in English and at four in Japanese, so a part of a day has its hours in the tree: `{:day_part, {:evening, {:time, 18, 0, 0}, {:time, 21, 0, 0}}, day}`.
+
+* **Four tests hold it** — every tree of the grammar has one value in the six languages of one place, running them calls no function that reads a language, the executor names no module that does, and lines cut and joined at random give a valid tree or are refused.
 
 ## A tree can be evaluated
 
@@ -32,9 +44,7 @@ A tree with names in it is given their values with `prewalk/2` before it is eval
 
 ## What differs from the proposal
 
-* **The parser's own tree is still there** — it was to go. It is internal now: the public tree is made from it, and `Reckon.Tree.Lowering` turns a public tree back into what the evaluator runs. Every phrase of the grammar is evaluated from its tree in the tests, and has the answer of its line. To take it away would rewrite the parser for nothing that a host could see.
-
-* **Some idioms are still read in the module that needs them** — a function clause that matches one phrase of one language, such as `las` before an hour, is where it was. A new language does not have to know of them, since they answer for no other.
+* **Words of Japanese grammar are still in the shared modules** — a clause for the particles of `月曜日から金曜日まで` has `から` in it, and asks for the trait `:particles` and not for Japanese. Some patterns that find the edges of a time have the words of several languages in one expression. Both only read a line, and nothing after the parser has them. A language with particles of its own would need them made tables first.
 
 ## Italian
 
@@ -55,5 +65,11 @@ Italian is the acceptance test of the first part, and was added as a module and 
 * [x] **Types for a repeat, and a walker** — `t:Reckon.Tree.which/0`, `t:Reckon.Tree.bounds/0`, `Reckon.Tree.prewalk/2` and `Reckon.Tree.nodes/1`. 2026-12-29.
 
 * [x] **Italian** — the acceptance test of the first task. 2026-12-29.
+
+* [x] **One tree and one executor** — the parser makes the public tree, and the evaluator runs it in a region with no language. 2026-12-29.
+
+* [x] **No language named outside its module** — 159 clauses ask for a trait or a table. 2026-12-29.
+
+* [ ] **Particles as tables** — for a second language that has them.
 
 * [ ] **A language of a host's own** — the behaviour is internal. To make it public its tables need documentation, one by one.

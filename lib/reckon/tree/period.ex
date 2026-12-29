@@ -6,8 +6,7 @@ defmodule Reckon.Tree.Period do
 
   alias Reckon.Temporal
   alias Reckon.Temporal.Recurrence.Bounds
-  alias Reckon.Token
-  alias Reckon.Tree.Lowering
+  alias Reckon.Tree.Fields
 
   @periods [:relative, :month, :quarter, :half, :year]
 
@@ -32,7 +31,7 @@ defmodule Reckon.Tree.Period do
 
   @doc false
   # The same for two ends of which one is longer than a day, and `:error` for two days.
-  @spec days(Reckon.Tree.t(), Reckon.Tree.t(), Lowering.context()) ::
+  @spec days(Reckon.Tree.t(), Reckon.Tree.t(), Fields.context()) ::
           {:ok, {Date.t(), Date.t()}} | :error
   def days(from, to, context) do
     if day?(from, context) and day?(to, context) and
@@ -44,7 +43,7 @@ defmodule Reckon.Tree.Period do
   end
 
   @doc false
-  @spec ends(Reckon.Tree.t(), Reckon.Tree.t(), Lowering.context()) :: {Date.t(), Date.t()}
+  @spec ends(Reckon.Tree.t(), Reckon.Tree.t(), Fields.context()) :: {Date.t(), Date.t()}
   def ends(period, period, context) do
     nearest(period, context)
   end
@@ -94,28 +93,26 @@ defmodule Reckon.Tree.Period do
   end
 
   defp nearest(moment, context) do
-    [token(moment, context)]
-    |> Bounds.nearest(context.locale, context.today)
+    moment
+    |> Fields.of(context)
+    |> Bounds.nearest_of(context.today)
     |> or_day(moment, context.today, context)
   end
 
   defp after_day(moment, day, context) do
-    [token(moment, context)]
-    |> Bounds.period(context.locale, day)
+    moment
+    |> Fields.of(context)
+    |> Bounds.days_of(day)
     |> or_day(moment, day, context)
   end
 
-  defp token(moment, context) do
-    Token.new(:temporal, Lowering.moment(moment, context), "")
-  end
-
-  defp or_day({:ok, ends, _length}, _moment, _day, _context) do
+  defp or_day({:ok, ends}, _moment, _day, _context) do
     ends
   end
 
   # A day that is no bound of a repeat, such as a weekday.
   defp or_day(:error, moment, day, context) do
-    fields = Lowering.moment(moment, context)
+    fields = Fields.of(moment, context)
 
     with {:ok, value} <- Temporal.resolve(fields, locale: context.locale, reference_date: day),
          {:ok, date} <- Tempo.to_date(value) do

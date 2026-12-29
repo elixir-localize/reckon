@@ -11,8 +11,6 @@ defmodule Reckon.Tokenizer.ShortDates do
   alias Reckon.{Language, Locales, Plain}
   alias Reckon.Tokenizer.Spelled
 
-  @german_months ~w(Januar Februar März April Mai Juni Juli August September Oktober November Dezember)
-
   @before_day ~r/(?<![\p{L}\p{N}])(sept?)\.? (?=\d{1,2}(?!\d))/iu
   @before_year ~r/(?<![\p{L}\p{N}])(\p{L}{3,4})\.? (?=[12]\d{3}(?!\d))/iu
 
@@ -23,8 +21,6 @@ defmodule Reckon.Tokenizer.ShortDates do
 
   # The far end of `5.6.-10.6.2027`.
   @far_end ~r/(?<=[-–])(0?[1-9]|[12]\d|3[01])\.(0?[1-9]|1[0-2])\.(?=\d{4}(?!\d))/u
-  @weekday ~r/(?<![\p{L}\p{N}])((?:Mo|Di|Mi|Do|Fr|Sa|So)),?(?= \d{1,2}\. ?\p{L})/u
-  @french_weekday ~r/(?<![\p{L}\p{N}])(lun|mar|mer|jeu|ven|sam|dim)(?= \d{1,2} \p{L})/iu
 
   @doc false
   @spec digits(String.t(), Locales.tag()) :: {String.t(), [Plain.replacement()]}
@@ -67,25 +63,21 @@ defmodule Reckon.Tokenizer.ShortDates do
     end
   end
 
-  defp figures(:de, text) do
-    far_ends =
-      for [{start, length}, day, month] <- Regex.scan(@far_end, text, return: :index) do
-        name = Enum.at(@german_months, String.to_integer(slice(text, month)) - 1)
-
-        {start, length, "#{slice(text, day)}. #{name} "}
-      end
-
-    far_ends ++ near_ends(text)
+  defp figures(language, text) do
+    case Language.fetch(:short_dates_month_names, language) do
+      {:ok, months} -> far_ends(text, months) ++ near_ends(text, months)
+      :error -> []
+    end
   end
 
-  defp figures(_language, _text) do
-    []
+  defp far_ends(text, months) do
+    for [{start, length}, day, month] <- Regex.scan(@far_end, text, return: :index) do
+      {start, length, "#{slice(text, day)}. #{named(text, month, months)} "}
+    end
   end
 
-  defp near_ends(text) do
+  defp near_ends(text, months) do
     for [{start, length}, day, month, dash] <- Regex.scan(@figures, text, return: :index) do
-      name = Enum.at(@german_months, String.to_integer(slice(text, month)) - 1)
-
       # `5.6.-10.6.` is a span, and in `Juni-10` it is no month and a sign.
       gap =
         if elem(dash, 1) > 0 do
@@ -94,24 +86,19 @@ defmodule Reckon.Tokenizer.ShortDates do
           ""
         end
 
-      {start, length, "#{slice(text, day)}. #{name}#{gap}"}
+      {start, length, "#{slice(text, day)}. #{named(text, month, months)}#{gap}"}
     end
   end
 
-  defp weekdays(:de, text) do
-    for [{start, length}, day] <- Regex.scan(@weekday, text, return: :index) do
-      {start, length, "#{slice(text, day)}.,"}
-    end
+  defp named(text, month, months) do
+    Enum.at(months, String.to_integer(slice(text, month)) - 1)
   end
 
-  defp weekdays(:fr, text) do
-    for [{start, length}, day] <- Regex.scan(@french_weekday, text, return: :index) do
-      {start, length, "#{slice(text, day)}."}
+  defp weekdays(language, text) do
+    for {:ok, {pattern, ending}} <- [Language.fetch(:short_dates_weekdays, language)],
+        [{start, length}, day] <- Regex.scan(pattern, text, return: :index) do
+      {start, length, slice(text, day) <> ending}
     end
-  end
-
-  defp weekdays(_language, _text) do
-    []
   end
 
   defp slice(text, {start, length}) do

@@ -9,6 +9,8 @@ defmodule Reckon.Tokenizer.AroundAmounts do
   # is a remark. Everything stays in the order it is written, since a highlighter
   # reads the tokens too.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Language, Locales, Token}
 
   # Between a dozen and what it is a dozen of.
@@ -43,21 +45,28 @@ defmodule Reckon.Tokenizer.AroundAmounts do
   end
 
   # `je 240 € für 4 Personen`
-  defp each_for([%Token{} = each, %Token{kind: :money} = amount, %Token{} = for | rest], :de) do
-    if String.downcase(each.source) == "je" and String.downcase(for.source) == "für" and
-         match?([%Token{kind: :number} | _rest], rest) do
-      [word(each), amount, multiplied(for) | rest]
-    else
-      [each | each_for([amount, for | rest], :de)]
+  defp each_for(tokens, language) do
+    case Language.fetch(:around_amounts_each_for, language) do
+      {:ok, around} -> each_of(tokens, around)
+      :error -> tokens
     end
   end
 
-  defp each_for([token | rest], :de) do
-    [token | each_for(rest, :de)]
+  defp each_of([%Token{} = each, %Token{kind: :money} = amount, %Token{} = for | rest], around) do
+    if {String.downcase(each.source), String.downcase(for.source)} == around and
+         match?([%Token{kind: :number} | _rest], rest) do
+      [word(each), amount, multiplied(for) | rest]
+    else
+      [each | each_of([amount, for | rest], around)]
+    end
   end
 
-  defp each_for(tokens, _language) do
-    tokens
+  defp each_of([token | rest], around) do
+    [token | each_of(rest, around)]
+  end
+
+  defp each_of([], _around) do
+    []
   end
 
   defp shared(tokens, phrases, context) do
@@ -375,7 +384,7 @@ defmodule Reckon.Tokenizer.AroundAmounts do
     Enum.map_join(taken, " ", & &1.source)
   end
 
-  defp spoken(tokens, %{language: :ja}) do
+  defp spoken(tokens, %{language: language}) when trait?(language, :particles) do
     Enum.map_join(tokens, &String.downcase(&1.source))
   end
 

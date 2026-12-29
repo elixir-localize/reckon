@@ -6,8 +6,11 @@ defmodule Reckon.NamedValues do
   # 5` is. The phrases look for an amount or a date and would pass over a word,
   # so the name is given the token of its value.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Localize.Unit
   alias Reckon.{Locales, Temporal, Token}
+  alias Reckon.Tree.Build
 
   @lengths ["minute", "hour", "day", "week"]
 
@@ -24,12 +27,22 @@ defmodule Reckon.NamedValues do
 
   @doc false
   # What each name is in the expression of a line that was read by its value.
-  @spec nodes(map()) :: %{String.t() => tuple()}
+  @spec nodes(map()) :: %{String.t() => Reckon.Tree.t()}
   def nodes(variables) do
+    values = for {name, {_kind, value}} <- tokens(variables), into: %{}, do: {name, value(value)}
+
     for {name, %Unit{name: unit, value: value}} when unit in @lengths <- variables,
-        into: tokens(variables) do
-      {name, {:binary, :mul, {:number, value}, {:unit, unit}}}
+        into: values do
+      {name, Build.quantity(value, unit)}
     end
+  end
+
+  defp value(%{} = fields) when not is_struct(fields) do
+    Build.moment(fields)
+  end
+
+  defp value(value) do
+    Build.amount(value)
   end
 
   defp token(%Money{} = money) do
@@ -121,7 +134,7 @@ defmodule Reckon.NamedValues do
   end
 
   # `90分間の会議` and `90分後`. `90分の` begins a fraction.
-  defp length_written(text, name, written, :ja) do
+  defp length_written(text, name, written, language) when trait?(language, :kanji) do
     length = String.replace(written, ~r/\s/u, "")
     lasting = String.trim_trailing(length, "間") <> "間"
     beside = Regex.compile!(Regex.escape(name) <> "(?=[後前以お])", "u")
@@ -159,7 +172,8 @@ defmodule Reckon.NamedValues do
     end
   end
 
-  defp written_time(name, %Unit{name: "hour", value: hours}, :fr) when hours in 0..24 do
+  defp written_time(name, %Unit{name: "hour", value: hours}, language)
+       when hours in 0..24 and trait?(language, :hour_in_h) do
     [{name, "#{hours}h"}]
   end
 
@@ -167,7 +181,7 @@ defmodule Reckon.NamedValues do
     []
   end
 
-  defp written(_midnight, true, :ja) do
+  defp written(_midnight, true, language) when trait?(language, :kanji) do
     "24時"
   end
 
@@ -175,12 +189,12 @@ defmodule Reckon.NamedValues do
     "24:00"
   end
 
-  defp written(time, false, :en) do
+  defp written(time, false, language) when trait?(language, :am_and_pm) do
     Calendar.strftime(time, "%-I:%M#{seconds(time)} %p")
   end
 
   # Digits may come straight after it.
-  defp written(%Time{second: 0} = time, false, :ja) do
+  defp written(%Time{second: 0} = time, false, language) when trait?(language, :kanji) do
     "#{time.hour}時#{time.minute}分"
   end
 

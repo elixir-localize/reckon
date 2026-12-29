@@ -67,7 +67,7 @@ defmodule Reckon.RunningTotal do
       followed?(following, language)
   end
 
-  defp said?(_pattern, _before, :ja) do
+  defp said?(_pattern, _before, language) when trait?(language, :particles) do
     false
   end
 
@@ -75,8 +75,8 @@ defmodule Reckon.RunningTotal do
     Regex.match?(pattern, before)
   end
 
-  defp followed?(following, :ja) do
-    Regex.match?(~r/^\s*(?:#{Language.get(:running_total_following, :ja)})/u, following)
+  defp followed?(following, language) when trait?(language, :particles) do
+    Regex.match?(~r/^\s*(?:#{Language.get(:running_total_following, language)})/u, following)
   end
 
   defp followed?(following, language) do

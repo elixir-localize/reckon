@@ -9,6 +9,8 @@ defmodule Reckon.Tokenizer.SeveralPlaces do
   # A line that says more than that, `the difference between 9am in Berlin and 5pm in
   # Tokyo`, is not split.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Zones
   alias Reckon.Tokenizer.SeveralDays
@@ -52,7 +54,7 @@ defmodule Reckon.Tokenizer.SeveralPlaces do
   end
 
   # `ベルリンと東京の9時まで何時間`
-  defp asked_after(tokens, :ja) do
+  defp asked_after(tokens, language) when trait?(language, :particles) do
     case Enum.split_while(tokens, &(&1.source not in ["まで", "から"])) do
       {before, [_until, _what | _] = asked} -> {before, asked}
       {_before, _nothing_asked} -> {tokens, []}
@@ -215,7 +217,7 @@ defmodule Reckon.Tokenizer.SeveralPlaces do
   end
 
   # `ベルリンと東京は今何時`
-  defp asks_time?([], rest, :ja) do
+  defp asks_time?([], rest, language) when trait?(language, :particles) do
     Enum.map_join(rest, "", & &1.source) =~ ~r/^は(?:今|現在)?何時/u
   end
 

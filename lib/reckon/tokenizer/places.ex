@@ -8,7 +8,7 @@ defmodule Reckon.Tokenizer.Places do
   # The words asked with are read here only before a place, so that `time` stays
   # the prose it is everywhere else.
 
-  import Reckon.Language, only: [trait?: 2]
+  import Reckon.Language, only: [said?: 3, trait?: 2]
 
   alias Almanac.Cities
   alias Reckon.{Language, Locales, Token}
@@ -108,13 +108,15 @@ defmodule Reckon.Tokenizer.Places do
            %Token{value: :to} = to,
            %Token{kind: :zone} = place | rest
          ],
-         :ja
-       ) do
+         language
+       )
+       when trait?(language, :particles) do
     [time, from, to, place | rest]
   end
 
   # `東京の時刻`, `東京は今何時`
-  defp placed([%Token{kind: :zone} = place, %Token{} = joiner | rest] = tokens, :ja) do
+  defp placed([%Token{kind: :zone} = place, %Token{} = joiner | rest] = tokens, language)
+       when trait?(language, :particles) do
     if joiner.value == :of_reversed or joiner.source == "は" do
       asked(place, rest, tokens)
     else
@@ -157,13 +159,15 @@ defmodule Reckon.Tokenizer.Places do
            %Token{value: :of_reversed},
            %Token{kind: :zone} = place
          ],
-         :ja
-       ) do
+         language
+       )
+       when trait?(language, :particles) do
     [now, Token.new(:keyword, :to, ""), place]
   end
 
   # `Tokyo time`
-  defp placed([%Token{kind: :zone} = place, %Token{source: "time"} = time], :en) do
+  defp placed([%Token{kind: :zone} = place, %Token{source: source} = time], language)
+       when said?(language, source, :places_time) do
     [now([time]), Token.new(:keyword, :to, ""), place]
   end
 

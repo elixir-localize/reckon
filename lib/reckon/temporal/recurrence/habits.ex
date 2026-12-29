@@ -78,9 +78,11 @@ defmodule Reckon.Temporal.Recurrence.Habits do
   end
 
   # `a diario`
-  defp daily([%Token{} = a, %Token{} = daily | rest] = tokens, %{language: :es} = context) do
-    if spoken(a) == "a" and spoken(daily) == "diario" and bounds?(rest, context) do
-      [word("cada"), Token.new(:unit, "day", "día") | rest]
+  defp daily([%Token{} = a, %Token{} = daily | rest] = tokens, context) do
+    every_day = Language.get(:habits_daily, context.language, %{said: nil})
+
+    if [spoken(a), spoken(daily)] == every_day.said and bounds?(rest, context) do
+      [word(every_day.every), Token.new(:unit, "day", every_day.day) | rest]
     else
       tokens
     end
@@ -93,13 +95,15 @@ defmodule Reckon.Temporal.Recurrence.Habits do
   # `平日8時`
   defp japanese_workdays(
          [%Token{source: "平日"} = days, %Token{value: %{hour: _hour}} = time | rest],
-         :ja
-       ) do
+         language
+       )
+       when trait?(language, :particles) do
     [word("毎"), days, time | rest]
   end
 
   # `平日の朝`
-  defp japanese_workdays([%Token{source: "平日"} = days, %Token{} = part | rest] = tokens, :ja) do
+  defp japanese_workdays([%Token{source: "平日"} = days, %Token{} = part | rest] = tokens, language)
+       when trait?(language, :particles) do
     if is_nil(DayParts.part(part)) do
       tokens
     else

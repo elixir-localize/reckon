@@ -11,17 +11,17 @@ msgstr ""
 "Language: fr\n"
 "Plural-Forms: nplurals=2; plural=(n>1);\n"
 
-#: lib/reckon/value.ex:166
+#: lib/reckon/value.ex:168
 #, elixir-autogen, icu-format
 msgid "no"
 msgstr "non"
 
-#: lib/reckon/value.ex:162
+#: lib/reckon/value.ex:164
 #, elixir-autogen, icu-format
 msgid "yes"
 msgstr "oui"
 
-#: lib/reckon/value.ex:507
+#: lib/reckon/value.ex:518
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -92,47 +92,47 @@ msgstr "la Lune ne se lève pas ce jour-là"
 msgid "the moon does not set there that day"
 msgstr "la Lune ne se couche pas ce jour-là"
 
-#: lib/reckon/sky.ex:440
+#: lib/reckon/sky.ex:423
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr "Premier quartier"
 
-#: lib/reckon/sky.ex:448
+#: lib/reckon/sky.ex:431
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr "Pleine lune"
 
-#: lib/reckon/sky.ex:456
+#: lib/reckon/sky.ex:439
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr "Dernier quartier"
 
-#: lib/reckon/sky.ex:432
+#: lib/reckon/sky.ex:415
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr "Nouvelle lune"
 
-#: lib/reckon/sky.ex:460
+#: lib/reckon/sky.ex:443
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr "Dernier croissant"
 
-#: lib/reckon/sky.ex:452
+#: lib/reckon/sky.ex:435
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr "Gibbeuse décroissante"
 
-#: lib/reckon/sky.ex:436
+#: lib/reckon/sky.ex:419
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr "Premier croissant"
 
-#: lib/reckon/sky.ex:444
+#: lib/reckon/sky.ex:427
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr "Gibbeuse croissante"
 
-#: lib/reckon/sky.ex:418
+#: lib/reckon/sky.ex:401
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · {$lit} éclairée"
@@ -237,7 +237,7 @@ msgstr "ce qui est payé n’est pas clair — multipliez plutôt"
 msgid "which {$name}? — write {$example}"
 msgstr "quel {$name} ? — écrivez {$example}"
 
-#: lib/reckon/temporal/uncertain.ex:337
+#: lib/reckon/temporal/uncertain.ex:349
 #, elixir-autogen, icu-format
 msgid "about {$year}"
 msgstr "vers {$year}"

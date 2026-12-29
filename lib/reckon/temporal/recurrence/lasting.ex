@@ -341,7 +341,8 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   end
 
   # `3週間`, whose unit has the word in it.
-  defp marked?([_number, %Token{source: source} | _rest], %{language: :ja}) do
+  defp marked?([_number, %Token{source: source} | _rest], %{language: language})
+       when trait?(language, :particles) do
     String.ends_with?(source, "間")
   end
 
@@ -371,7 +372,8 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   end
 
   # `4-mal`
-  defp amount([number, %Token{value: :minus}, times | _rest], %{language: :de} = context) do
+  defp amount([number, %Token{value: :minus}, times | _rest], %{language: language} = context)
+       when trait?(language, :times_in_one_word) do
     if times?(times, context) do
       counted(count(number, context), :times, 3)
     else
@@ -427,9 +429,12 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   end
 
   # `viermal`
-  defp many_times(said, %{language: :de} = context) do
-    if String.ends_with?(said, "mal") do
-      counted(Lexicon.interval(String.trim_trailing(said, "mal"), context.locale), :times, 1)
+  defp many_times(said, %{language: language} = context)
+       when trait?(language, :times_in_one_word) do
+    ending = Language.fetch!(:lasting_times_ending, language)
+
+    if String.ends_with?(said, ending) do
+      counted(Lexicon.interval(String.trim_trailing(said, ending), context.locale), :times, 1)
     else
       :error
     end

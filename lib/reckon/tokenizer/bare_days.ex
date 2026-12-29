@@ -30,7 +30,7 @@ defmodule Reckon.Tokenizer.BareDays do
 
     cond do
       trait?(language, :particles) and not repeats?(tokens, locale) ->
-        days(linked(tokens, nil), nil, :ja)
+        days(linked(tokens, nil), nil, language)
 
       trait?(language, :particles) ->
         tokens
@@ -260,9 +260,9 @@ defmodule Reckon.Tokenizer.BareDays do
            %Token{source: particle} = last
          ],
          nil,
-         :ja
+         language
        )
-       when day in @days and particle in ["に", "まで"] do
+       when day in @days and particle in ["に", "まで"] and trait?(language, :particles) do
     [on_day(day, [number, unit]), %{last | kind: :word, alternatives: []}]
   end
 
@@ -270,12 +270,12 @@ defmodule Reckon.Tokenizer.BareDays do
   defp days(
          [%Token{value: 1} = one, %Token{source: "日"} = unit, paid | [_, _, _ | _] = rest],
          nil,
-         :ja
+         language
        )
-       when paid.kind in [:number, :currency] do
+       when paid.kind in [:number, :currency] and trait?(language, :particles) do
     {more, last} = Enum.split(rest, -3)
 
-    [one, unit, paid | more] ++ days(last, nil, :ja)
+    [one, unit, paid | more] ++ days(last, nil, language)
   end
 
   # `15日は何曜日`, `15日の午前9時`, `15日の3日後`, `15日まで何日`
@@ -286,9 +286,9 @@ defmodule Reckon.Tokenizer.BareDays do
            %Token{} = particle | rest
          ],
          nil,
-         :ja
+         language
        )
-       when day in @days do
+       when day in @days and trait?(language, :particles) do
     if japanese_day?(particle.source, rest) do
       [on_day(day, [number, unit]), particle | rest]
     else
@@ -431,8 +431,11 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   # `am 15.`, whose point says that it is no number.
-  defp day([%Token{kind: :number, value: day} = number, %Token{source: "."} = point | rest], :de)
-       when day in @days do
+  defp day(
+         [%Token{kind: :number, value: day} = number, %Token{source: "."} = point | rest],
+         language
+       )
+       when day in @days and trait?(language, :ordinals_with_point) do
     if Token.flush?(number, point) do
       {:ok, day, [number, point], rest}
     else
@@ -446,8 +449,9 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   # `hasta el día 15`
-  defp day([%Token{kind: kind, value: "day"} = word | rest], :es) when kind in [:word, :unit] do
-    with {:ok, day, taken, rest} <- day(rest, :es) do
+  defp day([%Token{kind: kind, value: "day"} = word | rest], language)
+       when kind in [:word, :unit] and trait?(language, :day_before_number) do
+    with {:ok, day, taken, rest} <- day(rest, language) do
       {:ok, day, [word | taken], rest}
     end
   end

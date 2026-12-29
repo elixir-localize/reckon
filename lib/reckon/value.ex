@@ -19,7 +19,7 @@ defmodule Reckon.Value do
     sigils: [domain: "answers"]
 
   alias Localize.Unit
-  alias Reckon.Locales
+  alias Reckon.{Locales, Sky}
   alias Reckon.Temporal
   alias Reckon.Temporal.Moment
   alias Reckon.Temporal.Recurrence.DayParts
@@ -33,6 +33,8 @@ defmodule Reckon.Value do
   # How many occurrences of a recurring answer fit in a margin before the list
   # stops being readable.
   @summary_limit 4
+
+  @a_monday ~D[2024-01-01]
 
   @doc """
   Formats a value as a localized string.
@@ -166,11 +168,15 @@ defmodule Reckon.Value do
     {:ok, with_locale(options, fn -> ~t"no" end)}
   end
 
-  # Some answers are words rather than quantities — a weekday's name, and
-  # later an explanation of how a value was read. They are already localized
-  # by whatever produced them.
-  def format(text, _options) when is_binary(text) do
-    {:ok, text}
+  # Any date of that weekday has its name.
+  def format({:weekday, weekday}, options) do
+    @a_monday
+    |> Date.add(weekday - 1)
+    |> Localize.Calendar.localize(:day_of_week, locale: locale_of(options))
+  end
+
+  def format({:moon_phase, angle, illuminated}, options) do
+    {:ok, Sky.phase_in_words(angle, illuminated, Locales.from(options))}
   end
 
   # A date in another calendar. `Localize.Date` reads CLDR's patterns for that
@@ -309,7 +315,8 @@ defmodule Reckon.Value do
           | :temporal_set
           | :window
           | :boolean
-          | :text
+          | :weekday
+          | :moon_phase
           | :unknown
   def kind(%Unit{}) do
     :quantity
@@ -367,8 +374,12 @@ defmodule Reckon.Value do
     :boolean
   end
 
-  def kind(value) when is_binary(value) do
-    :text
+  def kind({:weekday, _weekday}) do
+    :weekday
+  end
+
+  def kind({:moon_phase, _angle, _illuminated}) do
+    :moon_phase
   end
 
   def kind(%Date{}) do
@@ -446,7 +457,7 @@ defmodule Reckon.Value do
     day
   end
 
-  defp in_part(day, part, locale) do
+  defp in_part(day, {part, _from, _before}, locale) do
     "#{day} (#{DayParts.name(part, Locales.from(locale: locale))})"
   end
 

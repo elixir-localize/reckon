@@ -55,7 +55,7 @@ defmodule Reckon.Tokenizer.DayRanges do
   end
 
   # The 5 of `every June 5 until 30 December 2028` has a month of its own.
-  defp after_month?(_text, _first, :ja, _locale) do
+  defp after_month?(_text, _first, language, _locale) when trait?(language, :particles) do
     false
   end
 
@@ -91,7 +91,7 @@ defmodule Reckon.Tokenizer.DayRanges do
     first in 1..31 and last in 1..31 and first < last
   end
 
-  defp month?(_month, :ja, _locale) do
+  defp month?(_month, language, _locale) when trait?(language, :particles) do
     true
   end
 
@@ -118,24 +118,22 @@ defmodule Reckon.Tokenizer.DayRanges do
   defp ending(text, from, language) do
     rest = binary_part(text, from, byte_size(text) - from)
 
-    cond do
-      language == :de -> 1
-      language == :fr and String.starts_with?(rest, "er") -> 2
-      language == :en and Regex.match?(~r/^(?:st|nd|rd|th)/i, rest) -> 2
-      true -> 0
+    case Language.fetch(:day_ranges_ending, language) do
+      {:ok, pattern} -> size(Regex.run(pattern, rest))
+      :error -> 0
     end
   end
 
-  defp written(:de, day, month) do
-    "#{day}. #{month}"
+  defp size(nil) do
+    0
   end
 
-  defp written(:es, day, month) do
-    "#{day} de #{month}"
+  defp size([ending]) do
+    byte_size(ending)
   end
 
-  defp written(_language, day, month) do
-    "#{day} #{month}"
+  defp written(language, day, month) do
+    day <> Language.fetch!(:day_ranges_written, language) <> month
   end
 
   defp slice(text, {start, length}) do

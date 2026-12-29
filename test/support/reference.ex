@@ -129,6 +129,7 @@ defmodule Reckon.Reference do
     },
     ja: %{
       morning: {{:time, 4, 0, 0}, {:time, 12, 0, 0}},
+      afternoon: {{:time, 12, 0, 0}, {:time, 24, 0, 0}},
       evening: {{:time, 16, 0, 0}, {:time, 19, 0, 0}},
       night: {{:time, 19, 0, 0}, {:time, 23, 0, 0}}
     }
@@ -158,7 +159,7 @@ defmodule Reckon.Reference do
   def value({:day_part, part, day}, context) do
     {:days, day, day} = value(day, context)
 
-    {:day_part, part, day}
+    {:day_part, hours(part, context), day}
   end
 
   def value({sign, {:day_part, part, day}, {:quantity, _count, unit} = length}, context)
@@ -168,7 +169,7 @@ defmodule Reckon.Reference do
     else
       {:days, day, day} = value({sign, day, length}, context)
 
-      {:day_part, part, day}
+      {:day_part, hours(part, context), day}
     end
   end
 
@@ -1918,11 +1919,16 @@ defmodule Reckon.Reference do
     end
   end
 
+  # The hours of a part of the day are its own here, by the language of the line.
+  defp hours({name, _from, _before}, context) do
+    Map.fetch!(@parts[Tags.language(context.locale)], name)
+  end
+
   # Each of the times it comes at in a day.
   defp times(date, bounds, context) do
     cond do
       Keyword.has_key?(bounds, :part) ->
-        [timed(date, nil, Map.fetch!(@parts[Tags.language(context.locale)], bounds[:part]))]
+        [timed(date, nil, hours(bounds[:part], context))]
 
       Keyword.has_key?(bounds, :at) ->
         for at <- List.wrap(bounds[:at]), do: timed(date, at, nil)
@@ -2238,7 +2244,13 @@ defmodule Reckon.Reference do
   defp plain(%Tempo{metadata: %{part: part}} = day) do
     {:ok, date} = Tempo.to_date(day)
 
-    {:day_part, part, date}
+    {_name, from, before} = part
+
+    {:day_part, {from, before}, date}
+  end
+
+  defp plain({:weekday, _day} = weekday) do
+    weekday
   end
 
   defp plain(%Reckon.Percentage{value: value}) do

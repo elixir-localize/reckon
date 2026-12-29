@@ -89,7 +89,7 @@ defmodule Reckon.Sheet do
           lines: [Line.t()]
         }
 
-  defstruct locale: :en, prefer_local: false, zone: nil, lines: []
+  defstruct locale: Locales.english(), prefer_local: false, zone: nil, lines: []
 
   @doc """
   Builds and evaluates a sheet from its source text.
@@ -224,8 +224,8 @@ defmodule Reckon.Sheet do
     locale = Locales.from(options)
     clock = clock(Keyword.get(options, :zone), options)
 
-    with {:ok, value, ast} <- Evaluation.value(tree, locale, clock) do
-      Line.answer_of(value, ast, %{
+    with {:ok, value, tree} <- Evaluation.value(tree, locale, clock) do
+      Line.answer_of(value, tree, %{
         locale: locale,
         prefer_local: Keyword.get(options, :prefer_local) == true
       })

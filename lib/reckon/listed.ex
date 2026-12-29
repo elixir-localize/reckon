@@ -7,7 +7,10 @@ defmodule Reckon.Listed do
   # The values are numbers, amounts of money and quantities. `Reckon.Aggregate`
   # works out the answer, as it does for the lines of a sheet.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.Tree.Build
 
   # Between the word and the values.
   @of Language.words(:listed_of)
@@ -35,7 +38,8 @@ defmodule Reckon.Listed do
   end
 
   # `sum of 1 to 10`, `sum of the numbers from 1 to 10`, `1から10までの合計`
-  defp through([%Token{} = from, %Token{source: "から"}, %Token{} = to | rest], :ja) do
+  defp through([%Token{} = from, %Token{source: "から"}, %Token{} = to | rest], language)
+       when trait?(language, :particles) do
     if Enum.all?(rest, &(&1.source == "まで")) do
       whole_numbers(from, to)
     else
@@ -75,7 +79,7 @@ defmodule Reckon.Listed do
   end
 
   # `10と20と30の平均`
-  defp wanted(tokens, :ja, locale) do
+  defp wanted(tokens, language, locale) when trait?(language, :particles) do
     index = Enum.find_index(tokens, &(&1.value == :of_reversed))
 
     if is_nil(index) do
@@ -84,7 +88,7 @@ defmodule Reckon.Listed do
       {values, [_of | words]} = Enum.split(tokens, index)
       name = Enum.map_join(words, & &1.source)
 
-      with {:ok, wanted} <- named(String.trim_trailing(name, "は"), :ja, locale) do
+      with {:ok, wanted} <- named(String.trim_trailing(name, "は"), language, locale) do
         {:ok, wanted, values}
       end
     end
@@ -149,16 +153,16 @@ defmodule Reckon.Listed do
 
   defp one([%Token{value: :minus} | rest]) do
     with {:ok, value, rest} <- one(rest) do
-      {:ok, {:neg, value}, rest}
+      {:ok, Build.negated(value), rest}
     end
   end
 
   defp one([%Token{kind: :number} = number, %Token{kind: :unit} = unit | rest]) do
-    {:ok, {:binary, :mul, {:number, number.value}, {:unit, unit.value}}, rest}
+    {:ok, Build.quantity(number.value, unit.value), rest}
   end
 
   defp one([%Token{kind: kind, value: value} | rest]) when kind in [:number, :money] do
-    {:ok, {kind, value}, rest}
+    {:ok, Build.amount(value), rest}
   end
 
   defp one(_tokens) do
@@ -171,7 +175,7 @@ defmodule Reckon.Listed do
   end
 
   defp together(:product, [first | rest]) do
-    {:ok, Enum.reduce(rest, first, &{:binary, :mul, &2, &1})}
+    {:ok, Enum.reduce(rest, first, &Build.operation(:mul, &2, &1))}
   end
 
   defp together(wanted, nodes) do

@@ -40,6 +40,7 @@ defmodule Reckon.Finance do
   """
 
   alias Reckon.{Lexicon, Percentage, Token}
+  alias Reckon.Tree.Build
 
   @periods_per_year %{
     daily: 365,
@@ -85,7 +86,7 @@ defmodule Reckon.Finance do
 
   """
   @spec match([Token.t()], Reckon.Locales.tag()) ::
-          {:ok, {:finance, atom(), slots()}} | :error
+          {:ok, Reckon.Tree.t()} | :error
   def match(tokens, locale) when is_list(tokens) do
     words = Enum.flat_map(tokens, &String.split(String.downcase(&1.source)))
     vocabulary = Lexicon.finance(locale)
@@ -102,7 +103,7 @@ defmodule Reckon.Finance do
         frequency: frequency(words, vocabulary) || paid(kind)
       }
 
-      {:ok, {:finance, kind, slots}}
+      {:ok, Build.finance(kind, slots)}
     end
   end
 
@@ -262,7 +263,7 @@ defmodule Reckon.Finance do
 
   ### Arguments
 
-  * `kind` is the calculation, from `match/1`.
+  * `kind` is the calculation, as a `{:finance, kind, amounts}` tree has it.
 
   * `slots` are the principal, rate, term and compounding frequency.
 
@@ -275,10 +276,13 @@ defmodule Reckon.Finance do
 
   ### Example
 
-      iex> {:ok, english} = Reckon.Locales.resolve("en")
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("$1,000 after 2 years at 5%", locale: english)
-      iex> {:ok, {:finance, kind, slots}} = Reckon.Finance.match(tokens, english)
-      iex> {:ok, money} = Reckon.Finance.evaluate(kind, slots)
+      iex> slots = %{
+      ...>   principal: Money.new(:USD, 1000),
+      ...>   rate: Reckon.Percentage.new(5),
+      ...>   years: 2,
+      ...>   compounding: :annually
+      ...> }
+      iex> {:ok, money} = Reckon.Finance.evaluate(:future_value, slots)
       iex> Money.equal?(money, Money.new(:USD, "1102.50"))
       true
 

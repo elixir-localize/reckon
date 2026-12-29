@@ -96,7 +96,7 @@ defmodule Reckon.Temporal.Zones do
   # German, `BST` in British English, `AEST` in Australian.
   defp written_as_zone(name, locale) do
     if Regex.match?(@zone_shaped, name) do
-      [:en, locale]
+      [Locales.english(), locale]
       |> Enum.uniq()
       |> Enum.find_value(:error, &named_zone(name, &1))
     else

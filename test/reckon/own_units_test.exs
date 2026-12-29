@@ -4,7 +4,6 @@ defmodule Reckon.OwnUnitsTest do
   import Reckon.Answers
 
   alias Localize.Unit
-  alias Reckon.OwnUnits
 
   doctest Reckon.OwnUnits
 

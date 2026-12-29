@@ -6,6 +6,7 @@ defmodule Reckon.Language.Japanese do
   traits(
     so: [:particles, :unspaced, :kanji, :metric_horsepower],
     not_so: [
+      :day_before_number,
       :for_is_times,
       :hour_of_a_place,
       :capital_nouns,
@@ -28,7 +29,20 @@ defmodule Reckon.Language.Japanese do
       :quarter_in_t,
       :month_before_day,
       :a_begins_a_sentence,
-      :side_before_day
+      :side_before_day,
+      :am_and_pm,
+      :hour_in_h,
+      :ordinals_with_point,
+      :on_is_am,
+      :point_after_at,
+      :times_in_one_word,
+      :edge_after_period,
+      :edge_has_of,
+      :day_and_length,
+      :day_and_weeks,
+      :day_in_a_length,
+      :genitive_periods,
+      :elided_articles
     ]
   )
 
@@ -95,6 +109,7 @@ defmodule Reckon.Language.Japanese do
   table(:relative_at, ~w(の))
   table(:relative_not_on_a_day, ~w(は))
   none(:tokenizer_not_inches)
+  none(:tokenizer_time_of_city)
   none(:around_amounts_of_things)
   none(:around_amounts_linking)
   none(:bare_days_another_article)
@@ -611,6 +626,8 @@ defmodule Reckon.Language.Japanese do
   ])
 
   table(:clock_words_before_dash, ~r/(?<!\d)(\d{1,2})時(?:([0-5]?\d)分|半)(?=\s*[-–—−~〜～]\s*\d)/u)
+  none(:clock_words_before_count)
+  none(:clock_words_before_tomorrow)
 
   none(:clock_words_bare_hours)
   none(:clock_words_mornings)
@@ -677,6 +694,7 @@ defmodule Reckon.Language.Japanese do
   none(:day_parts_plural)
 
   none(:day_parts_every)
+  none(:day_parts_day_and_part)
 
   # Reckon.Temporal.Recurrence.Distance
 
@@ -712,6 +730,7 @@ defmodule Reckon.Language.Japanese do
   none(:habits_weekends)
 
   none(:habits_weekend_days)
+  none(:habits_daily)
 
   # Reckon.Temporal.Recurrence.Hourly
 
@@ -728,6 +747,7 @@ defmodule Reckon.Language.Japanese do
   table(:lasting_times, ~w(回))
 
   none(:lasting_in_a_word)
+  none(:lasting_times_ending)
 
   # Reckon.Temporal.Recurrence.PeriodEnds
 
@@ -746,10 +766,12 @@ defmodule Reckon.Language.Japanese do
   table(:period_ends_bridges, ~w(の))
 
   table(:period_ends_weekend_days, ["土曜日", "と", "日曜日"])
+  none(:period_ends_one_word)
 
   # Reckon.Temporal.Recurrence.YearDays
 
   table(:year_days_until, "から")
+  none(:year_days_until_a_year)
 
   # Reckon.Temporal.Remaining
 
@@ -806,6 +828,7 @@ defmodule Reckon.Language.Japanese do
   table(:around_amounts_portions, [])
 
   table(:around_amounts_unclear, [])
+  none(:around_amounts_each_for)
 
   # Reckon.Tokenizer.BareDays
 
@@ -849,7 +872,13 @@ defmodule Reckon.Language.Japanese do
   none(:day_ranges_month_last)
 
   none(:decade_years)
+  none(:decade_ending)
+  none(:decade_links)
   table(:day_ranges_to, "から")
+
+  # What stands between a day and its month.
+  table(:day_ranges_written, " ")
+  none(:day_ranges_ending)
 
   # Reckon.Tokenizer.EverydayUnits
 
@@ -859,6 +888,9 @@ defmodule Reckon.Language.Japanese do
   table(:everyday_units_asking, [["=", "?"]])
 
   table(:everyday_units_unknown, ~w(畳))
+  none(:everyday_units_metric)
+  none(:everyday_units_stones)
+  none(:everyday_units_at_speed)
 
   # Reckon.Tokenizer.Elisions
 
@@ -877,6 +909,15 @@ defmodule Reckon.Language.Japanese do
   none(:from_day_in)
   none(:from_day_in_year)
   none(:from_day_from_now)
+  none(:from_day_openings)
+  none(:from_day_week_further)
+  none(:from_day_week_prefixes)
+  none(:from_day_next_to_last)
+  none(:from_day_weeks_in)
+  none(:from_day_articles)
+  none(:from_day_inside)
+  none(:from_day_ago)
+  none(:from_day_weeks)
 
   # Reckon.Tokenizer.HalvedMonths
 
@@ -895,7 +936,10 @@ defmodule Reckon.Language.Japanese do
   table(:moments_at, ~w(の))
 
   none(:moments_hour_articles)
+  none(:moments_hour_of_day)
   table(:moments_on, [])
+  none(:moments_middle_articles)
+  none(:moments_tomorrow)
 
   # Reckon.Tokenizer.MoneyPeriods
 
@@ -921,6 +965,7 @@ defmodule Reckon.Language.Japanese do
   # Reckon.Tokenizer.OutOf
 
   table(:out_of_words, [["中"], ["のう", "ち"], ["の", "うち"]])
+  none(:out_of_by)
 
   # Reckon.Tokenizer.PartsOfDay
 
@@ -943,6 +988,8 @@ defmodule Reckon.Language.Japanese do
   table(:parts_of_day_articles, [])
 
   table(:parts_of_day_beside, [])
+  none(:parts_of_day_compound)
+  none(:parts_of_day_up_to)
 
   # Reckon.Tokenizer.PerThing
 
@@ -970,16 +1017,20 @@ defmodule Reckon.Language.Japanese do
   })
 
   none(:period_edges_after_words)
+  none(:period_edges_after_unit)
 
   # Reckon.Tokenizer.PeriodParts
 
   table(:period_parts_bridges, ~w(の))
 
   table(:period_parts_quarters, ["Q"])
+  none(:period_parts_week_of_month)
+  none(:period_parts_calendar_weeks)
 
   # Reckon.Tokenizer.Places
 
   table(:places_questions, {[], []})
+  none(:places_time)
 
   # Reckon.Tokenizer.Remainders
 
@@ -1009,6 +1060,7 @@ defmodule Reckon.Language.Japanese do
   # Reckon.Tokenizer.Sentence
 
   none(:sentence_numbered)
+  none(:sentence_small_a)
 
   # Reckon.Tokenizer.SeveralPlaces
 
@@ -1036,10 +1088,14 @@ defmodule Reckon.Language.Japanese do
   none(:short_dates_months)
 
   none(:short_dates_after_day)
+  none(:short_dates_month_names)
+  none(:short_dates_weekdays)
 
   # Reckon.Tokenizer.SmallChange
 
   table(:small_change_hundredths, %{"セント" => [:USD]})
+  none(:small_change_thousands)
+  none(:small_change_everyday)
 
   # Reckon.Tokenizer.Spelled
 
@@ -1048,6 +1104,9 @@ defmodule Reckon.Language.Japanese do
   none(:spelled_ways_next)
 
   none(:spelled_between)
+  none(:spelled_clock_before)
+  none(:spelled_half_to)
+  none(:spelled_hundreds)
 
   # Reckon.Tokenizer.SpokenSums
 
@@ -1088,6 +1147,8 @@ defmodule Reckon.Language.Japanese do
   none(:told_sums_told)
 
   none(:spoken_sums_plus_minus)
+  none(:spoken_sums_decade_articles)
+  none(:spoken_sums_there_is_left)
   table(:told_sums_compared, %{})
 
   # Reckon.Trip
@@ -1115,7 +1176,23 @@ defmodule Reckon.Language.Japanese do
 
   # Reckon.Tokenizer.WrittenOrdinals
 
-  none(:written_ordinals_first)
-
   none(:written_ordinals_suffixes)
+  none(:written_ordinals_tens)
+  none(:written_ordinals_of_number)
+  none(:occasions_plural_ending)
+
+  # Days of a month one after another: what opens them, how each ends, by its number or
+  # as the rest do, and what joins them.
+  table(:month_day_spans_written, {"", %{}, "日", "と"})
+
+  none(:weekday_on_day_at)
+  none(:weekday_on_day_articles)
+
+  # The units that Reckon has and CLDR has not, as an amount of each is written.
+  table(:own_units_written, %{
+    "metric-horsepower" => %{other: "{0} PS"},
+    "tsubo" => %{other: "{0} 坪"},
+    "sho-jp" => %{other: "{0} 升"},
+    "go-jp" => %{other: "{0} 合"}
+  })
 end

@@ -8,7 +8,7 @@ defmodule Reckon.Tree.Evaluation do
   alias Localize.Unit
   alias Reckon.{Evaluator, Locales, Tree}
   alias Reckon.Temporal.Holidays
-  alias Reckon.Tree.{Lowering, Period}
+  alias Reckon.Tree.{Fields, Period}
 
   @type clock :: [reference_datetime: DateTime.t(), reference_date: Date.t()]
 
@@ -25,14 +25,11 @@ defmodule Reckon.Tree.Evaluation do
 
   @doc false
   @spec value(term(), Locales.tag(), clock()) ::
-          {:ok, Evaluator.value(), Reckon.Parser.ast()} | {:error, term()}
+          {:ok, Evaluator.value(), Tree.t()} | {:error, term()}
   def value(tree, locale, clock) do
-    context = %{locale: locale, today: Keyword.fetch!(clock, :reference_date)}
-
     with :ok <- tree(tree, locale),
-         ast = Lowering.to_ast(whole(tree), context),
-         {:ok, value} <- Evaluator.eval(ast, %{}, [{:locale, locale} | clock]) do
-      {:ok, value, ast}
+         {:ok, value} <- Evaluator.eval(whole(tree), %{}, [{:locale, locale} | clock]) do
+      {:ok, value, tree}
     end
   end
 
@@ -123,7 +120,7 @@ defmodule Reckon.Tree.Evaluation do
   end
 
   defp wrong({kind, unit, moment}, _locale) when kind in @counts do
-    needs(Lowering.moment?(moment)) || (unit != :length && unit(unit)) || nil
+    needs(Fields.moment?(moment)) || (unit != :length && unit(unit)) || nil
   end
 
   defp wrong({kind, _name, moment}, _locale) when kind in @of_named do
@@ -193,7 +190,7 @@ defmodule Reckon.Tree.Evaluation do
 
   # A day by the calendar, which one of the sun or the moon is not.
   defp day?(moment) do
-    Lowering.moment?(moment) and not time_alone?(moment) and not sky?(moment)
+    Fields.moment?(moment) and not time_alone?(moment) and not sky?(moment)
   end
 
   defp sky?(tree) do

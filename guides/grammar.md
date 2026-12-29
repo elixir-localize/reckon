@@ -9251,7 +9251,7 @@ A part of a weekday of every week, whose hours are those of the language.
 * **Japanese** — where `part` is `:morning`, `毎週{day}[の]朝`; where `part` is `:evening`, `毎週{day}[の]夕方`.
 
 ```elixir
-{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]], [part: {:slot, :part}]}
+{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]], [part: {:hours, {:slot, :part}}]}
 ```
 
 ### `every_weekday_at_night`
@@ -9271,7 +9271,7 @@ The night of a weekday of every week, which ends on the next day.
 * **Japanese** — `毎週金曜日[の]夜`.
 
 ```elixir
-{:repeat, {1, "week"}, [weekdays: [nil: 5]], [part: :night]}
+{:repeat, {1, "week"}, [weekdays: [nil: 5]], [part: {:hours, :night}]}
 ```
 
 ### `every_afternoon`
@@ -9291,7 +9291,7 @@ The afternoon of every day.
 * **Japanese** — not said: `毎昼` is not a word, and `昼` is the middle of the day.
 
 ```elixir
-{:repeat, {1, "day"}, [], [part: :afternoon]}
+{:repeat, {1, "day"}, [], [part: {:hours, :afternoon}]}
 ```
 
 ### `every_evening_at`
@@ -10103,7 +10103,7 @@ A part of the next weekday of a name, which names no hour.
 * **Japanese** — where `part` is `:morning`, `{day}[の]朝`; where `part` is `:afternoon`, `{day}[の]午後`; where `part` is `:evening`, `{day}[の]夕方`.
 
 ```elixir
-{:day_part, {:slot, :part}, {:weekday, :coming, {:slot, :day}}}
+{:day_part, {:hours, {:slot, :part}}, {:weekday, :coming, {:slot, :day}}}
 ```
 
 ### `weekday_night`
@@ -10123,7 +10123,7 @@ The night of a weekday, which ends on the next day.
 * **Japanese** — `金曜日[の]夜`.
 
 ```elixir
-{:day_part, :night, {:weekday, :coming, 5}}
+{:day_part, {:hours, :night}, {:weekday, :coming, 5}}
 ```
 
 ### `near_day_in_a_part`
@@ -10147,7 +10147,7 @@ A part of a day named from today.
 * **Japanese** — where `day` is `-1` and `part` is `:morning`, `昨日[の]朝`; where `day` is `-1` and `part` is `:night`, `(昨夜|昨晩)`, `昨日[の]夜`; where `day` is `0` and `part` is `:morning`, `今朝`, `今日[の]朝`; where `day` is `0` and `part` is `:night`, `(今夜|今晩)`, `今日[の]夜`; where `day` is `1` and `part` is `:morning`, `(明日の朝|明朝)`; where `day` is `1` and `part` is `:night`, `(明日の夜|明晩)`.
 
 ```elixir
-{:day_part, {:slot, :part}, {:relative, :day, {:slot, :day}}}
+{:day_part, {:hours, {:slot, :part}}, {:relative, :day, {:slot, :day}}}
 ```
 
 ### `date_in_a_part`
@@ -10169,7 +10169,7 @@ A part of a date.
 * **Japanese** — where `part` is `:morning`, `6月7日[の]朝`; where `part` is `:evening`, `6月7日[の]夕方`.
 
 ```elixir
-{:day_part, {:slot, :part}, {:date, :nearest, 6, 7}}
+{:day_part, {:hours, {:slot, :part}}, {:date, :nearest, 6, 7}}
 ```
 
 ### `holiday_in_a_part`
@@ -10189,7 +10189,7 @@ A part of a holiday.
 * **Japanese** — `クリスマスの朝`.
 
 ```elixir
-{:day_part, :morning, {:holiday, :nearest, "Christmas Day"}}
+{:day_part, {:hours, :morning}, {:holiday, :nearest, "Christmas Day"}}
 ```
 
 ### `weekday_to_weekday`
@@ -10229,7 +10229,7 @@ A part of a weekday of every June.
 * **Japanese** — `6月の第1月曜日の朝`.
 
 ```elixir
-{:repeat, {1, "year"}, [weekdays: [{1, 1}], months: [6]], [part: :morning]}
+{:repeat, {1, "year"}, [weekdays: [{1, 1}], months: [6]], [part: {:hours, :morning}]}
 ```
 
 ### `morning_after`
@@ -10249,7 +10249,8 @@ The morning of the day after another.
 * **Japanese** — `クリスマスの(翌朝|次の朝|翌日の朝)`.
 
 ```elixir
-{:add, {:day_part, :morning, {:holiday, :nearest, "Christmas Day"}}, {:quantity, 1, "day"}}
+{:add, {:day_part, {:hours, :morning}, {:holiday, :nearest, "Christmas Day"}},
+ {:quantity, 1, "day"}}
 ```
 
 ### `night_before`
@@ -10269,7 +10270,8 @@ The night of the day before another.
 * **Japanese** — `クリスマス[の](前夜|前の晩|前日の夜|前の日の夜)`.
 
 ```elixir
-{:sub, {:day_part, :night, {:holiday, :nearest, "Christmas Day"}}, {:quantity, 1, "day"}}
+{:sub, {:day_part, {:hours, :night}, {:holiday, :nearest, "Christmas Day"}},
+ {:quantity, 1, "day"}}
 ```
 
 ### `several_mornings`
@@ -10289,7 +10291,7 @@ A part of several weekdays of every week.
 * **Japanese** — `毎週末の朝`.
 
 ```elixir
-{:repeat, {1, "week"}, [weekdays: [nil: 6, nil: 7]], [part: :morning]}
+{:repeat, {1, "week"}, [weekdays: [nil: 6, nil: 7]], [part: {:hours, :morning}]}
 ```
 
 ### `workday_mornings`
@@ -10309,7 +10311,8 @@ A part of every day of work.
 * **Japanese** — `平日の朝`.
 
 ```elixir
-{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]], [part: :morning]}
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]],
+ [part: {:hours, :morning}]}
 ```
 
 ### `part_days_from_a_day`
@@ -10329,7 +10332,7 @@ A part of the day that is some days from another.
 * **Japanese** — `6月7日の3日前の(晩|夜)`.
 
 ```elixir
-{:sub, {:day_part, :night, {:date, :nearest, 6, 7}}, {:quantity, 3, "day"}}
+{:sub, {:day_part, {:hours, :night}, {:date, :nearest, 6, 7}}, {:quantity, 3, "day"}}
 ```
 
 ### `evening_at`
@@ -10569,7 +10572,7 @@ The days until a day, of which a part was named.
 * **Japanese** — `月曜日の朝まで何日`.
 
 ```elixir
-{:until, "day", {:day_part, :morning, {:weekday, :coming, 1}}}
+{:until, "day", {:day_part, {:hours, :morning}, {:weekday, :coming, 1}}}
 ```
 
 ### `days_from_a_part`
@@ -10589,7 +10592,7 @@ Days from a part of a day, which is the same part of another.
 * **Japanese** — `月曜日の朝 + 3日`.
 
 ```elixir
-{:add, {:day_part, :morning, {:weekday, :coming, 1}}, {:quantity, 3, "day"}}
+{:add, {:day_part, {:hours, :morning}, {:weekday, :coming, 1}}, {:quantity, 3, "day"}}
 ```
 
 ### `from_part_to_part`
@@ -10609,8 +10612,8 @@ The days from a part of one day to a part of another.
 * **Japanese** — `月曜日の朝から水曜日の夕方`.
 
 ```elixir
-{:span, {:day_part, :morning, {:weekday, :coming, 1}},
- {:day_part, :evening, {:weekday, :coming, 3}}}
+{:span, {:day_part, {:hours, :morning}, {:weekday, :coming, 1}},
+ {:day_part, {:hours, :evening}, {:weekday, :coming, 3}}}
 ```
 
 ### `month_that_repeats`

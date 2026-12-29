@@ -11,7 +11,10 @@ defmodule Reckon.Tokenizer.PeriodEdges do
   # This runs after `Reckon.Tokenizer.PeriodParts`, which makes one token of
   # `the second quarter of 2027`.
 
+  import Reckon.Language, only: [said?: 3, trait?: 2]
+
   alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.Temporal.Week
   alias Reckon.Tokenizer.PeriodParts
 
   @units %{"week" => :week, "month" => :month, "quarter" => :quarter, "year" => :year}
@@ -79,7 +82,7 @@ defmodule Reckon.Tokenizer.PeriodEdges do
   # `every Monday until the end of the month`: what a repeat runs to is an edge
   # like any other, where the rest of the line says what is repeated and
   # `Reckon.Temporal.Recurrence.PeriodEnds` reads it.
-  defp repeated(tokens, :ja, context) do
+  defp repeated(tokens, language, context) when trait?(language, :particles) do
     index = Enum.find_index(tokens, &(&1.source in ["まで", "から"]))
 
     if is_nil(index) do
@@ -273,23 +276,24 @@ defmodule Reckon.Tokenizer.PeriodEdges do
   defp part(
          [%Token{kind: :number, value: year}, %Token{source: "年初"}, %Token{source: "め"} | _rest],
          _before,
-         %{language: :ja}
+         %{language: language}
        )
-       when year in @years do
+       when year in @years and trait?(language, :particles) do
     {:ok, {:stretch, :early, in_year(year)}, 3}
   end
 
   defp part([%Token{kind: :number, value: year}, %Token{source: source} | _rest], _before, %{
-         language: :ja
+         language: language
        })
-       when year in @years and source in ["年初", "年末"] do
-    {_year, position} = Language.fetch!(:period_edges_one_word, :ja)[source]
+       when year in @years and source in ["年初", "年末"] and trait?(language, :particles) do
+    {_year, position} = Language.fetch!(:period_edges_one_word, language)[source]
 
     {:ok, {:period_day, in_year(year), position}, 2}
   end
 
   # The period comes first in Japanese, `来月の初め`.
-  defp part([%Token{kind: :temporal} = period | rest], _before, %{language: :ja} = context) do
+  defp part([%Token{kind: :temporal} = period | rest], _before, %{language: language} = context)
+       when trait?(language, :particles) do
     {possessive, named} = Enum.split_while(rest, &(&1.value == :of_reversed))
 
     with {:ok, period} <- period(period, context),
@@ -316,7 +320,8 @@ defmodule Reckon.Tokenizer.PeriodEdges do
   end
 
   # `6月の月末` has its month before it, and `月末の売上` is about the sales.
-  defp in_one_word(_unit, _position, %Token{}, _rest, %{language: :ja}) do
+  defp in_one_word(_unit, _position, %Token{}, _rest, %{language: language})
+       when trait?(language, :particles) do
     :error
   end
 
@@ -329,8 +334,10 @@ defmodule Reckon.Tokenizer.PeriodEdges do
   end
 
   # `month end`, `year end`
-  defp after_unit(%Token{kind: :unit, value: unit}, [%Token{source: "end"} | _], %{language: :en})
-       when is_map_key(@units, unit) do
+  defp after_unit(%Token{kind: :unit, value: unit}, [%Token{source: edge} | _], %{
+         language: language
+       })
+       when is_map_key(@units, unit) and said?(language, edge, :period_edges_after_unit) do
     {:ok, {:period_day, {Map.fetch!(@units, unit), 0}, -1}, 2}
   end
 
@@ -365,7 +372,8 @@ defmodule Reckon.Tokenizer.PeriodEdges do
     :error
   end
 
-  defp bridged(part, 0, %Token{kind: :number}, %{language: :en}) when is_integer(part) do
+  defp bridged(part, 0, %Token{kind: :number}, %{language: language})
+       when is_integer(part) and trait?(language, :edge_has_of) do
     :error
   end
 
@@ -426,7 +434,7 @@ defmodule Reckon.Tokenizer.PeriodEdges do
   end
 
   defp this(:week, context) do
-    {:week, 0, PeriodParts.first_day(context.locale)}
+    {:week, 0, Week.first_day(context.locale)}
   end
 
   defp this(unit, _context) do

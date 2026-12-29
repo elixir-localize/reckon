@@ -11,17 +11,17 @@ msgstr ""
 "Language: ja\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: lib/reckon/value.ex:166
+#: lib/reckon/value.ex:168
 #, elixir-autogen, icu-format
 msgid "no"
 msgstr "いいえ"
 
-#: lib/reckon/value.ex:162
+#: lib/reckon/value.ex:164
 #, elixir-autogen, icu-format
 msgid "yes"
 msgstr "はい"
 
-#: lib/reckon/value.ex:507
+#: lib/reckon/value.ex:518
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ""
@@ -92,47 +92,47 @@ msgstr "その日、そこでは月の出がありません"
 msgid "the moon does not set there that day"
 msgstr "その日、そこでは月の入りがありません"
 
-#: lib/reckon/sky.ex:440
+#: lib/reckon/sky.ex:423
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr "上弦の月"
 
-#: lib/reckon/sky.ex:448
+#: lib/reckon/sky.ex:431
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr "満月"
 
-#: lib/reckon/sky.ex:456
+#: lib/reckon/sky.ex:439
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr "下弦の月"
 
-#: lib/reckon/sky.ex:432
+#: lib/reckon/sky.ex:415
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr "新月"
 
-#: lib/reckon/sky.ex:460
+#: lib/reckon/sky.ex:443
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr "有明月"
 
-#: lib/reckon/sky.ex:452
+#: lib/reckon/sky.ex:435
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr "十六夜月"
 
-#: lib/reckon/sky.ex:436
+#: lib/reckon/sky.ex:419
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr "三日月"
 
-#: lib/reckon/sky.ex:444
+#: lib/reckon/sky.ex:427
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr "十三夜月"
 
-#: lib/reckon/sky.ex:418
+#: lib/reckon/sky.ex:401
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · 輝面比 {$lit}"
@@ -237,7 +237,7 @@ msgstr "支払う回数がはっきりしません。掛け算にしてくださ
 msgid "which {$name}? — write {$example}"
 msgstr "どの{$name}ですか — {$example} のように書いてください"
 
-#: lib/reckon/temporal/uncertain.ex:337
+#: lib/reckon/temporal/uncertain.ex:349
 #, elixir-autogen, icu-format
 msgid "about {$year}"
 msgstr "{$year}頃"

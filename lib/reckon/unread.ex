@@ -20,19 +20,8 @@ defmodule Reckon.Unread do
     true
   end
 
-  def same?({:ok, {:workdays, kind, slots}}, {:workdays, kind, others}) do
-    Map.delete(slots, :said) == Map.delete(others, :said) or
-      (is_map_key(slots, :to) and ends(slots) == ends(others))
-  end
-
   def same?(_read, _node) do
     false
-  end
-
-  # The days as they were said, which are resolved only where nothing else is on
-  # the line.
-  defp ends(slots) do
-    Map.get_lazy(slots, :said, fn -> {Map.get(slots, :from), Map.get(slots, :to)} end)
   end
 
   # The value, and what may be left of the line without it: `前` ends a phrase of

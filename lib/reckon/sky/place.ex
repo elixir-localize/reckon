@@ -431,7 +431,7 @@ defmodule Reckon.Sky.Place do
     nil
   end
 
-  defp example(name, region, :ja) do
+  defp example(name, region, language) when trait?(language, :particles) do
     region <> "の" <> name
   end
 

@@ -1372,7 +1372,7 @@ defmodule Reckon.Temporal do
 
   @doc false
   # The part of the day that a day was given with, `Monday morning`.
-  @spec part(Tempo.t()) :: DayParts.part() | nil
+  @spec part(Tempo.t()) :: DayParts.hours() | nil
   def part(%Tempo{metadata: metadata}) do
     Map.get(metadata, :part)
   end
@@ -1381,7 +1381,7 @@ defmodule Reckon.Temporal do
     ""
   end
 
-  defp in_words_of_part(part, locale) do
+  defp in_words_of_part({part, _from, _before}, locale) do
     " (#{DayParts.name(part, locale)})"
   end
 

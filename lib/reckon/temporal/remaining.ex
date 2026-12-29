@@ -7,7 +7,10 @@ defmodule Reckon.Temporal.Remaining do
   # Days are counted to the last day of the period, so none are left on it, and
   # hours to the moment that the period is over.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.Tree.Build
 
   @marks ["?", "？"]
 
@@ -36,7 +39,7 @@ defmodule Reckon.Temporal.Remaining do
   }
 
   @doc false
-  @spec match([Token.t()], keyword()) :: {:ok, {:countdown, :between, map()}} | :error
+  @spec match([Token.t()], keyword()) :: {:ok, Reckon.Tree.t()} | :error
   def match(tokens, options) do
     locale = Keyword.fetch!(options, :locale)
     tokens = Enum.reject(tokens, &(&1.source in @marks))
@@ -54,7 +57,8 @@ defmodule Reckon.Temporal.Remaining do
     word in Language.get(:remaining_left, Locales.language(locale), ["残り"])
   end
 
-  defp left([%Token{kind: :temporal} = period | rest], :ja, _locale) do
+  defp left([%Token{kind: :temporal} = period | rest], language, _locale)
+       when trait?(language, :particles) do
     asked =
       rest
       |> Enum.map_join(& &1.source)
@@ -65,7 +69,7 @@ defmodule Reckon.Temporal.Remaining do
     end
   end
 
-  defp left(_tokens, :ja, _locale) do
+  defp left(_tokens, language, _locale) when trait?(language, :particles) do
     :error
   end
 
@@ -136,6 +140,6 @@ defmodule Reckon.Temporal.Remaining do
   end
 
   defp slots(unit, to) do
-    {:ok, {:countdown, :between, %{unit: unit, from: nil, to: to, either?: false}}}
+    {:ok, {:until, unit, Build.moment(to)}}
   end
 end

@@ -98,12 +98,8 @@ defmodule Reckon.Tokenizer.Sentence do
   end
 
   # `A 9 heures`, whose capital goes without its accent.
-  defp small(:fr) do
-    "à"
-  end
-
-  defp small(_language) do
-    "a"
+  defp small(language) do
+    Language.fetch!(:sentence_small_a, language)
   end
 
   defp last(text, locale) do
@@ -167,7 +163,7 @@ defmodule Reckon.Tokenizer.Sentence do
   end
 
   # `jeden 15.`, and not `Montag um 9.`
-  defp ordinal?(word, before, :de) do
+  defp ordinal?(word, before, language) when trait?(language, :ordinals_with_point) do
     Regex.match?(@day, word) and
       (not Regex.match?(@at, before) or
          (Regex.match?(@day_and_month, word) and not Regex.match?(@at_a_time, before)))

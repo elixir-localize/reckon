@@ -56,7 +56,12 @@ defmodule Reckon.Grammar do
     World
   }
 
+  alias Reckon.Temporal.Recurrence.DayParts
+
   @languages Reckon.Language.codes()
+
+  # The locale of each language, validated once, while compiling.
+  @tags Map.new(@languages, &{&1, Localize.LanguageTag.new!(Atom.to_string(&1))})
 
   @typedoc "The values of a rule's slots."
   @type slots :: %{atom() => term()}
@@ -73,7 +78,8 @@ defmodule Reckon.Grammar do
 
   * `:said` has the templates of each language.
 
-  * `:tree` is the tree, with `{:slot, name}` where a slot's own tree goes. It is
+  * `:tree` is the tree, with `{:slot, name}` where a slot's own tree goes, and
+    `{:hours, part}` where a part of the day goes with the hours of the language. It is
     a list of pairs where the tree's shape depends on the slots.
 
   """
@@ -319,10 +325,32 @@ defmodule Reckon.Grammar do
   def tree(%{tree: tree} = rule, slots, language) do
     kinds = Map.new(rule.slots, fn {name, {kind, _values}} -> {name, kind} end)
 
-    filled(tree, fn
+    tree
+    |> filled(fn
       {:name, name} -> hd(Words.said(:name, name, language, nil))
       name -> Words.tree(kinds[name], slots[name])
     end)
+    |> with_hours(language)
+  end
+
+  # A part of the day has the hours of the language.
+  defp with_hours({:hours, part}, language) do
+    DayParts.hours(part, Map.fetch!(@tags, language))
+  end
+
+  defp with_hours(tuple, language) when is_tuple(tuple) do
+    tuple
+    |> Tuple.to_list()
+    |> with_hours(language)
+    |> List.to_tuple()
+  end
+
+  defp with_hours(list, language) when is_list(list) do
+    Enum.map(list, &with_hours(&1, language))
+  end
+
+  defp with_hours(term, _language) do
+    term
   end
 
   defp filled({:slot, name}, fill) do

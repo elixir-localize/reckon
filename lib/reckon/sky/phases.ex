@@ -12,6 +12,7 @@ defmodule Reckon.Sky.Phases do
   alias Reckon.{Language, Locales, Temporal, Token}
   alias Reckon.Sky.Day
   alias Reckon.Temporal.{Moment, Window}
+  alias Reckon.Tree.Build
 
   @phases %{new_moon: 0, first_quarter: 90, full_moon: 180, last_quarter: 270}
 
@@ -26,15 +27,15 @@ defmodule Reckon.Sky.Phases do
   end
 
   @doc false
-  @spec match([Token.t()], Locales.tag()) :: {:ok, Reckon.Sky.node_type()} | :error
+  @spec match([Token.t()], Locales.tag()) :: {:ok, Reckon.Tree.t()} | :error
   def match(tokens, locale) do
     language = Locales.language(locale)
     {counted, tokens} = counted(tokens, locale)
     {dates, words} = Enum.split_with(tokens, &(&1.kind == :temporal))
 
     with {:ok, event} <- asked(Enum.map(words, &String.downcase(&1.source)), language),
-         {:ok, date} <- one(counted ++ Enum.map(dates, & &1.value)) do
-      {:ok, {:sky, event, %{date: date, zone: nil, locale: locale}}}
+         {:ok, date} <- one(counted ++ Enum.map(dates, &Build.moment(&1.value))) do
+      {:ok, {:sky, event, date, nil}}
     end
   end
 
@@ -104,7 +105,7 @@ defmodule Reckon.Sky.Phases do
     end)
   end
 
-  defp split(line, :ja) do
+  defp split(line, language) when trait?(language, :particles) do
     line
     |> String.split()
     |> Enum.flat_map(&String.split(&1, ~r/(?=の|は|が)|(?<=の|は|が)/u, trim: true))

@@ -17,7 +17,8 @@ defmodule Reckon.Language do
 
   * Say of every trait that it names whether it is `:so` or `:not_so`, such as whether
     words are written with no space between them. A general feature of a language is a
-    trait, and the engine asks for that and not for the language.
+    trait, and the engine asks for that and not for the language. No other module names
+    a language, which a test holds.
 
   * Give the rules of `Reckon.Grammar` their phrases in it. The tests hold every law
     for each language in the list.
@@ -90,6 +91,32 @@ defmodule Reckon.Language do
     quote do
       unquote(language) in unquote(codes)
     end
+  end
+
+  @doc false
+  # Whether a word is in a table of the line's own language, for a guard. The table has
+  # to be a list, and only the languages that have it are asked.
+  defmacro said?(language, word, name) do
+    if name not in Tables.names() do
+      refuse(__CALLER__, "asks for an unknown", [name])
+    end
+
+    tables =
+      for code <- @codes, {:ok, words} <- [Map.fetch!(@modules, code).table(name)] do
+        {code, words}
+      end
+
+    tables
+    |> Enum.map(fn {code, words} ->
+      quote do
+        unquote(language) == unquote(code) and unquote(word) in unquote(words)
+      end
+    end)
+    |> Enum.reduce(fn asked, others ->
+      quote do
+        unquote(others) or unquote(asked)
+      end
+    end)
   end
 
   @doc false

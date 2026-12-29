@@ -50,7 +50,6 @@ defmodule Reckon.Timeline do
 
   alias Reckon.Locales
   alias Reckon.Temporal.{Moment, Window}
-  alias Reckon.Temporal.Recurrence.DayParts
 
   defmodule Mark do
     @moduledoc """
@@ -145,17 +144,22 @@ defmodule Reckon.Timeline do
   def build(value, options \\ []) do
     locale = Locales.from(options)
 
-    case spans(value, locale) do
+    case spans(value) do
       {:ok, [_at_least_one | _] = spans} -> {:ok, assemble(spans, locale)}
       _not_temporal -> :error
     end
   end
 
-  # `Monday morning` is drawn as the hours that a morning has in the language.
-  defp spans(%Tempo{metadata: %{part: part}} = day, locale) do
+  # Every drawable value reduces to a list of `{from, to}` instants. Doing that
+  # first is what lets the axis, the ticks and the marks be written once rather
+  # than once per temporal type.
+  #
+  # `Monday morning` is drawn as the hours that its morning has.
+  defp spans(%Tempo{metadata: %{part: {_name, from, before}}} = day) do
     with {:ok, date} <- Tempo.to_date(day),
          {:ok, midnight} <- midnight(date) do
-      {from, before} = DayParts.minutes(part, locale)
+      from = minutes(from)
+      before = minutes(before)
 
       before =
         if before > from do
@@ -168,13 +172,6 @@ defmodule Reckon.Timeline do
     end
   end
 
-  defp spans(value, _locale) do
-    spans(value)
-  end
-
-  # Every drawable value reduces to a list of `{from, to}` instants. Doing that
-  # first is what lets the axis, the ticks and the marks be written once rather
-  # than once per temporal type.
   defp spans(%Tempo{form: {:all, _members}} = set) do
     spans =
       set
@@ -245,6 +242,10 @@ defmodule Reckon.Timeline do
 
   defp tempo_instant(_other) do
     :error
+  end
+
+  defp minutes({:time, hour, minute, _second}) do
+    hour * 60 + minute
   end
 
   defp midnight(%Date{} = date) do

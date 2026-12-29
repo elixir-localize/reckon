@@ -48,7 +48,7 @@ defmodule Reckon.Grammar.PartsOfDay do
             {[part: :evening], ["{day}[の]夕方"]}
           ]
         },
-        tree: {:day_part, {:slot, :part}, {:weekday, :coming, {:slot, :day}}}
+        tree: {:day_part, {:hours, {:slot, :part}}, {:weekday, :coming, {:slot, :day}}}
       },
       %{
         name: :weekday_night,
@@ -62,7 +62,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           es: ["[el ]viernes por la noche"],
           ja: ["金曜日[の]夜"]
         },
-        tree: {:day_part, :night, {:weekday, :coming, 5}}
+        tree: {:day_part, {:hours, :night}, {:weekday, :coming, 5}}
       },
       %{
         name: :near_day_in_a_part,
@@ -118,7 +118,7 @@ defmodule Reckon.Grammar.PartsOfDay do
             {[day: 1, part: :night], ["(明日の夜|明晩)"]}
           ]
         },
-        tree: {:day_part, {:slot, :part}, {:relative, :day, {:slot, :day}}}
+        tree: {:day_part, {:hours, {:slot, :part}}, {:relative, :day, {:slot, :day}}}
       },
       %{
         name: :date_in_a_part,
@@ -148,7 +148,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           ],
           ja: [{[part: :morning], ["6月7日[の]朝"]}, {[part: :evening], ["6月7日[の]夕方"]}]
         },
-        tree: {:day_part, {:slot, :part}, {:date, :nearest, 6, 7}}
+        tree: {:day_part, {:hours, {:slot, :part}}, {:date, :nearest, 6, 7}}
       },
       %{
         name: :holiday_in_a_part,
@@ -162,7 +162,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           es: ["Navidad por la mañana"],
           ja: ["クリスマスの朝"]
         },
-        tree: {:day_part, :morning, {:holiday, :nearest, "Christmas Day"}}
+        tree: {:day_part, {:hours, :morning}, {:holiday, :nearest, "Christmas Day"}}
       },
       %{
         name: :weekday_to_weekday,
@@ -190,7 +190,8 @@ defmodule Reckon.Grammar.PartsOfDay do
           es: ["primer lunes de junio por la mañana"],
           ja: ["6月の第1月曜日の朝"]
         },
-        tree: {:repeat, {1, "year"}, [weekdays: [{1, 1}], months: [6]], [part: :morning]}
+        tree:
+          {:repeat, {1, "year"}, [weekdays: [{1, 1}], months: [6]], [part: {:hours, :morning}]}
       },
       %{
         name: :morning_after,
@@ -205,7 +206,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           ja: ["クリスマスの(翌朝|次の朝|翌日の朝)"]
         },
         tree:
-          {:add, {:day_part, :morning, {:holiday, :nearest, "Christmas Day"}},
+          {:add, {:day_part, {:hours, :morning}, {:holiday, :nearest, "Christmas Day"}},
            {:quantity, 1, "day"}}
       },
       %{
@@ -221,7 +222,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           ja: ["クリスマス[の](前夜|前の晩|前日の夜|前の日の夜)"]
         },
         tree:
-          {:sub, {:day_part, :night, {:holiday, :nearest, "Christmas Day"}},
+          {:sub, {:day_part, {:hours, :night}, {:holiday, :nearest, "Christmas Day"}},
            {:quantity, 1, "day"}}
       },
       %{
@@ -236,7 +237,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           es: ["cada sábado y domingo por la mañana"],
           ja: ["毎週末の朝"]
         },
-        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 6}, {nil, 7}]], [part: :morning]}
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 6}, {nil, 7}]], [part: {:hours, :morning}]}
       },
       %{
         name: :workday_mornings,
@@ -252,7 +253,7 @@ defmodule Reckon.Grammar.PartsOfDay do
         },
         tree:
           {:repeat, {1, "week"}, [weekdays: [{nil, 1}, {nil, 2}, {nil, 3}, {nil, 4}, {nil, 5}]],
-           [part: :morning]}
+           [part: {:hours, :morning}]}
       },
       %{
         name: :part_days_from_a_day,
@@ -266,7 +267,8 @@ defmodule Reckon.Grammar.PartsOfDay do
           es: ["3 días antes del 7 de junio por la noche"],
           ja: ["6月7日の3日前の(晩|夜)"]
         },
-        tree: {:sub, {:day_part, :night, {:date, :nearest, 6, 7}}, {:quantity, 3, "day"}}
+        tree:
+          {:sub, {:day_part, {:hours, :night}, {:date, :nearest, 6, 7}}, {:quantity, 3, "day"}}
       }
     ]
   end
@@ -450,7 +452,7 @@ defmodule Reckon.Grammar.PartsOfDay do
           es: ["días hasta el lunes por la mañana"],
           ja: ["月曜日の朝まで何日"]
         },
-        tree: {:until, "day", {:day_part, :morning, {:weekday, :coming, 1}}}
+        tree: {:until, "day", {:day_part, {:hours, :morning}, {:weekday, :coming, 1}}}
       },
       %{
         name: :days_from_a_part,
@@ -464,7 +466,8 @@ defmodule Reckon.Grammar.PartsOfDay do
           es: ["lunes por la mañana + 3 días"],
           ja: ["月曜日の朝 + 3日"]
         },
-        tree: {:add, {:day_part, :morning, {:weekday, :coming, 1}}, {:quantity, 3, "day"}}
+        tree:
+          {:add, {:day_part, {:hours, :morning}, {:weekday, :coming, 1}}, {:quantity, 3, "day"}}
       },
       %{
         name: :from_part_to_part,
@@ -482,8 +485,8 @@ defmodule Reckon.Grammar.PartsOfDay do
           ja: ["月曜日の朝から水曜日の夕方"]
         },
         tree:
-          {:span, {:day_part, :morning, {:weekday, :coming, 1}},
-           {:day_part, :evening, {:weekday, :coming, 3}}}
+          {:span, {:day_part, {:hours, :morning}, {:weekday, :coming, 1}},
+           {:day_part, {:hours, :evening}, {:weekday, :coming, 3}}}
       }
     ]
   end

@@ -12,9 +12,14 @@ defmodule Reckon.Language.English do
       :plural_in_s,
       :month_before_day,
       :a_begins_a_sentence,
-      :side_before_day
+      :side_before_day,
+      :am_and_pm,
+      :edge_after_period,
+      :edge_has_of,
+      :day_and_length
     ],
     not_so: [
+      :day_before_number,
       :for_is_times,
       :hour_of_a_place,
       :particles,
@@ -33,7 +38,16 @@ defmodule Reckon.Language.English do
       :from_and_to_with_articles,
       :one_word_for_to_and_at,
       :decade_after_years,
-      :quarter_in_t
+      :quarter_in_t,
+      :hour_in_h,
+      :ordinals_with_point,
+      :on_is_am,
+      :point_after_at,
+      :times_in_one_word,
+      :day_and_weeks,
+      :day_in_a_length,
+      :genitive_periods,
+      :elided_articles
     ]
   )
 
@@ -100,6 +114,7 @@ defmodule Reckon.Language.English do
   table(:relative_at, ~w(at))
   table(:relative_not_on_a_day, ~w(to until till as before from a))
   table(:tokenizer_not_inches, ~w(the a an my our your his her their this that total all stock))
+  none(:tokenizer_time_of_city)
   none(:around_amounts_of_things)
   table(:around_amounts_linking, ~w(of))
   table(:bare_days_another_article, ~w(the every each))
@@ -113,6 +128,10 @@ defmodule Reckon.Language.English do
   none(:parts_of_day_until)
   table(:per_thing_signs, ~w(times))
   table(:places_articles, ~w(the))
+
+  # The time of a place, after its name.
+  table(:places_time, ~w(time))
+
   table(:said_with_heads, ~w(head))
   table(:said_with_no_thing, ~w(out more less each all))
   table(:said_with_less, ~w(minus less))
@@ -777,6 +796,8 @@ defmodule Reckon.Language.English do
   ])
 
   none(:clock_words_before_dash)
+  none(:clock_words_before_count)
+  none(:clock_words_before_tomorrow)
 
   none(:clock_words_bare_hours)
   table(:clock_words_mornings, ["morning"])
@@ -886,6 +907,7 @@ defmodule Reckon.Language.English do
   table(:day_parts_plural, ~w(mornings afternoons evenings nights))
 
   table(:day_parts_every, "every")
+  none(:day_parts_day_and_part)
 
   # Reckon.Temporal.Recurrence.Distance
 
@@ -932,6 +954,7 @@ defmodule Reckon.Language.English do
   table(:habits_weekends, ["weekends"])
 
   table(:habits_weekend_days, ["Saturday", "and", "Sunday"])
+  none(:habits_daily)
 
   # Reckon.Temporal.Recurrence.Hourly
 
@@ -954,6 +977,7 @@ defmodule Reckon.Language.English do
   table(:lasting_times, ~w(time times x))
 
   table(:lasting_in_a_word, %{"once" => 1, "twice" => 2, "thrice" => 3})
+  none(:lasting_times_ending)
 
   # Reckon.Temporal.Recurrence.PeriodEnds
 
@@ -972,10 +996,12 @@ defmodule Reckon.Language.English do
   table(:period_ends_bridges, ~w(of the in))
 
   table(:period_ends_weekend_days, ["Saturday", "and", "Sunday"])
+  none(:period_ends_one_word)
 
   # Reckon.Temporal.Recurrence.YearDays
 
   table(:year_days_until, "until")
+  none(:year_days_until_a_year)
 
   # Reckon.Temporal.Remaining
 
@@ -1119,6 +1145,7 @@ defmodule Reckon.Language.English do
     ))
 
   table(:around_amounts_unclear, ["save"])
+  none(:around_amounts_each_for)
 
   # Reckon.Tokenizer.BareDays
 
@@ -1183,7 +1210,15 @@ defmodule Reckon.Language.English do
   ])
 
   none(:decade_years)
+  none(:decade_ending)
+  none(:decade_links)
   table(:day_ranges_to, " to ")
+
+  # What stands between a day and its month.
+  table(:day_ranges_written, " ")
+
+  # What is written with the first day, `1st`, `1.` and `1er`.
+  table(:day_ranges_ending, ~r/^(?:st|nd|rd|th)/i)
 
   # Reckon.Tokenizer.EverydayUnits
 
@@ -1202,6 +1237,13 @@ defmodule Reckon.Language.English do
 
   table(:everyday_units_unknown, [])
 
+  # What makes the horsepower the metric one.
+  table(:everyday_units_metric, ~w(metric Metric))
+
+  # The unit whose second number is of a smaller one, `11 stone 4`.
+  table(:everyday_units_stones, ~w(stone st))
+  none(:everyday_units_at_speed)
+
   # Reckon.Tokenizer.Elisions
 
   none(:elisions)
@@ -1219,6 +1261,30 @@ defmodule Reckon.Language.English do
   none(:from_day_in)
   none(:from_day_in_year)
   none(:from_day_from_now)
+
+  # What may open the line before a weekday that is a week further.
+  table(:from_day_openings, ~w(the The))
+
+  # The words after a weekday that is a week further, `Monday after next`.
+  table(:from_day_week_further, %{
+    {:after, "next"} => {:next, :plus},
+    {:before, "last"} => {:last, :minus}
+  })
+
+  none(:from_day_week_prefixes)
+
+  # The words for the last but one, and the one word for it.
+  table(
+    :from_day_next_to_last,
+    {[["second", "to", "last"], ["next", "to", "last"]], "penultimate"}
+  )
+
+  # The word between a day and the weeks after it, `Friday in 2 weeks`.
+  table(:from_day_weeks_in, ~w(in))
+  none(:from_day_articles)
+  none(:from_day_inside)
+  none(:from_day_ago)
+  none(:from_day_weeks)
 
   # Reckon.Tokenizer.HalvedMonths
 
@@ -1241,7 +1307,10 @@ defmodule Reckon.Language.English do
   table(:moments_at, ~w(at))
 
   none(:moments_hour_articles)
+  none(:moments_hour_of_day)
   table(:moments_on, ~w(on))
+  none(:moments_middle_articles)
+  none(:moments_tomorrow)
 
   # Reckon.Tokenizer.MoneyPeriods
 
@@ -1267,6 +1336,7 @@ defmodule Reckon.Language.English do
   # Reckon.Tokenizer.OutOf
 
   table(:out_of_words, [["out", "of"], ["of"]])
+  none(:out_of_by)
 
   # Reckon.Tokenizer.PartsOfDay
 
@@ -1281,6 +1351,10 @@ defmodule Reckon.Language.English do
   table(:parts_of_day_articles, ~w(the))
 
   table(:parts_of_day_beside, [{~w(after), :after}, {~w(before), :before}])
+  none(:parts_of_day_compound)
+
+  # The words for before that lead from one part of a day to another.
+  table(:parts_of_day_up_to, ~w(until Until till Till))
 
   # Reckon.Tokenizer.PerThing
 
@@ -1305,11 +1379,16 @@ defmodule Reckon.Language.English do
 
   table(:period_edges_after_words, "after")
 
+  # The word for the end of a period that comes after it, `month end`.
+  table(:period_edges_after_unit, ~w(end))
+
   # Reckon.Tokenizer.PeriodParts
 
   table(:period_parts_bridges, ~w(of in the))
 
   table(:period_parts_quarters, ["Q"])
+  none(:period_parts_week_of_month)
+  none(:period_parts_calendar_weeks)
 
   # Reckon.Tokenizer.Places
 
@@ -1373,6 +1452,9 @@ defmodule Reckon.Language.English do
 
   table(:sentence_numbered, true)
 
+  # What a capital A stands for as the first word of a sentence.
+  table(:sentence_small_a, "a")
+
   # Reckon.Tokenizer.SeveralPlaces
 
   table(
@@ -1404,6 +1486,8 @@ defmodule Reckon.Language.English do
   table(:short_dates_months, %{"sep" => "September", "sept" => "September"})
 
   table(:short_dates_after_day, ~r/(?<=\d )(\p{L}{3,4})(?![\p{L}\p{N}])\.?/iu)
+  none(:short_dates_month_names)
+  none(:short_dates_weekdays)
 
   # Reckon.Tokenizer.SmallChange
 
@@ -1423,7 +1507,20 @@ defmodule Reckon.Language.English do
     ~r/(?:(?<!\p{L})(?:split|divided|shared|cut)\s+(?:\p{L}+\s+|\p{Sc}\d[\d.,]*\s+)?(?:into|in|by|between|among)|[\d€]\s*(?:between|among))\s+$/iu
   )
 
+  # A thousand of money, `$5 grand`.
+  table(:small_change_thousands, ~w(grand))
+
+  # Everyday names of money, and the currencies that each may be.
+  table(:small_change_everyday, %{
+    "buck" => [:USD, :AUD, :CAD, :NZD, :SGD, :HKD],
+    "bucks" => [:USD, :AUD, :CAD, :NZD, :SGD, :HKD],
+    "quid" => [:GBP]
+  })
+
   table(:spelled_ways_next, ~r/^\s+(?:ways|equal ways)(?!\p{L})/iu)
+  none(:spelled_clock_before)
+  none(:spelled_half_to)
+  none(:spelled_hundreds)
 
   table(
     :spelled_between,
@@ -1505,6 +1602,10 @@ defmodule Reckon.Language.English do
 
   table(:spoken_sums_plus_minus, {~w(plus), ~w(minus)})
 
+  # The article of a decade in two digits, `the 80s`.
+  table(:spoken_sums_decade_articles, ~w(the The))
+  none(:spoken_sums_there_is_left)
+
   table(:told_sums_compared, %{
     "more than" => :plus,
     "less than" => :minus,
@@ -1536,7 +1637,29 @@ defmodule Reckon.Language.English do
 
   # Reckon.Tokenizer.WrittenOrdinals
 
-  none(:written_ordinals_first)
-
   none(:written_ordinals_suffixes)
+  none(:written_ordinals_tens)
+  none(:written_ordinals_of_number)
+  none(:occasions_plural_ending)
+
+  # Days of a month one after another: what opens them, how each ends, by its number or
+  # as the rest do, and what joins them.
+  table(
+    :month_day_spans_written,
+    {" on the ",
+     %{1 => "st", 2 => "nd", 3 => "rd", 21 => "st", 22 => "nd", 23 => "rd", 31 => "st"}, "th",
+     " and the "}
+  )
+
+  none(:weekday_on_day_at)
+  none(:weekday_on_day_articles)
+
+  # The units that Reckon has and CLDR has not, as an amount of each is written.
+  table(:own_units_written, %{
+    "metric-horsepower" => %{one: "{0} metric horsepower", other: "{0} metric horsepower"},
+    "zentner" => %{one: "{0} Zentner", other: "{0} Zentner"},
+    "tsubo" => %{one: "{0} tsubo", other: "{0} tsubo"},
+    "sho-jp" => %{one: "{0} shō", other: "{0} shō"},
+    "go-jp" => %{one: "{0} gō", other: "{0} gō"}
+  })
 end

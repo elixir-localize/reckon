@@ -10,10 +10,11 @@ defmodule Reckon.GrammarTest do
   doctest Reckon.Grammar.Template
   doctest Reckon.Grammar.Words
 
-  # The part of a tree that no phrase of the grammar makes. A date of another
+  # The parts of a tree that no phrase of the grammar makes. A date of another
   # calendar written as one, `15 Tishri 5788[u-ca=hebrew]`, is in the notation of
-  # IXDTF and not in a language.
-  @unsaid [:in_calendar]
+  # IXDTF and not in a language. A name for a time that was counted from now, `start in
+  # Berlin`, has in its tree the moment that it came to, which is another at every reading.
+  @unsaid [:in_calendar, :here]
 
   test "a rule has a name of its own" do
     names = Enum.map(Grammar.rules(), & &1.name)

@@ -13,6 +13,7 @@ defmodule Reckon.Sky.Beside do
   alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Sky.{Phases, Side}
   alias Reckon.Temporal.Countdown
+  alias Reckon.Tree.Build
 
   @seconds %{"second" => 1, "minute" => 60, "hour" => 3600}
   @days ~w(day week fortnight month quarter year)
@@ -154,9 +155,8 @@ defmodule Reckon.Sky.Beside do
   end
 
   defp asked(question, event, locale, read) do
-    case Countdown.match(question, locale: locale) do
-      {:ok, {:countdown, :between, %{from: from, to: to} = slots}}
-      when is_nil(from) or is_nil(to) ->
+    case Countdown.asked_of(question, locale: locale) do
+      {:ok, %{from: from, to: to} = slots} when is_nil(from) or is_nil(to) ->
         of_event(read.(event), slots)
 
       _no_question ->
@@ -164,9 +164,9 @@ defmodule Reckon.Sky.Beside do
     end
   end
 
-  defp of_event({:ok, {:sky, _event, _slots} = sky}, slots) do
+  defp of_event({:ok, {:sky, _event, _day, _zone} = sky}, slots) do
     if askable?(sky, slots.unit) do
-      {:ok, {:countdown, :between, put(slots, sky)}}
+      {:ok, asked_for(slots, sky)}
     end
   end
 
@@ -178,21 +178,21 @@ defmodule Reckon.Sky.Beside do
     nil
   end
 
-  defp put(%{to: {:event}} = slots, sky) do
-    %{slots | to: sky}
+  defp asked_for(%{to: {:event}, unit: unit}, sky) do
+    {:until, unit, sky}
   end
 
   # `days since full moon` is since the last.
-  defp put(slots, {:sky, event, %{date: nil} = asked}) when event in @phases do
-    %{slots | from: {:sky, Phases.past(event), asked}}
+  defp asked_for(%{unit: unit}, {:sky, event, nil, zone}) when event in @phases do
+    {:since, unit, {:sky, Phases.past(event), nil, zone}}
   end
 
-  defp put(slots, sky) do
-    %{slots | from: sky}
+  defp asked_for(%{unit: unit}, sky) do
+    {:since, unit, sky}
   end
 
   # The sun sets every day, so there are no days until it does.
-  defp askable?({:sky, event, _slots}, unit) do
+  defp askable?({:sky, event, _day, _zone}, unit) do
     event in @phases or (clock?(event) and (unit == :length or is_map_key(@seconds, unit)))
   end
 
@@ -216,7 +216,7 @@ defmodule Reckon.Sky.Beside do
 
   defp beside(side, length, {:ok, node}) do
     if beside?(node, length) do
-      {:ok, {:binary, side, node, length}}
+      {:ok, {side, node, length}}
     else
       :error
     end
@@ -227,15 +227,15 @@ defmodule Reckon.Sky.Beside do
   end
 
   # Three days from a full moon is a day, and from a sunset nothing.
-  defp beside?({:binary, _side, node, _length}, length) do
+  defp beside?({side, node, _length}, length) when side in [:add, :sub] do
     beside?(node, length)
   end
 
-  defp beside?({:sky, :daylight, _slots}, {:binary, :mul, _count, {:unit, unit}}) do
+  defp beside?({:sky, :daylight, _day, _zone}, {:quantity, _count, unit}) do
     is_map_key(@seconds, unit)
   end
 
-  defp beside?({:sky, event, _slots}, {:binary, :mul, _count, {:unit, unit}}) do
+  defp beside?({:sky, event, _day, _zone}, {:quantity, _count, unit}) do
     event in @phases or (clock?(event) and is_map_key(@seconds, unit))
   end
 
@@ -296,7 +296,7 @@ defmodule Reckon.Sky.Beside do
 
   defp whole(count, unit, rest) do
     if length?(count, unit) do
-      {{:binary, :mul, {:number, count}, {:unit, unit}}, rest}
+      {Build.quantity(count, unit), rest}
     end
   end
 

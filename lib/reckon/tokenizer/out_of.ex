@@ -10,6 +10,8 @@ defmodule Reckon.Tokenizer.OutOf do
   #
   # The words become one operator that `Reckon.Inversion` reads.
 
+  import Reckon.Language, only: [said?: 3, trait?: 2]
+
   alias Reckon.{Language, Locales, Token}
 
   # `10 m sur 12 m` is how large a room is.
@@ -85,14 +87,14 @@ defmodule Reckon.Tokenizer.OutOf do
   end
 
   # `120人中30人`
-  defp first_amount(tokens, _words, :ja) do
+  defp first_amount(tokens, _words, language) when trait?(language, :particles) do
     with {:ok, kind, rest} <- amount(tokens) do
       {:ok, kind, Enum.reject(rest, &(&1.kind == :word))}
     end
   end
 
-  defp first_amount([_number, %Token{kind: :unit, value: unit}], ["sur"], :fr)
-       when unit in @sides do
+  defp first_amount([_number, %Token{kind: :unit, value: unit}], words, language)
+       when unit in @sides and said?(language, words, :out_of_by) do
     :error
   end
 

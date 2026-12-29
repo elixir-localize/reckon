@@ -11,6 +11,7 @@ defmodule Reckon.Sky.Span do
 
   alias Reckon.{Language, Locales, Token}
   alias Reckon.Sky.{Beside, Side}
+  alias Reckon.Tree.Build
 
   @rises_and_sets [:sunrise, :sunset, :moonrise, :moonset]
 
@@ -32,6 +33,9 @@ defmodule Reckon.Sky.Span do
   @long ["how long", "how long is it", "wie lange", "combien de temps", "cuánto", "cuánto tiempo"]
 
   @lengths ~w(hour minute second)
+
+  @today {:relative, :day, 0}
+  @tomorrow {:relative, :day, 1}
 
   # The words of another clock: `in Tokyo time`, `en heure de Tokyo`, `東京時間で`.
   @time ~w(time zeit)
@@ -95,7 +99,7 @@ defmodule Reckon.Sky.Span do
   end
 
   defp clock(%Token{value: zone}, %Token{value: :to}, [_ | _] = rest) do
-    {Enum.reverse(rest), {:zone, zone}}
+    {Enum.reverse(rest), Build.zone(zone)}
   end
 
   defp clock(_zone, _to, _rest) do
@@ -122,20 +126,16 @@ defmodule Reckon.Sky.Span do
     end
   end
 
-  defp at_home({:countdown, kind, %{from: from, to: to} = slots}, home) do
-    {:countdown, kind, %{slots | from: at_home(from, home), to: at_home(to, home)}}
+  defp at_home({:convert, length, unit}, home) do
+    {:convert, at_home(length, home), unit}
   end
 
-  defp at_home({:binary, way, one, two}, home) do
-    {:binary, way, at_home(one, home), at_home(two, home)}
+  defp at_home({kind, one, two}, home) do
+    {kind, at_home(one, home), at_home(two, home)}
   end
 
-  defp at_home({:together, one, two}, home) do
-    {:together, at_home(one, home), at_home(two, home)}
-  end
-
-  defp at_home({:sky, event, asked}, home) do
-    {:sky, event, %{asked | zone: asked.zone || home}}
+  defp at_home({:sky, event, day, zone}, home) do
+    {:sky, event, day, zone || home}
   end
 
   # `sunrise and sunset in Berlin`, which has two answers.
@@ -170,12 +170,11 @@ defmodule Reckon.Sky.Span do
   end
 
   defp of_one_event(
-         {:ok, {:sky, event, one}} = here,
-         {:ok, {:sky, event, other}} = there,
+         {:ok, {:sky, event, _day, one}} = here,
+         {:ok, {:sky, event, _another_day, other}} = there,
          locale
        ) do
-    if place?(one.zone) and (place?(other.zone) or name?(other.zone, locale)) and
-         one.zone != other.zone do
+    if place?(one) and (place?(other) or name?(other, locale)) and one != other do
       two(here, there)
     end
   end
@@ -219,7 +218,7 @@ defmodule Reckon.Sky.Span do
     is_binary(zone)
   end
 
-  defp two({:ok, {:sky, one, _asked} = first}, {:ok, {:sky, two, _said} = second})
+  defp two({:ok, {:sky, one, _, _} = first}, {:ok, {:sky, two, _, _} = second})
        when one in @rises_and_sets and two in @rises_and_sets do
     {first, second} = shared(first, second)
 
@@ -230,7 +229,7 @@ defmodule Reckon.Sky.Span do
     refused
   end
 
-  defp two({:ok, {:sky, _event, _asked}}, {:error, _reason} = refused) do
+  defp two({:ok, {:sky, _event, _day, _zone}}, {:error, _reason} = refused) do
     refused
   end
 
@@ -264,20 +263,20 @@ defmodule Reckon.Sky.Span do
     end
   end
 
-  defp less({:ok, {:sky, :daylight, _one} = one}, {:ok, {:sky, :daylight, _two} = two}) do
+  defp less({:ok, {:sky, :daylight, _, _} = one}, {:ok, {:sky, :daylight, _, _} = two}) do
     {one, two} = shared(one, two)
 
-    {:ok, {:binary, :sub, one, two}}
+    {:ok, {:sub, one, two}}
   end
 
   # The sun sets in one place before the other, whichever is said first.
-  defp less({:ok, {:sky, event, _one} = one}, {:ok, {:sky, event, _two} = two}) do
-    with {:ok, {:countdown, :between, slots}} <- between(one, two, :length) do
-      {:ok, {:countdown, :between, %{slots | either?: true}}}
+  defp less({:ok, {:sky, event, _, _} = one}, {:ok, {:sky, event, _, _} = two}) do
+    with {:ok, {:span, one, two}} <- between(one, two, :length) do
+      {:ok, {:sub, one, two}}
     end
   end
 
-  defp less({:ok, {:sky, _event, _later} = later}, {:ok, {:sky, _name, _earlier} = earlier}) do
+  defp less({:ok, {:sky, _, _, _} = later}, {:ok, {:sky, _, _, _} = earlier}) do
     between(earlier, later, :length)
   end
 
@@ -322,7 +321,7 @@ defmodule Reckon.Sky.Span do
     nil
   end
 
-  defp ends({:ok, {:sky, _one, _asked} = from}, {:ok, {:sky, _two, _said} = to}, unit) do
+  defp ends({:ok, {:sky, _, _, _} = from}, {:ok, {:sky, _, _, _} = to}, unit) do
     between(from, to, unit)
   end
 
@@ -339,19 +338,19 @@ defmodule Reckon.Sky.Span do
   end
 
   # A sunrise after a sunset is the next day's.
-  defp between({:sky, first, _asked} = from, {:sky, second, _said} = to, unit)
+  defp between({:sky, first, _, _} = from, {:sky, second, _, _} = to, unit)
        when first in [:sunrise, :sunset] and second in [:sunrise, :sunset] do
-    {{:sky, first, asked}, {:sky, second, said}} = shared(from, to)
+    {from, {:sky, second, day, zone} = to} = shared(from, to)
 
-    case {first, second, said.date} do
-      {:sunset, :sunrise, {:deictic, :today}} ->
-        span({:sky, first, asked}, {:sky, second, %{said | date: {:deictic, :tomorrow}}}, unit)
+    case {first, second, day} do
+      {:sunset, :sunrise, @today} ->
+        {:ok, Build.counted(unit, from, {:sky, second, @tomorrow, zone}, false)}
 
       {:sunset, :sunrise, _a_day} ->
         :error
 
       _in_order ->
-        span({:sky, first, asked}, {:sky, second, said}, unit)
+        {:ok, Build.counted(unit, from, to, false)}
     end
   end
 
@@ -359,17 +358,11 @@ defmodule Reckon.Sky.Span do
     :error
   end
 
-  defp span(from, to, unit) do
-    {:ok, {:countdown, :between, %{unit: unit, from: from, to: to, either?: false}}}
-  end
+  defp shared({:sky, one, day, zone}, {:sky, another, other_day, other_zone}) do
+    date = day || other_day || @today
 
-  defp shared({:sky, one, asked}, {:sky, two, said}) do
-    date = asked.date || said.date || {:deictic, :today}
-
-    {
-      {:sky, one, %{asked | date: asked.date || date, zone: asked.zone || said.zone}},
-      {:sky, two, %{said | date: said.date || date, zone: said.zone || asked.zone}}
-    }
+    {{:sky, one, date, zone || other_zone},
+     {:sky, another, other_day || date, other_zone || zone}}
   end
 
   # What comes before the first of the two has to be what opens a span.

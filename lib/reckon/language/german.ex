@@ -4,8 +4,20 @@ defmodule Reckon.Language.German do
   use Reckon.Language, code: :de
 
   traits(
-    so: [:capital_nouns, :ordinal_days, :morning_is_tomorrow, :side_before_day],
+    so: [
+      :capital_nouns,
+      :ordinal_days,
+      :morning_is_tomorrow,
+      :side_before_day,
+      :ordinals_with_point,
+      :on_is_am,
+      :point_after_at,
+      :times_in_one_word,
+      :day_in_a_length,
+      :genitive_periods
+    ],
     not_so: [
+      :day_before_number,
       :for_is_times,
       :hour_of_a_place,
       :particles,
@@ -28,7 +40,14 @@ defmodule Reckon.Language.German do
       :decade_after_years,
       :quarter_in_t,
       :month_before_day,
-      :a_begins_a_sentence
+      :a_begins_a_sentence,
+      :am_and_pm,
+      :hour_in_h,
+      :edge_after_period,
+      :edge_has_of,
+      :day_and_length,
+      :day_and_weeks,
+      :elided_articles
     ]
   )
 
@@ -50,6 +69,17 @@ defmodule Reckon.Language.German do
   table(:span_both, ~w(und))
   table(:span_articles, ~w(dem der den))
   table(:clock_words_before_hour, ~w(vor))
+
+  # `um 9 Uhr 3 Mal`, whose 3 is no minutes.
+  table(
+    :clock_words_before_count,
+    ~r/(?<![\p{L}\p{N}.,:])(\d{1,2}) Uhr(?=\s+\d+\s?(?:Mal|x)(?!\p{L}))/iu
+  )
+
+  # What follows an hour before a word for tomorrow that is the morning too, and the
+  # word that keeps the two apart.
+  table(:clock_words_before_tomorrow, {~r/^ morgen(?!\p{L})/iu, " Uhr"})
+
   table(:countdown_there_are, ~w(sind es))
   table(:nested_weekday_articles, ~w(der die das den dem))
   table(:nested_weekday_contracted, ~w(dem den))
@@ -95,6 +125,11 @@ defmodule Reckon.Language.German do
   table(:relative_at, ~w(um))
   table(:relative_not_on_a_day, ~w(zu bis))
   table(:tokenizer_not_inches, ~w(der die das den dem einer einem meiner meinem))
+
+  # The word for the time of a city, and the ending that the city has before it,
+  # `Londoner Zeit`.
+  table(:tokenizer_time_of_city, {"Zeit", "er"})
+
   none(:around_amounts_of_things)
   table(:around_amounts_linking, ~w(von))
   table(:bare_days_another_article, ~w(am dem den der jeden jede jedes))
@@ -108,6 +143,7 @@ defmodule Reckon.Language.German do
   none(:parts_of_day_until)
   table(:per_thing_signs, ~w(mal))
   table(:places_articles, ~w(den der))
+  none(:places_time)
   table(:said_with_heads, ~w(kopf nase))
   table(:said_with_no_thing, ~w(mehr weniger alle))
   table(:said_with_less, ~w(minus weniger abzüglich))
@@ -870,6 +906,9 @@ defmodule Reckon.Language.German do
 
   table(:day_parts_every, "jeden")
 
+  # A weekday and a part of it in one word.
+  table(:day_parts_day_and_part, ~r/^(\p{L}+tag|\p{L}+woch|\p{L}+abend)(\p{L}+)$/iu)
+
   # Reckon.Temporal.Recurrence.Distance
 
   none(:days_away_contracted)
@@ -912,6 +951,7 @@ defmodule Reckon.Language.German do
   table(:habits_weekends, ["wochenenden", "wochenends"])
 
   table(:habits_weekend_days, ["Samstag", "und", "Sonntag"])
+  none(:habits_daily)
 
   # Reckon.Temporal.Recurrence.Hourly
 
@@ -928,6 +968,9 @@ defmodule Reckon.Language.German do
   table(:lasting_times, ~w(mal x))
 
   table(:lasting_in_a_word, %{"einmal" => 1})
+
+  # The end of a word that says how often, `viermal`.
+  table(:lasting_times_ending, "mal")
 
   # Reckon.Temporal.Recurrence.PeriodEnds
 
@@ -947,9 +990,25 @@ defmodule Reckon.Language.German do
 
   table(:period_ends_weekend_days, ["Samstag", "und", "Sonntag"])
 
+  # An edge of a period in one word.
+  table(:period_ends_one_word, %{
+    "monatsanfang" => {"month", "Monat", 1},
+    "monatsbeginn" => {"month", "Monat", 1},
+    "monatsende" => {"month", "Monat", -1},
+    "quartalsanfang" => {"quarter", "Quartal", 1},
+    "quartalsbeginn" => {"quarter", "Quartal", 1},
+    "quartalsende" => {"quarter", "Quartal", -1},
+    "jahresanfang" => {"year", "Jahr", 1},
+    "jahresbeginn" => {"year", "Jahr", 1},
+    "jahresende" => {"year", "Jahr", -1}
+  })
+
   # Reckon.Temporal.Recurrence.YearDays
 
   table(:year_days_until, "bis")
+
+  # The word that leads to a day of one year, and that which leads to a day of any.
+  table(:year_days_until_a_year, {"bis", "zum"})
 
   # Reckon.Temporal.Remaining
 
@@ -1048,6 +1107,9 @@ defmodule Reckon.Language.German do
 
   table(:around_amounts_unclear, ["spare"])
 
+  # The words around a price for each of some people, `je 240 € für 4 Personen`.
+  table(:around_amounts_each_for, {"je", "für"})
+
   # Reckon.Tokenizer.BareDays
 
   table(:bare_days_articles, %{
@@ -1101,7 +1163,18 @@ defmodule Reckon.Language.German do
   ])
 
   none(:decade_years)
+
+  # What follows the year of a decade, `die 1990er`.
+  table(:decade_ending, ~w(er))
+  none(:decade_links)
+
   table(:day_ranges_to, " bis ")
+
+  # What stands between a day and its month.
+  table(:day_ranges_written, ". ")
+
+  # What is written with the first day, `1st`, `1.` and `1er`.
+  table(:day_ranges_ending, ~r/^\./)
 
   # Reckon.Tokenizer.EverydayUnits
 
@@ -1116,6 +1189,11 @@ defmodule Reckon.Language.German do
   ])
 
   table(:everyday_units_unknown, [])
+  none(:everyday_units_metric)
+  none(:everyday_units_stones)
+
+  # The word between a distance and a speed, `100 km mit 50 km/h`.
+  table(:everyday_units_at_speed, ~w(mit))
 
   # Reckon.Tokenizer.Elisions
 
@@ -1134,6 +1212,22 @@ defmodule Reckon.Language.German do
   none(:from_day_in)
   none(:from_day_in_year)
   table(:from_day_from_now, [["ab"], ["von"]])
+
+  # What may open the line before a weekday that is a week further.
+  table(:from_day_openings, ~w(am Am))
+  none(:from_day_week_further)
+
+  # How a word begins that places a weekday a week further, `übernächster Montag`.
+  table(:from_day_week_prefixes, %{"übernächst" => {:next, :plus}, "vorletzt" => {:last, :minus}})
+
+  none(:from_day_next_to_last)
+  none(:from_day_weeks_in)
+  none(:from_day_articles)
+  none(:from_day_inside)
+
+  # The word between a day and a length before it, `heute vor drei Wochen`.
+  table(:from_day_ago, ~w(vor))
+  none(:from_day_weeks)
 
   # Reckon.Tokenizer.HalvedMonths
 
@@ -1157,7 +1251,12 @@ defmodule Reckon.Language.German do
   table(:moments_at, ~w(um))
 
   none(:moments_hour_articles)
+  none(:moments_hour_of_day)
   table(:moments_on, ~w(an am))
+  none(:moments_middle_articles)
+
+  # A time with the word for tomorrow, which the date parser takes for the morning.
+  table(:moments_tomorrow, ~r/\smorgen$/iu)
 
   # Reckon.Tokenizer.MoneyPeriods
 
@@ -1186,6 +1285,7 @@ defmodule Reckon.Language.German do
   # Reckon.Tokenizer.OutOf
 
   table(:out_of_words, [["von"]])
+  none(:out_of_by)
 
   # Reckon.Tokenizer.PartsOfDay
 
@@ -1200,6 +1300,14 @@ defmodule Reckon.Language.German do
   table(:parts_of_day_articles, ~w(dem der))
 
   table(:parts_of_day_beside, [{~w(nach), :after}, {~w(vor), :before}])
+
+  # A weekday and a part of it in one word, and the parts that have no capital apart from
+  # it.
+  table(
+    :parts_of_day_compound,
+    {~r/(?<!\p{L})((?:Mon|Diens|Donners|Frei|Sams|Sonn)tag|Mittwoch|Sonnabend)(früh|morgen|vormittag|mittag|nachmittag|abend|nacht)(s?)(?!\p{L})/iu,
+     ~w(früh)}
+  )
 
   # Reckon.Tokenizer.PerThing
 
@@ -1224,6 +1332,7 @@ defmodule Reckon.Language.German do
   })
 
   table(:period_edges_after_words, "nach")
+  none(:period_edges_after_unit)
 
   # Reckon.Tokenizer.PeriodParts
 
@@ -1231,12 +1340,20 @@ defmodule Reckon.Language.German do
 
   table(:period_parts_quarters, ["Q"])
 
+  # A week of a month in one word with it, `erste Juniwoche`.
+  table(:period_parts_week_of_month, ~r/^(\p{L}+)woche$/iu)
+
+  # The words for a week that is numbered, `KW 10`.
+  table(:period_parts_calendar_weeks, ~w(kw kalenderwoche))
+
   # Reckon.Tokenizer.Places
 
   table(
     :places_questions,
     {~w(wie viel spät uhr aktuelle uhrzeit zeit ist es jetzt die), ~w(spät uhr uhrzeit zeit)}
   )
+
+  none(:parts_of_day_up_to)
 
   # Reckon.Tokenizer.Remainders
 
@@ -1273,6 +1390,7 @@ defmodule Reckon.Language.German do
   # Reckon.Tokenizer.Sentence
 
   none(:sentence_numbered)
+  none(:sentence_small_a)
 
   # Reckon.Tokenizer.SeveralPlaces
 
@@ -1320,6 +1438,18 @@ defmodule Reckon.Language.German do
 
   table(:short_dates_after_day, ~r/(?<=\d\. )(\p{L}{3,4})(?![\p{L}\p{N}])\.?/iu)
 
+  # The months, for a date in figures that has no year.
+  table(
+    :short_dates_month_names,
+    ~w(Januar Februar März April Mai Juni Juli August September Oktober November Dezember)
+  )
+
+  # A weekday cut short, and what it needs after it to be read as one.
+  table(
+    :short_dates_weekdays,
+    {~r/(?<![\p{L}\p{N}])((?:Mo|Di|Mi|Do|Fr|Sa|So)),?(?= \d{1,2}\. ?\p{L})/u, ".,"}
+  )
+
   # Reckon.Tokenizer.SmallChange
 
   table(:small_change_hundredths, %{
@@ -1335,9 +1465,17 @@ defmodule Reckon.Language.German do
     ~r/(?:(?<!\p{L})(?:auf|ver)?(?:ge)?teilt\s+(?:durch|auf|unter|in)|[\d€]\s*durch)\s+$/iu
   )
 
+  none(:small_change_thousands)
+  none(:small_change_everyday)
+
   table(:spelled_ways_next, ~r/^\s+(?:aufteilen|verteilen|aufgeteilt|verteilt)(?!\p{L})/iu)
 
   table(:spelled_between, ~w(von auf bei zu für in bis nach ab vor ohne seit gegen und oder))
+  none(:spelled_clock_before)
+
+  # Half an hour before the one that follows, `halb 10`.
+  table(:spelled_half_to, ~w(halb))
+  none(:spelled_hundreds)
 
   # Reckon.Tokenizer.SpokenSums
 
@@ -1415,6 +1553,8 @@ defmodule Reckon.Language.German do
   ])
 
   table(:spoken_sums_plus_minus, {~w(plus), ~w(minus)})
+  none(:spoken_sums_decade_articles)
+  none(:spoken_sums_there_is_left)
   table(:told_sums_compared, %{"mehr als" => :plus, "weniger als" => :minus})
 
   # Reckon.Trip
@@ -1442,7 +1582,25 @@ defmodule Reckon.Language.German do
 
   # Reckon.Tokenizer.WrittenOrdinals
 
-  none(:written_ordinals_first)
-
   none(:written_ordinals_suffixes)
+  none(:written_ordinals_tens)
+  none(:written_ordinals_of_number)
+
+  # The ending of a weekday in the plural, `Montage` and `Montagen`.
+  table(:occasions_plural_ending, ~r/(?<=tag|woch|abend)en?$/u)
+
+  # Days of a month one after another: what opens them, how each ends, by its number or
+  # as the rest do, and what joins them.
+  table(:month_day_spans_written, {" am ", %{}, ".", " und "})
+
+  none(:weekday_on_day_at)
+
+  # The articles between a weekday and its date, which has a comma whatever it is of.
+  table(:weekday_on_day_articles, ~w(der den dem))
+
+  # The units that Reckon has and CLDR has not, as an amount of each is written.
+  table(:own_units_written, %{
+    "metric-horsepower" => %{one: "{0} PS", other: "{0} PS"},
+    "zentner" => %{one: "{0} Zentner", other: "{0} Zentner"}
+  })
 end

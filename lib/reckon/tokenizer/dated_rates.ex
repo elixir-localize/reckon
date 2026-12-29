@@ -10,14 +10,16 @@ defmodule Reckon.Tokenizer.DatedRates do
   # months or years do not come out whole, since nothing says what a part of one is
   # paid. `rent €900 per month from June` has no end and is a rate with a note.
 
-  alias Reckon.{Lexicon, Locales, Parser, Token}
+  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.Tree.Build
 
   @per [:per, :divide]
   @lengths_of_time ~w(year quarter month week day night hour minute second)
   @ends [:until, :through, :to]
 
   @doc false
-  @spec match([Token.t()], Locales.tag()) :: {:ok, Parser.ast()} | {:error, :dated_rate} | :none
+  @spec match([Token.t()], Locales.tag()) ::
+          {:ok, Reckon.Tree.t()} | {:error, :dated_rate} | :none
   def match(tokens, locale) do
     %{side: side} = bounds = Lexicon.bounds(locale)
 
@@ -65,7 +67,7 @@ defmodule Reckon.Tokenizer.DatedRates do
   end
 
   defp rate([%Token{kind: :money, value: money}, _per, %Token{value: unit} | rest]) do
-    {:ok, {:binary, :div, {:money, money}, {:unit, unit}}, unit, rest}
+    {:ok, {:div, Build.money(money), {:unit, unit}}, unit, rest}
   end
 
   defp rate([
@@ -74,9 +76,7 @@ defmodule Reckon.Tokenizer.DatedRates do
          _per,
          %Token{value: unit} | rest
        ]) do
-    amount = {:binary, :mul, {:number, number}, {:unit, of}}
-
-    {:ok, {:binary, :div, amount, {:unit, unit}}, unit, rest}
+    {:ok, {:div, Build.quantity(number, of), {:unit, unit}}, unit, rest}
   end
 
   defp rate(_tokens) do
@@ -108,22 +108,20 @@ defmodule Reckon.Tokenizer.DatedRates do
   end
 
   defp for_ends([to], rate, unit) do
-    slots = %{unit: unit, from: nil, to: to, either?: false}
-
-    {:ok, {:binary, :mul, rate, {:countdown, :between, slots}}}
+    {:ok, {:mul, rate, {:until, unit, Build.moment(to)}}}
   end
 
   # From one time of a day to another.
   defp for_ends([%{hour: _from} = from, %{hour: _to} = to], rate, _unit)
        when not is_map_key(from, :day) and not is_map_key(to, :day) and
               not is_map_key(from, :day_of_week) and not is_map_key(to, :day_of_week) do
-    {:ok, {:binary, :at, {:binary, :sub, {:temporal, from}, {:temporal, to}}, rate}}
+    {:ok, {:at_price, {:sub, Build.moment(from), Build.moment(to)}, rate}}
   end
 
   # `Monday 9am to 5pm`, from a time of one day to another of it or of a later one.
   defp for_ends([from, to], rate, _unit) do
     if timed?(from) and timed?(to) do
-      {:ok, {:binary, :at, {:convert, {:temporal, from}, {:temporal, to}}, rate}}
+      {:ok, {:at_price, {:span, Build.moment(from), Build.moment(to)}, rate}}
     else
       {:error, :dated_rate}
     end

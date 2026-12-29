@@ -55,13 +55,12 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
   # The 15th of `jeden Montag und den 15. bis 1. März 2030` is of every month and not of
   # that March, as `bis zum` says.
   defp until_a_year(
-         [%Token{source: "bis"} = until, %Token{value: %{year: _, day: _}} = last | rest],
+         [%Token{source: source} = until, %Token{value: %{year: _, day: _}} = last | rest],
          locale
        ) do
-    if Locales.language(locale) == :de do
-      [until, Token.new(:word, "zum", "zum"), last | rest]
-    else
-      [until, last | rest]
+    case Language.fetch(:year_days_until_a_year, Locales.language(locale)) do
+      {:ok, {^source, any}} -> [until, Token.new(:word, any, any), last | rest]
+      _no_such_word -> [until, last | rest]
     end
   end
 

@@ -70,7 +70,7 @@ defmodule Reckon.Line do
   }
 
   alias Reckon.Temporal.Recurrence.Unread
-  alias Reckon.Tree.{Evaluation, Lowering}
+  alias Reckon.Tree.{Evaluation, Fields}
 
   @type kind ::
           :blank
@@ -151,6 +151,12 @@ defmodule Reckon.Line do
   # tags. The time a line takes grows with its length, and a line people write
   # is well under this.
   @longest 500
+
+  # A value of two operands, or of one and what it is converted to.
+  @operations [:add, :sub, :mul, :div, :mod, :pow, :at_price, :both, :convert, :span]
+
+  # What a line has that names a year and no more.
+  @years [:year, :decade, :approximate]
 
   @doc """
   Classifies a line of source text.
@@ -326,15 +332,15 @@ defmodule Reckon.Line do
     variables = Map.fetch!(context, :variables)
 
     case attempt(expression, context) do
-      {:ok, value, ast} ->
+      {:ok, value, tree} ->
         %{
           line
           | value: value,
-            formatted: format(value, locale, prefer_local(context, ast)),
+            formatted: format(value, locale, prefer_local(context, tree)),
             error: nil,
-            tree: tree(ast, line, context)
+            tree: named_tree(tree, line, context)
         }
-        |> put_dependencies(ast, variables, context)
+        |> put_dependencies(tree, variables, context)
 
       {:error, reason} ->
         %{line | value: nil, formatted: nil, error: reason, tree: nil}
@@ -387,7 +393,7 @@ defmodule Reckon.Line do
     answer
   end
 
-  defp with_counts(_answer, {:ok, _value, _ast} = counted) do
+  defp with_counts(_answer, {:ok, _value, _tree} = counted) do
     counted
   end
 
@@ -418,15 +424,15 @@ defmodule Reckon.Line do
     end
   end
 
-  defp or_length({:ok, value, _ast} = answer, {:ok, value, _by_length}, _by_name?) do
+  defp or_length({:ok, value, _tree} = answer, {:ok, value, _by_length}, _by_name?) do
     answer
   end
 
-  defp or_length(_answer, {:ok, _value, _ast} = by_length, _by_name?) do
+  defp or_length(_answer, {:ok, _value, _tree} = by_length, _by_name?) do
     by_length
   end
 
-  defp or_length({:ok, _value, {:recurrence, _rule, _from, _stated}}, refusal, true) do
+  defp or_length({:ok, _value, {:repeat, _every, _which, _bounds}}, refusal, true) do
     refusal
   end
 
@@ -463,28 +469,28 @@ defmodule Reckon.Line do
     answer
   end
 
-  defp by_value({:ok, value, ast} = answer, {:ok, value, _valued_ast} = by_value, _valued) do
-    if there?(ast) do
+  defp by_value({:ok, value, tree} = answer, {:ok, value, _valued_tree} = by_value, _valued) do
+    if there?(tree) do
       by_value
     else
       answer
     end
   end
 
-  defp by_value({:ok, _value, ast} = answer, {:ok, _by_value, _ast} = by_value, _valued) do
-    if between_names?(ast) do
+  defp by_value({:ok, _value, tree} = answer, {:ok, _by_value, _tree} = by_value, _valued) do
+    if between_names?(tree) do
       answer
     else
       by_value
     end
   end
 
-  defp by_value(_refusal, {:ok, _value, _ast} = by_value, _valued) do
+  defp by_value(_refusal, {:ok, _value, _tree} = by_value, _valued) do
     by_value
   end
 
   # `3 m` multiplies with `m = 5`, and `3 5` is nothing.
-  defp by_value({:ok, _value, _ast} = answer, refusal, valued) do
+  defp by_value({:ok, _value, _tree} = answer, refusal, valued) do
     if Enum.any?(Enum.flat_map(valued, &parts/1), &named_number?/1) do
       answer
     else
@@ -497,16 +503,12 @@ defmodule Reckon.Line do
   end
 
   # `start in Berlin` puts the time there or takes it there, which only its value says.
-  defp there?({:binary, :there, _name, _place}) do
+  defp there?({:in_zone, {kind, _name}, _place}) when kind in [:variable, :line] do
     true
   end
 
-  defp there?({:binary, _operator, left, right}) do
+  defp there?({kind, left, right}) when kind in @operations do
     there?(left) or there?(right)
-  end
-
-  defp there?({:convert, expression, _target}) do
-    there?(expression)
   end
 
   defp there?(_expression) do
@@ -515,17 +517,12 @@ defmodule Reckon.Line do
 
   # `finish - start` with names for 8 PM and 6 PM is two hours, where `8pm - 6pm` runs to
   # the next day.
-  defp between_names?({:binary, :sub, {kind, _finish}, {:variable, _start}})
-       when kind in [:variable, :temporal] do
-    true
+  defp between_names?({:sub, finish, {:variable, _start}}) do
+    match?({:variable, _name}, finish) or Fields.whole?(finish)
   end
 
-  defp between_names?({:binary, _operator, left, right}) do
+  defp between_names?({kind, left, right}) when kind in @operations do
     between_names?(left) or between_names?(right)
-  end
-
-  defp between_names?({:convert, expression, _target}) do
-    between_names?(expression)
   end
 
   defp between_names?(_expression) do
@@ -582,7 +579,7 @@ defmodule Reckon.Line do
     answer
   end
 
-  defp or_refusal({:ok, _value, _ast} = answer, _refusal) do
+  defp or_refusal({:ok, _value, _tree} = answer, _refusal) do
     answer
   end
 
@@ -619,38 +616,45 @@ defmodule Reckon.Line do
     else
       case compute(demoted, context) do
         # A repeat without a day that it was refused for is another repeat.
-        {:ok, _value, {:recurrence, _rule, _from, _stated}} -> {:error, reason}
+        {:ok, _value, {:repeat, _every, _which, _bounds}} ->
+          {:error, reason}
+
         # `erster Montag im circa 1955` is no year either.
-        {:ok, _value, {:uncertain, _units}} when reason == :not_a_day -> {:error, reason}
-        {:ok, value, ast} -> unless_of_the_sky(value, ast, reason)
-        {:error, _second_reason} -> {:error, reason}
+        {:ok, _value, {kind, _year}} when reason == :not_a_day and kind in @years ->
+          {:error, reason}
+
+        {:ok, value, tree} ->
+          unless_of_the_sky(value, tree, reason)
+
+        {:error, _second_reason} ->
+          {:error, reason}
       end
     end
   end
 
   # `sunset in Berlin next week` without its week is the sunset of today.
-  defp unless_of_the_sky(value, ast, reason) do
-    if of_the_sky?(ast) do
+  defp unless_of_the_sky(value, tree, reason) do
+    if of_the_sky?(tree) do
       {:error, reason}
     else
-      {:ok, value, ast}
+      {:ok, value, tree}
     end
   end
 
-  defp of_the_sky?({kind, _one, _other}) when kind in [:sky, :together] do
+  defp of_the_sky?({:sky, _event, _day, _zone}) do
     true
   end
 
-  defp of_the_sky?({:convert, node, _target}) do
-    of_the_sky?(node)
+  defp of_the_sky?({:together, _one, _another}) do
+    true
   end
 
-  defp of_the_sky?({:binary, _way, one, other}) do
+  defp of_the_sky?({kind, _unit, moment}) when kind in [:until, :since] do
+    of_the_sky?(moment)
+  end
+
+  defp of_the_sky?({kind, one, other}) when kind in @operations do
     of_the_sky?(one) or of_the_sky?(other)
-  end
-
-  defp of_the_sky?({:countdown, :between, %{from: from, to: to}}) do
-    of_the_sky?(from) or of_the_sky?(to)
   end
 
   defp of_the_sky?(_node) do
@@ -671,48 +675,24 @@ defmodule Reckon.Line do
         zone: Map.get(context, :zone)
       ] ++ clock
 
-    with {:ok, ast} <- Parser.parse(tokens, options),
-         {:ok, resolved} <- resolve_line_references(from_tree(ast, context), answers),
-         {:ok, value} <- Evaluator.eval(resolved, variables, [{:locale, locale} | clock]) do
-      {:ok, value, ast}
+    with {:ok, tree} <- Parser.parse(tokens, options),
+         {:ok, value} <-
+           Evaluator.eval(
+             Evaluation.whole(tree),
+             with_answers(variables, tree, answers),
+             [{:locale, locale} | clock]
+           ) do
+      {:ok, value, tree}
     end
   end
 
-  # What is worked out is the tree of the line and nothing that the tree leaves out, so
-  # that the answer is the one `Reckon.evaluate/2` gives. A line that has no tree has no
-  # answer, and what was read of it says why. Nor has a tree the reader's clock, which the
-  # value of `start = now + 2 hours` is on: that line has the name in its tree.
-  defp from_tree(ast, context) do
-    today = today(context)
-    tree = Tree.from_ast(ast, today)
-
-    if Tree.valid?(tree) and not of_now?(ast) do
-      tree
-      |> Evaluation.whole()
-      |> Lowering.to_ast(%{locale: Map.fetch!(context, :locale), today: today})
-    else
-      ast
+  # The names of the sheet, and the answers of the lines that the tree refers to.
+  defp with_answers(variables, tree, answers) do
+    for {:line, line} <- Tree.nodes(tree),
+        {:ok, value} <- [Map.fetch(answers, line - 1)],
+        into: variables do
+      {{:line, line}, value}
     end
-  end
-
-  defp of_now?(%{of_now: true}) do
-    true
-  end
-
-  defp of_now?(node) when is_tuple(node) do
-    node
-    |> Tuple.to_list()
-    |> Enum.any?(&of_now?/1)
-  end
-
-  defp of_now?(%{} = slots) when not is_struct(slots) do
-    slots
-    |> Map.values()
-    |> Enum.any?(&of_now?/1)
-  end
-
-  defp of_now?(_leaf) do
-    false
   end
 
   defp format(value, locale, prefer_local) do
@@ -724,9 +704,9 @@ defmodule Reckon.Line do
 
   @doc false
   # A value as a line has it for its answer.
-  @spec answer_of(Evaluator.value(), Parser.ast(), map()) :: {:ok, String.t()} | {:error, term()}
-  def answer_of(value, ast, %{locale: locale} = context) do
-    Value.format(value, locale: locale, prefer_local: prefer_local(context, ast))
+  @spec answer_of(Evaluator.value(), Tree.t(), map()) :: {:ok, String.t()} | {:error, term()}
+  def answer_of(value, tree, %{locale: locale} = context) do
+    Value.format(value, locale: locale, prefer_local: prefer_local(context, tree))
   end
 
   # The always-in-my-units setting yields to a line that named its own unit.
@@ -737,88 +717,35 @@ defmodule Reckon.Line do
   # What is done to something converted leaves it in that unit, so
   # `10 inches in cm + 3 cm` asked for centimetres too. A conversion on the
   # right of an operator says nothing about the answer.
-  defp prefer_local(context, ast) do
-    Map.get(context, :prefer_local, false) and not unit_named?(ast)
+  defp prefer_local(context, tree) do
+    Map.get(context, :prefer_local, false) and not unit_named?(tree)
   end
 
   defp unit_named?({:convert, _expression, _target}) do
     true
   end
 
-  defp unit_named?({:binary, _operator, left, _right}) do
+  defp unit_named?({kind, left, _right}) when kind in @operations do
     unit_named?(left)
   end
 
-  defp unit_named?(_ast) do
+  defp unit_named?(_tree) do
     false
   end
 
-  # A line reference is resolved against answers already computed. References
-  # only ever point upward, so by the time this runs the answer either exists
-  # or the reference is dangling.
-  defp resolve_line_references({:line_ref, line_number}, answers) do
-    case Map.fetch(answers, line_number - 1) do
-      {:ok, value} -> {:ok, {:number, value}}
-      :error -> {:error, {:dangling_line_reference, line_number}}
-    end
-  end
-
-  defp resolve_line_references({:binary, operator, left, right}, answers) do
-    with {:ok, left} <- resolve_line_references(left, answers),
-         {:ok, right} <- resolve_line_references(right, answers) do
-      {:ok, {:binary, operator, left, right}}
-    end
-  end
-
-  # `10% of @3`, `VAT on @5`. A phrase holds two expressions like any binary
-  # node, and was the one shape this walk did not descend into — so a line
-  # reference inside one survived unresolved and the evaluator refused it.
-  defp resolve_line_references({:phrase, preposition, left, right}, answers) do
-    with {:ok, left} <- resolve_line_references(left, answers),
-         {:ok, right} <- resolve_line_references(right, answers) do
-      {:ok, {:phrase, preposition, left, right}}
-    end
-  end
-
-  defp resolve_line_references({:convert, expression, target}, answers) do
-    with {:ok, expression} <- resolve_line_references(expression, answers),
-         {:ok, target} <- resolve_line_references(target, answers) do
-      {:ok, {:convert, expression, target}}
-    end
-  end
-
-  defp resolve_line_references({:neg, expression}, answers) do
-    with {:ok, expression} <- resolve_line_references(expression, answers) do
-      {:ok, {:neg, expression}}
-    end
-  end
-
-  defp resolve_line_references({:factorial, expression}, answers) do
-    with {:ok, expression} <- resolve_line_references(expression, answers) do
-      {:ok, {:factorial, expression}}
-    end
-  end
-
-  defp resolve_line_references(node, _answers) do
-    {:ok, node}
-  end
-
-  # The graph records which *lines* a line depends on, whether the dependency
-  # was written as `@3` or as a variable that line 3 declared. Both are edges;
-  # the difference is only in how the user wrote it.
   defp put_dependencies(line, nil, _variables, _context) do
     %{line | depends_on: MapSet.new()}
   end
 
-  defp put_dependencies(line, ast, variables, context) do
+  defp put_dependencies(line, tree, variables, context) do
     declared_at = Map.fetch!(context, :declared_at)
     named = named(line, variables, declared_at)
 
     dependencies =
-      ast
-      |> references()
+      tree
+      |> Tree.nodes()
       |> Enum.reduce(MapSet.new(), fn
-        {:line_ref, line_number}, accumulated ->
+        {:line, line_number}, accumulated ->
           MapSet.put(accumulated, line_number - 1)
 
         {:variable, name}, accumulated ->
@@ -826,21 +753,22 @@ defmodule Reckon.Line do
             {:ok, index} -> MapSet.put(accumulated, index)
             :error -> accumulated
           end
+
+        _another, accumulated ->
+          accumulated
       end)
 
     %{line | depends_on: MapSet.union(dependencies, named)}
   end
 
   # A line that was read by the values of its names has the names in its tree.
-  defp tree(ast, line, context) do
-    today = today(context)
-
+  defp named_tree(tree, line, context) do
     context
     |> Map.fetch!(:variables)
     |> NamedValues.nodes()
     |> Enum.filter(fn {name, _node} -> NamedValues.mentions?(line.expression, name) end)
-    |> Enum.reduce(Tree.from_ast(ast, today), fn {name, node}, tree ->
-      Tree.put_name(tree, name, Tree.from_ast(node, today))
+    |> Enum.reduce(tree, fn {name, node}, tree ->
+      Tree.put_name(tree, name, node)
     end)
   end
 
@@ -852,38 +780,6 @@ defmodule Reckon.Line do
         into: MapSet.new() do
       index
     end
-  end
-
-  defp references({:binary, _operator, left, right}) do
-    references(left) ++ references(right)
-  end
-
-  defp references({:phrase, _preposition, left, right}) do
-    references(left) ++ references(right)
-  end
-
-  defp references({:convert, expression, target}) do
-    references(expression) ++ references(target)
-  end
-
-  defp references({:neg, expression}) do
-    references(expression)
-  end
-
-  defp references({:factorial, expression}) do
-    references(expression)
-  end
-
-  defp references({:line_ref, _line} = node) do
-    [node]
-  end
-
-  defp references({:variable, _name} = node) do
-    [node]
-  end
-
-  defp references(_node) do
-    []
   end
 
   # Every tag on the line, lowercased so `#Ann` and `#ann` are one tag, and the

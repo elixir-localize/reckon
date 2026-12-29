@@ -951,9 +951,9 @@ defmodule Reckon.GrammarCase do
     said = String.replace_suffix(phrase, " // test", "")
     locale = Tags.tag(locale)
     {:ok, tokens} = Tokenizer.tokenize(said, locale: locale)
-    {:ok, ast} = Parser.parse(tokens, locale: locale, reference_date: today)
+    {:ok, tree} = Parser.parse(tokens, locale: locale, reference_date: today)
 
-    Tree.from_ast(ast, today)
+    tree
   end
 
   defp line(phrase, locale, now) do
@@ -1198,6 +1198,10 @@ defmodule Reckon.GrammarCase do
 
   def next({:at, day, time}) do
     {:at, next(day), time}
+  end
+
+  def next({:in_zone, moment, zone}) do
+    {:in_zone, next(moment), zone}
   end
 
   def next({:workdays, count, day}) do

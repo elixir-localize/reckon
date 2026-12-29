@@ -21,6 +21,8 @@ defmodule Reckon.Tokenizer.Points do
   #
   # * `26.12.`, which is a day where a comma is the decimal mark.
 
+  alias Reckon.Locales
+
   @type span :: {term(), non_neg_integer() | nil, non_neg_integer() | nil}
 
   # What the scanner has read before the point: digits, which may be in groups.
@@ -109,7 +111,9 @@ defmodule Reckon.Tokenizer.Points do
 
   # Without its spaces it is a number as English writes one.
   defp decimal(source) do
-    case Localize.Number.Parser.scan(String.replace(source, ~r/\s/u, ""), locale: :en) do
+    digits = String.replace(source, ~r/\s/u, "")
+
+    case Localize.Number.Parser.scan(digits, locale: Locales.english()) do
       [number] when not is_binary(number) -> number
       _other -> {:malformed, source}
     end

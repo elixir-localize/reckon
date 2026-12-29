@@ -7,9 +7,12 @@ defmodule Reckon.HowMany do
   # The smaller unit comes first, where a conversion has it last, so a line read
   # in order answered with the share of a week that an hour is.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.Bounds
   alias Reckon.Temporal.Within
+  alias Reckon.Tree.Build
 
   @numbers_of %{"日数" => "day", "週数" => "week"}
 
@@ -31,18 +34,18 @@ defmodule Reckon.HowMany do
   end
 
   # `6月の日数`
-  defp asked([period, %Token{value: :of_reversed}, %Token{source: number}], :ja, context)
-       when is_map_key(@numbers_of, number) do
+  defp asked([period, %Token{value: :of_reversed}, %Token{source: number}], language, context)
+       when is_map_key(@numbers_of, number) and trait?(language, :particles) do
     held([period], Map.fetch!(@numbers_of, number), context)
   end
 
   # `1週間は何時間`, `6月は何日`
-  defp asked(tokens, :ja, context) do
+  defp asked(tokens, language, context) when trait?(language, :particles) do
     {held, rest} = Enum.split_while(tokens, &(&1.source not in ["は", "に"]))
 
     case rest do
       [_particle, %Token{source: "何"}, %Token{kind: :unit, value: unit} | rest] ->
-        if Enum.all?(rest, &(&1.source in Language.fetch!(:how_many_trailing, :ja))) do
+        if Enum.all?(rest, &(&1.source in Language.fetch!(:how_many_trailing, language))) do
           held(held, unit, context)
         else
           :error
@@ -163,7 +166,7 @@ defmodule Reckon.HowMany do
   end
 
   defp converted(count, large, unit) do
-    {:convert, {:binary, :mul, {:number, count}, {:unit, large}}, {:unit, unit}}
+    {:convert, Build.quantity(count, large), {:unit, unit}}
   end
 
   # `days in June`, and `weeks in 2028`.
@@ -183,9 +186,12 @@ defmodule Reckon.HowMany do
     :error
   end
 
-  defp days_of({:ok, {first, last}, 1}, [%Token{kind: kind, value: value}], unit)
-       when kind in [:temporal, :number] do
-    {:ok, {:countdown, :within, %{unit: unit, period: value, first: first, last: last}}}
+  defp days_of({:ok, _days, 1}, [%Token{kind: :number, value: year}], unit) do
+    {:ok, {:convert, {:year, year}, {:unit, unit}}}
+  end
+
+  defp days_of({:ok, _days, 1}, [%Token{kind: :temporal, value: period}], unit) do
+    {:ok, {:convert, Build.moment(period), {:unit, unit}}}
   end
 
   defp days_of(_no_period, _tokens, _unit) do

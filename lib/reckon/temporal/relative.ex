@@ -26,6 +26,7 @@ defmodule Reckon.Temporal.Relative do
 
   alias Reckon.{Language, Lexicon}
   alias Reckon.Token
+  alias Reckon.Tree.Build
 
   # Units that can be counted from today. A length or a mass in the same shape
   # is a conversion, not a date.
@@ -68,8 +69,7 @@ defmodule Reckon.Temporal.Relative do
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("in 3 days", locale: english)
       iex> Reckon.Temporal.Relative.match(tokens, locale: english)
-      {:ok, {:binary, :add, {:temporal, {:deictic, :today}},
-             {:binary, :mul, {:number, 3}, {:unit, "day"}}}}
+      {:ok, {:add, {:relative, :day, 0}, {:quantity, 3, "day"}}}
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("in 3 metres", locale: english)
@@ -121,9 +121,9 @@ defmodule Reckon.Temporal.Relative do
     end
   end
 
-  defp day_at({:ok, {:binary, _way, _today, {:binary, :mul, _count, {:unit, unit}}} = day}, time)
+  defp day_at({:ok, {_way, _today, {:quantity, _count, unit}} = day}, time)
        when unit in @days_long do
-    {:ok, {:at_time, day, {:temporal, time}}}
+    {:ok, {:at, day, Build.moment(time)}}
   end
 
   defp day_at(_no_day, _time) do
@@ -209,11 +209,11 @@ defmodule Reckon.Temporal.Relative do
   end
 
   defp counted(:add, duration) do
-    {:ok, {:binary, :add, start(duration), duration}}
+    {:ok, {:add, start(duration), duration}}
   end
 
   defp counted(:sub, duration) do
-    {:ok, {:binary, :sub, start(duration), duration}}
+    {:ok, {:sub, start(duration), duration}}
   end
 
   defp direction([], _locale, _position) do
@@ -265,7 +265,7 @@ defmodule Reckon.Temporal.Relative do
   end
 
   defp duration([%Token{kind: :duration, value: parts}], _locale) do
-    {:duration, parts}
+    {:length, parts}
   end
 
   defp duration(_tokens, _locale) do
@@ -279,22 +279,21 @@ defmodule Reckon.Temporal.Relative do
 
   defp of_time(count, unit) do
     if unit in @time_units do
-      {:binary, :mul, {:number, count}, {:unit, unit}}
+      Build.quantity(count, unit)
     end
   end
 
   # `in 2 hours` is two hours from now, and `in 2 days` is a day.
-  defp start({:binary, :mul, _count, {:unit, unit}}) when unit in @clock_units do
-    {:temporal, {:deictic, :now}}
+  defp start({:quantity, _count, unit}) when unit in @clock_units do
+    :now
   end
 
   # Half a day is 12 hours.
-  defp start({:binary, :mul, {:number, count}, {:unit, "day"}})
-       when is_float(count) and trunc(count) != count do
-    {:temporal, {:deictic, :now}}
+  defp start({:quantity, count, "day"}) when is_float(count) do
+    :now
   end
 
   defp start(_duration) do
-    {:temporal, {:deictic, :today}}
+    {:relative, :day, 0}
   end
 end

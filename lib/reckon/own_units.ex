@@ -25,6 +25,7 @@ defmodule Reckon.OwnUnits do
   """
 
   alias Localize.Unit
+  alias Reckon.Language
 
   @sho 2401 / 1331
 
@@ -32,51 +33,27 @@ defmodule Reckon.OwnUnits do
     "metric-horsepower" => %{
       base_unit: "watt",
       factor: 735.49875,
-      category: "power",
-      display: %{
-        en: %{long: %{one: "{0} metric horsepower", other: "{0} metric horsepower"}},
-        de: %{long: %{one: "{0} PS", other: "{0} PS"}},
-        fr: %{long: %{one: "{0} ch", other: "{0} ch"}},
-        es: %{long: %{one: "{0} CV", other: "{0} CV"}},
-        it: %{long: %{one: "{0} CV", other: "{0} CV"}},
-        ja: %{long: %{other: "{0} PS"}}
-      }
+      category: "power"
     },
     "zentner" => %{
       base_unit: "kilogram",
       factor: 50.0,
-      category: "mass",
-      display: %{
-        en: %{long: %{one: "{0} Zentner", other: "{0} Zentner"}},
-        de: %{long: %{one: "{0} Zentner", other: "{0} Zentner"}}
-      }
+      category: "mass"
     },
     "tsubo" => %{
       base_unit: "square-meter",
       factor: 400 / 121,
-      category: "area",
-      display: %{
-        en: %{long: %{one: "{0} tsubo", other: "{0} tsubo"}},
-        ja: %{long: %{other: "{0} 坪"}}
-      }
+      category: "area"
     },
     "sho-jp" => %{
       base_unit: "liter",
       factor: @sho,
-      category: "volume",
-      display: %{
-        en: %{long: %{one: "{0} shō", other: "{0} shō"}},
-        ja: %{long: %{other: "{0} 升"}}
-      }
+      category: "volume"
     },
     "go-jp" => %{
       base_unit: "liter",
       factor: @sho / 10,
-      category: "volume",
-      display: %{
-        en: %{long: %{one: "{0} gō", other: "{0} gō"}},
-        ja: %{long: %{other: "{0} 合"}}
-      }
+      category: "volume"
     }
   }
 
@@ -100,10 +77,17 @@ defmodule Reckon.OwnUnits do
   @spec register() :: :ok | {:error, String.t()}
   def register do
     Enum.reduce_while(@units, :ok, fn {name, definition}, :ok ->
-      case Unit.define_unit(name, definition) do
+      case Unit.define_unit(name, Map.put(definition, :display, display(name))) do
         :ok -> {:cont, :ok}
         {:error, reason} -> {:halt, {:error, reason}}
       end
     end)
+  end
+
+  # How an amount of it is written, in each language that has a word for it.
+  defp display(unit) do
+    for {language, %{^unit => patterns}} <- Language.table(:own_units_written), into: %{} do
+      {language, %{long: patterns}}
+    end
   end
 end

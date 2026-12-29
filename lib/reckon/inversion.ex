@@ -40,8 +40,7 @@ defmodule Reckon.Inversion do
 
   alias Localize.Unit
   alias Reckon.{Language, Lexicon, Locales, Percentage, Rate, Token}
-
-  @type node_type :: {:inversion, atom(), map()}
+  alias Reckon.Tree.Build
 
   @doc """
   Recognises a question with a hole in it.
@@ -59,8 +58,7 @@ defmodule Reckon.Inversion do
 
   ### Returns
 
-  * `{:ok, {:inversion, kind, slots}}` when the line asks one of these
-    questions.
+  * `{:ok, tree}` when the line asks one of these questions.
 
   * `:error` otherwise, including for a line that says `what` but asks nothing
     this can solve.
@@ -69,12 +67,11 @@ defmodule Reckon.Inversion do
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("180 is what % off 200", locale: english)
-      iex> {:ok, {:inversion, kind, _slots}} = Reckon.Inversion.match(tokens, locale: english)
-      iex> kind
-      :percent_off
+      iex> Reckon.Inversion.match(tokens, locale: english)
+      {:ok, {:what_percent, :percent_off, {:number, 180}, {:number, 200}}}
 
   """
-  @spec match([Token.t()], keyword()) :: {:ok, node_type()} | :error
+  @spec match([Token.t()], keyword()) :: {:ok, Reckon.Tree.t()} | :error
   def match(tokens, options) when is_list(tokens) do
     locale = Keyword.fetch!(options, :locale)
     tokens = without_question_mark(tokens)
@@ -114,7 +111,7 @@ defmodule Reckon.Inversion do
   defp solve(tokens, words, sides, question) do
     with :error <- proportion(tokens, words, sides, question.locale),
          :error <- whole(tokens, sides, question),
-         :error <- rate(tokens, sides, question) do
+         :error <- rate(tokens, sides) do
       percentage(sides, question)
     end
   end
@@ -139,7 +136,7 @@ defmodule Reckon.Inversion do
           {first, second}
         end
 
-      {:ok, {:inversion, :percent_of, %{part: part, whole: whole, locale: question.locale}}}
+      {:ok, {:what_percent, :percent_of, Build.amount(part), Build.amount(whole)}}
     end
   end
 
@@ -147,7 +144,7 @@ defmodule Reckon.Inversion do
     with {:ok, before, rest} <- split_at(tokens, words, question.expressed),
          {:ok, part} <- only_value(before),
          {:ok, whole} <- only_value(rest) do
-      {:ok, {:inversion, :percent_of, %{part: part, whole: whole, locale: question.locale}}}
+      {:ok, {:what_percent, :percent_of, Build.amount(part), Build.amount(whole)}}
     end
   end
 
@@ -167,7 +164,7 @@ defmodule Reckon.Inversion do
       hole = Enum.count(before, &(&1.kind == :number))
       {a, b, c} = fourth_last(hole, Enum.map(numbers, & &1.value))
 
-      {:ok, {:inversion, :proportion, %{a: a, b: b, c: c, locale: locale}}}
+      {:ok, {:proportion, Build.amount(a), Build.amount(b), Build.amount(c)}}
     else
       :error
     end
@@ -205,28 +202,28 @@ defmodule Reckon.Inversion do
       end
 
     if compared? do
-      whole_question(values(tokens), find(tokens, :percentage), question.locale)
+      whole_question(values(tokens), find(tokens, :percentage))
     else
       :error
     end
   end
 
-  defp whole_question([part], %Percentage{} = percentage, locale) do
-    {:ok, {:inversion, :whole, %{part: part, percentage: percentage, locale: locale}}}
+  defp whole_question([part], %Percentage{} = percentage) do
+    {:ok, {:whole, Build.amount(part), Build.amount(percentage)}}
   end
 
-  defp whole_question(_values, _percentage, _locale) do
+  defp whole_question(_values, _percentage) do
     :error
   end
 
   # `$30/day is what per year` — the same amount stated over a different period.
   # Nothing is asked for where the amount comes after the question, as in `what
   # is €20/day per month` and the `que` of `20 más que 30 €/hora`.
-  defp rate(tokens, {_before, after_hole}, question) do
+  defp rate(tokens, {_before, after_hole}) do
     if amount_first?(after_hole) do
       :error
     else
-      rate_question(find(tokens, :rate_value), first_unit(after_hole), question.locale)
+      rate_question(find(tokens, :rate_value), first_unit(after_hole))
     end
   end
 
@@ -237,11 +234,11 @@ defmodule Reckon.Inversion do
     end
   end
 
-  defp rate_question(%Rate{} = value, {:ok, target}, locale) do
-    {:ok, {:inversion, :rate, %{rate: value, target: target, locale: locale}}}
+  defp rate_question(%Rate{} = value, {:ok, target}) do
+    {:ok, {:per, Build.amount(value), target}}
   end
 
-  defp rate_question(_value, _target, _locale) do
+  defp rate_question(_value, _target) do
     :error
   end
 
@@ -251,7 +248,7 @@ defmodule Reckon.Inversion do
     if percent?(sign, question.locale) do
       sides = compared(before, rest, question)
 
-      percentage_question(sides, question.locale)
+      percentage_question(sides)
     else
       :error
     end
@@ -302,11 +299,11 @@ defmodule Reckon.Inversion do
     :error
   end
 
-  defp percentage_question({:ok, kind, part, whole}, locale) do
-    {:ok, {:inversion, kind, %{part: part, whole: whole, locale: locale}}}
+  defp percentage_question({:ok, kind, part, whole}) do
+    {:ok, {:what_percent, kind, Build.amount(part), Build.amount(whole)}}
   end
 
-  defp percentage_question(:error, _locale) do
+  defp percentage_question(:error) do
     :error
   end
 

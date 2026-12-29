@@ -8,18 +8,12 @@ defmodule Reckon.Tokenizer.SmallChange do
   # with the currencies that have one of that name. The first is the one meant
   # where the reader's own is not among them.
 
+  import Reckon.Language, only: [said?: 3]
+
   alias Reckon.{Currency, Language, Locales, Token}
 
   # `c` is the speed of light elsewhere.
   @letters ["c", "¢"]
-
-  @everyday %{
-    "buck" => ~w(USD EUR AUD CAD NZD SGD HKD)a -- [:EUR],
-    "bucks" => ~w(USD EUR AUD CAD NZD SGD HKD)a -- [:EUR],
-    "quid" => [:GBP]
-  }
-
-  @thousands ~w(grand)
 
   @joining Language.words(:small_change_joining)
   @additive [:plus, :minus]
@@ -97,9 +91,10 @@ defmodule Reckon.Tokenizer.SmallChange do
 
   # `$5 grand`
   defp unnamed(
-         [%Token{kind: :money, value: money} = token, %Token{source: "grand"} = word | rest],
-         %{language: :en} = context
-       ) do
+         [%Token{kind: :money, value: money} = token, %Token{source: source} = word | rest],
+         %{language: language} = context
+       )
+       when said?(language, source, :small_change_thousands) do
     thousands = %{money | amount: Decimal.mult(money.amount, 1000)}
 
     [spelled(thousands, [token, word]) | joined(rest, context)]
@@ -145,21 +140,19 @@ defmodule Reckon.Tokenizer.SmallChange do
     :error
   end
 
-  defp everyday_money(amount, name, rest, %{language: :en} = context) do
-    cond do
-      is_map_key(@everyday, name) ->
-        money(amount, 1, @everyday[name], context)
+  defp everyday_money(amount, name, rest, %{language: language} = context) do
+    everyday = Language.get(:small_change_everyday, language, %{})
 
-      name in @thousands and ends_term?(rest) ->
+    cond do
+      is_map_key(everyday, name) ->
+        money(amount, 1, everyday[name], context)
+
+      name in Language.get(:small_change_thousands, language, []) and ends_term?(rest) ->
         money(amount * 1000, 1, ~w(USD EUR AUD CAD NZD SGD HKD)a ++ [:GBP], context)
 
       true ->
         :error
     end
-  end
-
-  defp everyday_money(_amount, _name, _rest, _context) do
-    :error
   end
 
   # A `p` is a penny only against its number: `50p`, and not `50 p`.

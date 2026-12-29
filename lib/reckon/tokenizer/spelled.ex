@@ -35,7 +35,6 @@ defmodule Reckon.Tokenizer.Spelled do
 
   # What a word that a number begins with may not be joined to.
   @joined_before ~r/[\p{L}\p{N}'’@#_.-]$/u
-  @clock_before ~r/(?<!\p{L})à\s+$/iu
   @word_before ~r/([\p{L}\p{M}]+)(?:\s+|-)$/u
   @digit_next ~r/^ \d/
 
@@ -207,8 +206,10 @@ defmodule Reckon.Tokenizer.Spelled do
   # `à trois heures et demie` is half past three, which
   # `Reckon.Temporal.ClockWords` reads.
   defp on_the_clock?(%{start: start}, %{text: text, locale: locale}) do
-    Locales.language(locale) == :fr and
-      Regex.match?(@clock_before, binary_part(text, 0, start))
+    case Language.fetch(:spelled_clock_before, Locales.language(locale)) do
+      {:ok, before} -> Regex.match?(before, binary_part(text, 0, start))
+      :error -> false
+    end
   end
 
   defp check(true) do
@@ -262,8 +263,8 @@ defmodule Reckon.Tokenizer.Spelled do
   end
 
   # `halb 10` is half past nine, and never half of ten.
-  defp hour_next?(%{name: "halb"}, [%{text: text} | _rest], %{locale: locale}) do
-    Locales.language(locale) == :de and match?({_hour, ""}, Integer.parse(text))
+  defp hour_next?(%{name: name}, [%{text: text} | _rest], %{locale: locale}) do
+    Language.word?(:spelled_half_to, name, locale) and match?({_hour, ""}, Integer.parse(text))
   end
 
   defp hour_next?(_half, _rest, _context) do
@@ -809,7 +810,7 @@ defmodule Reckon.Tokenizer.Spelled do
   # `deux cent cinquante`. `Scales` does not have `cent`, since `5 cents` are
   # coins.
   defp scale(%{name: name}, %{locale: locale}) do
-    if name in ["cent", "cents"] and Locales.language(locale) == :fr do
+    if Language.word?(:spelled_hundreds, name, locale) do
       {:ok, 100}
     else
       Lexicon.scale(name, locale)

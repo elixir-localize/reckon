@@ -20,6 +20,7 @@ defmodule Reckon.Language.Italian do
       :a_begins_a_sentence
     ],
     not_so: [
+      :day_before_number,
       :hours_in_words,
       :particles,
       :unspaced,
@@ -33,7 +34,20 @@ defmodule Reckon.Language.Italian do
       :english_units,
       :plural_in_s,
       :month_before_day,
-      :side_before_day
+      :side_before_day,
+      :am_and_pm,
+      :hour_in_h,
+      :ordinals_with_point,
+      :on_is_am,
+      :point_after_at,
+      :times_in_one_word,
+      :edge_after_period,
+      :edge_has_of,
+      :day_and_length,
+      :day_and_weeks,
+      :day_in_a_length,
+      :genitive_periods,
+      :elided_articles
     ]
   )
 
@@ -110,6 +124,7 @@ defmodule Reckon.Language.Italian do
   table(:relative_at, ~w(alle all' le))
   table(:relative_not_on_a_day, ~w(a al fino prima dopo da dal))
   none(:tokenizer_not_inches)
+  none(:tokenizer_time_of_city)
   table(:around_amounts_of_things, ~w(di))
   table(:around_amounts_linking, ~w(di del))
   table(:bare_days_another_article, ~w(il la l' ogni ciascun))
@@ -736,6 +751,8 @@ defmodule Reckon.Language.Italian do
   ])
 
   none(:clock_words_before_dash)
+  none(:clock_words_before_count)
+  none(:clock_words_before_tomorrow)
 
   table(
     :clock_words_bare_hours,
@@ -826,6 +843,7 @@ defmodule Reckon.Language.Italian do
   table(:day_parts_every_before_article, ~w(tutti tutte))
   none(:day_parts_plural)
   none(:day_parts_every)
+  none(:day_parts_day_and_part)
 
   # Reckon.Temporal.Recurrence.Distance
 
@@ -865,6 +883,7 @@ defmodule Reckon.Language.Italian do
   table(:habits_plural, ~r/(?<=domenic)he$/u)
   table(:habits_weekends, ["fine settimana", "weekend"])
   table(:habits_weekend_days, ["sabato", "e", "domenica"])
+  none(:habits_daily)
 
   # Reckon.Temporal.Recurrence.Hourly
 
@@ -884,6 +903,7 @@ defmodule Reckon.Language.Italian do
   table(:lasting_one, ~w(un una uno un'))
   table(:lasting_times, ~w(volta volte x))
   none(:lasting_in_a_word)
+  none(:lasting_times_ending)
 
   # Reckon.Temporal.Recurrence.PeriodEnds
 
@@ -902,10 +922,12 @@ defmodule Reckon.Language.Italian do
   table(:period_ends_of, "di")
   table(:period_ends_bridges, ~w(di del))
   table(:period_ends_weekend_days, ["sabato", "e", "domenica"])
+  none(:period_ends_one_word)
 
   # Reckon.Temporal.Recurrence.YearDays
 
   table(:year_days_until, "al")
+  none(:year_days_until_a_year)
 
   # Reckon.Temporal.Remaining
 
@@ -1007,6 +1029,7 @@ defmodule Reckon.Language.Italian do
   )
 
   table(:around_amounts_unclear, ["risparmia"])
+  none(:around_amounts_each_for)
 
   # Reckon.Tokenizer.BareDays
 
@@ -1062,7 +1085,13 @@ defmodule Reckon.Language.Italian do
   ])
 
   table(:decade_years, ~w(anni))
+  none(:decade_ending)
+  none(:decade_links)
   table(:day_ranges_to, " al ")
+
+  # What stands between a day and its month.
+  table(:day_ranges_written, " ")
+  none(:day_ranges_ending)
 
   # Reckon.Tokenizer.EverydayUnits
 
@@ -1070,6 +1099,9 @@ defmodule Reckon.Language.Italian do
   table(:everyday_units_for, ~w(per))
   table(:everyday_units_asking, [["sono", "quante"], ["sono", "quanti"], ["=", "?"]])
   table(:everyday_units_unknown, [])
+  none(:everyday_units_metric)
+  none(:everyday_units_stones)
+  none(:everyday_units_at_speed)
 
   # Reckon.Tokenizer.Elisions
 
@@ -1127,6 +1159,15 @@ defmodule Reckon.Language.Italian do
   table(:from_day_in, ~w(tra fra))
   table(:from_day_in_year, ~w(nel))
   table(:from_day_from_now, [["a", "partire", "da"], ["da"]])
+  none(:from_day_openings)
+  none(:from_day_week_further)
+  none(:from_day_week_prefixes)
+  none(:from_day_next_to_last)
+  none(:from_day_weeks_in)
+  none(:from_day_articles)
+  none(:from_day_inside)
+  none(:from_day_ago)
+  none(:from_day_weeks)
 
   # Reckon.Tokenizer.HalvedMonths
 
@@ -1147,7 +1188,10 @@ defmodule Reckon.Language.Italian do
 
   table(:moments_at, ~w(a al))
   table(:moments_hour_articles, ~w(le l'))
+  none(:moments_hour_of_day)
   table(:moments_on, ~w(di del il))
+  none(:moments_middle_articles)
+  none(:moments_tomorrow)
 
   # Reckon.Tokenizer.MoneyPeriods
 
@@ -1170,6 +1214,7 @@ defmodule Reckon.Language.Italian do
   # Reckon.Tokenizer.OutOf
 
   table(:out_of_words, [["su"], ["di"]])
+  none(:out_of_by)
 
   # Reckon.Tokenizer.PartsOfDay
 
@@ -1217,6 +1262,7 @@ defmodule Reckon.Language.Italian do
 
   none(:period_edges_one_word)
   table(:period_edges_after_words, "dopo")
+  none(:period_edges_after_unit)
 
   # Reckon.Tokenizer.PeriodParts
 
@@ -1234,10 +1280,13 @@ defmodule Reckon.Language.Italian do
   ])
 
   table(:period_parts_quarters, ["Q", "T"])
+  none(:period_parts_week_of_month)
+  none(:period_parts_calendar_weeks)
 
   # Reckon.Tokenizer.Places
 
   table(:places_questions, {~w(che qual è sono la l' ora ore attuale adesso), ~w(ora ore l'ora)})
+  none(:places_time)
 
   # Reckon.Tokenizer.Remainders
 
@@ -1271,6 +1320,9 @@ defmodule Reckon.Language.Italian do
   # Reckon.Tokenizer.Sentence
 
   table(:sentence_numbered, true)
+
+  # What a capital A stands for as the first word of a sentence.
+  table(:sentence_small_a, "a")
 
   # Reckon.Tokenizer.SeveralPlaces
 
@@ -1310,10 +1362,14 @@ defmodule Reckon.Language.Italian do
   })
 
   table(:short_dates_after_day, ~r/(?<=\d )(\p{L}{3,4})(?![\p{L}\p{N}])\.?/iu)
+  none(:short_dates_month_names)
+  none(:short_dates_weekdays)
 
   # Reckon.Tokenizer.SmallChange
 
   table(:small_change_hundredths, %{"centesimo" => [:EUR], "centesimi" => [:EUR]})
+  none(:small_change_thousands)
+  none(:small_change_everyday)
 
   # Reckon.Tokenizer.Spelled
 
@@ -1322,8 +1378,14 @@ defmodule Reckon.Language.Italian do
     ~r/(?<!\p{L})(?:divis|ripartit|condivis)[oaie]\s+(?:(?:in|tra|fra|per)\s+)?$/iu
   )
 
+  none(:parts_of_day_compound)
+  none(:parts_of_day_up_to)
+
   none(:spelled_ways_next)
   table(:spelled_between, ~w(di su a in da senza e o))
+  none(:spelled_clock_before)
+  none(:spelled_half_to)
+  none(:spelled_hundreds)
 
   # Reckon.Tokenizer.SpokenSums
 
@@ -1386,6 +1448,8 @@ defmodule Reckon.Language.Italian do
   ])
 
   table(:spoken_sums_plus_minus, {~w(più), ~w(meno)})
+  none(:spoken_sums_decade_articles)
+  none(:spoken_sums_there_is_left)
   table(:told_sums_compared, %{"più di" => :plus, "meno di" => :minus})
 
   # Reckon.Trip
@@ -1413,6 +1477,20 @@ defmodule Reckon.Language.Italian do
 
   # Reckon.Tokenizer.WrittenOrdinals
 
-  table(:written_ordinals_first, ~w(º °))
   table(:written_ordinals_suffixes, ~w(º ª ° o a))
+  none(:written_ordinals_tens)
+  none(:written_ordinals_of_number)
+  none(:occasions_plural_ending)
+
+  # Days of a month one after another: what opens them, how each ends, by its number or
+  # as the rest do, and what joins them.
+  table(:month_day_spans_written, {" il ", %{}, "", " e il "})
+
+  none(:weekday_on_day_at)
+  none(:weekday_on_day_articles)
+
+  # The units that Reckon has and CLDR has not, as an amount of each is written.
+  table(:own_units_written, %{
+    "metric-horsepower" => %{one: "{0} CV", other: "{0} CV"}
+  })
 end

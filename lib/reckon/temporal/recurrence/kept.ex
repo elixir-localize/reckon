@@ -6,9 +6,8 @@ defmodule Reckon.Temporal.Recurrence.Kept do
   # A rule that lists so many dates lists as many without the ones left out, so it
   # is asked for more until there are enough. A date with two times is two of them.
 
-  alias Reckon.Locales
   alias Reckon.Temporal.Recurrence
-  alias Reckon.Temporal.Recurrence.{DayParts, Hourly, LeftOut, Occurrences, TimesOfDay}
+  alias Reckon.Temporal.Recurrence.{Hourly, LeftOut, Occurrences, TimesOfDay}
   alias Reckon.Temporal.Window
 
   @most_doubled 12
@@ -30,7 +29,7 @@ defmodule Reckon.Temporal.Recurrence.Kept do
   def days(rule, from, stated, options) do
     context = %{
       except: Keyword.get(stated, :except, []),
-      slots: slots(stated, options),
+      slots: slots(stated),
       zone: Keyword.get(stated, :zone),
       now: over_before(stated, options)
     }
@@ -46,13 +45,11 @@ defmodule Reckon.Temporal.Recurrence.Kept do
   end
 
   # When in a day it comes.
-  defp slots(stated, options) do
-    locale = Locales.from(options)
-
+  defp slots(stated) do
     case Keyword.take(stated, [:at, :during, :part]) do
       [at: times] -> Enum.map(times, &{:at, &1})
       [during: spans] -> Enum.map(spans, &{:during, &1})
-      [part: parts] -> Enum.map(parts, &{:part, &1, DayParts.minutes(&1, locale)})
+      [part: parts] -> Enum.map(parts, &{:part, &1})
       [] -> [:day]
     end
   end
@@ -201,8 +198,8 @@ defmodule Reckon.Temporal.Recurrence.Kept do
     between(TimesOfDay.hours(date, span), zone, %{})
   end
 
-  defp interval({_base, date, _last}, {:part, part, {from, before}}, zone) do
-    span = {{div(from, 60), rem(from, 60), 0}, {div(before, 60), rem(before, 60), 0}}
+  defp interval({_base, date, _last}, {:part, {_name, from, before} = part}, zone) do
+    span = {Tuple.delete_at(from, 0), Tuple.delete_at(before, 0)}
 
     between(TimesOfDay.hours(date, span), zone, %{part: part, day: date})
   end

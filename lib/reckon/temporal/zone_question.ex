@@ -13,6 +13,7 @@ defmodule Reckon.Temporal.ZoneQuestion do
   alias Localize.Duration
   alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Zones
+  alias Reckon.Tree.Build
 
   @marks ["?", "？", "."]
 
@@ -20,7 +21,7 @@ defmodule Reckon.Temporal.ZoneQuestion do
 
   @doc false
   @spec match([Token.t()], keyword()) ::
-          {:ok, {:zone_difference, place(), place()} | {:convert, tuple(), tuple()}} | :error
+          {:ok, Reckon.Tree.t()} | :error
   def match(tokens, options) do
     language =
       options
@@ -51,13 +52,13 @@ defmodule Reckon.Temporal.ZoneQuestion do
     joined = Enum.any?(tokens, &(&1.value in [:intersect, :to]))
 
     if joined and said(words, language) in Language.fetch!(:zone_question_differences, language) do
-      {:ok, {:zone_difference, one.value, other.value}}
+      {:ok, {:zone_difference, one.value.name, other.value.name}}
     else
       :error
     end
   end
 
-  defp said(words, :ja) do
+  defp said(words, language) when trait?(language, :particles) do
     Enum.map_join(words, & &1.source)
   end
 
@@ -119,9 +120,9 @@ defmodule Reckon.Temporal.ZoneQuestion do
          %Token{kind: :temporal} = to | rest
        ]) do
     if timed?(from.value) and timed?(to.value) do
-      there = {:binary, :mul, {:temporal, to.value}, {:zone, place.value}}
+      there = {:in_zone, Build.moment(to.value), place.value.name}
 
-      on_clock({:convert, {:temporal, from.value}, there}, rest)
+      on_clock({:span, Build.moment(from.value), there}, rest)
     else
       :error
     end
@@ -134,7 +135,7 @@ defmodule Reckon.Temporal.ZoneQuestion do
   defp on_clock(span, rest) do
     case Enum.reject(rest, &(&1.source in ["まで", "を", "で", "に", "は"])) do
       [] -> {:ok, span}
-      [%Token{kind: :zone, value: zone}] -> {:ok, {:convert, span, {:zone, zone}}}
+      [%Token{kind: :zone, value: zone}] -> {:ok, {:convert, span, Build.zone(zone)}}
       _more -> :error
     end
   end
@@ -181,7 +182,7 @@ defmodule Reckon.Temporal.ZoneQuestion do
 
   defp in_other_place(%Token{value: time}, %Token{value: from}, %Token{value: to}) do
     if timed?(time) do
-      {:ok, {:convert, {:binary, :mul, {:temporal, time}, {:zone, from}}, {:zone, to}}}
+      {:ok, {:convert, {:in_zone, Build.moment(time), from.name}, Build.zone(to)}}
     else
       :error
     end

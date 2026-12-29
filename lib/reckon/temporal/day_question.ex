@@ -8,6 +8,8 @@ defmodule Reckon.Temporal.DayQuestion do
   # weekday it is, and is read elsewhere. `what day of the week is it in 100 days`
   # asks for the weekday of such a day.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Language, Locales, Token}
   alias Reckon.Temporal.Relative
 
@@ -45,18 +47,20 @@ defmodule Reckon.Temporal.DayQuestion do
   end
 
   @doc false
-  @spec weekday(term(), Locales.tag()) :: {:ok, String.t()} | {:error, term()}
-  def weekday(%Tempo{} = day, locale) do
-    with {:ok, date} <- Tempo.to_date(day) do
-      Localize.Calendar.localize(date, :day_of_week, locale: locale)
+  # The weekday of a day, from 1, a Monday, to 7. The first day there is was a Saturday.
+  @spec weekday(term()) :: {:ok, {:weekday, 1..7}} | {:error, term()}
+  def weekday(%Tempo{} = day) do
+    case Tempo.to_date(day) do
+      {:ok, date} -> {:ok, {:weekday, Integer.mod(Date.to_gregorian_days(date) + 5, 7) + 1}}
+      {:error, _longer_than_a_day} -> {:error, :not_a_day}
     end
   end
 
-  def weekday(_time, _locale) do
+  def weekday(_time) do
     {:error, :not_a_day}
   end
 
-  defp questions(:ja) do
+  defp questions(language) when trait?(language, :particles) do
     @japanese
   end
 
@@ -64,7 +68,7 @@ defmodule Reckon.Temporal.DayQuestion do
     Language.fetch!(:day_question_questions, language)
   end
 
-  defp without_question(tokens, :ja, questions) do
+  defp without_question(tokens, language, questions) when trait?(language, :particles) do
     Enum.find_value(2..@longest, fn length ->
       {rest, question} = Enum.split(tokens, -length)
 

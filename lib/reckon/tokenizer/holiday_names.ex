@@ -207,35 +207,7 @@ defmodule Reckon.Tokenizer.HolidayNames do
       |> String.replace(" ", "_")
 
     :temporal
-    |> Token.new(fields(holiday, year, context.today), source)
+    |> Token.new(Holidays.fields(holiday, year, context.today), source)
     |> Token.covering(covered)
-  end
-
-  @doc false
-  # The fields of a holiday, which has the day that it is on as well: the nearest, or the
-  # one of a year.
-  @spec fields({String.t(), atom()}, integer() | nil, Date.t()) :: map()
-  def fields(holiday, nil, today) do
-    holiday
-    |> on(:nearest, today)
-    |> Map.put(:holiday, holiday)
-  end
-
-  def fields(holiday, year, today) do
-    holiday
-    |> on(year, today)
-    |> Map.merge(%{holiday: holiday, year: year})
-  end
-
-  # One that is in no year near this one keeps the day it cannot be, and is refused
-  # where it is resolved.
-  defp on(holiday, year, today) do
-    date =
-      case Holidays.day(holiday, year, today) do
-        {:ok, date} -> date
-        {:error, _reason} -> today
-      end
-
-    %{calendar: Calendar.ISO, month: date.month, day: date.day}
   end
 end

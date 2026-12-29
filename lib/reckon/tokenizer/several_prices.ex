@@ -228,7 +228,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
   end
 
   # `3 for €10`, `3 coffees at €4.50`
-  defp counted(before, count, rest, %{language: :ja}) do
+  defp counted(before, count, rest, %{language: language}) when trait?(language, :particles) do
     japanese(before, count, rest)
   end
 
@@ -387,7 +387,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
 
   defp remarks(before, sum, rest) do
     if Enum.all?(rest, &(&1.kind in [:word, :number] or &1.source == "の")) and
-         not Enum.any?(rest, &(lower(&1) in Language.fetch!(:several_prices_each, :ja))) do
+         not Enum.any?(rest, &(lower(&1) in Language.words(:several_prices_each))) do
       {:ok, Enum.map(before, &word/1) ++ sum ++ Enum.map(rest, &word/1)}
     else
       :error

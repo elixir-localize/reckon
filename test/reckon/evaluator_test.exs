@@ -290,4 +290,11 @@ defmodule Reckon.EvaluatorTest do
       assert Reckon.calculate("5 * $20/hour", locale: :en) == {:ok, "$100.00/hour"}
     end
   end
+
+  describe "a number too large for a float to hold exactly" do
+    test "stays a float, and has no digits that nobody wrote" do
+      assert value("1e40 * 1e40") == 1.0e80
+      assert is_float(value("1e40 * 1e40"))
+    end
+  end
 end

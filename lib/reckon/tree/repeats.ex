@@ -11,24 +11,25 @@ defmodule Reckon.Tree.Repeats do
   @parts [weekdays: :byday, days: :bymonthday, months: :bymonth, position: :bysetpos]
 
   @doc false
-  @spec to_ast(Reckon.Tree.t(), Reckon.Tree.Lowering.context()) :: Reckon.Parser.ast()
-  def to_ast({:repeat, {_count, unit} = every, [], bounds}, context)
+  @spec rule(Reckon.Tree.t(), Reckon.Tree.Fields.context()) ::
+          {tuple() | map(), Date.t(), keyword()}
+  def rule({:repeat, {_count, unit} = every, [], bounds}, context)
       when unit in ["hour", "minute", "second"] do
-    {:recurrence, {:clock, every}, context.today, stated(bounds, context)}
+    {{:clock, every}, context.today, stated(bounds, context)}
   end
 
-  def to_ast({:repeat, every, which, bounds}, context) do
+  def rule({:repeat, every, which, bounds}, context) do
     stated = stated(bounds, context)
     first = Keyword.get(stated, :from, context.today)
 
     rules =
       for {every, which} <- kinds(every, which) do
-        rule(every, which, stated, {first, context})
+        of_kind(every, which, stated, {first, context})
       end
 
     {rule, from} = together(rules)
 
-    {:recurrence, rule, from, stated}
+    {rule, from, stated}
   end
 
   defp kinds(:several, any: kinds) do
@@ -64,7 +65,7 @@ defmodule Reckon.Tree.Repeats do
     {:from, rule, first}
   end
 
-  defp rule({interval, unit}, which, stated, {first, context}) do
+  defp of_kind({interval, unit}, which, stated, {first, context}) do
     {away, which} = Keyword.pop(which, :away)
     {lasts, which} = Keyword.pop(which, :lasts)
     {through, which} = Keyword.pop(which, :through)

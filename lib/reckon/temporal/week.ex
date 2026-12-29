@@ -11,6 +11,7 @@ defmodule Reckon.Temporal.Week do
   """
 
   alias Localize.Unit
+  alias Reckon.Locales
 
   defstruct [:first, days: 7]
 
@@ -217,5 +218,47 @@ defmodule Reckon.Temporal.Week do
     locale = Keyword.fetch!(options, :locale)
 
     Localize.Interval.to_string(first, last(week), locale: locale, format: :medium)
+  end
+
+  @doc false
+  # The day a week begins on, and how many of its days the first week of a year has
+  # to have in it.
+  @spec week_rule(Locales.tag()) :: {1..7, 1..7}
+  def week_rule(locale) do
+    {first_day(locale), least_days(locale)}
+  end
+
+  @doc false
+  # The day a week begins on.
+  @spec first_day(Locales.tag()) :: 1..7
+  def first_day(locale) do
+    case Localize.Calendar.first_day_for_locale(locale) do
+      {:ok, day} -> day
+      {:error, _reason} -> 1
+    end
+  end
+
+  @doc false
+  # The day a weekend begins on, and how many days it has.
+  @spec weekend(Locales.tag()) :: {1..7, pos_integer()}
+  def weekend(locale) do
+    case weekend_days(locale) do
+      {:ok, [first | _rest] = days} -> {first, length(days)}
+      _no_territory -> {6, 2}
+    end
+  end
+
+  defp weekend_days(locale) do
+    with {:ok, territory} <- Localize.Territory.territory_from_locale(locale) do
+      Localize.Calendar.weekend(territory)
+    end
+  end
+
+  # How many of a week's days have to be in a month for it to be the month's.
+  defp least_days(locale) do
+    case Localize.Calendar.min_days_for_locale(locale) do
+      {:ok, days} -> days
+      {:error, _reason} -> 1
+    end
   end
 end

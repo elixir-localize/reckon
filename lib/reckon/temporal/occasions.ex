@@ -8,16 +8,18 @@ defmodule Reckon.Temporal.Occasions do
   # A weekend is counted by the day it begins on, so that one which runs over the
   # end of a month is counted once. What is left of a period begins today.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  import Reckon.Language, only: [trait?: 2]
+
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.WeekdayList
-  alias Reckon.Temporal.Within
-  alias Reckon.Tokenizer.PeriodParts
+  alias Reckon.Temporal.{Week, Within}
+  alias Reckon.Tree.Build
 
   @marks ["?", "？"]
 
   @doc false
   @spec match([Token.t()], keyword()) ::
-          {:ok, {:occasions, 1..7, Within.days()}} | {:error, term()} | :error
+          {:ok, Reckon.Tree.t()} | {:error, term()} | :error
   def match(tokens, options) do
     locale = Keyword.fetch!(options, :locale)
     today = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
@@ -26,7 +28,9 @@ defmodule Reckon.Temporal.Occasions do
     with {:ok, weekday, rest} <-
            asked(tokens, %{language: Locales.language(locale), locale: locale}),
          {:ok, days} <- Within.days(rest, locale, today) do
-      {:ok, {:occasions, weekday, days}}
+      {from, to} = days.said
+
+      {:ok, {:weekdays_between, weekday, Build.moment(from), Build.moment(to)}}
     end
   end
 
@@ -40,7 +44,7 @@ defmodule Reckon.Temporal.Occasions do
 
   # `2027年6月に月曜日は何回`, `6月の月曜日の数`: the days are between the period and
   # the question.
-  defp asked(tokens, %{language: :ja} = context) do
+  defp asked(tokens, %{language: language} = context) when trait?(language, :particles) do
     text = Enum.map_join(tokens, & &1.source)
 
     if String.contains?(text, ["何回", "の数"]) do
@@ -83,7 +87,7 @@ defmodule Reckon.Temporal.Occasions do
 
     case Lexicon.weekend(words, context.locale) do
       nil -> one_weekday(token, context)
-      taken -> {:ok, elem(PeriodParts.weekend(context.locale), 0), taken}
+      taken -> {:ok, elem(Week.weekend(context.locale), 0), taken}
     end
   end
 
@@ -113,12 +117,11 @@ defmodule Reckon.Temporal.Occasions do
   end
 
   # `Montage` and `Montagen`.
-  defp singular(word, :de) do
-    String.replace(word, ~r/(?<=tag|woch|abend)en?$/u, "")
-  end
-
-  defp singular(word, _language) do
-    word
+  defp singular(word, language) do
+    case Language.fetch(:occasions_plural_ending, language) do
+      {:ok, ending} -> String.replace(word, ending, "")
+      :error -> word
+    end
   end
 
   defp word(%Token{source: source}) do

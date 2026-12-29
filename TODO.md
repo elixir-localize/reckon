@@ -16,9 +16,13 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Deferred
 
+* [ ] **Particles as tables** — Japanese particles are written in the clauses that read them. To revive when a second language with particles is added. Analysis in [plans/languages-and-tree.md](plans/languages-and-tree.md).
+
 * [ ] **Prove the grammar with Lynx** — the rules and trees are in the form a proof would start from. Design in [plans/grammar.md](plans/grammar.md).
 
 ## Done
+
+* [x] **One tree and one executor** — the parser makes the public tree, the evaluator runs it with no language, and no shared module names one. Every tree of the grammar has one value in six languages. 2026-12-29.
 
 * [x] **Italian** — the sixth language, through every rule of the grammar and the whole matrix of days and times. 2026-12-29.
 

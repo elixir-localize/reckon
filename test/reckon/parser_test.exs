@@ -17,32 +17,27 @@ defmodule Reckon.ParserTest do
   describe "precedence" do
     test "multiplication binds tighter than addition" do
       assert parse("2 + 3 * 4") ==
-               {:ok, {:binary, :add, {:number, 2}, {:binary, :mul, {:number, 3}, {:number, 4}}}}
+               {:ok, {:add, {:number, 2}, {:mul, {:number, 3}, {:number, 4}}}}
     end
 
     test "parentheses override precedence" do
       assert parse("(2 + 3) * 4") ==
-               {:ok, {:binary, :mul, {:binary, :add, {:number, 2}, {:number, 3}}, {:number, 4}}}
+               {:ok, {:mul, {:add, {:number, 2}, {:number, 3}}, {:number, 4}}}
     end
 
     test "exponentiation is right associative" do
       assert parse("2 ^ 3 ^ 2") ==
-               {:ok, {:binary, :pow, {:number, 2}, {:binary, :pow, {:number, 3}, {:number, 2}}}}
+               {:ok, {:pow, {:number, 2}, {:pow, {:number, 3}, {:number, 2}}}}
     end
 
     test "juxtaposition binds tighter than explicit division, as in GNU units" do
       assert parse("kg m / s") ==
-               {:ok,
-                {:binary, :div, {:binary, :mul, {:unit, "kilogram"}, {:unit, "meter"}},
-                 {:unit, "second"}}}
+               {:ok, {:div, {:mul, {:unit, "kilogram"}, {:unit, "meter"}}, {:unit, "second"}}}
     end
 
     test "conversion binds loosest, so the whole expression converts" do
       assert parse("2 + 3 m to ft") ==
-               {:ok,
-                {:convert,
-                 {:binary, :add, {:number, 2}, {:binary, :mul, {:number, 3}, {:unit, "meter"}}},
-                 {:unit, "foot"}}}
+               {:ok, {:convert, {:add, {:number, 2}, {:quantity, 3, "meter"}}, {:unit, "foot"}}}
     end
   end
 
@@ -53,7 +48,7 @@ defmodule Reckon.ParserTest do
     # of a quantity.
     test "a unit is an ordinary operand meaning one of that unit" do
       assert parse("metres to feet") == {:ok, {:convert, {:unit, "meter"}, {:unit, "foot"}}}
-      assert parse("m/s") == {:ok, {:binary, :div, {:unit, "meter"}, {:unit, "second"}}}
+      assert parse("m/s") == {:ok, {:div, {:unit, "meter"}, {:unit, "second"}}}
     end
 
     # But not as a whole line. The implicit one answered for any word that
@@ -65,38 +60,36 @@ defmodule Reckon.ParserTest do
       assert parse("week") == {:error, :no_expression}
     end
 
-    test "a quantity is a number multiplied by a unit" do
-      assert parse("3 meters") == {:ok, {:binary, :mul, {:number, 3}, {:unit, "meter"}}}
+    test "a quantity is a number of a unit" do
+      assert parse("3 meters") == {:ok, {:quantity, 3, "meter"}}
     end
 
     test "unary minus" do
       assert parse("-5") == {:ok, {:number, -5}}
-      assert parse("-(2 + 3)") == {:ok, {:neg, {:binary, :add, {:number, 2}, {:number, 3}}}}
+      assert parse("-(2 + 3)") == {:ok, {:neg, {:add, {:number, 2}, {:number, 3}}}}
     end
 
     test "a compound unit target parses as division" do
       assert parse("60 mph to km/h") ==
                {:ok,
-                {:convert, {:binary, :mul, {:number, 60}, {:unit, "mile-per-hour"}},
-                 {:binary, :div, {:unit, "kilometer"}, {:unit, "hour"}}}}
+                {:convert, {:quantity, 60, "mile-per-hour"},
+                 {:div, {:unit, "kilometer"}, {:unit, "hour"}}}}
     end
   end
 
   describe "the two readings of 'in'" do
     test "reads as conversion when a target follows" do
       assert parse("3 m in ft") ==
-               {:ok, {:convert, {:binary, :mul, {:number, 3}, {:unit, "meter"}}, {:unit, "foot"}}}
+               {:ok, {:convert, {:quantity, 3, "meter"}, {:unit, "foot"}}}
     end
 
     test "reads as inches when nothing follows" do
-      assert parse("3 in") == {:ok, {:binary, :mul, {:number, 3}, {:unit, "inch"}}}
+      assert parse("3 in") == {:ok, {:quantity, 3, "inch"}}
     end
 
     test "reads as inches mid-expression when no operand follows it" do
       assert parse("12 ft + 3 in") ==
-               {:ok,
-                {:binary, :add, {:binary, :mul, {:number, 12}, {:unit, "foot"}},
-                 {:binary, :mul, {:number, 3}, {:unit, "inch"}}}}
+               {:ok, {:add, {:quantity, 12, "foot"}, {:quantity, 3, "inch"}}}
     end
   end
 
@@ -250,13 +243,13 @@ defmodule Reckon.ParserTest do
     test "words carrying no arithmetic meaning are discarded" do
       # The `$` is not noise — it makes each amount money. Everything between
       # the amounts is.
-      assert {:ok, {:binary, :add, {:money, _breakfast}, {:money, _uber}}} =
+      assert {:ok, {:add, {:money, :USD, 19}, {:money, :USD, 22}}} =
                parse("$19 for breakfast + $22 for the uber")
     end
 
     test "the same line without currency markers is plain arithmetic" do
       assert parse("19 for breakfast + 22 for the uber") ==
-               {:ok, {:binary, :add, {:number, 19}, {:number, 22}}}
+               {:ok, {:add, {:number, 19}, {:number, 22}}}
     end
 
     test "a sentence containing an operator word is still just a sentence" do
@@ -277,17 +270,17 @@ defmodule Reckon.ParserTest do
   describe "variables" do
     test "a bound single-word name is a reference" do
       assert parse("cost * 2", variables: ["cost"]) ==
-               {:ok, {:binary, :mul, {:variable, "cost"}, {:number, 2}}}
+               {:ok, {:mul, {:variable, "cost"}, {:number, 2}}}
     end
 
     test "a bound phrase name is a reference" do
       assert parse("monthly rent / 4", variables: ["monthly rent"]) ==
-               {:ok, {:binary, :div, {:variable, "monthly rent"}, {:number, 4}}}
+               {:ok, {:div, {:variable, "monthly rent"}, {:number, 4}}}
     end
 
     test "the longest bound name wins" do
       assert parse("monthly rent / 4", variables: ["rent", "monthly rent"]) ==
-               {:ok, {:binary, :div, {:variable, "monthly rent"}, {:number, 4}}}
+               {:ok, {:div, {:variable, "monthly rent"}, {:number, 4}}}
     end
 
     test "an unbound name is discarded as prose, which can leave the rest malformed" do
@@ -528,6 +521,57 @@ defmodule Reckon.ParserTest do
       [_flour, line] = Reckon.Sheet.new("flour = 5\n2 kg of flour", locale: :en).lines
 
       assert line.error == {:unsupported_phrase, :of, "kilogram", :number}
+    end
+  end
+
+  describe "the tree of any line" do
+    # Two phrases cut and joined at a word are mostly nonsense. What the parser makes of
+    # them has to be a tree or a refusal, and never a tree that nothing can run.
+    @tag timeout: 600_000
+    test "is a valid one, or the line is refused" do
+      :rand.seed(:exsss, 20_261_229)
+
+      lines =
+        for language <- Reckon.Grammar.languages(), source <- nonsense(language, 400) do
+          {language, source}
+        end
+
+      invalid =
+        lines
+        |> Task.async_stream(&invalid/1, timeout: :infinity)
+        |> Enum.flat_map(fn {:ok, invalid} -> invalid end)
+
+      assert invalid == []
+    end
+  end
+
+  defp invalid({language, source}) do
+    for {:ok, tree} <- [Reckon.parse(source, locale: language)],
+        not Reckon.Tree.valid?(tree) do
+      {language, source, tree}
+    end
+  end
+
+  defp nonsense(language, count) do
+    phrases =
+      for rule <- Reckon.Grammar.rules(),
+          slots <- Enum.take(Reckon.Grammar.cells(rule), 2),
+          phrases = Reckon.Grammar.phrases(rule, slots, language),
+          is_list(phrases),
+          phrase <- Enum.take(phrases, 1),
+          is_binary(phrase) do
+        phrase
+      end
+
+    for _line <- 1..count do
+      first = String.split(Enum.random(phrases), " ")
+      second = String.split(Enum.random(phrases), " ")
+
+      Enum.join(
+        Enum.take(first, :rand.uniform(length(first))) ++
+          Enum.drop(second, :rand.uniform(length(second)) - 1),
+        " "
+      )
     end
   end
 end

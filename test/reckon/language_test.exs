@@ -77,6 +77,82 @@ defmodule Reckon.LanguageTest do
     assert is_nil(complaint(Tables.names(), @so))
   end
 
+  # The engine asks for a trait or for a table. The languages that a caller may name are in
+  # `Reckon.Language`, and the grammar has the phrases of each.
+  test "nothing but a language's own module and the grammar names a language" do
+    named =
+      for file <- Path.wildcard("lib/**/*.ex"),
+          not (file =~ ~r{^lib/(reckon/(language|grammar)|mix)[/.]}),
+          {line, code} <- languages_in(File.read!(file)) do
+        {file, line, code}
+      end
+
+    assert named == []
+  end
+
+  test "words that no language has cannot be asked for" do
+    asks = """
+    defmodule Reckon.LanguageTest.AsksWords do
+      import Reckon.Language, only: [said?: 3]
+
+      def asks(language, word) when said?(language, word, :no_such_table) do
+        word
+      end
+    end
+    """
+
+    assert_raise CompileError, fn -> Code.compile_string(asks) end
+  end
+
+  test "a word is looked for in the line's own language alone" do
+    said = """
+    defmodule Reckon.LanguageTest.Said do
+      import Reckon.Language, only: [said?: 3]
+
+      def said(language, word) when said?(language, word, :from_day_openings) do
+        true
+      end
+
+      def said(_language, _word) do
+        false
+      end
+    end
+    """
+
+    [{module, _code}] = Code.compile_string(said)
+
+    assert module.said(:en, "the")
+    assert module.said(:de, "am")
+    refute module.said(:en, "am")
+    refute module.said(:fr, "the")
+  end
+
+  defp languages_in(source) do
+    {:ok, tree} =
+      Code.string_to_quoted(source,
+        literal_encoder: fn literal, meta -> {:ok, {:__block__, meta, [literal]}} end
+      )
+
+    {_tree, found} =
+      Macro.prewalk(tree, [], fn
+        {:__block__, meta, [literal]} = node, found when is_atom(literal) ->
+          {node, named(literal, meta, found)}
+
+        node, found ->
+          {node, found}
+      end)
+
+    found
+  end
+
+  defp named(literal, meta, found) do
+    if literal in Language.codes() do
+      [{meta[:line], literal} | found]
+    else
+      found
+    end
+  end
+
   defp shape(%Regex{}) do
     :pattern
   end

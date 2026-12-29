@@ -5,6 +5,8 @@ defmodule Reckon.Tokenizer.AskedUnits do
   # Japanese dictionary keeps whole or cuts in the wrong place, and the French
   # `d'heures` of `combien d'heures`.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Units
   alias Reckon.{Lexicon, Locales, Token}
 
@@ -26,10 +28,12 @@ defmodule Reckon.Tokenizer.AskedUnits do
   @doc false
   @spec split([Token.t()], Locales.tag()) :: [Token.t()]
   def split(tokens, locale) do
-    case Locales.language(locale) do
-      :ja -> counters(tokens)
-      :fr -> elided(tokens, locale)
-      _spaced -> tokens
+    language = Locales.language(locale)
+
+    cond do
+      trait?(language, :particles) -> counters(tokens)
+      trait?(language, :elided_articles) -> elided(tokens, locale)
+      true -> tokens
     end
   end
 

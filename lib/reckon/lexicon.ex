@@ -1833,7 +1833,7 @@ defmodule Reckon.Lexicon do
     phrase = String.downcase(phrase)
 
     phrase in Language.get(:percents, language(locale), []) or
-      phrase in Language.fetch!(:percents, :en)
+      phrase in Language.fetch!(:percents, language(Locales.english()))
   end
 
   @doc """

@@ -16,6 +16,8 @@ defmodule Reckon.Temporal.PointedTime do
   # amount where what follows measures it. The English `at 2.30` is as likely
   # to be a price, and stays a number.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Units, as: UnitNames
   alias Reckon.{Currency, Lexicon, Locales, Units}
 
@@ -117,7 +119,8 @@ defmodule Reckon.Temporal.PointedTime do
   defp on_a_day?(rest, locale) do
     case Regex.run(@on_a_day, rest) do
       [_matched, word] ->
-        Locales.language(locale) == :de and String.downcase(word) not in Lexicon.until(locale)
+        trait?(Locales.language(locale), :on_is_am) and
+          String.downcase(word) not in Lexicon.until(locale)
 
       nil ->
         false
@@ -151,7 +154,7 @@ defmodule Reckon.Temporal.PointedTime do
   end
 
   defp said_when?(before, locale) do
-    Locales.language(locale) == :de and
+    trait?(Locales.language(locale), :point_after_at) and
       (says_when?(Regex.run(@said_when, before), locale) or
          says_when?(Regex.run(@range_said_when, before), locale))
   end

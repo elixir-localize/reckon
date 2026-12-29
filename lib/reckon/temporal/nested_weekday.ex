@@ -7,6 +7,8 @@ defmodule Reckon.Temporal.NestedWeekday do
   # taken for the day that is asked about, so the words for it are made the one
   # day that they say.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence
   alias Reckon.Temporal.Recurrence.WeekdayList
@@ -193,7 +195,8 @@ defmodule Reckon.Temporal.NestedWeekday do
   end
 
   # `2027年6月2日の後の最初の月曜日`
-  defp beside_a_date?([%Token{} = date | rest], before, :ja, locale) do
+  defp beside_a_date?([%Token{} = date | rest], before, language, locale)
+       when trait?(language, :particles) do
     rest = Enum.drop_while(rest, &(&1.source == "の"))
     {side, rest} = Enum.split(rest, 1)
     {weekday, rest} = split_weekday(rest)

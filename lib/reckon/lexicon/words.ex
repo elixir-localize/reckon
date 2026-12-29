@@ -20,6 +20,8 @@ defmodule Reckon.Lexicon.Words do
 
   """
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Name
   alias Localize.Locale.Provider
 
@@ -189,7 +191,7 @@ defmodule Reckon.Lexicon.Words do
   # `zero` to `ninety nine`, and the hundreds, in every gender and case. A space
   # stands for the hyphens in them, since `twenty five` is written both ways.
   # Japanese writes its numbers in characters that are read one at a time.
-  defp numbers(:ja) do
+  defp numbers(language) when trait?(language, :kanji) do
     %{}
   end
 

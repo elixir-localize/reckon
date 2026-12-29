@@ -5,6 +5,7 @@ defmodule Reckon.Language.Spanish do
 
   traits(
     so: [
+      :day_before_number,
       :hour_of_a_place,
       :for_is_times,
       :bare_day_numbers,
@@ -33,7 +34,20 @@ defmodule Reckon.Language.Spanish do
       :metric_horsepower,
       :english_units,
       :month_before_day,
-      :side_before_day
+      :side_before_day,
+      :am_and_pm,
+      :hour_in_h,
+      :ordinals_with_point,
+      :on_is_am,
+      :point_after_at,
+      :times_in_one_word,
+      :edge_after_period,
+      :edge_has_of,
+      :day_and_length,
+      :day_and_weeks,
+      :day_in_a_length,
+      :genitive_periods,
+      :elided_articles
     ]
   )
 
@@ -100,6 +114,7 @@ defmodule Reckon.Language.Spanish do
   table(:relative_at, ~w(a las la))
   table(:relative_not_on_a_day, ~w(a antes desde))
   table(:tokenizer_not_inches, ~w(a))
+  none(:tokenizer_time_of_city)
   table(:around_amounts_of_things, ~w(de))
   table(:around_amounts_linking, ~w(de del))
   table(:bare_days_another_article, ~w(la el cada))
@@ -684,6 +699,8 @@ defmodule Reckon.Language.Spanish do
   ])
 
   none(:clock_words_before_dash)
+  none(:clock_words_before_count)
+  none(:clock_words_before_tomorrow)
 
   none(:clock_words_bare_hours)
   table(:clock_words_mornings, ["mañana"])
@@ -777,6 +794,7 @@ defmodule Reckon.Language.Spanish do
   none(:day_parts_plural)
 
   none(:day_parts_every)
+  none(:day_parts_day_and_part)
 
   # Reckon.Temporal.Recurrence.Distance
 
@@ -820,6 +838,9 @@ defmodule Reckon.Language.Spanish do
 
   table(:habits_weekend_days, ["sábado", "y", "domingo"])
 
+  # Words that together are every day.
+  table(:habits_daily, %{said: ["a", "diario"], every: "cada", day: "día"})
+
   # Reckon.Temporal.Recurrence.Hourly
 
   table(:hourly_in_a_word, %{})
@@ -835,6 +856,7 @@ defmodule Reckon.Language.Spanish do
   table(:lasting_times, ~w(vez veces x))
 
   none(:lasting_in_a_word)
+  none(:lasting_times_ending)
 
   # Reckon.Temporal.Recurrence.PeriodEnds
 
@@ -861,10 +883,12 @@ defmodule Reckon.Language.Spanish do
   table(:period_ends_bridges, ~w(de))
 
   table(:period_ends_weekend_days, ["sábado", "y", "domingo"])
+  none(:period_ends_one_word)
 
   # Reckon.Temporal.Recurrence.YearDays
 
   table(:year_days_until, "hasta")
+  none(:year_days_until_a_year)
 
   # Reckon.Temporal.Remaining
 
@@ -972,6 +996,7 @@ defmodule Reckon.Language.Spanish do
     ))
 
   table(:around_amounts_unclear, ["ahorra"])
+  none(:around_amounts_each_for)
 
   # Reckon.Tokenizer.BareDays
 
@@ -1029,7 +1054,16 @@ defmodule Reckon.Language.Spanish do
   ])
 
   table(:decade_years, ~w(años))
+  none(:decade_ending)
+
+  # The words between a decade and its year, `la década de los 1990`.
+  table(:decade_links, ~w(de los))
+
   table(:day_ranges_to, " al ")
+
+  # What stands between a day and its month.
+  table(:day_ranges_written, " de ")
+  none(:day_ranges_ending)
 
   # Reckon.Tokenizer.EverydayUnits
 
@@ -1039,6 +1073,9 @@ defmodule Reckon.Language.Spanish do
   table(:everyday_units_asking, [["son", "cuántas"], ["son", "cuántos"], ["=", "?"]])
 
   table(:everyday_units_unknown, [])
+  none(:everyday_units_metric)
+  none(:everyday_units_stones)
+  none(:everyday_units_at_speed)
 
   # Reckon.Tokenizer.Elisions
 
@@ -1057,6 +1094,19 @@ defmodule Reckon.Language.Spanish do
   none(:from_day_in)
   none(:from_day_in_year)
   table(:from_day_from_now, [["a", "partir", "de"], ["desde"]])
+  none(:from_day_openings)
+  none(:from_day_week_further)
+  none(:from_day_week_prefixes)
+  none(:from_day_next_to_last)
+  none(:from_day_weeks_in)
+
+  # The articles of a day that a length follows.
+  table(:from_day_articles, ~w(el El))
+
+  # The first of two words between a day and a length, `el viernes dentro de 2 semanas`.
+  table(:from_day_inside, ~w(dentro))
+  none(:from_day_ago)
+  none(:from_day_weeks)
 
   # Reckon.Tokenizer.HalvedMonths
 
@@ -1079,7 +1129,16 @@ defmodule Reckon.Language.Spanish do
   table(:moments_at, ~w(a al))
 
   table(:moments_hour_articles, ~w(las la))
+
+  # The words around an hour that is a bare number, `las 9 del lunes`.
+  table(:moments_hour_of_day, {"las", "del"})
+
   table(:moments_on, ~w(de del el))
+
+  # The articles of noon and midnight: the one that says nothing, and the one that is
+  # `at` with an article.
+  table(:moments_middle_articles, %{silent: "el", at: "al", written: "a"})
+  none(:moments_tomorrow)
 
   # Reckon.Tokenizer.MoneyPeriods
 
@@ -1105,6 +1164,7 @@ defmodule Reckon.Language.Spanish do
   # Reckon.Tokenizer.OutOf
 
   table(:out_of_words, [["de"]])
+  none(:out_of_by)
 
   # Reckon.Tokenizer.PartsOfDay
 
@@ -1151,16 +1211,20 @@ defmodule Reckon.Language.Spanish do
   none(:period_edges_one_word)
 
   table(:period_edges_after_words, "después")
+  none(:period_edges_after_unit)
 
   # Reckon.Tokenizer.PeriodParts
 
   table(:period_parts_bridges, ~w(de del el la en))
 
   table(:period_parts_quarters, ["Q", "T"])
+  none(:period_parts_week_of_month)
+  none(:period_parts_calendar_weeks)
 
   # Reckon.Tokenizer.Places
 
   table(:places_questions, {~w(qué que cuál es son la hora actual ahora), ~w(hora)})
+  none(:places_time)
 
   # Reckon.Tokenizer.Remainders
 
@@ -1195,6 +1259,9 @@ defmodule Reckon.Language.Spanish do
   # Reckon.Tokenizer.Sentence
 
   table(:sentence_numbered, true)
+
+  # What a capital A stands for as the first word of a sentence.
+  table(:sentence_small_a, "a")
 
   # Reckon.Tokenizer.SeveralPlaces
 
@@ -1237,6 +1304,8 @@ defmodule Reckon.Language.Spanish do
   })
 
   table(:short_dates_after_day, ~r/(?<=\d )(\p{L}{3,4})(?![\p{L}\p{N}])\.?/iu)
+  none(:short_dates_month_names)
+  none(:short_dates_weekdays)
 
   # Reckon.Tokenizer.SmallChange
 
@@ -1254,9 +1323,17 @@ defmodule Reckon.Language.Spanish do
     ~r/(?<!\p{L})(?:dividid|repartid|compartid)[oa]s?\s+(?:en|entre|por)\s+$/iu
   )
 
+  none(:small_change_thousands)
+  none(:small_change_everyday)
+  none(:parts_of_day_compound)
+  none(:parts_of_day_up_to)
+
   none(:spelled_ways_next)
 
   table(:spelled_between, ~w(de sobre a en desde sin y o))
+  none(:spelled_clock_before)
+  none(:spelled_half_to)
+  none(:spelled_hundreds)
 
   # Reckon.Tokenizer.SpokenSums
 
@@ -1321,6 +1398,8 @@ defmodule Reckon.Language.Spanish do
   ])
 
   table(:spoken_sums_plus_minus, {~w(más), ~w(menos)})
+  none(:spoken_sums_decade_articles)
+  none(:spoken_sums_there_is_left)
 
   table(:told_sums_compared, %{
     "más que" => :plus,
@@ -1357,7 +1436,31 @@ defmodule Reckon.Language.Spanish do
 
   # Reckon.Tokenizer.WrittenOrdinals
 
-  table(:written_ordinals_first, ~w(er .er))
-
   table(:written_ordinals_suffixes, ~w(º ª .º .ª ° .° o. a.))
+
+  # An ordinal in two words, `vigésimo primero`.
+  table(
+    :written_ordinals_tens,
+    ~r/(?<![\p{L}\p{M}])(?:vig[ée]sim|trig[ée]sim)[oa]\s+[\p{L}\p{M}]+(?![\p{L}\p{M}])/iu
+  )
+
+  # The suffixes of a number that has its own.
+  table(:written_ordinals_of_number, %{
+    1 => ~w(º ª .º .ª ° .° o. a. er .er),
+    3 => ~w(º ª .º .ª ° .° o. a. er .er)
+  })
+
+  none(:occasions_plural_ending)
+
+  # Days of a month one after another: what opens them, how each ends, by its number or
+  # as the rest do, and what joins them.
+  table(:month_day_spans_written, {" el ", %{}, "", " y el "})
+
+  none(:weekday_on_day_at)
+  none(:weekday_on_day_articles)
+
+  # The units that Reckon has and CLDR has not, as an amount of each is written.
+  table(:own_units_written, %{
+    "metric-horsepower" => %{one: "{0} CV", other: "{0} CV"}
+  })
 end

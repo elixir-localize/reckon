@@ -9,6 +9,7 @@ defmodule Reckon.Sky.Day do
 
   alias Reckon.{Lexicon, Locales, Token}
   alias Reckon.Temporal.Relative
+  alias Reckon.Tree.Build
 
   @type t :: {:counted, :add | :sub, term(), pos_integer(), String.t()}
 
@@ -33,7 +34,7 @@ defmodule Reckon.Sky.Day do
 
   @doc false
   # The day, and the line without it.
-  @spec take([Token.t()], Locales.tag()) :: {:ok, t(), [Token.t()]} | :error
+  @spec take([Token.t()], Locales.tag()) :: {:ok, Reckon.Tree.t(), [Token.t()]} | :error
   def take(tokens, locale) do
     if Enum.any?(tokens, &(&1.kind == :unit)) do
       with :error <- find(tokens, @longest..@shortest//-1, &from_day(&1, locale)) do
@@ -73,7 +74,7 @@ defmodule Reckon.Sky.Day do
     end)
   end
 
-  defp taken({:counted, _side, _from, _count, _unit} = day, before, left) do
+  defp taken({_side, _from, {:quantity, _count, _unit}} = day, before, left) do
     {:ok, day, before ++ left}
   end
 
@@ -113,8 +114,8 @@ defmodule Reckon.Sky.Day do
 
   # `heute in einer Woche`
   defp from_day([%Token{value: from} | [_, _ | _] = run], locale) when from in @beginnings do
-    with {:counted, side, @today, count, unit} <- from_today(run, locale) do
-      {:counted, side, from, count, unit}
+    with {side, {:relative, :day, 0}, length} <- from_today(run, locale) do
+      {side, Build.moment(from), length}
     end
   end
 
@@ -139,7 +140,7 @@ defmodule Reckon.Sky.Day do
   end
 
   defp counted_from(side, %Token{kind: :temporal, value: from}, count, unit, locale) do
-    day(side, from, number(count, locale), unit.value)
+    day(side, Build.moment(from), number(count, locale), unit.value)
   end
 
   defp counted_from(_side, _no_day, _count, _unit, _locale) do
@@ -159,7 +160,7 @@ defmodule Reckon.Sky.Day do
   # `in 5 weeks`, `2 days ago`, `il y a 2 jours`
   defp from_today(run, locale) do
     case Relative.match(run, locale: locale) do
-      {:ok, {:binary, side, {:temporal, from}, {:binary, :mul, {:number, count}, {:unit, unit}}}} ->
+      {:ok, {side, from, {:quantity, count, unit}}} ->
         day(side, from, count, unit)
 
       _no_day ->
@@ -170,7 +171,7 @@ defmodule Reckon.Sky.Day do
   defp day(side, from, count, unit) when is_integer(count) and count > 0 do
     with {length, each} <- Map.get(@lengths, unit) do
       if count * each <= Map.fetch!(@most, length) do
-        {:counted, side, from, count, unit}
+        {side, from, {:quantity, count, unit}}
       end
     end
   end

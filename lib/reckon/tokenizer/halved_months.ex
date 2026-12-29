@@ -46,12 +46,12 @@ defmodule Reckon.Tokenizer.HalvedMonths do
     false
   end
 
-  defp marked([%Token{} = month, %Token{source: part} = word | rest], :ja, locale)
-       when part in @japanese do
+  defp marked([%Token{} = month, %Token{source: part} = word | rest], language, locale)
+       when part in @japanese and trait?(language, :particles) do
     if month?(month) or month.source in ["月", "今月", "来月", "先月"] do
-      [month, refused(word) | marked(rest, :ja, locale)]
+      [month, refused(word) | marked(rest, language, locale)]
     else
-      [month | marked([word | rest], :ja, locale)]
+      [month | marked([word | rest], language, locale)]
     end
   end
 

@@ -104,17 +104,21 @@ defmodule Reckon.InversionTest do
   describe "matching" do
     test "reports which question was asked" do
       for {source, expected} <- [
-            {"180 is what % of 200", :percent_of},
-            {"180 is what % off 200", :percent_off},
-            {"220 is what % more than 200", :percent_more},
-            {"20 is 10% of what", :whole},
-            {"6 is to 60 as 8 is to what", :proportion},
-            {"$30/day is what per year", :rate}
+            {"180 is what % of 200",
+             {:what_percent, :percent_of, {:number, 180}, {:number, 200}}},
+            {"180 is what % off 200",
+             {:what_percent, :percent_off, {:number, 180}, {:number, 200}}},
+            {"220 is what % more than 200",
+             {:what_percent, :percent_more, {:number, 220}, {:number, 200}}},
+            {"20 is 10% of what", {:whole, {:number, 20}, {:percent, 10}}},
+            {"6 is to 60 as 8 is to what",
+             {:proportion, {:number, 6}, {:number, 60}, {:number, 8}}},
+            {"$30/day is what per year",
+             {:per, {:div, {:money, :USD, 30}, {:unit, "day"}}, "year"}}
           ] do
         {:ok, tokens} = Reckon.Tokenizer.tokenize(source, locale: tag(:en))
 
-        assert {:ok, {:inversion, ^expected, _slots}} = Inversion.match(tokens, locale: tag(:en)),
-               "#{source} did not match as #{expected}"
+        assert {source, Inversion.match(tokens, locale: tag(:en))} == {source, {:ok, expected}}
       end
     end
 

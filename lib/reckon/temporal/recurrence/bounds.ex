@@ -300,7 +300,44 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     |> period(locale, reference)
   end
 
-  defp in_year([%Token{kind: :temporal, value: %{month: month} = fields} = token | rest], today)
+  @doc false
+  # `period/3` of a moment that has been read already, in the fields that
+  # `Reckon.Temporal.resolve/2` takes.
+  @spec days_of(term(), Date.t()) :: {:ok, {Date.t(), Date.t()}} | :error
+  def days_of(value, reference) do
+    case target_of(value) do
+      nil -> :error
+      {:weekday, _weekday} -> :error
+      target -> only_days(period_of(target, 1, reference))
+    end
+  end
+
+  defp only_days({:ok, days, _length}) do
+    {:ok, days}
+  end
+
+  defp only_days(:error) do
+    :error
+  end
+
+  @doc false
+  # `nearest/3` of the same.
+  @spec nearest_of(term(), Date.t()) :: {:ok, {Date.t(), Date.t()}} | :error
+  def nearest_of(value, today) do
+    value
+    |> near(today)
+    |> days_of(today)
+  end
+
+  defp in_year([%Token{kind: :temporal, value: value} = token | rest], today) do
+    [%{token | value: near(value, today)} | rest]
+  end
+
+  defp in_year(tokens, _today) do
+    tokens
+  end
+
+  defp near(%{month: month} = fields, today)
        when not is_map_key(fields, :year) and not is_map_key(fields, :relative) do
     # A month is as near as its middle.
     day = max(Map.get(fields, :day, 15), 1)
@@ -308,11 +345,11 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     year =
       Enum.min_by((today.year - 1)..(today.year + 1), &distance(&1, month, day, today))
 
-    [%{token | value: Map.put(fields, :year, year)} | rest]
+    Map.put(fields, :year, year)
   end
 
-  defp in_year(tokens, _today) do
-    tokens
+  defp near(value, _today) do
+    value
   end
 
   defp distance(year, month, day, today) do
@@ -545,64 +582,10 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     nil
   end
 
-  defp named([%Token{kind: :temporal, value: {:deictic, moment}} | _rest], _locale) do
-    {{:deictic, moment}, 1}
-  end
-
-  defp named([%Token{kind: :temporal, value: {:week, _, _} = week} | _rest], _locale) do
-    {week, 1}
-  end
-
-  # `until the end of the month`
-  defp named([%Token{kind: :temporal, value: {:period_day, _, _} = day} | _rest], _locale) do
-    {day, 1}
-  end
-
-  defp named([%Token{kind: :temporal, value: %{hour: _hour}} | _rest], _locale) do
-    nil
-  end
-
-  # `Friday, June 5`, which has to be one, and `Friday the 13th`
-  defp named(
-         [%Token{kind: :temporal, value: %{day_of_week: _, day: _} = fields} | _rest],
-         _locale
-       ) do
-    {fields, 1}
-  end
-
-  defp named([%Token{kind: :temporal, value: %{month: _month} = fields} | _rest], _locale) do
-    {Map.delete(fields, :day_of_week), 1}
-  end
-
-  # `last Friday`
-  defp named([%Token{kind: :temporal, value: %{relative: side} = fields} | _rest], _locale)
-       when side in [:last, :next] and is_map_key(fields, :day_of_week) do
-    {fields, 1}
-  end
-
-  defp named([%Token{kind: :temporal, value: %{day_of_week: weekday}} | _rest], _locale) do
-    {{:weekday, weekday}, 1}
-  end
-
-  # `the first weekend of June`
-  defp named([%Token{kind: :temporal, value: part} | _rest], _locale)
-       when is_tuple(part) and elem(part, 0) in @parts do
-    {part, 1}
-  end
-
-  # `the first half of 2027`, and `Q2`.
-  defp named([%Token{kind: :temporal, value: %{} = fields} | _rest], _locale)
-       when is_map_key(fields, :quarter) or is_map_key(fields, :half) do
-    {fields, 1}
-  end
-
-  defp named([%Token{kind: :temporal, value: %{year: year}} | _rest], _locale) do
-    {{:year, year}, 1}
-  end
-
-  # `until the 15th`, `hasta el 15`, `15日まで`
-  defp named([%Token{kind: :temporal, value: %{day: _day} = fields} | _rest], _locale) do
-    {fields, 1}
+  defp named([%Token{kind: :temporal, value: value} | _rest], _locale) do
+    value
+    |> target_of()
+    |> covering()
   end
 
   defp named([%Token{kind: :ordinal, value: day} | rest], _locale) when day in 1..31 do
@@ -662,6 +645,75 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
   end
 
   defp day_number(_tokens, _language) do
+    nil
+  end
+
+  defp covering(nil) do
+    nil
+  end
+
+  defp covering(target) do
+    {target, 1}
+  end
+
+  # What a moment is for a bound, and `nil` where it is none.
+  defp target_of({:deictic, _moment} = day) do
+    day
+  end
+
+  defp target_of({:week, _offset, _first} = week) do
+    week
+  end
+
+  # `until the end of the month`
+  defp target_of({:period_day, _period, _position} = day) do
+    day
+  end
+
+  # `the first weekend of June`
+  defp target_of(part) when is_tuple(part) do
+    if elem(part, 0) in @parts do
+      part
+    end
+  end
+
+  defp target_of(%{hour: _hour}) do
+    nil
+  end
+
+  # `Friday, June 5`, which has to be one, and `Friday the 13th`
+  defp target_of(%{day_of_week: _, day: _} = fields) do
+    fields
+  end
+
+  defp target_of(%{month: _month} = fields) do
+    Map.delete(fields, :day_of_week)
+  end
+
+  # `last Friday`
+  defp target_of(%{relative: side, day_of_week: _weekday} = fields) when side in [:last, :next] do
+    fields
+  end
+
+  defp target_of(%{day_of_week: weekday}) do
+    {:weekday, weekday}
+  end
+
+  # `the first half of 2027`, and `Q2`.
+  defp target_of(fields) when is_map_key(fields, :quarter) or is_map_key(fields, :half) do
+    fields
+  end
+
+  defp target_of(%{year: year}) do
+    {:year, year}
+  end
+
+  # `until the 15th`, `hasta el 15`, `15日まで`
+  defp target_of(%{day: _day} = fields) do
+    fields
+  end
+
+  defp target_of(_value) do
     nil
   end
 

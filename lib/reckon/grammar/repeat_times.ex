@@ -160,7 +160,9 @@ defmodule Reckon.Grammar.RepeatTimes do
             {[part: :evening], ["毎週{day}[の]夕方"]}
           ]
         },
-        tree: {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]], [part: {:slot, :part}]}
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]],
+           [part: {:hours, {:slot, :part}}]}
       },
       %{
         name: :every_weekday_at_night,
@@ -174,7 +176,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           es: ["cada viernes por la noche"],
           ja: ["毎週金曜日[の]夜"]
         },
-        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 5}]], [part: :night]}
+        tree: {:repeat, {1, "week"}, [weekdays: [{nil, 5}]], [part: {:hours, :night}]}
       },
       %{
         name: :every_afternoon,
@@ -188,7 +190,7 @@ defmodule Reckon.Grammar.RepeatTimes do
           es: ["(cada tarde|todas las tardes)"],
           ja: {:not_said, "`毎昼` is not a word, and `昼` is the middle of the day"}
         },
-        tree: {:repeat, {1, "day"}, [], [part: :afternoon]}
+        tree: {:repeat, {1, "day"}, [], [part: {:hours, :afternoon}]}
       },
       %{
         name: :every_evening_at,

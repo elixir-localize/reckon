@@ -51,7 +51,7 @@ defmodule Reckon.Tokenizer do
   alias Almanac.Text
   alias Reckon.{Currency, Language, Lexicon, Locales, NamedValues, Plain, SalesTax, Token, Units}
   alias Reckon.Sky.Place
-  alias Reckon.Temporal.{ClockWords, Scanner, TimeRange, Zones}
+  alias Reckon.Temporal.{ClockWords, Scanner, TimeRange, Week, Zones}
 
   alias Reckon.Tokenizer.{
     AroundAmounts,
@@ -636,7 +636,7 @@ defmodule Reckon.Tokenizer do
         %{token | value: {:week, offset, first_day(locale)}}
 
       %Token{kind: :temporal, value: {:deictic, {:weekend, offset}}} = token ->
-        %{token | value: {:weekend, offset, PeriodParts.weekend(locale)}}
+        %{token | value: {:weekend, offset, Week.weekend(locale)}}
 
       token ->
         token
@@ -2077,21 +2077,28 @@ defmodule Reckon.Tokenizer do
   end
 
   # `Londoner Zeit` and `New Yorker Zeit`, which German makes of the city.
-  defp of_city([_first, _second | _more] = words, :de, locale) do
+  defp of_city([_first, _second | _more] = words, language, locale) do
     {city, [last]} = Enum.split(words, -1)
     city = Enum.join(city, " ")
 
-    if last == "Zeit" and String.ends_with?(city, "er") do
-      city
-      |> String.slice(0..-3//1)
-      |> Zones.resolve(locale)
-    else
-      :error
+    case Language.fetch(:tokenizer_time_of_city, language) do
+      {:ok, {^last, ending}} -> without_ending(city, ending, locale)
+      _another -> :error
     end
   end
 
   defp of_city(_words, _language, _locale) do
     :error
+  end
+
+  defp without_ending(city, ending, locale) do
+    if String.ends_with?(city, ending) do
+      city
+      |> String.slice(0, String.length(city) - String.length(ending))
+      |> Zones.resolve(locale)
+    else
+      :error
+    end
   end
 
   defp countdown(0) do

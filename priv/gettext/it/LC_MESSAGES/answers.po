@@ -11,17 +11,17 @@ msgstr ""
 "Language: it\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/reckon/value.ex:166
+#: lib/reckon/value.ex:168
 #, elixir-autogen, icu-format
 msgid "no"
 msgstr "no"
 
-#: lib/reckon/value.ex:162
+#: lib/reckon/value.ex:164
 #, elixir-autogen, icu-format
 msgid "yes"
 msgstr "sì"
 
-#: lib/reckon/value.ex:507
+#: lib/reckon/value.ex:518
 #, elixir-autogen, icu-format
 msgid "{$count} dates · {$listed} …"
 msgstr ".input {$count :number}\n.match $count\none {{{$count} data · {$listed} …}}\n*   {{{$count} date · {$listed} …}}\n"
@@ -91,47 +91,47 @@ msgstr "quel giorno lì la Luna non sorge"
 msgid "the moon does not set there that day"
 msgstr "quel giorno lì la Luna non tramonta"
 
-#: lib/reckon/sky.ex:440
+#: lib/reckon/sky.ex:423
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr "Primo quarto"
 
-#: lib/reckon/sky.ex:448
+#: lib/reckon/sky.ex:431
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr "Luna piena"
 
-#: lib/reckon/sky.ex:456
+#: lib/reckon/sky.ex:439
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr "Ultimo quarto"
 
-#: lib/reckon/sky.ex:432
+#: lib/reckon/sky.ex:415
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr "Luna nuova"
 
-#: lib/reckon/sky.ex:460
+#: lib/reckon/sky.ex:443
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr "Luna calante"
 
-#: lib/reckon/sky.ex:452
+#: lib/reckon/sky.ex:435
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr "Gibbosa calante"
 
-#: lib/reckon/sky.ex:436
+#: lib/reckon/sky.ex:419
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr "Luna crescente"
 
-#: lib/reckon/sky.ex:444
+#: lib/reckon/sky.ex:427
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr "Gibbosa crescente"
 
-#: lib/reckon/sky.ex:418
+#: lib/reckon/sky.ex:401
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · {$lit} illuminata"
@@ -236,7 +236,7 @@ msgstr "non è chiaro quanto se ne paga — piuttosto moltiplica"
 msgid "which {$name}? — write {$example}"
 msgstr "quale {$name}? — scrivi {$example}"
 
-#: lib/reckon/temporal/uncertain.ex:337
+#: lib/reckon/temporal/uncertain.ex:349
 #, elixir-autogen, icu-format
 msgid "about {$year}"
 msgstr "verso il {$year}"

@@ -20,9 +20,13 @@ defmodule Reckon.Language.French do
       :one_word_for_to_and_at,
       :decade_after_years,
       :quarter_in_t,
-      :a_begins_a_sentence
+      :a_begins_a_sentence,
+      :hour_in_h,
+      :day_and_weeks,
+      :elided_articles
     ],
     not_so: [
+      :day_before_number,
       :for_is_times,
       :particles,
       :unspaced,
@@ -33,7 +37,17 @@ defmodule Reckon.Language.French do
       :metric_horsepower,
       :english_units,
       :month_before_day,
-      :side_before_day
+      :side_before_day,
+      :am_and_pm,
+      :ordinals_with_point,
+      :on_is_am,
+      :point_after_at,
+      :times_in_one_word,
+      :edge_after_period,
+      :edge_has_of,
+      :day_and_length,
+      :day_in_a_length,
+      :genitive_periods
     ]
   )
 
@@ -100,6 +114,7 @@ defmodule Reckon.Language.French do
   table(:relative_at, ~w(à la))
   table(:relative_not_on_a_day, ~w(à avant))
   none(:tokenizer_not_inches)
+  none(:tokenizer_time_of_city)
   none(:around_amounts_of_things)
   table(:around_amounts_linking, ~w(de d'un))
   table(:bare_days_another_article, ~w(le la chaque))
@@ -113,6 +128,7 @@ defmodule Reckon.Language.French do
   table(:parts_of_day_until, ~w(jusqu'à jusqu’à jusqu'au jusqu’au))
   table(:per_thing_signs, ~w(fois))
   table(:places_articles, ~w(la le les))
+  none(:places_time)
   table(:said_with_heads, ~w(tête))
   table(:said_with_no_thing, ~w(plus moins))
   table(:said_with_less, ~w(moins))
@@ -713,6 +729,8 @@ defmodule Reckon.Language.French do
   ])
 
   none(:clock_words_before_dash)
+  none(:clock_words_before_count)
+  none(:clock_words_before_tomorrow)
 
   none(:clock_words_bare_hours)
   table(:clock_words_mornings, ["matin"])
@@ -808,6 +826,7 @@ defmodule Reckon.Language.French do
   none(:day_parts_plural)
 
   none(:day_parts_every)
+  none(:day_parts_day_and_part)
 
   # Reckon.Temporal.Recurrence.Distance
 
@@ -854,6 +873,7 @@ defmodule Reckon.Language.French do
   table(:habits_weekends, ["week-ends", "weekends"])
 
   table(:habits_weekend_days, ["samedi", "et", "dimanche"])
+  none(:habits_daily)
 
   # Reckon.Temporal.Recurrence.Hourly
 
@@ -870,6 +890,7 @@ defmodule Reckon.Language.French do
   table(:lasting_times, ~w(fois x))
 
   none(:lasting_in_a_word)
+  none(:lasting_times_ending)
 
   # Reckon.Temporal.Recurrence.PeriodEnds
 
@@ -888,10 +909,12 @@ defmodule Reckon.Language.French do
   table(:period_ends_bridges, ~w(de))
 
   table(:period_ends_weekend_days, ["samedi", "et", "dimanche"])
+  none(:period_ends_one_word)
 
   # Reckon.Temporal.Recurrence.YearDays
 
   table(:year_days_until, "jusqu'au")
+  none(:year_days_until_a_year)
 
   # Reckon.Temporal.Remaining
 
@@ -994,6 +1017,7 @@ defmodule Reckon.Language.French do
     ))
 
   table(:around_amounts_unclear, ["économisez"])
+  none(:around_amounts_each_for)
 
   # Reckon.Tokenizer.BareDays
 
@@ -1045,7 +1069,15 @@ defmodule Reckon.Language.French do
   ])
 
   table(:decade_years, ~w(années))
+  none(:decade_ending)
+  none(:decade_links)
   table(:day_ranges_to, " au ")
+
+  # What stands between a day and its month.
+  table(:day_ranges_written, " ")
+
+  # What is written with the first day, `1st`, `1.` and `1er`.
+  table(:day_ranges_ending, ~r/^er/)
 
   # Reckon.Tokenizer.EverydayUnits
 
@@ -1055,6 +1087,9 @@ defmodule Reckon.Language.French do
   table(:everyday_units_asking, [["font", "combien", "de"], ["fait", "combien", "de"], ["=", "?"]])
 
   table(:everyday_units_unknown, ~w(cv))
+  none(:everyday_units_metric)
+  none(:everyday_units_stones)
+  none(:everyday_units_at_speed)
 
   # Reckon.Tokenizer.Elisions
 
@@ -1073,6 +1108,17 @@ defmodule Reckon.Language.French do
   none(:from_day_in)
   none(:from_day_in_year)
   table(:from_day_from_now, [["à", "partir", "de"]])
+  none(:from_day_openings)
+  none(:from_day_week_further)
+  none(:from_day_week_prefixes)
+  none(:from_day_next_to_last)
+  none(:from_day_weeks_in)
+  none(:from_day_articles)
+  none(:from_day_inside)
+  none(:from_day_ago)
+
+  # Numbers of days after a weekday that are weeks, `vendredi en huit`.
+  table(:from_day_weeks, %{"huit" => 1, "8" => 1, "quinze" => 2, "15" => 2})
 
   # Reckon.Tokenizer.HalvedMonths
 
@@ -1099,7 +1145,10 @@ defmodule Reckon.Language.French do
   table(:moments_at, ~w(à))
 
   none(:moments_hour_articles)
+  none(:moments_hour_of_day)
   table(:moments_on, ~w(le à))
+  none(:moments_middle_articles)
+  none(:moments_tomorrow)
 
   # Reckon.Tokenizer.MoneyPeriods
 
@@ -1126,6 +1175,9 @@ defmodule Reckon.Language.French do
 
   table(:out_of_words, [["sur"]])
 
+  # The words that are `by` between two lengths, `10 m sur 12 m`.
+  table(:out_of_by, [["sur"]])
+
   # Reckon.Tokenizer.PartsOfDay
 
   table(:parts_of_day_named, %{})
@@ -1139,6 +1191,8 @@ defmodule Reckon.Language.French do
   table(:parts_of_day_articles, ~w(le))
 
   table(:parts_of_day_beside, [{~w(après), :after}, {~w(avant), :before}])
+  none(:parts_of_day_compound)
+  none(:parts_of_day_up_to)
 
   # Reckon.Tokenizer.PerThing
 
@@ -1153,12 +1207,15 @@ defmodule Reckon.Language.French do
   none(:period_edges_one_word)
 
   table(:period_edges_after_words, "après")
+  none(:period_edges_after_unit)
 
   # Reckon.Tokenizer.PeriodParts
 
   table(:period_parts_bridges, ~w(de du des en le la d' d’ l' l’))
 
   table(:period_parts_quarters, ["Q", "T"])
+  none(:period_parts_week_of_month)
+  none(:period_parts_calendar_weeks)
 
   # Reckon.Tokenizer.Places
 
@@ -1200,6 +1257,9 @@ defmodule Reckon.Language.French do
   # Reckon.Tokenizer.Sentence
 
   table(:sentence_numbered, true)
+
+  # What a capital A stands for as the first word of a sentence.
+  table(:sentence_small_a, "à")
 
   # Reckon.Tokenizer.SeveralPlaces
 
@@ -1243,10 +1303,19 @@ defmodule Reckon.Language.French do
   })
 
   table(:short_dates_after_day, ~r/(?<=\d )(\p{L}{3,4})(?![\p{L}\p{N}])\.?/iu)
+  none(:short_dates_month_names)
+
+  # A weekday cut short, and what it needs after it to be read as one.
+  table(
+    :short_dates_weekdays,
+    {~r/(?<![\p{L}\p{N}])(lun|mar|mer|jeu|ven|sam|dim)(?= \d{1,2} \p{L})/iu, "."}
+  )
 
   # Reckon.Tokenizer.SmallChange
 
   table(:small_change_hundredths, %{"centime" => [:EUR, :CHF], "centimes" => [:EUR, :CHF]})
+  none(:small_change_thousands)
+  none(:small_change_everyday)
 
   # Reckon.Tokenizer.Spelled
 
@@ -1258,6 +1327,13 @@ defmodule Reckon.Language.French do
   none(:spelled_ways_next)
 
   table(:spelled_between, ~w(de sur à pour en après avant avec sans depuis dès et ou))
+
+  # The word before an hour of the clock that is written out, `à trois heures et demie`.
+  table(:spelled_clock_before, ~r/(?<!\p{L})à\s+$/iu)
+  none(:spelled_half_to)
+
+  # A hundred that is no scale, since it is a coin as well.
+  table(:spelled_hundreds, ~w(cent cents))
 
   # Reckon.Tokenizer.SpokenSums
 
@@ -1323,6 +1399,11 @@ defmodule Reckon.Language.French do
   ])
 
   table(:spoken_sums_plus_minus, {~w(plus), ~w(moins)})
+  none(:spoken_sums_decade_articles)
+
+  # What opens a line that says how much is left, `il reste 5 jours avant juin`.
+  table(:spoken_sums_there_is_left, {~w(il), ~w(reste)})
+
   table(:told_sums_compared, %{"de plus que" => :plus, "de moins que" => :minus})
 
   # Reckon.Trip
@@ -1350,7 +1431,24 @@ defmodule Reckon.Language.French do
 
   # Reckon.Tokenizer.WrittenOrdinals
 
-  table(:written_ordinals_first, ~w(er re ère))
-
   table(:written_ordinals_suffixes, ~w(e ème eme nd nde))
+  none(:written_ordinals_tens)
+
+  # The suffixes of a number that has its own.
+  table(:written_ordinals_of_number, %{1 => ~w(er re ère)})
+
+  none(:occasions_plural_ending)
+
+  # Days of a month one after another: what opens them, how each ends, by its number or
+  # as the rest do, and what joins them.
+  table(:month_day_spans_written, {" le ", %{}, "", " et le "})
+
+  # The word before an hour that follows a day, `vendredi 13 à 9h`.
+  table(:weekday_on_day_at, ~w(à))
+  none(:weekday_on_day_articles)
+
+  # The units that Reckon has and CLDR has not, as an amount of each is written.
+  table(:own_units_written, %{
+    "metric-horsepower" => %{one: "{0} ch", other: "{0} ch"}
+  })
 end

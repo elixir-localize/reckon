@@ -24,22 +24,19 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
   # Two words that spell one ordinal in Spanish, `vigésimo primero`.
   @two_words ~r/(?<![\p{L}\p{M}])([\p{L}\p{M}]+)\s+([\p{L}\p{M}]+)(?![\p{L}\p{M}])/u
 
-  @tens ~r/(?<![\p{L}\p{M}])(?:vig[ée]sim|trig[ée]sim)[oa]\s+[\p{L}\p{M}]+(?![\p{L}\p{M}])/iu
-
   @doc false
   # `vigésimo primero de junio` as `21.º de junio`, before the date scanner can
   # take `primero de junio` out of it.
   @spec digits(String.t(), Locales.tag()) :: {String.t(), [Reckon.Plain.replacement()]}
   def digits(text, locale) do
-    if Locales.language(locale) == :es do
-      in_digits(text, locale)
-    else
-      {text, []}
+    case Language.fetch(:written_ordinals_tens, Locales.language(locale)) do
+      {:ok, tens} -> in_digits(tens, text, locale)
+      :error -> {text, []}
     end
   end
 
-  defp in_digits(text, locale) do
-    @tens
+  defp in_digits(tens, text, locale) do
+    tens
     |> Regex.scan(text, return: :index)
     |> Enum.flat_map(fn [{start, length}] -> spelled(text, start, length, locale) end)
     |> written(text)
@@ -91,17 +88,17 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
            %Token{kind: :number, value: value} = number,
            %Token{kind: :word, source: "."} = point | rest
          ],
-         :de,
+         language,
          locale,
          true
        )
-       when value in 1..31 do
+       when value in 1..31 and trait?(language, :ordinals_with_point) do
     if every?(every, locale) and Token.flush?(number, point) do
       written = Token.new(:ordinal, value, number.source <> ".")
 
-      [every, Token.covering(written, [number, point]) | joined(rest, :de, locale, true)]
+      [every, Token.covering(written, [number, point]) | joined(rest, language, locale, true)]
     else
-      [every | joined([number, point | rest], :de, locale, true)]
+      [every | joined([number, point | rest], language, locale, true)]
     end
   end
 
@@ -143,7 +140,7 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
     suffix = String.downcase(suffix)
 
     if suffix in @english do
-      case Localize.Number.to_string(value, locale: :en, format: :ordinal) do
+      case Localize.Number.to_string(value, locale: Locales.english(), format: :ordinal) do
         {:ok, written} -> String.ends_with?(written, suffix)
         {:error, _reason} -> false
       end
@@ -152,22 +149,18 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
     end
   end
 
-  defp local?(:de, _value, ".", rest, context) do
+  defp local?(language, _value, ".", rest, context)
+       when trait?(language, :ordinals_with_point) do
     counts?(rest, context)
   end
 
-  defp local?(:es, value, suffix, _rest, _context) when value in [1, 3] do
-    suffix in Language.fetch!(:written_ordinals_suffixes, :es) or
-      suffix in Language.fetch!(:written_ordinals_first, :es)
-  end
-
-  defp local?(:fr, 1, suffix, _rest, _context) do
-    suffix in Language.fetch!(:written_ordinals_first, :fr)
-  end
-
-  defp local?(language, _value, suffix, _rest, _context)
+  # `1er` and `21e`.
+  defp local?(language, value, suffix, _rest, _context)
        when trait?(language, :marked_ordinals) do
-    suffix in Language.fetch!(:written_ordinals_suffixes, language)
+    suffixes = Language.fetch!(:written_ordinals_suffixes, language)
+    of_number = Language.get(:written_ordinals_of_number, language, %{})
+
+    suffix in Map.get(of_number, value, suffixes)
   end
 
   defp local?(_language, _value, _suffix, _rest, _context) do

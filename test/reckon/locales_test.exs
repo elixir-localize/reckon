@@ -149,4 +149,25 @@ defmodule Reckon.LocalesTest do
       refute answer("3/4/2026", "en") == answer("3/4/2026", "en-AU")
     end
   end
+
+  describe "the region of a locale" do
+    test "is the same for each language of a place" do
+      regions = Enum.map(~w(de-CH fr-CH it-CH en-CH ja-CH), &Locales.region(resolved(&1)))
+
+      assert [region] = Enum.uniq(regions)
+      assert region.canonical_locale_id == "und-CH"
+    end
+
+    test "is itself for one that has no language" do
+      region = Locales.region(resolved("fr-CH"))
+
+      assert Locales.region(region) == region
+    end
+
+    test "has what the locale says of its week" do
+      region = Locales.region(resolved("en-US-u-fw-mon"))
+
+      assert Localize.Calendar.first_day_for_locale(region) == {:ok, 1}
+    end
+  end
 end

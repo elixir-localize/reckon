@@ -15,6 +15,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
 
   alias Almanac.Months
   alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.Temporal.Week
   alias Reckon.Tokenizer.PeriodDays
 
   @periods %{"month" => :month, "year" => :year, "quarter" => :quarter}
@@ -26,12 +27,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
 
   @years 1000..2999
 
-  @compound ~r/^(\p{L}+)woche$/iu
-
   @middle ~r/(?<![\p{L}\p{N}-])(mid|mi)-(\p{L}+|[12]\d{3}(?!\d))/iu
-
-  # `KW 10`, a calendar week.
-  @german_weeks ~w(kw kalenderwoche)
 
   @japanese_halves %{
     "年上半期" => 1,
@@ -204,10 +200,10 @@ defmodule Reckon.Tokenizer.PeriodParts do
            %Token{kind: :number, value: quarter},
            %Token{kind: :unit, value: "quarter"} | _rest
          ],
-         :ja,
+         language,
          _locale
        )
-       when quarter in 1..4 do
+       when quarter in 1..4 and trait?(language, :particles) do
     {:ok, %{calendar: Calendar.ISO, quarter: quarter}, 3}
   end
 
@@ -217,16 +213,18 @@ defmodule Reckon.Tokenizer.PeriodParts do
            %Token{value: :of_reversed},
            %Token{source: "週"} | _rest
          ],
-         :ja,
+         language,
          locale
-       ) do
+       )
+       when trait?(language, :particles) do
     with {:ok, day} <- day(day) do
-      {:ok, {:week_with, day, first_day(locale)}, 3}
+      {:ok, {:week_with, day, Week.first_day(locale)}, 3}
     end
   end
 
   # `第10週`, where `第2週の月曜日` is of each month.
-  defp part([%Token{source: "第"}, %Token{kind: :number} | _] = tokens, :ja, locale) do
+  defp part([%Token{source: "第"}, %Token{kind: :number} | _] = tokens, language, locale)
+       when trait?(language, :particles) do
     with {:ok, position, 3} <- japanese_week(tokens, locale) do
       if length(tokens) == 3 or position > @most_weeks_of_a_month do
         {:ok, week_of(:year, position, locale), 3}
@@ -236,7 +234,8 @@ defmodule Reckon.Tokenizer.PeriodParts do
     end
   end
 
-  defp part([%Token{kind: :temporal} = period | rest], :ja, locale) do
+  defp part([%Token{kind: :temporal} = period | rest], language, locale)
+       when trait?(language, :particles) do
     {possessive, rest} = Enum.split_while(rest, &(&1.value == :of_reversed))
 
     with {:ok, period} <- period(period),
@@ -245,15 +244,25 @@ defmodule Reckon.Tokenizer.PeriodParts do
     end
   end
 
-  defp part([%Token{} = position, %Token{source: source} = word | rest], :de, locale) do
-    case Regex.run(@compound, source) do
-      [_whole, month] -> compound(position, month, rest, locale)
-      nil -> named([position, word | rest], locale)
+  defp part([%Token{} = position, %Token{} = word | rest] = tokens, language, locale) do
+    case month_of_week(word, language) do
+      {:ok, month} -> compound(position, month, rest, locale)
+      :error -> named(tokens, locale)
     end
   end
 
   defp part(tokens, _language, locale) do
     named(tokens, locale)
+  end
+
+  # The month of `Juniwoche`.
+  defp month_of_week(%Token{source: source}, language) do
+    with {:ok, compound} <- Language.fetch(:period_parts_week_of_month, language) do
+      case Regex.run(compound, source) do
+        [_whole, month] -> {:ok, month}
+        nil -> :error
+      end
+    end
   end
 
   # `1999年第1四半期`, and `来年の第2四半期`.
@@ -297,7 +306,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
          locale
        ) do
     with {:ok, position} <- position(position, locale) do
-      {:ok, {:weekend_of, period, position, weekend(locale)}, 3}
+      {:ok, {:weekend_of, period, position, Week.weekend(locale)}, 3}
     end
   end
 
@@ -306,7 +315,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
          [%Token{source: "第"}, %Token{kind: :number, value: position}, %Token{source: "週末"} | _],
          locale
        ) do
-    {:ok, {:weekend_of, period, position, weekend(locale)}, 3}
+    {:ok, {:weekend_of, period, position, Week.weekend(locale)}, 3}
   end
 
   defp week_in(period, rest, locale) do
@@ -399,7 +408,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
   end
 
   defp week?(%Token{source: source}, locale) do
-    Locales.language(locale) == :de and String.downcase(source) in @german_weeks
+    Language.word?(:period_parts_calendar_weeks, String.downcase(source), locale)
   end
 
   # `Q2`, and `T2` in French and Spanish, with nothing after it but what a date
@@ -499,7 +508,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
     with {:ok, bridge, day} <- bridged(rest, locale),
          {:ok, day} <- day(day),
          :ok <- no_year(Enum.at(rest, bridge + 1)) do
-      {:ok, {:week_with, day, first_day(locale)}, bridge + 2}
+      {:ok, {:week_with, day, Week.first_day(locale)}, bridge + 2}
     end
   end
 
@@ -594,7 +603,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
     with {:ok, position} <- position(position, locale),
          {:ok, bridge, period} <- bridged(rest, locale),
          {:ok, period} <- period(period) do
-      {:ok, {:weekend_of, period, position, weekend(locale)}, count + bridge + 2}
+      {:ok, {:weekend_of, period, position, Week.weekend(locale)}, count + bridge + 2}
     end
   end
 
@@ -611,7 +620,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
   # `the first day of week 10`, and of `the week of March 8`
   defp week_named(tokens, locale) do
     with :error <- named(tokens, locale) do
-      {:ok, {{:week, first_day(locale)}, 0}, 1}
+      {:ok, {{:week, Week.first_day(locale)}, 0}, 1}
     end
   end
 
@@ -637,7 +646,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
       {:ok, day, covered, after_it} ->
         covered = [week | covered]
         source = Enum.map_join(covered, " ", & &1.source)
-        token = Token.new(:temporal, {:week_with, day, first_day(locale)}, source)
+        token = Token.new(:temporal, {:week_with, day, Week.first_day(locale)}, source)
 
         [Token.covering(token, covered) | joined_weeks(after_it, locale)]
 
@@ -810,7 +819,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
     bridged(tokens, locale)
   end
 
-  defp genitive(period, :de) do
+  defp genitive(period, language) when trait?(language, :genitive_periods) do
     {:ok, 0, period}
   end
 
@@ -847,49 +856,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
   end
 
   defp week_of(period, position, locale) do
-    {:week_of, period, position, week_rule(locale)}
-  end
-
-  @doc false
-  # The day a week begins on, and how many of its days the first week of a year has
-  # to have in it.
-  @spec week_rule(Locales.tag()) :: {1..7, 1..7}
-  def week_rule(locale) do
-    {first_day(locale), least_days(locale)}
-  end
-
-  @doc false
-  # The day a week begins on.
-  @spec first_day(Locales.tag()) :: 1..7
-  def first_day(locale) do
-    case Localize.Calendar.first_day_for_locale(locale) do
-      {:ok, day} -> day
-      {:error, _reason} -> 1
-    end
-  end
-
-  @doc false
-  # The day a weekend begins on, and how many days it has.
-  @spec weekend(Locales.tag()) :: {1..7, pos_integer()}
-  def weekend(locale) do
-    case weekend_days(locale) do
-      {:ok, [first | _rest] = days} -> {first, length(days)}
-      _no_territory -> {6, 2}
-    end
-  end
-
-  defp weekend_days(locale) do
-    with {:ok, territory} <- Localize.Territory.territory_from_locale(locale) do
-      Localize.Calendar.weekend(territory)
-    end
-  end
-
-  # How many of a week's days have to be in a month for it to be the month's.
-  defp least_days(locale) do
-    case Localize.Calendar.min_days_for_locale(locale) do
-      {:ok, days} -> days
-      {:error, _reason} -> 1
-    end
+    {:week_of, period, position, Week.week_rule(locale)}
   end
 
   defp check(true) do

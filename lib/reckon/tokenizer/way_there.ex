@@ -4,6 +4,8 @@ defmodule Reckon.Tokenizer.WayThere do
   # `flight of 9 hours to Tokyo` and `3 Stunden nach Berlin` are how long the way takes. The
   # place is where it leads, and no clock that nine hours could be on.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Reckon.{Language, Locales, Token}
 
   @lengths ["hour", "minute"]
@@ -28,15 +30,17 @@ defmodule Reckon.Tokenizer.WayThere do
   end
 
   # `東京まで3時間` has the place first, and is turned round.
-  defp without_first([%Token{kind: :zone} = place, %Token{source: "まで"} = to | length], :ja) do
+  defp without_first([%Token{kind: :zone} = place, %Token{source: "まで"} = to | length], language)
+       when trait?(language, :particles) do
     [place, to | Enum.reverse(length)]
   end
 
   # `東京へのフライト9時間`
   defp without_first(
          [%Token{kind: :zone} = place, %Token{source: "へ"} = to, %Token{source: "の"} | length],
-         :ja
-       ) do
+         language
+       )
+       when trait?(language, :particles) do
     [place, to | Enum.reverse(length)]
   end
 

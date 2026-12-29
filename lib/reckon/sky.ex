@@ -73,11 +73,15 @@ defmodule Reckon.Sky do
     backend: Reckon.Gettext,
     sigils: [domain: "answers"]
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Cities
   alias Localize.Duration
   alias Reckon.{Lexicon, Locales, Temporal, Token}
   alias Reckon.Sky.{Beside, Day, Phases, Place, Side, Span, Unread}
   alias Reckon.Temporal.Moment
+  alias Reckon.Tree
+  alias Reckon.Tree.Build
 
   @typedoc "The events this module answers for."
   @type event ::
@@ -114,12 +118,6 @@ defmodule Reckon.Sky do
           locale: Localize.LanguageTag.t() | atom() | binary()
         }
 
-  @type node_type ::
-          {:sky, event(), slots()}
-          | {:binary, :add | :sub, node_type(), tuple()}
-          | {:countdown, :between, map()}
-          | {:together, node_type(), node_type()}
-
   @phases Phases.events()
 
   # The emoji's sectors, so the name and the picture cannot disagree. Astro
@@ -144,9 +142,9 @@ defmodule Reckon.Sky do
 
   ### Arguments
 
-  * `event` is the event, from `match/2`.
+  * `event` is the event, as a `{:sky, event, day, place}` tree has it.
 
-  * `slots` are the date, zone and locale.
+  * `slots` are the date and the zone.
 
   * `options` is a keyword list of options.
 
@@ -168,13 +166,6 @@ defmodule Reckon.Sky do
   * `{:error, {:no_location, event}}` when the line named no place and the
     reader's zone is unknown.
 
-  * `{:error, {:unknown_place, name}}` when the line named a place this cannot
-    find. Answering for the reader's own city instead would be a confident
-    wrong answer to a question that plainly named somewhere else.
-
-  * `{:error, {:several_places, name, example}}` when several cities have the name
-    and the line has no state or country beside it.
-
   * `{:error, {:no_event, event}}` when there is no such event that day, which
     is an ordinary fact of high latitudes rather than a failure: the sun does
     not rise in a polar winter, and the moon skips a day roughly monthly
@@ -182,10 +173,8 @@ defmodule Reckon.Sky do
 
   ### Example
 
-      iex> {:ok, english} = Reckon.Locales.resolve("en")
-      iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("moonrise in Tokyo", locale: english)
-      iex> {:ok, {:sky, event, slots}} = Reckon.Sky.match(tokens, locale: english)
-      iex> {:ok, rise} = Reckon.Sky.evaluate(event, slots, reference_datetime: ~U[2026-06-01 02:00:00Z])
+      iex> asked_at = [reference_datetime: ~U[2026-06-01 02:00:00Z]]
+      iex> {:ok, rise} = Reckon.Sky.evaluate(:moonrise, %{date: nil, zone: "Asia/Tokyo"}, asked_at)
       iex> {DateTime.to_date(rise), rise.time_zone}
       {~D[2026-06-01], "Asia/Tokyo"}
 
@@ -198,20 +187,13 @@ defmodule Reckon.Sky do
   # be refusing to answer something nobody asked about a location.
   def evaluate(:moon_phase, slots, options) do
     with {:ok, moment} <- instant(slots, options) do
-      {:ok, describe_phase(moment, slots.locale)}
+      {:ok,
+       {:moon_phase, Astro.lunar_phase_at(moment), Astro.illuminated_fraction_of_moon_at(moment)}}
     end
   end
 
   def evaluate(event, slots, options) when event in @phases do
     Phases.evaluate(event, slots, options)
-  end
-
-  def evaluate(_event, %{zone: {:unknown, place}}, _options) do
-    {:error, {:unknown_place, place}}
-  end
-
-  def evaluate(_event, %{zone: {:several, place, example}}, _options) do
-    {:error, {:several_places, place, example}}
   end
 
   def evaluate(event, %{zone: nil}, _options) do
@@ -408,12 +390,13 @@ defmodule Reckon.Sky do
     end
   end
 
-  defp describe_phase(moment, locale) do
-    angle = Astro.lunar_phase_at(moment)
-
+  @doc false
+  # What the moon looks like at an angle from the sun, with so much of it lit.
+  @spec phase_in_words(number(), number(), Locales.tag()) :: String.t()
+  def phase_in_words(angle, illuminated, locale) do
     phase = phase_name(angle, locale)
     moon = Astro.lunar_phase_emoji(angle)
-    lit = lit_percentage(Astro.illuminated_fraction_of_moon_at(moment), locale)
+    lit = lit_percentage(illuminated, locale)
 
     Reckon.Gettext.in_language(locale, fn -> ~t"#{phase} #{moon} · #{lit} lit" end)
   end
@@ -490,7 +473,7 @@ defmodule Reckon.Sky do
 
   ### Returns
 
-  * `{:ok, {:sky, event, slots}}` when the line names an event.
+  * `{:ok, tree}` with a `{:sky, event, day, zone}` when the line names an event.
 
   * `{:error, {:unexpected, source}}` when the line says more than one answer has, as
     `sunset in Berlin, Paris and Rome` does, or
@@ -502,9 +485,8 @@ defmodule Reckon.Sky do
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("sunrise tomorrow in Chicago", locale: english)
-      iex> {:ok, {:sky, event, slots}} = Reckon.Sky.match(tokens, locale: english)
-      iex> {event, slots.zone}
-      {:sunrise, "America/Chicago"}
+      iex> Reckon.Sky.match(tokens, locale: english)
+      {:ok, {:sky, :sunrise, {:relative, :day, 1}, "America/Chicago"}}
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("19 + 22", locale: english)
@@ -513,15 +495,40 @@ defmodule Reckon.Sky do
 
   """
   @spec match([Token.t()], keyword()) ::
-          {:ok, node_type()} | {:error, {:unexpected, String.t()}} | :error
+          {:ok, Reckon.Tree.t()} | {:error, {:unexpected, String.t()}} | :error
   def match(tokens, options) when is_list(tokens) do
     if named?(tokens, Keyword.fetch!(options, :locale)) do
-      with {:ok, node} <- wanted(Span.wanted(tokens), tokens, options) do
-        without_a_time(node, Enum.find(tokens, &timed?/1))
+      with {:ok, node} <- wanted(Span.wanted(tokens), tokens, options),
+           {:ok, node} <- without_a_time(node, Enum.find(tokens, &timed?/1)) do
+        somewhere(node)
       end
     else
       :error
     end
+  end
+
+  # The moon is in the same phase over every place, so none is needed.
+  defp somewhere({:sky, :moon_phase, day, _place}) do
+    {:ok, {:sky, :moon_phase, day, nil}}
+  end
+
+  # A place that is not known, or that is several, is no part of a tree.
+  defp somewhere(node) do
+    node
+    |> Tree.nodes()
+    |> Enum.find_value({:ok, node}, &nowhere/1)
+  end
+
+  defp nowhere({:sky, _event, _day, {:unknown, place}}) do
+    {:error, {:unknown_place, place}}
+  end
+
+  defp nowhere({:sky, _event, _day, {:several, place, example}}) do
+    {:error, {:several_places, place, example}}
+  end
+
+  defp nowhere(_somewhere) do
+    nil
   end
 
   # `sunset tomorrow at 5pm` says when it is, and the sun does not go by that.
@@ -669,10 +676,10 @@ defmodule Reckon.Sky do
   defp question(event, tokens, options) do
     locale = Keyword.fetch!(options, :locale)
     {date, tokens, rest} = date_said(tokens, locale)
-    slots = slots(date || side(event, tokens, locale), tokens, options)
+    place = place(tokens, locale) || home(Keyword.get(options, :zone))
 
-    case unread(event, slots, rest, locale) do
-      nil -> {:ok, {:sky, event, slots}}
+    case unread(event, place, rest, locale) do
+      nil -> {:ok, {:sky, event, date || side(event, tokens, locale), place}}
       %Token{source: source} -> {:error, {:unexpected, source}}
     end
   end
@@ -695,34 +702,22 @@ defmodule Reckon.Sky do
       :error ->
         date = Enum.find(tokens, &(&1.kind == :temporal))
 
-        {value(date), tokens, List.delete(tokens, date)}
+        {date && Build.moment(date.value), tokens, List.delete(tokens, date)}
     end
   end
 
   # A place that is not known is refused by its name.
-  defp unread(event, %{zone: {:unknown, _name}}, _tokens, _locale) when event != :moon_phase do
+  defp unread(event, {:unknown, _name}, _tokens, _locale) when event != :moon_phase do
     nil
   end
 
-  defp unread(event, %{zone: {:several, _name, _example}}, _tokens, _locale)
+  defp unread(event, {:several, _name, _example}, _tokens, _locale)
        when event != :moon_phase do
     nil
   end
 
-  defp unread(_event, %{zone: place}, tokens, locale) do
+  defp unread(_event, place, tokens, locale) do
     Unread.first(tokens, place, locale)
-  end
-
-  # The place named on the line wins over the reader's own, which is the whole
-  # point of naming one.
-  defp slots(date, tokens, options) do
-    locale = Keyword.fetch!(options, :locale)
-
-    %{
-      date: date,
-      zone: place(tokens, locale) || home(Keyword.get(options, :zone)),
-      locale: locale
-    }
   end
 
   # The reader's zone tells the time everywhere on a sheet, but it only says
@@ -738,14 +733,6 @@ defmodule Reckon.Sky do
 
   defp home(_zone) do
     nil
-  end
-
-  defp value(nil) do
-    nil
-  end
-
-  defp value(%Token{value: value}) do
-    value
   end
 
   # Three ways a line can say where, in the order they are trusted.
@@ -777,8 +764,8 @@ defmodule Reckon.Sky do
     []
   end
 
-  defp places([_token | rest] = tokens, :ja, locale) do
-    [tokens | places(rest, :ja, locale)]
+  defp places([_token | rest] = tokens, language, locale) when trait?(language, :particles) do
+    [tokens | places(rest, language, locale)]
   end
 
   defp places([_first | rest] = tokens, language, locale) do
@@ -790,7 +777,7 @@ defmodule Reckon.Sky do
   end
 
   # `札幌の日の入り`
-  defp of_japanese(places, :ja, locale) do
+  defp of_japanese(places, language, locale) when trait?(language, :particles) do
     Enum.find_value(places, fn tokens ->
       tokens
       |> Token.runs(Place.longest(locale))

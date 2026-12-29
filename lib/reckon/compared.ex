@@ -7,8 +7,11 @@ defmodule Reckon.Compared do
   # The answers are those of `Reckon.Inversion`, which reads the questions that
   # say `what`.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Localize.Unit
-  alias Reckon.{Inversion, Language, Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.Tree.Build
 
   @of_whole ["のうち", "の中の"]
 
@@ -18,7 +21,7 @@ defmodule Reckon.Compared do
   @around Language.words(:compared_around) ++ ~w(%)
 
   @doc false
-  @spec match([Token.t()], keyword()) :: {:ok, Inversion.node_type()} | :error
+  @spec match([Token.t()], keyword()) :: {:ok, Reckon.Tree.t()} | :error
   def match(tokens, options) do
     locale = Keyword.fetch!(options, :locale)
     language = Locales.language(locale)
@@ -47,12 +50,12 @@ defmodule Reckon.Compared do
       {before, [_and | rest]} = Enum.split(tokens, index)
       said = Language.fetch!(:compared_differences, language)
 
-      apart(ends(before, rest, said, context), context)
+      apart(ends(before, rest, said, context))
     end
   end
 
   # `50と60の差` has the word last.
-  defp ends(first, rest, said, %{language: :ja}) do
+  defp ends(first, rest, said, %{language: language}) when trait?(language, :particles) do
     {second, last} = Enum.split_while(rest, &(&1.kind != :keyword))
 
     if Enum.map_join(last, & &1.source) in said do
@@ -68,14 +71,14 @@ defmodule Reckon.Compared do
     end
   end
 
-  defp apart({first, second}, context) do
+  defp apart({first, second}) do
     with {:ok, a} <- one_value(first),
          {:ok, b} <- one_value(second) do
-      {:ok, {:inversion, :difference, %{part: a, whole: b, locale: context.locale}}}
+      {:ok, {:difference, Build.amount(a), Build.amount(b)}}
     end
   end
 
-  defp apart(nil, _context) do
+  defp apart(nil) do
     :error
   end
 
@@ -104,7 +107,7 @@ defmodule Reckon.Compared do
     said = Enum.map(words, &String.downcase(&1.source))
 
     joined =
-      if language == :ja do
+      if trait?(language, :unspaced) do
         [Enum.join(said)]
       else
         Enum.flat_map(said, &elided/1)
@@ -118,21 +121,21 @@ defmodule Reckon.Compared do
       end
 
     if not is_nil(kind) and in_percent?(joined, context) and only?(joined, context) do
-      changed(kind, values, context)
+      changed(kind, values)
     else
       :error
     end
   end
 
-  defp changed(kind, [from, to], context) do
-    {:ok, {:inversion, kind, %{part: to.value, whole: from.value, locale: context.locale}}}
+  defp changed(kind, [from, to]) do
+    {:ok, {:what_percent, kind, Build.amount(to.value), Build.amount(from.value)}}
   end
 
-  defp changed(_kind, _values, _context) do
+  defp changed(_kind, _values) do
     :error
   end
 
-  defp names?([said], names, :ja) do
+  defp names?([said], names, language) when trait?(language, :particles) do
     Enum.any?(names, &String.contains?(said, &1))
   end
 
@@ -141,7 +144,7 @@ defmodule Reckon.Compared do
   end
 
   # The Japanese words for a rate of change have the percentage in them.
-  defp in_percent?(_said, %{language: :ja}) do
+  defp in_percent?(_said, %{language: language}) when trait?(language, :particles) do
     true
   end
 
@@ -154,7 +157,7 @@ defmodule Reckon.Compared do
   end
 
   # `the price change from 50 to 60 percent` is about something else.
-  defp only?(_said, %{language: :ja}) do
+  defp only?(_said, %{language: language}) when trait?(language, :particles) do
     true
   end
 
@@ -207,9 +210,9 @@ defmodule Reckon.Compared do
     end)
   end
 
-  defp part_of_whole([%Token{} = value], context) do
+  defp part_of_whole([%Token{} = value], _context) do
     if value.kind == :number do
-      percent_of(value.value, 1, context)
+      percent_of(value.value, 1)
     else
       :error
     end
@@ -225,10 +228,10 @@ defmodule Reckon.Compared do
         :error
 
       said in Language.fetch!(:compared_parts, context.language) ->
-        percent_of(first.value, second.value, context)
+        percent_of(first.value, second.value)
 
       said in @of_whole ->
-        percent_of(second.value, first.value, context)
+        percent_of(second.value, first.value)
 
       true ->
         :error
@@ -239,8 +242,8 @@ defmodule Reckon.Compared do
     :error
   end
 
-  defp percent_of(part, whole, context) do
-    {:ok, {:inversion, :percent_of, %{part: part, whole: whole, locale: context.locale}}}
+  defp percent_of(part, whole) do
+    {:ok, {:what_percent, :percent_of, Build.amount(part), Build.amount(whole)}}
   end
 
   # `50 km` as one value.
@@ -263,7 +266,7 @@ defmodule Reckon.Compared do
     kind in [:number, :money]
   end
 
-  defp spoken(tokens, %{language: :ja}) do
+  defp spoken(tokens, %{language: language}) when trait?(language, :particles) do
     Enum.map_join(tokens, &String.downcase(&1.source))
   end
 

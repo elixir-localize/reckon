@@ -31,13 +31,13 @@ defmodule Reckon.Tokenizer.Moments do
         tokens
 
       SeveralDays.repeats?(tokens, locale) ->
-        middles(tokens, nil, language)
+        middles(tokens, language)
 
       true ->
         tokens
         |> places_first(language)
         |> weekdays(language)
-        |> middles(nil, language)
+        |> middles(language)
         |> tomorrow(language)
         |> on_days(language)
         |> spans_of(language)
@@ -62,20 +62,19 @@ defmodule Reckon.Tokenizer.Moments do
   end
 
   # `las 9 del lunes`, whose 9 is a number.
-  defp hour_of_day?(tokens, :es) do
+  defp hour_of_day?(tokens, language) do
+    around = Language.get(:moments_hour_of_day, language)
+
     tokens
     |> Enum.chunk_every(3, 1, :discard)
-    |> Enum.any?(fn [las, number, of] ->
-      {word(las), number.kind, word(of)} == {"las", :number, "del"}
+    |> Enum.any?(fn [article, number, of] ->
+      number.kind == :number and {word(article), word(of)} == around
     end)
   end
 
-  defp hour_of_day?(_tokens, _language) do
-    false
-  end
-
   # `明日のベルリンの9時` is `ベルリンの明日の9時`, whose day is beside its time.
-  defp places_first([%Token{} = day, %Token{source: "の"} = of | rest] = tokens, :ja) do
+  defp places_first([%Token{} = day, %Token{source: "の"} = of | rest] = tokens, language)
+       when trait?(language, :particles) do
     {places, others} = Enum.split_while(rest, &(&1.kind == :zone or &1.value == :intersect))
 
     if SeveralDays.day?(day) and match?([_ | _], places) and
@@ -115,43 +114,54 @@ defmodule Reckon.Tokenizer.Moments do
 
   # The article of `el mediodía` and that of `al mediodía`, where `de las 9 al mediodía`
   # is to it.
-  defp middles([%Token{} = article, %Token{} = time | rest], before, :es) do
+  defp middles(tokens, language) do
+    case Language.fetch(:moments_middle_articles, language) do
+      {:ok, articles} -> middles(tokens, nil, articles)
+      :error -> tokens
+    end
+  end
+
+  defp middles([%Token{} = article, %Token{} = time | rest], before, articles) do
     after_time? = is_struct(before, Token) and timed?(before)
 
     cond do
       not time?(time) ->
-        [article | middles([time | rest], article, :es)]
+        [article | middles([time | rest], article, articles)]
 
-      word(article) == "el" ->
-        [time | middles(rest, time, :es)]
+      word(article) == articles.silent ->
+        [time | middles(rest, time, articles)]
 
-      word(article) == "al" and not after_time? ->
-        at = %{article | kind: :word, value: "a", source: "a", alternatives: []}
+      word(article) == articles.at and not after_time? ->
+        written = articles.written
+        at = %{article | kind: :word, value: written, source: written, alternatives: []}
 
-        [at, time | middles(rest, time, :es)]
+        [at, time | middles(rest, time, articles)]
 
       true ->
-        [article | middles([time | rest], article, :es)]
+        [article | middles([time | rest], article, articles)]
     end
   end
 
-  defp middles(tokens, _before, _language) do
+  defp middles(tokens, _before, _articles) do
     tokens
   end
 
   # `um 9 Uhr morgen`, which the date parser takes for nine in the morning.
-  defp tomorrow(tokens, :de) do
+  defp tomorrow(tokens, language) do
+    case Language.fetch(:moments_tomorrow, language) do
+      {:ok, pattern} -> by_tomorrow(tokens, pattern)
+      :error -> tokens
+    end
+  end
+
+  defp by_tomorrow(tokens, pattern) do
     Enum.map(tokens, fn token ->
-      if time?(token) and token.source =~ ~r/\smorgen$/iu do
+      if time?(token) and token.source =~ pattern do
         %{token | value: {:at, {:deictic, :tomorrow}, by_noon(token.value, token.source)}}
       else
         token
       end
     end)
-  end
-
-  defp tomorrow(tokens, _language) do
-    tokens
   end
 
   defp by_noon(%{hour: 0} = time, "12" <> _rest) do
@@ -183,7 +193,7 @@ defmodule Reckon.Tokenizer.Moments do
       time?(first) and word(link) in Language.fetch!(:moments_on, language) ->
         dated(first, [link], rest)
 
-      language == :es and word(first) == "las" ->
+      hour_article?(first, language) ->
         hour_of_day(first, link, rest)
 
       true ->
@@ -193,6 +203,13 @@ defmodule Reckon.Tokenizer.Moments do
 
   defp on_day(_tokens, _language) do
     :error
+  end
+
+  defp hour_article?(token, language) do
+    case Language.fetch(:moments_hour_of_day, language) do
+      {:ok, {article, _of}} -> word(token) == article
+      :error -> false
+    end
   end
 
   # `tomorrow until 5pm` is tomorrow at five, as `until 5pm` is five.
@@ -294,7 +311,7 @@ defmodule Reckon.Tokenizer.Moments do
   end
 
   defp beside?(token) do
-    word(token) in Language.fetch!(:moments_at, :ja) or SeveralDays.day?(token)
+    word(token) in Language.words(:moments_at) or SeveralDays.day?(token)
   end
 
   defp far_end(tokens) do

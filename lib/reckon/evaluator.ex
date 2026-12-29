@@ -1,6 +1,6 @@
 defmodule Reckon.Evaluator do
   @moduledoc """
-  Evaluates a `Reckon.Parser` AST to a value.
+  Evaluates a `Reckon.Tree` to a value.
 
   ## Units are values, not annotations
 
@@ -29,13 +29,14 @@ defmodule Reckon.Evaluator do
     Aggregate,
     Finance,
     Inversion,
+    Locales,
     Magnitude,
-    Parser,
     Percentage,
     Rate,
     SalesTax,
     Sky,
-    Temporal
+    Temporal,
+    Tree
   }
 
   alias Reckon.Temporal.Recurrence.Kept
@@ -45,6 +46,7 @@ defmodule Reckon.Evaluator do
     Calendars,
     Countdown,
     DayQuestion,
+    Holidays,
     HoursFrom,
     Moment,
     Occasions,
@@ -55,6 +57,8 @@ defmodule Reckon.Evaluator do
     ZoneQuestion,
     Zones
   }
+
+  alias Reckon.Tree.{Amounts, Counted, Fields, Period, Repeats}
 
   # `Decimal` is in the lattice even though no literal is one: the
   # number scanner can be asked for decimals, `Localize.Unit` values may carry
@@ -81,6 +85,9 @@ defmodule Reckon.Evaluator do
   @largest_unit_power 15
 
   @times ~w(second minute hour day week)
+
+  # What counts to a date, or from one, finds its own year for it.
+  @counted [:until, :since, :sky, :workdays_between, :weekdays_between, :repeat]
 
   # Units whose product means nothing here.
   @lengths_of_time ~w(second minute hour day week fortnight month quarter year decade century)
@@ -112,20 +119,23 @@ defmodule Reckon.Evaluator do
           | Window.t()
           | Week.t()
           | boolean()
-          | String.t()
+          # Answers that `Reckon.Value.format/2` puts into words: a weekday from 1, a
+          # Monday, and how the moon looks, by its angle from the sun and how much is lit.
+          | {:weekday, 1..7}
+          | {:moon_phase, float(), float()}
           | Date.t()
           | {:calendar, module()}
           # `local units` — a conversion target that names the reader rather
           # than a unit, carrying the tag it was read under.
           | {:preference, Reckon.Locales.tag(), atom()}
-  @type environment :: %{optional(String.t()) => value()}
+  @type environment :: %{optional(String.t() | {:line, pos_integer()}) => value()}
 
   @doc """
-  Evaluates an AST.
+  Evaluates a tree.
 
   ### Arguments
 
-  * `ast` is the tree produced by `Reckon.Parser.parse/2`.
+  * `tree` is the tree produced by `Reckon.Parser.parse/2`.
 
   * `environment` is a map of variable name to value. Defaults to `%{}`.
 
@@ -133,9 +143,9 @@ defmodule Reckon.Evaluator do
 
   ### Options
 
-  * `:locale` is the locale of an answer that is a word, such as a weekday, and
-    the one whose currency a list of amounts in several is totalled in. It is a
-    `t:Localize.LanguageTag.t/0`.
+  * `:locale` is where the reader is, for the week, the currency and the units of
+    the place. Its language is not looked at, so a tree has one value whatever
+    language it was read in. It is a `t:Localize.LanguageTag.t/0`.
 
   * `:reference_date` is the day `today` names, and the one a bare time or a
     date without a year is read against. Defaults to `Date.utc_today/0`.
@@ -155,27 +165,33 @@ defmodule Reckon.Evaluator do
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("2 + 3", locale: english)
-      iex> {:ok, ast} = Reckon.Parser.parse(tokens, locale: english)
-      iex> Reckon.Evaluator.eval(ast, %{}, locale: english)
+      iex> {:ok, tree} = Reckon.Parser.parse(tokens, locale: english)
+      iex> Reckon.Evaluator.eval(tree, %{}, locale: english)
       {:ok, 5}
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("3 meters to feet", locale: english)
-      iex> {:ok, ast} = Reckon.Parser.parse(tokens, locale: english)
-      iex> {:ok, result} = Reckon.Evaluator.eval(ast, %{}, locale: english)
+      iex> {:ok, tree} = Reckon.Parser.parse(tokens, locale: english)
+      iex> {:ok, result} = Reckon.Evaluator.eval(tree, %{}, locale: english)
       iex> result.name
       "foot"
 
   """
-  @spec eval(Parser.ast(), environment(), keyword()) :: {:ok, value()} | {:error, term()}
-  def eval(ast, environment \\ %{}, options \\ []) do
-    with {:ok, value} <- value_of(ast, environment, options) do
+  @spec eval(Tree.t(), environment(), keyword()) :: {:ok, value()} | {:error, term()}
+  def eval(tree, environment \\ %{}, options \\ []) do
+    options = Keyword.replace_lazy(options, :locale, &Locales.region/1)
+
+    with {:ok, value} <- value_of(tree, environment, options) do
       Magnitude.check(value)
     end
   end
 
   defp value_of({:number, value}, _environment, _options) do
     {:ok, value}
+  end
+
+  defp value_of({:percent, value}, _environment, _options) do
+    {:ok, Percentage.new(value)}
   end
 
   defp value_of({:unit, name}, _environment, _options) do
@@ -187,68 +203,113 @@ defmodule Reckon.Evaluator do
     eval({:unit, unit}, environment, options)
   end
 
-  defp value_of({:temporal, fields}, _environment, options) do
-    Temporal.resolve(fields, options)
+  defp value_of({:quantity, number, unit}, environment, options) do
+    worked_out(:mul, {:number, number}, {:unit, unit}, environment, options)
   end
 
-  defp value_of({:zone, zone}, _environment, _options) do
-    {:ok, zone}
-  end
-
-  defp value_of({:percentage, value}, _environment, _options) do
-    {:ok, Percentage.new(value)}
-  end
-
-  defp value_of({:share, part, parts}, _environment, _options) do
-    {:ok, part / parts}
-  end
-
-  defp value_of({:duration, parts}, _environment, _options) do
+  defp value_of({:length, parts}, _environment, _options) do
     Tempo.Duration.new(parts)
   end
 
-  defp value_of({:money, money}, _environment, _options) do
-    {:ok, money}
+  defp value_of({:money, code, number}, _environment, _options) do
+    {:ok, Amounts.money(code, number)}
   end
 
   defp value_of({:currency, code}, _environment, _options) do
     {:ok, {:currency, code}}
   end
 
-  defp value_of({:tax, tax}, environment, _options) do
-    declared_rate(tax, environment)
+  defp value_of({:tax, name, nil}, environment, _options) do
+    declared_rate(%SalesTax{name: name}, environment)
+  end
+
+  defp value_of({:tax, name, rate}, _environment, _options) do
+    {:ok, %SalesTax{name: name, rate: Percentage.new(rate)}}
   end
 
   defp value_of({:calendar, calendar}, _environment, _options) do
     {:ok, {:calendar, calendar}}
   end
 
-  defp value_of({:preference, locale, usage}, _environment, _options) do
-    {:ok, {:preference, locale, usage}}
+  defp value_of({:zone, zone}, _environment, _options) do
+    {:ok, %Zones{name: zone}}
   end
 
-  defp value_of({:finance, kind, slots}, _environment, _options) do
-    Finance.evaluate(kind, slots)
+  defp value_of({:preferred, usage}, _environment, options) do
+    {:ok, {:preference, Keyword.fetch!(options, :locale), usage}}
   end
 
-  defp value_of({:recurrence, rule, from, stated}, _environment, options) do
+  defp value_of({:variable, name}, environment, _options) do
+    case Map.fetch(environment, name) do
+      {:ok, value} -> {:ok, value}
+      :error -> {:error, {:unbound_variable, name}}
+    end
+  end
+
+  defp value_of({:line, line}, environment, _options) do
+    case Map.fetch(environment, {:line, line}) do
+      {:ok, value} -> {:ok, value}
+      :error -> {:error, {:dangling_line_reference, line}}
+    end
+  end
+
+  defp value_of({:finance, kind, amounts}, _environment, _options) do
+    Finance.evaluate(kind, Amounts.financial(amounts))
+  end
+
+  defp value_of({:repeat, _every, _which, _bounds} = repeat, _environment, options) do
+    {rule, from, stated} = Repeats.rule(repeat, context(options))
+
     Kept.days(rule, from, stated, options)
   end
 
-  defp value_of({:workdays, kind, slots}, _environment, options) do
-    Workdays.evaluate(kind, slots, options)
+  defp value_of({:workdays, count, from}, _environment, options) do
+    working(:shift, %{count: count, date: fields(from, options)}, options)
   end
 
-  defp value_of({:occasions, weekday, %{first: first, last: last}}, _environment, _options) do
+  defp value_of({:workdays_between, from, to}, _environment, options) do
+    case Period.days(from, to, context(options)) do
+      {:ok, {first, last}} ->
+        working(:between, %{from: Period.fields(first), to: Period.fields(last)}, options)
+
+      :error ->
+        working(:between, %{from: fields(from, options), to: fields(to, options)}, options)
+    end
+  end
+
+  defp value_of({:workday?, day}, _environment, options) do
+    working(:workday?, %{date: fields(day, options)}, options)
+  end
+
+  defp value_of({:weekdays_between, weekday, from, to}, _environment, options) do
+    {first, last} = Period.ends(from, to, context(options))
+
     {:ok, Occasions.count(weekday, first, last)}
   end
 
-  defp value_of({:countdown, kind, slots}, _environment, options) do
-    Countdown.evaluate(kind, slots, options)
+  defp value_of({:weekday_of, day}, environment, options) do
+    with {:ok, day} <- eval(day, environment, options) do
+      DayQuestion.weekday(day)
+    end
   end
 
-  defp value_of({:sky, event, slots}, _environment, options) do
-    Sky.evaluate(event, slots, options)
+  defp value_of({:place_in_year, part, day}, environment, options) do
+    with {:ok, day} <- eval(day, environment, options),
+         {:ok, date} <- date_of(day) do
+      {:ok, CalendarFact.number(part, date, Keyword.fetch!(options, :locale))}
+    end
+  end
+
+  defp value_of({:leap_year?, {:year, year}}, _environment, _options) do
+    {:ok, Calendar.ISO.leap_year?(year)}
+  end
+
+  defp value_of({:approximate, {:year, year}}, _environment, _options) do
+    Uncertain.resolve(year: year, qualifications: %{year: :approximate})
+  end
+
+  defp value_of({:decade, year}, _environment, _options) do
+    Uncertain.resolve(year: {:mask, Integer.digits(div(year, 10)) ++ [:x]})
   end
 
   # `sunrise and sunset`, `June 5, June 10 and July 5`
@@ -260,23 +321,52 @@ defmodule Reckon.Evaluator do
   end
 
   # `Monday at 9am for 2 hours`, which is written as those of a repeat are.
-  defp value_of({:lasting, moment, minutes}, environment, options) do
+  defp value_of({:lasting, moment, {:quantity, count, unit}}, environment, options) do
+    minutes =
+      if unit == "hour" do
+        count * 60
+      else
+        count
+      end
+
     with {:ok, value} <- eval(moment, environment, options) do
       HoursFrom.evaluate(value, minutes)
     end
   end
 
-  defp value_of({:uncertain, units}, _environment, _options) do
-    Uncertain.resolve(units)
+  defp value_of({:what_percent, kind, part, whole}, _environment, _options) do
+    Inversion.evaluate(kind, %{part: Amounts.value(part), whole: Amounts.value(whole)})
   end
 
-  defp value_of({:inversion, kind, slots}, _environment, _options) do
-    Inversion.evaluate(kind, slots)
+  defp value_of({:difference, one, another}, _environment, _options) do
+    Inversion.evaluate(:difference, %{part: Amounts.value(one), whole: Amounts.value(another)})
+  end
+
+  defp value_of({:whole, part, rate}, _environment, _options) do
+    Inversion.evaluate(:whole, %{part: Amounts.value(part), percentage: Amounts.value(rate)})
+  end
+
+  defp value_of({:proportion, a, b, c}, _environment, _options) do
+    Inversion.evaluate(:proportion, %{
+      a: Amounts.value(a),
+      b: Amounts.value(b),
+      c: Amounts.value(c)
+    })
+  end
+
+  defp value_of({:per, rate, unit}, _environment, _options) do
+    Inversion.evaluate(:rate, %{rate: Amounts.value(rate), target: unit})
   end
 
   defp value_of({:factorial, node}, environment, options) do
     with {:ok, value} <- eval(node, environment, options) do
       Magnitude.factorial(value)
+    end
+  end
+
+  defp value_of({:neg, expression}, environment, options) do
+    with {:ok, value} <- eval(expression, environment, options) do
+      negate(value)
     end
   end
 
@@ -290,222 +380,74 @@ defmodule Reckon.Evaluator do
     end
   end
 
-  defp value_of({:place_in_year, part, day}, environment, options) do
-    with {:ok, day} <- eval(day, environment, options),
-         {:ok, date} <- date_of(day) do
-      {:ok, CalendarFact.number(part, date, Keyword.fetch!(options, :locale))}
+  defp value_of({:zone_difference, one, other}, _environment, options) do
+    ZoneQuestion.apart(%Zones{name: one}, %Zones{name: other}, now(options))
+  end
+
+  # `a third of 90` divides last, so that it is 30 and no fraction of it.
+  defp value_of({:of, {:div, {:number, part}, {:number, parts}}, value}, environment, options)
+       when is_integer(part) and is_integer(parts) and part < parts do
+    with {:ok, value} <- eval(value, environment, options) do
+      quantity_at_rate(value, part, parts, options)
     end
   end
 
-  defp value_of({:leap_year, year}, _environment, _options) do
-    {:ok, Calendar.ISO.leap_year?(year)}
+  # The last two are `9 till 5` and the like, which are nothing taken from anything.
+  defp value_of({preposition, rate, value}, environment, options)
+       when preposition in [:of, :on, :off, :after, :before] do
+    with {:ok, rate} <- eval(rate, environment, options),
+         {:ok, value} <- eval(value, environment, options) do
+      apply_phrase(preposition, rate, value)
+    end
   end
 
-  defp value_of({:weekday_of, day}, environment, options) do
-    with {:ok, day} <- eval(day, environment, options) do
-      DayQuestion.weekday(day, Keyword.fetch!(options, :locale))
+  # What `now` resolves to is the reader's clock with the place left off, so the moment
+  # itself is taken there.
+  defp value_of({kind, :now, zone}, _environment, options)
+       when kind == :in_zone or (kind == :convert and elem(zone, 0) == :zone) do
+    now_in(%Zones{name: named_zone(zone)}, options)
+  end
+
+  # `hours in Berlin`, `@1 in Berlin`, whose value says whether it is somewhere already.
+  defp value_of({:in_zone, {kind, _name} = named, zone}, environment, options)
+       when kind in [:variable, :line] do
+    with {:ok, value} <- eval(named, environment, options) do
+      there(value, %Zones{name: zone}, options)
+    end
+  end
+
+  # The time of a day that is worked out first, `3 days after June 5 at 9am`.
+  defp value_of({:at, day, time} = moment, environment, options) do
+    if Fields.moment?(day) do
+      Temporal.resolve(fields(moment, options), options)
+    else
+      with {:ok, day} <- eval(day, environment, options),
+           {:ok, date} <- Tempo.to_date(day) do
+        time
+        |> fields(options)
+        |> on(date)
+        |> Temporal.resolve(options)
+      end
+    end
+  end
+
+  # A place beside a time is where the clock is, and beside anything else what it is put in.
+  defp value_of({:in_zone, value, zone} = there, environment, options) do
+    if Fields.whole?(there) do
+      Temporal.resolve(fields(there, options), options)
+    else
+      worked_out(:mul, value, {:zone, zone}, environment, options)
     end
   end
 
   # `3 hours in 10 weeks`: a value is converted to a unit and not to so many.
-  defp value_of({:convert, value, {:binary, :mul, {:number, _count}, {:unit, unit}}}, _, _) do
-    {:error, {:cannot_convert, elem(value, 0), unit}}
+  defp value_of({:convert, value, {:quantity, _count, unit}}, _environment, _options) do
+    {:error, {:cannot_convert, kind(value), unit}}
   end
 
   # `20 km/h to 30 km/h`
-  defp value_of({:convert, value, {:binary, :div, {:binary, :mul, {:number, _}, unit}, _}}, _, _) do
-    {:error, {:cannot_convert, elem(value, 0), elem(unit, 1)}}
-  end
-
-  defp value_of({:at_time, day, {:temporal, time}}, environment, options) do
-    with {:ok, day} <- eval(day, environment, options),
-         {:ok, date} <- Tempo.to_date(day) do
-      time
-      |> Map.merge(%{year: date.year, month: date.month, day: date.day})
-      |> Temporal.resolve(options)
-    end
-  end
-
-  defp value_of({:zone_difference, one, other}, _environment, options) do
-    moment = Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0)
-
-    ZoneQuestion.apart(one, other, moment)
-  end
-
-  defp value_of({:phrase, preposition, left, right}, environment, options) do
-    with {:ok, left_value} <- eval(left, environment, options),
-         {:ok, right_value} <- eval(right, environment, options) do
-      apply_phrase(preposition, left_value, right_value)
-    end
-  end
-
-  defp value_of({:variable, name}, environment, _options) do
-    case Map.fetch(environment, name) do
-      {:ok, value} -> {:ok, value}
-      :error -> {:error, {:unbound_variable, name}}
-    end
-  end
-
-  defp value_of({:neg, expression}, environment, options) do
-    with {:ok, value} <- eval(expression, environment, options) do
-      negate(value)
-    end
-  end
-
-  # `now Chicago` and `now in Chicago`. What `now` resolves to is the reader's
-  # clock with the place left off, so the moment itself is taken there.
-  defp value_of(
-         {:binary, :mul, {:temporal, {:deictic, :now}}, {:zone, zone}},
-         _environment,
-         options
-       ) do
-    now_in(zone, options)
-  end
-
-  defp value_of({:convert, {:temporal, {:deictic, :now}}, {:zone, zone}}, _environment, options) do
-    now_in(zone, options)
-  end
-
-  # `hours in Berlin`, `@1 in Berlin`
-  defp value_of({:binary, :there, left, {:zone, zone}}, environment, options) do
-    with {:ok, value} <- eval(left, environment, options) do
-      there(value, zone, options)
-    end
-  end
-
-  # `finish - start` with names for 8 PM and 6 PM is two hours, where `8pm - 6pm` runs to
-  # the next day.
-  defp value_of({:binary, :sub, left, {:variable, _name} = start}, environment, options)
-       when elem(left, 0) in [:variable, :temporal] do
-    with {:ok, finish} <- eval(left, environment, options),
-         {:ok, start} <- eval(start, environment, options) do
-      if later_time?(finish, start) do
-        combine(:sub, start, finish, options)
-      else
-        combine(:sub, finish, start, options)
-      end
-    end
-  end
-
-  # `6pm - now` is how long there is until it, and `9am - now` and `now - 9am` how long
-  # since.
-  defp value_of({:binary, :sub, {:temporal, %{hour: _hour} = time}, {:temporal, now}}, _, options)
-       when not is_map_key(time, :day) and not is_map_key(time, :time_zone) and is_now(now) do
-    from_now(time, now, options)
-  end
-
-  defp value_of({:binary, :sub, {:temporal, now}, {:temporal, %{hour: _hour} = time}}, _, options)
-       when not is_map_key(time, :day) and not is_map_key(time, :time_zone) and is_now(now) do
-    from_now(time, now, options)
-  end
-
-  # `tomorrow at 9:00 - 17:00` ends on the day it starts, as it does with `to`.
-  defp value_of({:binary, :sub, left, {:temporal, %{hour: _hour} = fields}}, environment, options)
-       when not is_map_key(fields, :day) do
-    with {:ok, left_value} <- eval(left, environment, options),
-         {:ok, right_value} <- eval_end(fields, left_value, options) do
-      combine(:sub, left_value, right_value, options)
-    end
-  end
-
-  # `Friday - Monday` is the days from one to the other, as with `to`.
-  defp value_of(
-         {:binary, :sub, left, {:temporal, %{day_of_week: _, relative: :this} = fields}},
-         environment,
-         options
-       ) do
-    with {:ok, left_value} <- eval(left, environment, options),
-         {:ok, right_value} <- eval_end(fields, left_value, options) do
-      combine(:sub, left_value, right_value, options)
-    end
-  end
-
-  # `8 hours * $20/hour`. Read from the left it is hours of dollars, which are
-  # nothing, and the division was meant for the money. `$20/hour * 8 hours` has
-  # its rate first and needs none of this.
-  defp value_of({:binary, :div, {:binary, :mul, left, money}, per}, environment, options) do
-    with {:ok, left_value} <- eval(left, environment, options),
-         {:ok, money_value} <- eval(money, environment, options),
-         {:ok, per_value} <- eval(per, environment, options) do
-      quantity_at_rate(left_value, money_value, per_value, options)
-    end
-  end
-
-  defp value_of({:binary, :at, left, right}, environment, options) do
-    with {:ok, quantity} <- eval(left, environment, options),
-         {:ok, rate} <- eval(right, environment, options) do
-      at_rate(quantity, rate, options)
-    end
-  end
-
-  # `June 5 - June 1` is as far as `June 1 - June 5`. With `to` between them the
-  # first has to be the earlier, since a span is asked for and not a difference.
-  defp value_of({:binary, :sub, left, right}, environment, options) do
-    with {:ok, left_value} <- eval(left, environment, options),
-         {:ok, right_value} <- eval(right, environment, options) do
-      apart(left_value, right_value, options)
-    end
-  end
-
-  # `€20 per day until Friday`
-  defp value_of({:binary, :mul, rate, {:countdown, kind, %{unit: unit} = slots}}, env, options) do
-    with {:ok, length} <- eval({:countdown, kind, days_to(slots)}, env, options),
-         {:ok, length} <- paid_for(length, unit) do
-      value_of({:binary, :mul, rate, length}, env, options)
-    end
-  end
-
-  # `8 hours a day for 5 days` is forty hours, whose two units of time would
-  # otherwise cancel.
-  defp value_of(
-         {:binary, :mul, {:binary, :div, amount, {:unit, _per} = per} = rate, length},
-         environment,
-         options
-       ) do
-    with {:ok, amount} <- eval(amount, environment, options),
-         {:ok, length} <- eval(length, environment, options) do
-      if time?(amount) and time?(length) do
-        times_as_many(amount, per, length, options)
-      else
-        for_length(eval(rate, environment, options), length, options)
-      end
-    end
-  end
-
-  defp value_of({:binary, operator, left, right}, environment, options) do
-    with {:ok, left_value} <- eval(left, environment, options),
-         {:ok, right_value} <- eval(right, environment, options) do
-      combine(operator, left_value, right_value, options)
-    end
-  end
-
-  # `0-24 Uhr` is the whole day, and not the midnight that both its ends are.
-  defp value_of(
-         {:convert, {:temporal, %{hour: 0} = from}, {:temporal, %{end_of_day: true}}},
-         _environment,
-         options
-       )
-       when not is_map_key(from, :day) do
-    with {:ok, %Window{} = window} <- window(~T[00:00:00], ~T[00:00:00], "Etc/UTC", options) do
-      {:ok, %{window | to: DateTime.add(window.from, 1, :day)}}
-    end
-  end
-
-  # `April 12 to June 15` is one span, and both ends belong to it. Resolved
-  # independently each end took the year nearest today, which can be a
-  # different year for each: asked on 1 November 2026 the April was 2027, as
-  # the nearer one, and the June 2026, so the span ran backwards and was
-  # refused. The far end now takes its year from the near one.
-  defp value_of({:convert, {:temporal, %{hour: _hour} = time}, {:temporal, now}}, _, options)
-       when not is_map_key(time, :day) and not is_map_key(time, :time_zone) and is_now(now) do
-    until_now(time, now, options)
-  end
-
-  defp value_of({:convert, expression, {:temporal, fields}}, environment, options) do
-    with {:ok, value} <- eval(expression, environment, options),
-         {:ok, target_unit} <- eval_end(fields, value, options) do
-      convert(value, target_unit, options)
-    end
+  defp value_of({:convert, value, {:div, {:quantity, _count, unit}, _per}}, _env, _options) do
+    {:error, {:cannot_convert, kind(value), unit}}
   end
 
   # `100 USD in pounds` and `5 kg in pounds`. The word is money or a weight, and
@@ -531,15 +473,238 @@ defmodule Reckon.Evaluator do
     end
   end
 
-  defp value_of({:convert, expression, target}, environment, options) do
-    with {:ok, value} <- eval(expression, environment, options),
-         {:ok, target_unit} <- eval(target, environment, options) do
-      convert(value, target_unit, options)
+  defp value_of({kind, from, to} = counted, environment, options)
+       when kind in [:span, :convert, :until, :since] do
+    case Counted.slots(counted, context(options)) do
+      {:ok, way, slots} -> Countdown.evaluate(way, slots, options)
+      :error -> spanned(operand(from, options), operand(to, options), environment, options)
     end
   end
 
-  defp value_of(other, _environment, _options) do
-    {:error, {:cannot_evaluate, other}}
+  # `€20 per day until Friday`, and `8 hours a day for 5 days`
+  defp value_of({:mul, rate, length}, environment, options) do
+    case Counted.slots(length, context(options)) do
+      {:ok, way, slots} -> until_then(rate, way, slots, environment, options)
+      :error -> multiplied(rate, length, environment, options)
+    end
+  end
+
+  # `8 hours * $20/hour`. Read from the left it is hours of dollars, which are
+  # nothing, and the division was meant for the money. `$20/hour * 8 hours` has
+  # its rate first and needs none of this.
+  defp value_of({:div, {:mul, left, money}, per}, environment, options) do
+    with {:ok, left_value} <- eval(left, environment, options),
+         {:ok, money_value} <- eval(money, environment, options),
+         {:ok, per_value} <- eval(per, environment, options) do
+      quantity_at_rate(left_value, money_value, per_value, options)
+    end
+  end
+
+  defp value_of({:sub, from, to} = apart, environment, options) do
+    case Counted.slots(apart, context(options)) do
+      {:ok, way, slots} -> Countdown.evaluate(way, slots, options)
+      :error -> less(operand(from, options), operand(to, options), environment, options)
+    end
+  end
+
+  defp value_of({:at_price, count, price}, environment, options) do
+    with {:ok, quantity} <- eval(count, environment, options),
+         {:ok, rate} <- eval(price, environment, options) do
+      at_rate(quantity, rate, options)
+    end
+  end
+
+  defp value_of({:both, one, another}, environment, options) do
+    worked_out(:intersect, one, another, environment, options)
+  end
+
+  defp value_of({operator, left, right}, environment, options)
+       when operator in [:add, :div, :mod, :pow] do
+    worked_out(operator, left, right, environment, options)
+  end
+
+  defp value_of({:sky, _event, _day, _zone} = asked, _environment, options) do
+    {:sky, event, slots} = fields(asked, options)
+
+    Sky.evaluate(event, slots, options)
+  end
+
+  defp value_of(moment, _environment, options) do
+    if Fields.moment?(moment) do
+      Temporal.resolve(fields(moment, options), options)
+    else
+      {:error, {:cannot_evaluate, moment}}
+    end
+  end
+
+  # What a day or a time is resolved from, and any other tree as it stands.
+  defp operand(tree, options) do
+    if Fields.whole?(tree) do
+      {:fields, fields(tree, options)}
+    else
+      tree
+    end
+  end
+
+  defp operand_value({:fields, fields}, _environment, options) do
+    Temporal.resolve(fields, options)
+  end
+
+  defp operand_value(tree, environment, options) do
+    eval(tree, environment, options)
+  end
+
+  defp fields(moment, options) do
+    Fields.of(moment, context(options))
+  end
+
+  defp context(options) do
+    %{
+      locale: Keyword.get(options, :locale),
+      today: Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+    }
+  end
+
+  defp now(options) do
+    Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0)
+  end
+
+  defp kind(tree) when is_atom(tree) do
+    tree
+  end
+
+  defp kind(tree) do
+    elem(tree, 0)
+  end
+
+  defp named_zone({:zone, zone}) do
+    zone
+  end
+
+  defp named_zone(zone) do
+    zone
+  end
+
+  defp working(kind, slots, options) do
+    territory = Holidays.territory(Keyword.fetch!(options, :locale))
+
+    Workdays.evaluate(kind, Map.put(slots, :territory, territory), options)
+  end
+
+  defp worked_out(operator, left, right, environment, options) do
+    with {:ok, left} <- eval(left, environment, options),
+         {:ok, right} <- eval(right, environment, options) do
+      combine(operator, left, right, options)
+    end
+  end
+
+  defp until_then(rate, way, %{unit: unit} = slots, environment, options) do
+    with {:ok, length} <- Countdown.evaluate(way, days_to(slots), options),
+         {:ok, length} <- Magnitude.check(length),
+         {:ok, length} <- paid_for(length, unit) do
+      multiplied(rate, length, environment, options)
+    end
+  end
+
+  # The two units of time of `8 hours a day for 5 days` would otherwise cancel.
+  defp multiplied({:div, amount, {:unit, _per} = per} = rate, length, environment, options) do
+    with {:ok, amount} <- eval(amount, environment, options),
+         {:ok, length} <- eval(length, environment, options) do
+      if time?(amount) and time?(length) do
+        times_as_many(amount, per, length, options)
+      else
+        for_length(eval(rate, environment, options), length, options)
+      end
+    end
+  end
+
+  defp multiplied(left, right, environment, options) do
+    worked_out(:mul, left, right, environment, options)
+  end
+
+  # `finish - start` with names for 8 PM and 6 PM is two hours, where `8pm - 6pm` runs to
+  # the next day.
+  defp less({kind, _finish} = left, {:variable, _name} = start, environment, options)
+       when kind in [:variable, :fields] do
+    with {:ok, finish} <- operand_value(left, environment, options),
+         {:ok, start} <- eval(start, environment, options) do
+      if later_time?(finish, start) do
+        combine(:sub, start, finish, options)
+      else
+        combine(:sub, finish, start, options)
+      end
+    end
+  end
+
+  # `6pm - now` is how long there is until it, and `9am - now` and `now - 9am` how long
+  # since.
+  defp less({:fields, %{hour: _hour} = time}, {:fields, now}, _environment, options)
+       when not is_map_key(time, :day) and not is_map_key(time, :time_zone) and is_now(now) do
+    from_now(time, now, options)
+  end
+
+  defp less({:fields, now}, {:fields, %{hour: _hour} = time}, _environment, options)
+       when not is_map_key(time, :day) and not is_map_key(time, :time_zone) and is_now(now) do
+    from_now(time, now, options)
+  end
+
+  # `tomorrow at 9:00 - 17:00` ends on the day it starts, as it does with `to`.
+  defp less(left, {:fields, %{hour: _hour} = fields}, environment, options)
+       when not is_map_key(fields, :day) do
+    to_end(left, fields, environment, options)
+  end
+
+  # `Friday - Monday` is the days from one to the other, as with `to`.
+  defp less(left, {:fields, %{day_of_week: _, relative: :this} = fields}, environment, options) do
+    to_end(left, fields, environment, options)
+  end
+
+  # `June 5 - June 1` is as far as `June 1 - June 5`. With `to` between them the
+  # first has to be the earlier, since a span is asked for and not a difference.
+  defp less(left, right, environment, options) do
+    with {:ok, left_value} <- operand_value(left, environment, options),
+         {:ok, right_value} <- operand_value(right, environment, options) do
+      apart(left_value, right_value, options)
+    end
+  end
+
+  defp to_end(left, fields, environment, options) do
+    with {:ok, left_value} <- operand_value(left, environment, options),
+         {:ok, right_value} <- eval_end(fields, left_value, options) do
+      combine(:sub, left_value, right_value, options)
+    end
+  end
+
+  # `0-24 Uhr` is the whole day, and not the midnight that both its ends are.
+  defp spanned({:fields, %{hour: 0} = from}, {:fields, %{end_of_day: true}}, _env, options)
+       when not is_map_key(from, :day) do
+    with {:ok, %Window{} = window} <- window(~T[00:00:00], ~T[00:00:00], "Etc/UTC", options) do
+      {:ok, %{window | to: DateTime.add(window.from, 1, :day)}}
+    end
+  end
+
+  defp spanned({:fields, %{hour: _hour} = time}, {:fields, now}, _environment, options)
+       when not is_map_key(time, :day) and not is_map_key(time, :time_zone) and is_now(now) do
+    until_now(time, now, options)
+  end
+
+  # `April 12 to June 15` is one span, and both ends belong to it. Resolved
+  # independently each end took the year nearest today, which can be a
+  # different year for each: asked on 1 November 2026 the April was 2027, as
+  # the nearer one, and the June 2026, so the span ran backwards and was
+  # refused. The far end now takes its year from the near one.
+  defp spanned(from, {:fields, fields}, environment, options) do
+    with {:ok, value} <- operand_value(from, environment, options),
+         {:ok, target} <- eval_end(fields, value, options) do
+      convert(value, target, options)
+    end
+  end
+
+  defp spanned(from, target, environment, options) do
+    with {:ok, value} <- operand_value(from, environment, options),
+         {:ok, target} <- eval(target, environment, options) do
+      convert(value, target, options)
+    end
   end
 
   defp time?(%Unit{name: name}) do
@@ -568,7 +733,7 @@ defmodule Reckon.Evaluator do
   # week or of a month is paid.
   defp paid_for(%Unit{value: value}, unit) when is_number(value) do
     if unit in ["hour", "minute", "second"] or trunc(value) == value do
-      {:ok, {:binary, :mul, {:number, value}, {:unit, unit}}}
+      {:ok, {:quantity, value, unit}}
     else
       {:error, :dated_rate}
     end
@@ -1013,7 +1178,7 @@ defmodule Reckon.Evaluator do
     wanted = String.downcase(name)
 
     Enum.find_value(environment, {:error, {:undeclared_rate, name}}, fn
-      {key, %Percentage{} = rate} ->
+      {key, %Percentage{} = rate} when is_binary(key) ->
         if String.downcase(key) == wanted do
           {:ok, %{tax | rate: rate}}
         end
@@ -1025,13 +1190,24 @@ defmodule Reckon.Evaluator do
 
   # ── Several days ──
 
-  # Several dates with no year are each the next one, as those of a repeat are.
-  defp ahead({:temporal, %{month: _month, day: _day} = fields}, options) do
-    {:temporal, Temporal.next_year(fields, options)}
+  # Several dates with no year are each the next one, as those of a repeat are. What is
+  # counted to or from a date finds its own year.
+  defp ahead({:date, :nearest, month, day} = date, options) do
+    case Temporal.next_year(fields(date, options), options) do
+      %{year: year} -> {:date, year, month, day}
+      _no_year -> date
+    end
   end
 
-  defp ahead({:workdays, way, %{date: date} = asked}, options) do
-    {:workdays, way, %{asked | date: Temporal.next_year(date, options)}}
+  defp ahead({:holiday, :nearest, name} = day, options) do
+    case Temporal.next_year(fields(day, options), options) do
+      %{year: year} -> {:holiday, year, name}
+      _no_year -> day
+    end
+  end
+
+  defp ahead(node, _options) when elem(node, 0) in @counted do
+    node
   end
 
   defp ahead(node, options) when is_tuple(node) do

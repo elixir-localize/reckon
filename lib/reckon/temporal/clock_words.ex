@@ -48,8 +48,6 @@ defmodule Reckon.Temporal.ClockWords do
   # The words for an hour that is still to come.
   @before_hour Language.words(:clock_words_before_hour)
 
-  @before_count ~r/(?<![\p{L}\p{N}.,:])(\d{1,2}) Uhr(?=\s+\d+\s?(?:Mal|x)(?!\p{L}))/iu
-
   @hour "([01]?\\d|2[0-4])"
   @today_after ~r/^ (?:ce matin|ce soir|cet après-midi|cette nuit|esta (?:mañana|tarde|noche))(?!\p{L})/iu
   @unit "(?:\\s?h(?!\\p{L})|\\s*heures?(?!\\p{L})|\\s*horas?(?!\\p{L}))"
@@ -203,7 +201,7 @@ defmodule Reckon.Temporal.ClockWords do
     on_the_clock(div(time, 60), rem(time, 60), language)
   end
 
-  defp on_the_clock(hour, minute, :en) do
+  defp on_the_clock(hour, minute, language) when trait?(language, :am_and_pm) do
     half =
       if hour < @noon do
         "am"
@@ -253,7 +251,7 @@ defmodule Reckon.Temporal.ClockWords do
   end
 
   # The 9 of `夜7時から9時` is in the evening too.
-  defp far_hours(text, :ja) do
+  defp far_hours(text, language) when trait?(language, :particles) do
     for [_whole, {from, near}, {start, _length} = far, whole] <-
           Regex.scan(@far_hour, text, return: :index),
         first = text |> binary_part(from, near) |> String.to_integer(),
@@ -268,7 +266,7 @@ defmodule Reckon.Temporal.ClockWords do
   end
 
   # The 7 of `June 7 in the morning` is the day.
-  defp date_before?(text, start, :en) do
+  defp date_before?(text, start, language) when trait?(language, :month_before_day) do
     text
     |> binary_part(0, start)
     |> String.match?(@month_before)
@@ -398,15 +396,18 @@ defmodule Reckon.Temporal.ClockWords do
 
   # The `morgen` of `um halb 10 morgen` is tomorrow, and that of `9:30 morgen` would be
   # taken for the morning.
-  defp hour_word(rest, :de) do
-    if rest =~ ~r/^ morgen(?!\p{L})/iu do
-      " Uhr"
-    else
-      ""
+  defp hour_word(rest, language) do
+    case Language.fetch(:clock_words_before_tomorrow, language) do
+      {:ok, {tomorrow, hour}} -> apart_from(rest =~ tomorrow, hour)
+      :error -> ""
     end
   end
 
-  defp hour_word(_rest, _language) do
+  defp apart_from(true, hour) do
+    hour
+  end
+
+  defp apart_from(false, _hour) do
     ""
   end
 
@@ -504,14 +505,11 @@ defmodule Reckon.Temporal.ClockWords do
   end
 
   # `um 9 Uhr 3 Mal`, whose 3 is no minutes.
-  defp before_count(text, :de) do
-    for [{start, length}, hour] <- scan(@before_count, text) do
+  defp before_count(text, language) do
+    for {:ok, pattern} <- [Language.fetch(:clock_words_before_count, language)],
+        [{start, length}, hour] <- scan(pattern, text) do
       {start, length, in_figures(String.to_integer(slice(text, hour)), 0)}
     end
-  end
-
-  defp before_count(_text, _language) do
-    []
   end
 
   # `alle 9` and `dalle 9.30`, whose article is said of an hour and of little else.

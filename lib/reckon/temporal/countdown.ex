@@ -13,9 +13,12 @@ defmodule Reckon.Temporal.Countdown do
   #
   # `June 1 to June 5 in hours` asks the same of two days that are given first.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Localize.{Duration, Unit}
   alias Reckon.{Language, Lexicon, Locales, Sky, Temporal, Token}
   alias Reckon.Temporal.{Moment, Remaining, Week, Within}
+  alias Reckon.Tree.Build
 
   @seconds %{"week" => 604_800, "day" => 86_400, "hour" => 3600, "minute" => 60, "second" => 1}
   @calendar_units ["month", "year"]
@@ -44,8 +47,18 @@ defmodule Reckon.Temporal.Countdown do
 
   @doc false
   @spec match([Token.t()], keyword()) ::
-          {:ok, {:countdown, :between, slots()}} | {:error, :not_a_day} | :error
+          {:ok, Reckon.Tree.t()} | {:error, :not_a_day} | :error
   def match(tokens, options) do
+    with {:ok, %{unit: unit, from: from, to: to, either?: either?}} <- asked_of(tokens, options) do
+      {:ok, Build.counted(unit, from && Build.moment(from), to && Build.moment(to), either?)}
+    end
+  end
+
+  @doc false
+  # The unit and the two ends as their tokens have them, for one that has something else in
+  # the place of a day.
+  @spec asked_of([Token.t()], keyword()) :: {:ok, slots()} | {:error, :not_a_day} | :error
+  def asked_of(tokens, options) do
     locale = Keyword.fetch!(options, :locale)
 
     tokens =
@@ -174,7 +187,12 @@ defmodule Reckon.Temporal.Countdown do
     tokens
   end
 
-  defp asked([%Token{kind: :temporal, value: from}, %Token{source: "から"} | rest], :ja, _locale) do
+  defp asked(
+         [%Token{kind: :temporal, value: from}, %Token{source: "から"} | rest],
+         language,
+         _locale
+       )
+       when trait?(language, :particles) do
     case rest do
       [%Token{kind: :temporal, value: to}, %Token{source: "まで"} | question] ->
         counted(question, from, to)
@@ -184,7 +202,12 @@ defmodule Reckon.Temporal.Countdown do
     end
   end
 
-  defp asked([%Token{kind: :temporal, value: to}, %Token{source: "まで"} | question], :ja, _locale) do
+  defp asked(
+         [%Token{kind: :temporal, value: to}, %Token{source: "まで"} | question],
+         language,
+         _locale
+       )
+       when trait?(language, :particles) do
     counted(question, nil, to)
   end
 
@@ -244,7 +267,7 @@ defmodule Reckon.Temporal.Countdown do
        )
        when joiner in [:to, :minus] and (is_map_key(@seconds, unit) or unit in @calendar_units) do
     if dated?(from) do
-      {:ok, {:countdown, :between, %{unit: unit, from: from, to: to, either?: joiner == :minus}}}
+      {:ok, %{unit: unit, from: from, to: to, either?: joiner == :minus}}
     else
       :error
     end
@@ -301,7 +324,7 @@ defmodule Reckon.Temporal.Countdown do
   end
 
   defp slots(unit, from, to) do
-    {:ok, {:countdown, :between, %{unit: unit, from: from, to: to, either?: false}}}
+    {:ok, %{unit: unit, from: from, to: to, either?: false}}
   end
 
   # `días hasta el viernes`. The `al` of `dal 1 al 5` joins the two, and that of

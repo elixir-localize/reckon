@@ -35,47 +35,9 @@ defmodule Reckon.Tokenizer.MonthDaySpans do
     |> String.to_integer()
   end
 
-  defp written(days, :en) do
-    " on the " <> listed(days, &"#{&1}#{ending(&1)}", " and the ")
-  end
+  defp written(days, language) do
+    {opening, endings, ending, joiner} = Language.fetch!(:month_day_spans_written, language)
 
-  defp written(days, :de) do
-    " am " <> listed(days, &"#{&1}.", " und ")
-  end
-
-  defp written(days, :fr) do
-    " le " <> listed(days, &Integer.to_string/1, " et le ")
-  end
-
-  defp written(days, :es) do
-    " el " <> listed(days, &Integer.to_string/1, " y el ")
-  end
-
-  defp written(days, :it) do
-    " il " <> listed(days, &Integer.to_string/1, " e il ")
-  end
-
-  defp written(days, :ja) do
-    Enum.map_join(days, "と", &"#{&1}日")
-  end
-
-  defp listed(days, write, joiner) do
-    Enum.map_join(days, joiner, write)
-  end
-
-  defp ending(day) when day in [1, 21, 31] do
-    "st"
-  end
-
-  defp ending(day) when day in [2, 22] do
-    "nd"
-  end
-
-  defp ending(day) when day in [3, 23] do
-    "rd"
-  end
-
-  defp ending(_day) do
-    "th"
+    opening <> Enum.map_join(days, joiner, &"#{&1}#{Map.get(endings, &1, ending)}")
   end
 end

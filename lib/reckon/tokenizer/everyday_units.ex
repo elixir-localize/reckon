@@ -8,7 +8,7 @@ defmodule Reckon.Tokenizer.EverydayUnits do
   # And the words between a unit and an amount of time, which make a speed of a
   # distance and a distance of a speed: `100 km in 2 hours`, `60 mph for 2 hours`.
 
-  import Reckon.Language, only: [trait?: 2]
+  import Reckon.Language, only: [said?: 3, trait?: 2]
 
   alias Almanac.Units
   alias Localize.Unit
@@ -133,9 +133,9 @@ defmodule Reckon.Tokenizer.EverydayUnits do
            %Token{kind: :unit, value: "horsepower"} = unit | rest
          ],
          _before,
-         %{language: :en}
+         %{language: language}
        )
-       when metric in ["metric", "Metric"] do
+       when said?(language, metric, :everyday_units_metric) do
     {:ok, [unit("metric-horsepower", [word, unit])], rest}
   end
 
@@ -166,9 +166,10 @@ defmodule Reckon.Tokenizer.EverydayUnits do
            %Token{kind: :number, value: pounds} = small | rest
          ],
          _before,
-         %{language: :en}
+         %{language: language}
        )
-       when name in ["stone", "st"] and is_integer(whole) and pounds in 1..13 do
+       when is_integer(whole) and pounds in 1..13 and
+              said?(language, name, :everyday_units_stones) do
     if match?([%Token{kind: :unit} | _more], rest) do
       :error
     else
@@ -363,15 +364,16 @@ defmodule Reckon.Tokenizer.EverydayUnits do
   # The German `100 km mit 50 km/h`. Before a price `mit` is no `at`.
   defp read(
          [
-           %Token{source: "mit"} = at,
+           %Token{source: with} = at,
            %Token{kind: :number} = number,
            %Token{} = unit,
            per,
            time | rest
          ],
          %Token{kind: :unit},
-         %{language: :de}
-       ) do
+         %{language: language}
+       )
+       when said?(language, with, :everyday_units_at_speed) do
     if unit.value in @lengths and per.value == :divide and time.value in @clock_times do
       {:ok, [%{at | kind: :keyword, value: :at, alternatives: []}, number, unit, per, time], rest}
     else
@@ -383,9 +385,9 @@ defmodule Reckon.Tokenizer.EverydayUnits do
   defp read(
          [%Token{source: "で"} = word, %Token{kind: :number} = number, unit | rest],
          %Token{kind: :unit, value: time},
-         %{language: :ja}
+         %{language: language}
        )
-       when time in @clock_times do
+       when time in @clock_times and trait?(language, :particles) do
     if unit.kind == :unit and is_binary(unit.value) and unit.value not in @times and
          not String.contains?(unit.value, "-per-") and not divided?(rest) do
       {:ok, [%{word | kind: :operator, value: :per_reversed, alternatives: []}, number, unit],

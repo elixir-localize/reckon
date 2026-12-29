@@ -12,58 +12,15 @@ defmodule Reckon.Parser do
   compile time. Precedence climbing over a token list gives all three for less
   code, and phrase rules can pattern-match the same list directly.
 
-  ## The AST
+  ## The tree
 
-  Deliberately small. A unit is an ordinary operand meaning "one of these", so
-  `3 meters` needs no special node — it is `3 × meter`, exactly as GNU `units`
-  models it. That one decision removes quantity, compound-unit and
-  juxtaposition nodes from the tree:
+  What comes out is a `t:Reckon.Tree.t/0`, which is the same for a line in every language
+  that says the same, and is what `Reckon.Evaluator.eval/3` works out. There is no other
+  tree in between: a phrase that is recognised whole is a node as soon as it is read, and
+  so are the operands of a sum.
 
-  * `{:number, value}`
-
-  * `{:unit, cldr_name}` — one of that unit.
-  * `{:unit_or_currency, cldr_name, code}` — a conversion target such as
-    `pounds`, which is money or a weight by what is converted to it.
-
-  * `{:variable, name}`
-
-  * `{:line_ref, line_number}` — `@3`, the answer on line 3.
-
-  * `{:temporal, fields}` — a date, a time or a period: a map of the fields the
-    line gave, or a tuple for one that depends on today, such as
-    `{:deictic, :tomorrow}`. `Reckon.Temporal.resolve/2` lists them.
-
-  * `{:duration, parts}` — a length of time in months and days, as a keyword
-    list.
-
-  * `{:zone, zone}` — a time zone, only meaningful next to a temporal value.
-
-  * `{:money, money}`, `{:currency, code}`, `{:tax, tax}` — an amount, a currency
-    to convert to, and a sales tax.
-
-  * `{:percentage, value}` and `{:share, numerator, denominator}` — `20%`, and
-    the third of `a third of 90`.
-
-  * `{:calendar, module}` and `{:preference, usage, system}` — conversion
-    targets, `in Hebrew` and `in local units`.
-
-  * `{:neg, expr}`, and `{:factorial, expr}`.
-
-  * `{:binary, operator, left, right}` where operator is `:add`, `:sub`,
-    `:mul`, `:div`, `:mod` or `:pow`, or one that joins dates and spans of time: `:to`,
-    `:after`, `:before` or `:intersect`.
-
-  * `{:convert, expr, target}` — `3 m to ft`.
-
-  * `{:phrase, preposition, left, right}` — `10% of 200`, `VAT on $300`.
-
-  * `{:finance, kind, slots}`, `{:workdays, kind, slots}`,
-    `{:occasions, weekday, days}`,
-    `{:countdown, :between, slots}`, `{:inversion, kind, slots}`,
-    `{:recurrence, rule, from, stated}` and `{:uncertain, units}` — a phrase that is
-    recognised whole, with what it names.
-
-  This is the engine's own. `Reckon.Tree` is what other code is given.
+  Whatever a word means in its own language is settled here. The evaluator is never told
+  which language a line was in.
 
   ## Noise
 
@@ -83,6 +40,7 @@ defmodule Reckon.Parser do
     Magnitude,
     Sky,
     Token,
+    Tree,
     Unread
   }
 
@@ -100,7 +58,7 @@ defmodule Reckon.Parser do
     ZoneQuestion
   }
 
-  alias Reckon.Temporal.Recurrence.CountedDay
+  alias Reckon.Temporal.Recurrence.{CountedDay, DayParts}
 
   alias Reckon.Tokenizer.{
     AtRate,
@@ -136,6 +94,8 @@ defmodule Reckon.Parser do
     UnreadSums,
     WayThere
   }
+
+  alias Reckon.Tree.Build
 
   @functions ~w(cbrt sin cos tan asin acos atan log ln exp abs round floor ceil)
 
@@ -195,9 +155,9 @@ defmodule Reckon.Parser do
     :currency,
     :zone,
     :calendar,
-    :preference,
+    :preferred,
     :variable,
-    :line_ref
+    :line
   ]
 
   @operator_nodes %{
@@ -209,6 +169,16 @@ defmodule Reckon.Parser do
     modulo: :mod,
     power: :pow
   }
+
+  # A node of two operands, neither of which is of the other.
+  @operations [:add, :sub, :mul, :div, :mod, :pow, :at_price, :both]
+
+  # What only a conversion takes.
+  @only_targets [:zone, :currency, :calendar, :preferred]
+
+  # What nothing is before or after.
+  @no_point [:unit, :money, :number, :percent, :quantity, :mul, :div]
+
   # Commentary is text with no quantity in it. A trailing *unit* is not
   # commentary — `99 EUR per week` on a German sheet is somebody asking for a
   # rate in a word this locale does not know, and answering `99 €` would drop
@@ -237,45 +207,8 @@ defmodule Reckon.Parser do
     :operator
   ]
 
-  @type ast ::
-          {:number, number() | Decimal.t()}
-          | {:unit, String.t()}
-          | {:unit_or_currency, String.t(), atom()}
-          | {:variable, String.t()}
-          | {:line_ref, pos_integer()}
-          | {:temporal, map()}
-          | {:lasting, ast(), pos_integer()}
-          | {:zone, Reckon.Temporal.Zones.t()}
-          | {:percentage, number()}
-          | {:share, pos_integer(), pos_integer()}
-          | {:duration, keyword(integer())}
-          | {:money, Money.t()}
-          | {:currency, atom()}
-          | {:tax, Reckon.SalesTax.t()}
-          | {:calendar, module()}
-          | {:preference, term(), atom()}
-          | {:neg, ast()}
-          | {:factorial, ast()}
-          | {:binary, atom(), ast(), ast()}
-          | {:convert, ast(), ast()}
-          | {:phrase, :of | :off | :on | :after | :before, ast(), ast()}
-          | {:aggregate, Reckon.Lexicon.aggregate(), [ast()] | {:through, integer(), integer()}}
-          | {:weekday_of, ast()}
-          | {:place_in_year, :week | :iso_week | :day, ast()}
-          | {:leap_year, integer()}
-          | {:at_time, ast(), ast()}
-          | {:finance, atom(), map()}
-          | {:zone_difference, Reckon.Temporal.Zones.t(), Reckon.Temporal.Zones.t()}
-          | {:recurrence, Reckon.Temporal.Recurrence.rule() | tuple(), Date.t(), keyword()}
-          | {:workdays, atom(), map()}
-          | {:countdown, :between, map()}
-          | {:occasions, 1..7, map()}
-          | {:uncertain, Uncertain.units()}
-          | {:sky, atom(), map()}
-          | {:inversion, atom(), map()}
-
   @doc """
-  Parses a token stream into an AST.
+  Parses the tokens of a line into a `t:Reckon.Tree.t/0`.
 
   ### Arguments
 
@@ -291,7 +224,7 @@ defmodule Reckon.Parser do
 
   ### Returns
 
-  * `{:ok, ast}` when the tokens describe a calculation.
+  * `{:ok, tree}` when the tokens describe a calculation.
 
   * `{:error, :no_expression}` when the line carries no arithmetic at all —
     an empty line, or pure prose. This is an ordinary outcome, not a fault.
@@ -307,12 +240,12 @@ defmodule Reckon.Parser do
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("2 + 3", locale: english)
       iex> Reckon.Parser.parse(tokens, locale: english)
-      {:ok, {:binary, :add, {:number, 2}, {:number, 3}}}
+      {:ok, {:add, {:number, 2}, {:number, 3}}}
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("3 meters", locale: english)
       iex> Reckon.Parser.parse(tokens, locale: english)
-      {:ok, {:binary, :mul, {:number, 3}, {:unit, "meter"}}}
+      {:ok, {:quantity, 3, "meter"}}
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("just a thought", locale: english)
@@ -320,13 +253,89 @@ defmodule Reckon.Parser do
       {:error, :no_expression}
 
   """
-  @spec parse([Token.t()], keyword()) :: {:ok, ast()} | {:error, atom()}
+  @spec parse([Token.t()], keyword()) :: {:ok, Tree.t()} | {:error, term()}
   def parse(tokens, options) when is_list(tokens) do
     # A year that is not certain has no days to count, so that is asked first.
     case Uncertain.match(tokens, Keyword.fetch!(options, :locale)) do
-      {:error, _reason} = refused -> refused
-      _not_refused -> parse_line(tokens, options)
+      {:error, _reason} = refused ->
+        refused
+
+      _not_refused ->
+        with {:ok, tree} <- parse_line(tokens, options) do
+          tree
+          |> DayParts.with_hours(Keyword.fetch!(options, :locale))
+          |> sound()
+        end
     end
+  end
+
+  # A place, a currency or a system of units says what something else is in, and is no
+  # value: `flight to Paris`, `€ * 3`. So a line that has one alone, or in a sum, has no
+  # tree.
+  defp sound(tree) do
+    if Tree.valid?(tree) do
+      {:ok, tree}
+    else
+      {:error, unsound(tree)}
+    end
+  end
+
+  defp unsound({kind, _name}) when kind in @only_targets do
+    :no_expression
+  end
+
+  defp unsound(tree) do
+    refused(tree) || :no_expression
+  end
+
+  # The first part that is refused, of the innermost.
+  defp refused(node) when is_tuple(node) do
+    parts =
+      node
+      |> Tuple.to_list()
+      |> Enum.filter(&(is_tuple(&1) and tuple_size(&1) > 1))
+
+    Enum.find_value(parts, &refused/1) || refusal(node)
+  end
+
+  defp refused(_leaf) do
+    nil
+  end
+
+  # `3rd Friday` is no day where no month is said.
+  defp refusal({:repeats, _day}) do
+    :not_a_day
+  end
+
+  defp refusal({role, left, right}) when role in [:after, :before] do
+    {:unsupported_phrase, role, kind(left), kind(right)}
+  end
+
+  defp refusal({preposition, left, right}) when preposition in [:of, :on, :off] do
+    if kind(left) in @only_targets or kind(right) in @only_targets do
+      {:unsupported_phrase, preposition, kind(left), kind(right)}
+    end
+  end
+
+  # `June 1 July 5` is no product.
+  defp refusal({:mul, left, right}) do
+    if of_no_product?(left) or of_no_product?(right) do
+      {:unsupported_operation, :mul, kind(left), kind(right)}
+    end
+  end
+
+  defp refusal({operation, left, right}) when operation in @operations do
+    if kind(left) in @only_targets or kind(right) in @only_targets do
+      {:unsupported_operation, operation, kind(left), kind(right)}
+    end
+  end
+
+  defp refusal(_node) do
+    nil
+  end
+
+  defp of_no_product?(node) do
+    kind(node) in @only_targets or Build.moment?(node)
   end
 
   defp parse_line(tokens, options) do
@@ -377,7 +386,7 @@ defmodule Reckon.Parser do
   defp lasting([line | rest], minutes, options) do
     with {:ok, moment} <- parse_sum(line, options),
          {:ok, others} <- lasting(rest, minutes, options) do
-      {:ok, with_others({:lasting, moment, minutes}, others)}
+      {:ok, with_others(Build.lasting(moment, minutes), others)}
     end
   end
 
@@ -395,7 +404,7 @@ defmodule Reckon.Parser do
 
   # `what week is it`
   defp calendar_fact({:place_in_year, part, []}, _options) do
-    {:ok, {:place_in_year, part, {:temporal, {:deictic, :today}}}}
+    {:ok, {:place_in_year, part, {:relative, :day, 0}}}
   end
 
   # `week number of June 5, 2027`
@@ -407,7 +416,7 @@ defmodule Reckon.Parser do
 
   # `is 2028 a leap year`
   defp calendar_fact({:leap_year, year}, _options) do
-    {:ok, {:leap_year, year}}
+    {:ok, {:leap_year?, {:year, year}}}
   end
 
   defp parse_sum(tokens, options) do
@@ -613,44 +622,36 @@ defmodule Reckon.Parser do
 
   # `every Monday except the first Monday` says its Monday twice, and means the same
   # when it says it once.
-  defp placed?(%Token{value: %{day_of_week: weekday}}, {:recurrence, _rule, _from, stated}) do
-    stated
+  defp placed?(%Token{value: %{day_of_week: weekday}}, {:repeat, _every, _which, bounds}) do
+    bounds
     |> Keyword.get(:except, [])
     |> Enum.any?(&match?({:weekday, _position, ^weekday}, &1))
   end
 
+  # `3 hours before every Monday at midnight` is from where the day begins without it.
+  defp placed?(%Token{value: %{hour: 0}}, {:repeat, _every, _which, bounds}) do
+    Keyword.has_key?(bounds, :at)
+  end
+
   # `sunset in Berlin tomorrow - sunrise in Berlin tomorrow` says its day twice.
-  defp placed?(value, {:countdown, :between, %{from: {:sky, _, one}, to: {:sky, _, other}}}) do
-    day_of_both?(value, one, other)
-  end
-
-  defp placed?(value, {:together, {:sky, _, one}, {:sky, _, other}}) do
-    day_of_both?(value, one, other)
-  end
-
-  defp placed?(value, {:binary, _way, {:sky, _, one}, {:sky, _, other}}) do
-    day_of_both?(value, one, other)
+  defp placed?(value, {_kind, {:sky, _, day, _}, {:sky, _, day, _}}) when not is_nil(day) do
+    day_of_both?(value, day)
   end
 
   defp placed?(value, {:convert, node, _target}) do
     placed?(value, node)
   end
 
-  # `3 hours before every Monday at midnight` is from where the day begins without it.
-  defp placed?(%Token{value: %{hour: 0}}, {:recurrence, _rule, _from, stated}) do
-    Keyword.has_key?(stated, :at)
-  end
-
   defp placed?(_value, _node) do
     false
   end
 
-  defp day_of_both?(%Token{kind: kind, value: value}, %{date: date}, %{date: date}) do
-    value == date or (kind == :number and match?({:counted, _, _, ^value, _}, date))
+  defp day_of_both?(%Token{kind: :number, value: count}, day) do
+    match?({_side, _from, {:quantity, ^count, _unit}}, day)
   end
 
-  defp day_of_both?(_value, _one, _other) do
-    false
+  defp day_of_both?(%Token{kind: kind, value: value}, day) do
+    kind == :temporal and Build.moment(value) == day
   end
 
   # Financial phrases have three or four slots and no fixed word order, so they
@@ -708,7 +709,7 @@ defmodule Reckon.Parser do
          :error <- Workdays.match(tokens, options),
          :error <- Countdown.match(tokens, options),
          :error <- Uncertain.match(tokens, Keyword.fetch!(options, :locale)),
-         :error <- Recurrence.match(written, options),
+         :error <- repeated(written, options),
          # Last, so that a line which is a recurrence *and* names an event —
          # `sunrise every Monday` — keeps the reading it already had rather
          # than quietly losing its `every`.
@@ -719,6 +720,14 @@ defmodule Reckon.Parser do
       # expression parser below steps over it as noise and answers with the
       # duration. See `Reckon.Temporal.Relative`.
       relative(tokens, options)
+    end
+  end
+
+  defp repeated(tokens, options) do
+    case Recurrence.match(tokens, options) do
+      {:ok, {:recurrence, rule, _from, stated}} -> {:ok, Build.repeat(rule, stated)}
+      {:ok, {:temporal, day}} -> {:ok, Build.moment(day)}
+      not_a_repeat -> not_a_repeat
     end
   end
 
@@ -736,7 +745,7 @@ defmodule Reckon.Parser do
   end
 
   defp relative_there({:ok, node}, zone) do
-    {:ok, {:convert, node, {:zone, zone}}}
+    {:ok, {:convert, node, Build.zone(zone)}}
   end
 
   defp relative_there(refusal, _zone) do
@@ -770,8 +779,8 @@ defmodule Reckon.Parser do
     expression = skip_label(tokens, variables)
 
     with :ok <- something_added(expression, tokens),
-         {:ok, ast, rest} <- parse_expression(expression, 0, variables) do
-      ast
+         {:ok, tree, rest} <- parse_expression(expression, 0, variables) do
+      tree
       |> leftover(rest, variables)
       |> quantified()
     end
@@ -835,31 +844,31 @@ defmodule Reckon.Parser do
   #
   # Leftovers that start *without* prose are a genuine parse failure and still
   # report one, so `2 (1 + 1)` is an error rather than a silent `2`.
-  defp leftover(ast, rest, variables) do
+  defp leftover(tree, rest, variables) do
     case skip_noise(rest, variables) do
-      [] -> {:ok, ast}
+      [] -> {:ok, tree}
       ^rest -> {:error, {:unexpected, hd(rest).source}}
-      remaining -> discard_or_refuse(ast, remaining)
+      remaining -> discard_or_refuse(tree, remaining)
     end
   end
 
   # `5 apples 3 pears` is two counts, and the line does not say which is wanted.
-  defp discard_or_refuse({:number, _count} = ast, remaining) do
+  defp discard_or_refuse({:number, _count} = tree, remaining) do
     case Enum.find(remaining, &(&1.kind == :number)) do
-      nil -> refuse_meaningful(ast, remaining)
+      nil -> refuse_meaningful(tree, remaining)
       another -> {:error, {:unexpected, another.source}}
     end
   end
 
-  defp discard_or_refuse(ast, remaining) do
-    refuse_meaningful(ast, remaining)
+  defp discard_or_refuse(tree, remaining) do
+    refuse_meaningful(tree, remaining)
   end
 
-  defp refuse_meaningful(ast, remaining) do
+  defp refuse_meaningful(tree, remaining) do
     unread = Enum.find(remaining, &(&1.kind in @meaningful))
 
     if is_nil(unread) do
-      {:ok, ast}
+      {:ok, tree}
     else
       {:error, {:unexpected, unread.source}}
     end
@@ -902,7 +911,7 @@ defmodule Reckon.Parser do
 
   defp parse_prefix([%Token{kind: kind, value: value} | rest], _variables, _binding_power)
        when kind in [:number, :ordinal] do
-    {:ok, {:number, value}, rest}
+    {:ok, Build.number(value), rest}
   end
 
   # A name the sheet declared beats the unit dictionary. `week = 5` says what
@@ -929,19 +938,19 @@ defmodule Reckon.Parser do
   end
 
   defp parse_prefix([%Token{kind: :line_ref, value: line} | rest], _variables, _binding_power) do
-    {:ok, {:line_ref, line}, rest}
+    {:ok, {:line, line}, rest}
   end
 
   defp parse_prefix([%Token{kind: :temporal, value: fields} | rest], _variables, _binding_power) do
-    {:ok, {:temporal, fields}, rest}
+    {:ok, Build.moment(fields), rest}
   end
 
   defp parse_prefix([%Token{kind: :zone, value: zone} | rest], _variables, _binding_power) do
-    {:ok, {:zone, zone}, rest}
+    {:ok, Build.zone(zone), rest}
   end
 
   defp parse_prefix([%Token{kind: :percentage, value: value} | rest], _variables, _binding_power) do
-    {:ok, {:percentage, value}, rest}
+    {:ok, Build.percent(value), rest}
   end
 
   # `half of 50`. A share takes all that a percentage would, `half of 50 + 10`
@@ -954,20 +963,20 @@ defmodule Reckon.Parser do
     {_left, right_binding_power} = Map.fetch!(@binding_powers, :of)
 
     with {:ok, whole, rest} <- parse_expression(rest, right_binding_power, variables) do
-      {:ok, share_of(whole, part, parts), rest}
+      {:ok, {:of, Build.share(part, parts), whole}, rest}
     end
   end
 
   defp parse_prefix([%Token{kind: :share, value: {part, parts}} | rest], _variables, _power) do
-    {:ok, {:share, part, parts}, rest}
+    {:ok, Build.share(part, parts), rest}
   end
 
   defp parse_prefix([%Token{kind: :duration, value: parts} | rest], _variables, _power) do
-    {:ok, {:duration, parts}, rest}
+    {:ok, {:length, parts}, rest}
   end
 
   defp parse_prefix([%Token{kind: :money, value: money} | rest], _variables, _binding_power) do
-    {:ok, {:money, money}, rest}
+    {:ok, Build.money(money), rest}
   end
 
   defp parse_prefix([%Token{kind: :currency, value: code} | rest], _variables, _binding_power) do
@@ -975,15 +984,15 @@ defmodule Reckon.Parser do
   end
 
   defp parse_prefix([%Token{kind: :tax, value: tax} | rest], _variables, _binding_power) do
-    {:ok, {:tax, tax}, rest}
+    {:ok, Build.tax(tax), rest}
   end
 
   defp parse_prefix(
-         [%Token{kind: :preference, value: {locale, usage}} | rest],
+         [%Token{kind: :preference, value: {_locale, usage}} | rest],
          _variables,
          _binding_power
        ) do
-    {:ok, {:preference, locale, usage}, rest}
+    {:ok, {:preferred, usage}, rest}
   end
 
   defp parse_prefix([%Token{kind: :calendar, value: calendar} | rest], _variables, _binding_power) do
@@ -1063,8 +1072,9 @@ defmodule Reckon.Parser do
   defp parse_infix(left, tokens, minimum_binding_power, variables)
        when minimum_binding_power <= 3 do
     case skip_noise(tokens, variables) do
-      [%Token{kind: :preference, value: {locale, usage}} | rest] ->
-        {:convert, left, {:preference, locale, usage}}
+      [%Token{kind: :preference, value: {_locale, usage}} | rest] ->
+        left
+        |> Build.converted({:preferred, usage})
         |> parse_infix(rest, minimum_binding_power, variables)
 
       remaining ->
@@ -1143,14 +1153,14 @@ defmodule Reckon.Parser do
 
   # `hours in Berlin` and `@1 in Berlin`, whose values say whether they have a place.
   defp converted({kind, _name} = left, {:zone, _zone} = place, true)
-       when kind in [:variable, :line_ref] do
-    {:binary, :there, left, place}
+       when kind in [:variable, :line] do
+    Build.operation(:mul, left, place)
   end
 
   # `(5pm + 1 hour) in Berlin` is a time there, as `6pm in Berlin` is.
   defp converted(left, {:zone, _zone} = place, true) do
     if of_no_place?(left) do
-      {:binary, :mul, left, place}
+      Build.operation(:mul, left, place)
     else
       combine(left, :to, place)
     end
@@ -1160,17 +1170,15 @@ defmodule Reckon.Parser do
     combine(left, :to, target)
   end
 
-  defp of_no_place?({:temporal, {:at, _day, time}}) do
-    of_no_place?({:temporal, time})
+  defp of_no_place?({:time, _hour, _minute, _second}) do
+    true
   end
 
-  defp of_no_place?({:temporal, fields}) do
-    is_map(fields) and is_map_key(fields, :hour) and not is_map_key(fields, :time_zone) and
-      not is_map_key(fields, :of_now)
+  defp of_no_place?({:at, _day, time}) do
+    of_no_place?(time)
   end
 
-  defp of_no_place?({:binary, way, time, {:binary, :mul, {:number, _count}, {:unit, _unit}}})
-       when way in [:add, :sub] do
+  defp of_no_place?({way, time, {:quantity, _count, _unit}}) when way in [:add, :sub] do
     of_no_place?(time)
   end
 
@@ -1267,20 +1275,62 @@ defmodule Reckon.Parser do
     :ok
   end
 
-  defp target?({:binary, _operator, left, _right}) do
+  # A length is moved from a day or a time, `3 weeks after March 14`, and that needs a
+  # point on the right. A bare unit is none, and must not be added either: a unit on its
+  # own is one of itself, so `10 Meter nach Fuß` became `10 m + 1 foot` and answered
+  # 33,808399 Fuß, a foot more than the conversion the reader asked for and close enough
+  # to it to be believed.
+  #
+  # Which is a German reader's whole difficulty with this word: `nach` is both "after" and
+  # "to", and it is "after" here by decision, since German has `in` for conversion. So the
+  # line cannot be answered, and is refused by `sound/1`.
+  #
+  # `9 till 5` is nothing taken from anything, and an amount of money is not moved, nor is
+  # anything moved from one: `€20 from €100`.
+  defp moved(left, role, right) do
+    refused? =
+      kind(right) in @no_point or kind(left) in [:money, :percent] or
+        (kind(left) == :number and kind(right) == :number)
+
+    cond do
+      refused? -> {role, left, right}
+      role == :after -> Build.operation(:add, right, left)
+      true -> before(left, right)
+    end
+  end
+
+  # Before a week or a weekend is before its first day, as before a month is.
+  defp before({:quantity, _count, "day"} = left, {:relative, period, _offset} = right)
+       when period in [:week, :weekend] do
+    {:sub, {:nth, 1, :day, right}, left}
+  end
+
+  defp before(left, right) do
+    Build.operation(:sub, right, left)
+  end
+
+  defp kind(node) when is_atom(node) do
+    node
+  end
+
+  defp kind(node) do
+    elem(node, 0)
+  end
+
+  defp target?({operation, left, _right}) when operation in @operations do
     target?(left)
   end
 
   defp target?(target) do
-    elem(target, 0) in @targets
+    kind(target) in @targets
   end
 
   # A unit with no number to it, which may be a power of one.
-  defp measure?({:binary, :pow, unit, _power}) do
+  defp measure?({:pow, unit, _power}) do
     measure?(unit)
   end
 
-  defp measure?({:binary, _operator, left, right}) do
+  defp measure?({operation, left, right}) when operation in @operations do
     measure?(left) and measure?(right)
   end
 
@@ -1288,8 +1338,8 @@ defmodule Reckon.Parser do
     kind == :unit
   end
 
-  defp measure?(ast) do
-    elem(ast, 0) == :unit_or_currency
+  defp measure?(node) do
+    kind(node) == :unit_or_currency
   end
 
   defp unit_of_number(
@@ -1308,8 +1358,13 @@ defmodule Reckon.Parser do
   end
 
   # Whether an expression can be a number. A variable and a line may be one.
-  defp counts?({:binary, _operator, left, right}) do
+  defp counts?({operation, left, right}) when operation in @operations do
     counts?(left) and counts?(right)
+  end
+
+  # `half of 50`
+  defp counts?({:of, {:div, _part, _parts}, whole}) do
+    counts?(whole)
   end
 
   defp counts?({:neg, operand}) do
@@ -1317,10 +1372,10 @@ defmodule Reckon.Parser do
   end
 
   defp counts?({kind, _value}) do
-    kind in [:number, :variable, :line_ref]
+    kind in [:number, :variable, :line]
   end
 
-  defp counts?(_ast) do
+  defp counts?(_node) do
     false
   end
 
@@ -1344,16 +1399,20 @@ defmodule Reckon.Parser do
     operator
   end
 
-  defp quantity?({:binary, _operator, left, right}) do
+  defp quantity?({operation, left, right}) when operation in @operations do
     quantity?(left) or quantity?(right)
+  end
+
+  defp quantity?({:of, {:div, _part, _parts}, whole}) do
+    quantity?(whole)
   end
 
   defp quantity?({:neg, operand}) do
     quantity?(operand)
   end
 
-  defp quantity?(ast) do
-    elem(ast, 0) in [:unit, :unit_or_currency, :money]
+  defp quantity?(node) do
+    kind(node) in [:quantity, :unit, :unit_or_currency, :money]
   end
 
   # Words, and then nothing or what goes on with the sum.
@@ -1377,76 +1436,30 @@ defmodule Reckon.Parser do
   end
 
   # `9am to 5pm at $20/hour` is the whole shift at that rate, not its end.
-  defp combine(left, role, {:binary, :at, {:temporal, _fields} = far, rate})
-       when role in [:to, :minus] do
-    {:binary, :at, combine(left, role, far), rate}
+  defp combine(left, role, {:at_price, far, rate} = right) when role in [:to, :minus] do
+    if Build.named_moment?(far) do
+      {:at_price, combine(left, role, far), rate}
+    else
+      Build.operation(Map.get(@operator_nodes, role, :convert), left, right)
+    end
   end
 
   defp combine(left, :at, right) do
-    {:binary, :at, left, right}
+    {:at_price, left, right}
   end
 
   defp combine(left, :to, right) do
-    {:convert, left, right}
+    Build.converted(left, right)
   end
 
   defp combine(left, :intersect, right) do
-    {:binary, :intersect, left, right}
-  end
-
-  # Both of these need a point on the right — a date, a time — for the left to
-  # be after or before, and a bare unit is not one. It must not be added
-  # either: a unit on its own evaluates to one of itself, so `10 Meter nach
-  # Fuß` became `10 m + 1 foot` and answered 33,808399 Fuß, a foot more than
-  # the conversion the reader asked for and close enough to it to be believed.
-  #
-  # Which is a German reader's whole difficulty with this word: `nach` is both
-  # "after" and "to", and it is "after" here by decision — one word cannot
-  # carry both roles, and German has `in` for conversion. So the line cannot be
-  # answered, and a refusal is the only right thing it can do. A bare
-  # currency and a bare zone refuse already, in the evaluator.
-  defp combine(left, role, {:unit, _name} = right) when role in [:after, :before] do
-    {:phrase, role, left, right}
-  end
-
-  # `9 till 5` is nothing taken from anything.
-  defp combine({:number, _one} = left, role, {:number, _other} = right)
-       when role in [:after, :before] do
-    {:phrase, role, left, right}
-  end
-
-  # `€20 from €100`, `Rest von 100 € nach 37,50 €`. An amount of money is not
-  # moved, and nothing is moved from an amount.
-  defp combine({kind, _amount} = left, role, right)
-       when role in [:after, :before] and kind in [:money, :percentage] do
-    {:phrase, role, left, right}
-  end
-
-  defp combine(left, role, {kind, _amount} = right)
-       when role in [:after, :before] and kind in [:money, :number, :percentage] do
-    {:phrase, role, left, right}
-  end
-
-  defp combine(left, role, {:binary, operator, _one, _other} = right)
-       when role in [:after, :before] and operator in [:mul, :div] do
-    {:phrase, role, left, right}
+    {:both, left, right}
   end
 
   # `3 weeks after March 14` is `March 14 + 3 weeks` with the operands
   # reversed, and `3 days before` is the same with a subtraction.
-  defp combine(left, :after, right) do
-    {:binary, :add, right, left}
-  end
-
-  #
-  # Before a week or a weekend is before its first day, as before a month is.
-  defp combine({:binary, :mul, _count, {:unit, "day"}} = left, :before, {:temporal, period})
-       when is_tuple(period) and elem(period, 0) in [:week, :weekend] do
-    {:binary, :sub, {:temporal, {:period_day, first_day_of(period), 1}}, left}
-  end
-
-  defp combine(left, :before, right) do
-    {:binary, :sub, right, left}
+  defp combine(left, role, right) when role in [:after, :before] do
+    moved(left, role, right)
   end
 
   # `10% of 200`, `VAT on $300`. The preposition is kept in the tree rather
@@ -1454,57 +1467,40 @@ defmodule Reckon.Parser do
   # cannot recover: `VAT on $300` treats $300 as a net price and `VAT of $300`
   # treats it as a gross one, and the two give different answers.
   defp combine(left, role, right) when role in [:of, :off, :on] do
-    {:phrase, role, left, right}
+    {role, left, right}
   end
 
   defp combine(left, :per, right) do
-    {:binary, :div, left, right}
+    Build.operation(:div, left, right)
   end
 
   # A postpositional particle puts its operands the other way round: `700の20%`
   # is "20% of 700" and `1日あたり100` is "100 per day". Swapping here keeps one
   # evaluator for both word orders — the alternative was a second set of
   # arithmetic clauses that differ only in which side they read first.
-  defp combine(left, :of_reversed, {:share, part, parts}) do
-    share_of(left, part, parts)
-  end
-
   defp combine(left, :of_reversed, right) do
-    {:phrase, :of, right, left}
+    {:of, right, left}
   end
 
   # `€300の25%引き`
   defp combine(left, :off_reversed, right) do
-    {:phrase, :off, right, left}
+    {:off, right, left}
   end
 
   defp combine(left, :on_reversed, right) do
-    {:phrase, :on, right, left}
+    {:on, right, left}
   end
 
   defp combine(left, :per_reversed, right) do
-    {:binary, :div, right, left}
+    Build.operation(:div, right, left)
   end
 
   defp combine(left, :juxtapose, right) do
-    {:binary, :mul, left, right}
+    Build.operation(:mul, left, right)
   end
 
   defp combine(left, operator, right) do
-    {:binary, @operator_nodes[operator], left, right}
-  end
-
-  defp first_day_of({:week, offset, first_day}) do
-    {{:week, first_day}, offset}
-  end
-
-  defp first_day_of(weekend) do
-    weekend
-  end
-
-  # Multiplied before it is divided, so that a third of 90 is 30 exactly.
-  defp share_of(whole, part, parts) do
-    {:binary, :div, {:binary, :mul, whole, {:number, part}}, {:number, parts}}
+    Build.operation(@operator_nodes[operator], left, right)
   end
 
   defp infix_operator([%Token{kind: :operator, value: :rparen} | _rest], _variables) do
@@ -1669,7 +1665,7 @@ defmodule Reckon.Parser do
   end
 
   defp negated(operand, rest) do
-    {:ok, {:neg, operand}, rest}
+    {:ok, Build.negated(operand), rest}
   end
 
   # `Lunch-$12`, with no spaces at all.

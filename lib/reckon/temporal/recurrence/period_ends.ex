@@ -11,21 +11,9 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
 
   alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.{Bounds, Lasting, WeekdayList}
-  alias Reckon.Tokenizer.PeriodParts
+  alias Reckon.Temporal.Week
 
   @a_monday ~D[2024-01-01]
-
-  @one_word %{
-    "monatsanfang" => {"month", "Monat", 1},
-    "monatsbeginn" => {"month", "Monat", 1},
-    "monatsende" => {"month", "Monat", -1},
-    "quartalsanfang" => {"quarter", "Quartal", 1},
-    "quartalsbeginn" => {"quarter", "Quartal", 1},
-    "quartalsende" => {"quarter", "Quartal", -1},
-    "jahresanfang" => {"year", "Jahr", 1},
-    "jahresbeginn" => {"year", "Jahr", 1},
-    "jahresende" => {"year", "Jahr", -1}
-  }
 
   @periods ~w(month quarter year)
   @contracted Language.words(:period_ends_contracted)
@@ -315,14 +303,14 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
   end
 
   # `毎週末` and `隔週末` are cut after the `週`.
-  defp edge([%Token{source: source} = every, %Token{source: "末"} | rest], %{language: :ja})
-       when source in ["毎週", "隔週"] do
-    {:ok, [every | Enum.map(Language.fetch!(:period_ends_weekend_days, :ja), &word/1)], rest}
+  defp edge([%Token{source: source} = every, %Token{source: "末"} | rest], %{language: language})
+       when source in ["毎週", "隔週"] and trait?(language, :particles) do
+    {:ok, [every | Enum.map(Language.fetch!(:period_ends_weekend_days, language), &word/1)], rest}
   end
 
   # `毎月の初日`, `隔月の初日` and, put in order before this, `2ヶ月ごとの初日`.
-  defp edge([%Token{source: every} = token | rest], %{language: :ja} = context)
-       when is_map_key(@japanese_periods, every) do
+  defp edge([%Token{source: every} = token | rest], %{language: language} = context)
+       when is_map_key(@japanese_periods, every) and trait?(language, :particles) do
     japanese_edge([token], Map.fetch!(@japanese_periods, every), rest, context)
   end
 
@@ -332,19 +320,21 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
            %Token{kind: :number} = count,
            %Token{value: unit} = period | rest
          ],
-         %{language: :ja} = context
+         %{language: language} = context
        )
-       when unit in ["month", "year"] do
+       when unit in ["month", "year"] and trait?(language, :particles) do
     japanese_edge([every, count, period], unit, rest, context)
   end
 
-  defp edge(_tokens, %{language: :ja}) do
+  defp edge(_tokens, %{language: language}) when trait?(language, :particles) do
     :error
   end
 
   # `jedes Monatsende`
-  defp edge([%Token{kind: :word, source: source} | rest] = tokens, %{language: :de} = context) do
-    case Map.fetch(@one_word, String.downcase(source)) do
+  defp edge([%Token{kind: :word, source: source} | rest] = tokens, context) do
+    one_word = Language.get(:period_ends_one_word, context.language, %{})
+
+    case Map.fetch(one_word, String.downcase(source)) do
       {:ok, {unit, name, position}} ->
         {:ok, [Token.new(:unit, unit, name) | day(position, context)], rest}
 
@@ -390,9 +380,9 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
   defp after_every(
          every,
          [%Token{value: unit} = period, %Token{} = edge | rest],
-         %{language: :en} = context
+         %{language: language} = context
        )
-       when unit in @periods do
+       when unit in @periods and trait?(language, :edge_after_period) do
     with {:ok, position} <- position(edge, context) do
       {:ok, [every, period | day(position, context)], rest}
     end
@@ -444,7 +434,7 @@ defmodule Reckon.Temporal.Recurrence.PeriodEnds do
   end
 
   defp weekday(position, locale) do
-    first = PeriodParts.first_day(locale)
+    first = Week.first_day(locale)
 
     day =
       if position == 1 do

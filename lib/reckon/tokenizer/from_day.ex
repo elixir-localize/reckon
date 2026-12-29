@@ -7,16 +7,13 @@ defmodule Reckon.Tokenizer.FromDay do
   #
   # `in` at the head of a line, `in March`, is no conversion and no inch.
 
-  alias Reckon.{Language, Lexicon, Locales, Token}
+  import Reckon.Language, only: [said?: 3, trait?: 2]
 
-  @next_to_last [["second", "to", "last"], ["next", "to", "last"]]
+  alias Reckon.{Language, Lexicon, Locales, Token}
 
   @lengths ~w(day week month quarter year)
   @short_lengths ~w(hour minute second)
   @weeks_long ~w(week fortnight)
-
-  # `vendredi en huit` is a week after Friday, counted as the French count it.
-  @french_weeks %{"huit" => 1, "8" => 1, "quinze" => 2, "15" => 2}
 
   # What may stand between the `in` and its period.
   @maximum_words 3
@@ -72,46 +69,64 @@ defmodule Reckon.Tokenizer.FromDay do
 
   # `the Monday after next` and `übernächster Montag` are a week after the next
   # one, and `the Monday before last` a week before the last.
-  defp week_apart([%Token{source: article} = the | rest], :en) when article in ["the", "The"] do
-    [the | week_apart(rest, :en)]
+  defp week_apart([%Token{source: source} = opening | rest], language)
+       when said?(language, source, :from_day_openings) do
+    [opening | week_apart(rest, language)]
   end
 
-  defp week_apart([%Token{} = day, %Token{} = side, %Token{} = which], :en) do
-    case {weekday?(day), side.value, String.downcase(which.source)} do
-      {true, :after, "next"} -> apart(day, :next, :plus, [side, which])
-      {true, :before, "last"} -> apart(day, :last, :minus, [side, which])
-      _another -> [day, side, which]
+  defp week_apart([%Token{} = day, %Token{} = side, %Token{} = which], language) do
+    further = Language.get(:from_day_week_further, language, %{})
+    said = {side.value, String.downcase(which.source)}
+
+    case further do
+      %{^said => {relative, sign}} ->
+        a_week_on(day, relative, sign, [side, which])
+
+      _another ->
+        [day, side, which]
     end
   end
 
   # `second to last Friday`
-  defp week_apart([%Token{} = second, %Token{} = to, %Token{} = last | [_ | _] = rest], :en) do
-    if Enum.map([second, to, last], &String.downcase(&1.source)) in @next_to_last do
-      taken = [second, to, last]
+  defp week_apart([%Token{} = second, %Token{} = to, %Token{} = last | [_ | _] = rest], language) do
+    {phrases, one_word} = Language.get(:from_day_next_to_last, language, {[], nil})
+    taken = [second, to, last]
 
-      [Token.covering(Token.new(:word, "penultimate", "penultimate"), taken) | rest]
+    if Enum.map(taken, &String.downcase(&1.source)) in phrases do
+      [Token.covering(Token.new(:word, one_word, one_word), taken) | rest]
     else
-      [second, to, last | rest]
+      taken ++ rest
     end
   end
 
-  defp week_apart([%Token{} = which, %Token{} = day], :de) do
+  defp week_apart([%Token{} = which, %Token{} = day], language) do
     word = String.downcase(which.source)
+    prefixes = Language.get(:from_day_week_prefixes, language, %{})
 
-    cond do
-      not weekday?(day) -> [which, day]
-      String.starts_with?(word, "übernächst") -> before(which, apart(day, :next, :plus, []))
-      String.starts_with?(word, "vorletzt") -> before(which, apart(day, :last, :minus, []))
-      true -> [which, day]
+    case Enum.find(prefixes, fn {prefix, _apart} -> String.starts_with?(word, prefix) end) do
+      {_prefix, {relative, sign}} -> placed(weekday?(day), which, day, {relative, sign})
+      nil -> [which, day]
     end
-  end
-
-  defp week_apart([%Token{source: am} = on, which, day], :de) when am in ["am", "Am"] do
-    [on | week_apart([which, day], :de)]
   end
 
   defp week_apart(tokens, _language) do
     tokens
+  end
+
+  defp a_week_on(day, relative, sign, words) do
+    if weekday?(day) do
+      apart(day, relative, sign, words)
+    else
+      [day | words]
+    end
+  end
+
+  defp placed(true, which, day, {relative, sign}) do
+    before(which, apart(day, relative, sign, []))
+  end
+
+  defp placed(false, which, day, _apart) do
+    [which, day]
   end
 
   # The word is part of the day, and places no weekday in a month.
@@ -199,7 +214,8 @@ defmodule Reckon.Tokenizer.FromDay do
     token
   end
 
-  defp counted([%Token{} = day, %Token{kind: :unit, value: "week"} = week], :en, _locale) do
+  defp counted([%Token{} = day, %Token{kind: :unit, value: "week"} = week], language, _locale)
+       when trait?(language, :day_and_length) do
     if weekday?(day) do
       [day | later(week, week)]
     else
@@ -208,7 +224,8 @@ defmodule Reckon.Tokenizer.FromDay do
   end
 
   # `Friday in 2 weeks`
-  defp counted([%Token{} = day, %Token{source: "in"}, count, unit] = tokens, :en, locale) do
+  defp counted([%Token{} = day, %Token{source: within}, count, unit] = tokens, language, locale)
+       when said?(language, within, :from_day_weeks_in) do
     if weekday?(day) and count?(count, locale) and unit.kind == :unit and
          unit.value in @weeks_long do
       [day | later(count, unit)]
@@ -218,7 +235,8 @@ defmodule Reckon.Tokenizer.FromDay do
   end
 
   # `2 weeks Friday`, as `2 weeks on Friday`.
-  defp counted([%Token{} = count, %Token{kind: :unit} = unit, %Token{} = day], :en, locale) do
+  defp counted([%Token{} = count, %Token{kind: :unit} = unit, %Token{} = day], language, locale)
+       when trait?(language, :day_and_length) do
     if weekday?(day) and unit.value in @weeks_long and count?(count, locale) do
       [day | later(count, unit)]
     else
@@ -226,21 +244,23 @@ defmodule Reckon.Tokenizer.FromDay do
     end
   end
 
-  defp counted([_one, _another | _rest] = tokens, :en, locale) do
+  defp counted([_one, _another | _rest] = tokens, language, locale)
+       when trait?(language, :day_and_length) do
     counted_on(tokens, locale)
   end
 
   # `el viernes dentro de 2 semanas`
-  defp counted([%Token{source: article} = the | rest], :es, locale)
-       when article in ["el", "El"] do
-    [the | counted(rest, :es, locale)]
+  defp counted([%Token{source: article} = the | rest], language, locale)
+       when said?(language, article, :from_day_articles) do
+    [the | counted(rest, language, locale)]
   end
 
   defp counted(
-         [%Token{} = day, %Token{source: "dentro"}, %Token{value: :of}, count, unit] = tokens,
-         :es,
+         [%Token{} = day, %Token{source: inside}, %Token{value: :of}, count, unit] = tokens,
+         language,
          locale
-       ) do
+       )
+       when said?(language, inside, :from_day_inside) do
     if day?(day) and count?(count, locale) and unit.kind == :unit and unit.value in @lengths do
       [day | later(count, unit)]
     else
@@ -251,18 +271,20 @@ defmodule Reckon.Tokenizer.FromDay do
   # `vendredi en huit jours`
   defp counted(
          [%Token{} = day, %Token{value: :to}, %Token{value: 8}, %Token{value: "day"} = unit],
-         :fr,
+         language,
          _locale
-       ) do
+       )
+       when trait?(language, :day_and_weeks) do
     [day, plus(), Token.new(:number, 1, ""), %{unit | value: "week"}]
   end
 
   # `heute vor drei Wochen`
   defp counted(
-         [%Token{} = day, %Token{source: "vor"} = before, count, unit] = tokens,
-         :de,
+         [%Token{} = day, %Token{source: ago} = before, count, unit] = tokens,
+         language,
          locale
-       ) do
+       )
+       when said?(language, ago, :from_day_ago) do
     if day?(day) and count?(count, locale) and unit.kind == :unit and unit.value in @lengths do
       [plus, count, unit] = later(count, unit)
 
@@ -283,7 +305,8 @@ defmodule Reckon.Tokenizer.FromDay do
     end
   end
 
-  defp counted([%Token{} = day, %Token{value: :to}, count, unit] = tokens, :de, locale) do
+  defp counted([%Token{} = day, %Token{value: :to}, count, unit] = tokens, language, locale)
+       when trait?(language, :day_in_a_length) do
     if day?(day) and count?(count, locale) and unit.kind == :unit and unit.value in @lengths do
       [day | later(count, unit)]
     else
@@ -291,8 +314,13 @@ defmodule Reckon.Tokenizer.FromDay do
     end
   end
 
-  defp counted([%Token{} = day, %Token{value: :to} = en, %Token{} = days | rest], :fr, _locale) do
-    weeks = Map.get(@french_weeks, days.source)
+  defp counted(
+         [%Token{} = day, %Token{value: :to} = en, %Token{} = days | rest],
+         language,
+         _locale
+       )
+       when trait?(language, :day_and_weeks) do
+    weeks = Map.get(Language.fetch!(:from_day_weeks, language), days.source)
 
     if day?(day) and not is_nil(weeks) and not match?([%Token{kind: :unit} | _], rest) do
       [day, plus(), %{days | kind: :number, value: weeks}, Token.new(:unit, "week", "") | rest]
@@ -302,7 +330,7 @@ defmodule Reckon.Tokenizer.FromDay do
   end
 
   # `3日` after a sign is three days, and the 3rd nowhere there.
-  defp counted(tokens, :ja, _locale) do
+  defp counted(tokens, language, _locale) when trait?(language, :particles) do
     lengths_after_signs(tokens)
   end
 

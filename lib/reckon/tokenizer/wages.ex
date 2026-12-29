@@ -238,7 +238,7 @@ defmodule Reckon.Tokenizer.Wages do
   # `l'heure` is one word.
   defp each(%Token{source: <<letter, mark::utf8, name::binary>>} = word, rest, locale)
        when letter in [?l, ?L] and mark in [?', ?’] do
-    with {:ok, unit} <- french_unit(name, locale) do
+    with {:ok, unit} <- elided_unit(name, locale) do
       {:ok, Token.new(:keyword, :per, ""), %{word | kind: :unit, value: unit}, rest}
     end
   end
@@ -247,8 +247,8 @@ defmodule Reckon.Tokenizer.Wages do
     :error
   end
 
-  defp french_unit(name, locale) do
-    if Locales.language(locale) == :fr and Units.named?(name, locale) do
+  defp elided_unit(name, locale) do
+    if trait?(Locales.language(locale), :elided_articles) and Units.named?(name, locale) do
       unit(name, locale)
     else
       :error

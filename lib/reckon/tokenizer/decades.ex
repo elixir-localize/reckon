@@ -5,7 +5,7 @@ defmodule Reckon.Tokenizer.Decades do
   # `1990年代` are ten years, and one token. Left as they are written, a repeat or a count
   # beside one has the year 1990 to read, or 1990 seconds.
 
-  import Reckon.Language, only: [trait?: 2]
+  import Reckon.Language, only: [said?: 3, trait?: 2]
 
   alias Reckon.{Language, Lexicon, Locales, Token}
 
@@ -43,11 +43,11 @@ defmodule Reckon.Tokenizer.Decades do
 
   # `die 1990er` and `die 1990er Jahre`.
   defp decade(
-         [%Token{kind: :number, value: year}, %Token{source: "er"} | rest],
+         [%Token{kind: :number, value: year}, %Token{source: ending} | rest],
          _before,
-         {:de, _locale}
+         {language, _locale}
        )
-       when year in @years and rem(year, 10) == 0 do
+       when year in @years and rem(year, 10) == 0 and said?(language, ending, :decade_ending) do
     if match?([%Token{kind: :unit, value: "year"} | _rest], rest) do
       {year, 3}
     else
@@ -58,9 +58,9 @@ defmodule Reckon.Tokenizer.Decades do
   defp decade(
          [%Token{kind: :number, value: year}, %Token{source: "年代"} | _rest],
          _before,
-         {:ja, _locale}
+         {language, _locale}
        )
-       when year in @years and rem(year, 10) == 0 do
+       when year in @years and rem(year, 10) == 0 and trait?(language, :particles) do
     {year, 2}
   end
 
@@ -79,8 +79,9 @@ defmodule Reckon.Tokenizer.Decades do
   end
 
   # `la década de 1990`, `la década de los 1990`.
-  defp decade([%Token{kind: :unit, value: "decade"} | rest], before, {:es, _locale}) do
-    {words, others} = Enum.split_while(rest, &(&1.source in ["de", "los"]))
+  defp decade([%Token{kind: :unit, value: "decade"} | rest], before, {language, _locale}) do
+    links = Language.get(:decade_links, language, [])
+    {words, others} = Enum.split_while(rest, &(&1.source in links))
 
     case others do
       [%Token{kind: :number, value: year} | _rest]

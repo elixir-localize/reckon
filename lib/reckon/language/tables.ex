@@ -72,6 +72,9 @@ defmodule Reckon.Language.Tables do
     :relative_at,
     :relative_not_on_a_day,
     :tokenizer_not_inches,
+    # The word for the time of a city, and the ending that the city has before it,
+    # `Londoner Zeit`.
+    :tokenizer_time_of_city,
     :around_amounts_linking,
     # Between a dozen and what it is a dozen of, `una docena de huevos`.
     :around_amounts_of_things,
@@ -449,6 +452,11 @@ defmodule Reckon.Language.Tables do
     # A time whose hour is a word, `9 heures 30`, which the parser takes no minutes
     # after, or whose minutes hide the dash of a range, `8 Uhr 30-17 Uhr`.
     :clock_words_before_dash,
+    # `um 9 Uhr 3 Mal`, whose 3 is no minutes.
+    :clock_words_before_count,
+    # What follows an hour before a word for tomorrow that is the morning too, and the
+    # word that keeps the two apart.
+    :clock_words_before_tomorrow,
 
     # An hour with nothing but its article to say that it is one, `dalle 9 alle 17.30`.
     :clock_words_bare_hours,
@@ -498,6 +506,8 @@ defmodule Reckon.Language.Tables do
     # The words that mean `every` with an article after them, `tous les` and `todas las`.
     :day_parts_every_before_article,
     :day_parts_every,
+    # A weekday and a part of it in one word.
+    :day_parts_day_and_part,
 
     # Reckon.Temporal.Recurrence.Distance
     :distance_one,
@@ -529,6 +539,8 @@ defmodule Reckon.Language.Tables do
     :habits_invariable,
     :habits_weekends,
     :habits_weekend_days,
+    # Words that together are every day.
+    :habits_daily,
 
     # Reckon.Temporal.Recurrence.Hourly
     # One word for the whole of it, with how often it is.
@@ -543,6 +555,8 @@ defmodule Reckon.Language.Tables do
     :lasting_times,
     # How often in one word. `once every Monday` is every Monday.
     :lasting_in_a_word,
+    # The end of a word that says how often, `viermal`.
+    :lasting_times_ending,
 
     # Reckon.Temporal.Recurrence.PeriodEnds
     :period_ends_first_and_last,
@@ -558,9 +572,13 @@ defmodule Reckon.Language.Tables do
     :period_ends_contracted,
     :period_ends_bridges,
     :period_ends_weekend_days,
+    # An edge of a period in one word.
+    :period_ends_one_word,
 
     # Reckon.Temporal.Recurrence.YearDays
     :year_days_until,
+    # The word that leads to a day of one year, and that which leads to a day of any.
+    :year_days_until_a_year,
 
     # Reckon.Temporal.Remaining
     :remaining_left,
@@ -605,6 +623,8 @@ defmodule Reckon.Language.Tables do
     :around_amounts_portions,
     # `save 20% on $50` may ask for what is saved or for what is left to pay.
     :around_amounts_unclear,
+    # The words around a price for each of some people, `je 240 € für 4 Personen`.
+    :around_amounts_each_for,
 
     # Reckon.Tokenizer.BareDays
     # What a day follows. One of `:after` follows anything, and one of `:opens` has
@@ -640,8 +660,16 @@ defmodule Reckon.Language.Tables do
     # `1. bis 5. Juni`, where the month comes last.
     :day_ranges_month_last,
     :day_ranges_to,
+    # What stands between a day and its month.
+    :day_ranges_written,
+    # What is written with the first day, `1st`, `1.` and `1er`.
+    :day_ranges_ending,
     # The word for years before a decade, `les années 1990`.
     :decade_years,
+    # What follows the year of a decade, `die 1990er`.
+    :decade_ending,
+    # The words between a decade and its year, `la década de los 1990`.
+    :decade_links,
 
     # Reckon.Tokenizer.Elisions
     # Each with what is written in its place, before the line is read.
@@ -658,6 +686,12 @@ defmodule Reckon.Language.Tables do
     # refused for: the fiscal `CV`, and the mat of a Japanese room, which differs by
     # region.
     :everyday_units_unknown,
+    # What makes the horsepower the metric one.
+    :everyday_units_metric,
+    # The unit whose second number is of a smaller one, `11 stone 4`.
+    :everyday_units_stones,
+    # The word between a distance and a speed, `100 km mit 50 km/h`.
+    :everyday_units_at_speed,
 
     # Reckon.Tokenizer.Factorials
     :factorials_names,
@@ -671,6 +705,24 @@ defmodule Reckon.Language.Tables do
     :from_day_in,
     # Before a year on its own, where the word converts nothing: `nel 1999`.
     :from_day_in_year,
+    # What may open the line before a weekday that is a week further.
+    :from_day_openings,
+    # The words after a weekday that is a week further, `Monday after next`.
+    :from_day_week_further,
+    # How a word begins that places a weekday a week further, `übernächster Montag`.
+    :from_day_week_prefixes,
+    # The words for the last but one, and the one word for it.
+    :from_day_next_to_last,
+    # The word between a day and the weeks after it, `Friday in 2 weeks`.
+    :from_day_weeks_in,
+    # The articles of a day that a length follows.
+    :from_day_articles,
+    # The first of two words between a day and a length, `el viernes dentro de 2 semanas`.
+    :from_day_inside,
+    # The word between a day and a length before it, `heute vor drei Wochen`.
+    :from_day_ago,
+    # Numbers of days after a weekday that are weeks, `vendredi en huit`.
+    :from_day_weeks,
 
     # Reckon.Tokenizer.HalvedMonths
     :halved_months_parts,
@@ -690,6 +742,13 @@ defmodule Reckon.Language.Tables do
     :moments_on,
     # Between `until` or `at` and an hour, `hasta las 17:00`.
     :moments_hour_articles,
+    # The words around an hour that is a bare number, `las 9 del lunes`.
+    :moments_hour_of_day,
+    # The articles of noon and midnight: the one that says nothing, and the one that is
+    # `at` with an article.
+    :moments_middle_articles,
+    # A time with the word for tomorrow, which the date parser takes for the morning.
+    :moments_tomorrow,
 
     # Reckon.Tokenizer.HourOrNow
     # The word that is both, what it is now after, and what makes it a place's hour.
@@ -703,6 +762,9 @@ defmodule Reckon.Language.Tables do
 
     # Reckon.Tokenizer.MonthDaySpans
     :month_day_spans_spans,
+    # Days of a month one after another: what opens them, how each ends, by its number or
+    # as the rest do, and what joins them.
+    :month_day_spans_written,
 
     # Reckon.Tokenizer.OperatorWords
     # `negative 5` is a sign and never a sum.
@@ -712,6 +774,8 @@ defmodule Reckon.Language.Tables do
 
     # Reckon.Tokenizer.OutOf
     :out_of_words,
+    # The words that are `by` between two lengths, `10 m sur 12 m`.
+    :out_of_by,
 
     # Reckon.Tokenizer.PartsOfDay
     # The words that are a day and a part of it, with how far the day is from today.
@@ -724,6 +788,11 @@ defmodule Reckon.Language.Tables do
     :parts_of_day_articles,
     # `the morning after`, `la mañana después de`, `クリスマスの翌朝`
     :parts_of_day_beside,
+    # A weekday and a part of it in one word, and the parts that have no capital apart from
+    # it.
+    :parts_of_day_compound,
+    # The words for before that lead from one part of a day to another.
+    :parts_of_day_up_to,
 
     # Reckon.Tokenizer.PerThing
     # What stands between the thing and how many there are of it.
@@ -736,15 +805,23 @@ defmodule Reckon.Language.Tables do
     :period_edges_one_word,
     # `nach`, and not the `ab` that counts from the first day.
     :period_edges_after_words,
+    # The word for the end of a period that comes after it, `month end`.
+    :period_edges_after_unit,
 
     # Reckon.Tokenizer.PeriodParts
     # What stands between the week and its period. Any other word makes it a remark.
     :period_parts_bridges,
     :period_parts_quarters,
+    # A week of a month in one word with it, `erste Juniwoche`.
+    :period_parts_week_of_month,
+    # The words for a week that is numbered, `KW 10`.
+    :period_parts_calendar_weeks,
 
     # Reckon.Tokenizer.Places
     # Every word that may be in the question, and those that have to be.
     :places_questions,
+    # The time of a place, after its name.
+    :places_time,
 
     # Reckon.Tokenizer.Remainders
     :remainders_before,
@@ -770,6 +847,8 @@ defmodule Reckon.Language.Tables do
     # Reckon.Tokenizer.Sentence
     # The languages whose `1.` begins an item of a list.
     :sentence_numbered,
+    # What a capital A stands for as the first word of a sentence.
+    :sentence_small_a,
 
     # Reckon.Tokenizer.SeveralPlaces
     # What asks for the time there, and needs none.
@@ -791,9 +870,17 @@ defmodule Reckon.Language.Tables do
     :short_dates_months,
     # The word with the point that it may have. In German the day has one too.
     :short_dates_after_day,
+    # The months, for a date in figures that has no year.
+    :short_dates_month_names,
+    # A weekday cut short, and what it needs after it to be read as one.
+    :short_dates_weekdays,
 
     # Reckon.Tokenizer.SmallChange
     :small_change_hundredths,
+    # A thousand of money, `$5 grand`.
+    :small_change_thousands,
+    # Everyday names of money, and the currencies that each may be.
+    :small_change_everyday,
 
     # Reckon.Tokenizer.Spelled
     # `€90 split into three`, `90 € partagés en quatre`
@@ -803,6 +890,12 @@ defmodule Reckon.Language.Tables do
     # The words that stand between two values. `30 at twenty` and `twenty of 30` say
     # what `30 at 20` and `20 of 30` do.
     :spelled_between,
+    # The word before an hour of the clock that is written out, `à trois heures et demie`.
+    :spelled_clock_before,
+    # Half an hour before the one that follows, `halb 10`.
+    :spelled_half_to,
+    # A hundred that is no scale, since it is a coin as well.
+    :spelled_hundreds,
 
     # Reckon.Tokenizer.SpokenSums
     # Before a value: how many times it is wanted, its root or a power of it.
@@ -832,6 +925,10 @@ defmodule Reckon.Language.Tables do
     :told_sums_compared,
     # `plus minus 5` is two numbers, and `8 plus minus 5` one.
     :spoken_sums_plus_minus,
+    # The article of a decade in two digits, `the 80s`.
+    :spoken_sums_decade_articles,
+    # What opens a line that says how much is left, `il reste 5 jours avant juin`.
+    :spoken_sums_there_is_left,
 
     # Reckon.Trip
     # Before a day that a length is counted from, which is no place: `90 jours à
@@ -858,9 +955,21 @@ defmodule Reckon.Language.Tables do
     :way_there_to,
 
     # Reckon.Tokenizer.WrittenOrdinals
-    # The first has forms of its own in French and Spanish.
-    :written_ordinals_first,
-    :written_ordinals_suffixes
+    :written_ordinals_suffixes,
+    # An ordinal in two words, `vigésimo primero`.
+    :written_ordinals_tens,
+    # The suffixes of a number that has its own.
+    :written_ordinals_of_number,
+    # The ending of a weekday in the plural, `Montage` and `Montagen`.
+    :occasions_plural_ending,
+    # The word before an hour that follows a day, `vendredi 13 à 9h`.
+    :weekday_on_day_at,
+    # The articles between a weekday and its date, which has a comma whatever it is of.
+    :weekday_on_day_articles,
+
+    # Reckon.OwnUnits
+    # How an amount of a unit that CLDR does not have is written.
+    :own_units_written
   ]
 
   # What may be so of a language, which the engine asks in place of its name.
@@ -909,6 +1018,8 @@ defmodule Reckon.Language.Tables do
     :plural_in_s,
     # One word leads to a value and to a price, `à`.
     :one_word_for_to_and_at,
+    # A day of the month may have the word for a day, `el día 15`.
+    :day_before_number,
     # A decade is years and a number, `les années 1990`.
     :decade_after_years,
     # A quarter is written with a T, `T1 1999`.
@@ -918,7 +1029,33 @@ defmodule Reckon.Language.Tables do
     # A capital A may be the first word of a sentence.
     :a_begins_a_sentence,
     # `last` and `next` come before a list of weekdays, and are of each.
-    :side_before_day
+    :side_before_day,
+    # An hour is written with am and pm, `9:30 am`.
+    :am_and_pm,
+    # An hour of the clock has an h, `9h`.
+    :hour_in_h,
+    # A number with a point is an ordinal, `am 15.`
+    :ordinals_with_point,
+    # The word before a day is that of a morning hour as well, `12.50 am Montag`.
+    :on_is_am,
+    # An hour with a point for its colon needs no more than the word for at, `um 14.30`.
+    :point_after_at,
+    # How often is one word, `viermal` and `4-mal`.
+    :times_in_one_word,
+    # The end of a period may be said after it, `month end`.
+    :edge_after_period,
+    # The end of a year has a word before the year, since `end 2027 units` is no year.
+    :edge_has_of,
+    # A day and a length with nothing between are the later day, `Friday week`.
+    :day_and_length,
+    # A day and a number of days are weeks after it, `vendredi en huit`.
+    :day_and_weeks,
+    # A day and the word of a conversion count from the day, `Freitag in 2 Wochen`.
+    :day_in_a_length,
+    # A period needs no word before it to be of another, `erste Woche nächsten Monats`.
+    :genitive_periods,
+    # An article is one word with what follows it, `l'heure`.
+    :elided_articles
   ]
 
   @doc false

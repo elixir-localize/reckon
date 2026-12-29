@@ -14,7 +14,7 @@ defmodule Reckon.Temporal.CalendarFact do
   # is between has to be a day and nothing else.
 
   alias Reckon.{Language, Locales, Token}
-  alias Reckon.Tokenizer.PeriodParts
+  alias Reckon.Temporal.Week
 
   # The weeks of ISO 8601.
   @iso_weeks {1, 4}
@@ -72,7 +72,7 @@ defmodule Reckon.Temporal.CalendarFact do
   end
 
   def number(:week, date, locale) do
-    week_number(date, PeriodParts.week_rule(locale))
+    week_number(date, Week.week_rule(locale))
   end
 
   # The last days of December may be in the first week of the next year, and the

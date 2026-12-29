@@ -55,7 +55,7 @@ defmodule Reckon.Temporal.Uncertain do
 
   ### Returns
 
-  * `{:ok, {:uncertain, units}}` where `units` is a `t:units/0`.
+  * `{:ok, tree}` with the node of the decade or of the year.
 
   * `{:error, :not_a_day}` when the line asks more of a decade or of a year that is
     not certain than they can answer.
@@ -67,16 +67,16 @@ defmodule Reckon.Temporal.Uncertain do
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("the 1560s", locale: english)
       iex> Reckon.Temporal.Uncertain.match(tokens, english)
-      {:ok, {:uncertain, [year: {:mask, [1, 5, 6, :x]}]}}
+      {:ok, {:decade, 1560}}
 
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> {:ok, tokens} = Reckon.Tokenizer.tokenize("circa 600 BCE", locale: english)
       iex> Reckon.Temporal.Uncertain.match(tokens, english)
-      {:ok, {:uncertain, [year: -599, qualifications: %{year: :approximate}]}}
+      {:ok, {:approximate, {:year, -599}}}
 
   """
   @spec match([Token.t()], Locales.tag()) ::
-          {:ok, {:uncertain, units()}} | {:error, :not_a_day} | :error
+          {:ok, Reckon.Tree.t()} | {:error, :not_a_day} | :error
   def match(tokens, locale) when is_list(tokens) do
     words = Enum.map(tokens, &String.downcase(&1.source))
     repeats? = Enum.any?(words, &Lexicon.every?(&1, locale))
@@ -86,7 +86,7 @@ defmodule Reckon.Temporal.Uncertain do
     cond do
       another? and not is_nil(decade) -> {:error, :not_a_day}
       repeats? -> :error
-      year = around_year(words, tokens, locale) -> {:ok, {:uncertain, approximate(year)}}
+      year = around_year(words, tokens, locale) -> {:ok, in_tree(approximate(year))}
       not is_nil(decade) -> alone(tokens, decade, locale)
       true -> around(tokens, qualified_year(tokens, words, locale), locale)
     end
@@ -108,8 +108,20 @@ defmodule Reckon.Temporal.Uncertain do
     if asks? or Enum.any?(rest, &counts?/1) do
       :error
     else
-      {:ok, {:uncertain, units}}
+      {:ok, in_tree(units)}
     end
+  end
+
+  defp in_tree(year: {:mask, digits}) do
+    {:decade, 10 * Integer.undigits(Enum.drop(digits, -1))}
+  end
+
+  defp in_tree(year: year) do
+    {:year, year}
+  end
+
+  defp in_tree(year: year, qualifications: _approximate) do
+    {:approximate, {:year, year}}
   end
 
   # `days in circa 1955` has no answer, and that of 1955 is another line's.

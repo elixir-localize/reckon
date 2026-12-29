@@ -100,7 +100,8 @@ defmodule Reckon.Tokenizer.SeveralDays do
   @doc false
   # The dictionary has a word `と金`, which is in `月曜日と金曜日`.
   @spec weekdays_apart([Token.t()], atom()) :: [Token.t()]
-  def weekdays_apart([%Token{kind: :temporal} = day | rest], :ja) do
+  def weekdays_apart([%Token{kind: :temporal} = day | rest], language)
+      when trait?(language, :particles) do
     {words, after_words} = Enum.split_while(rest, &(&1.kind == :word))
     written = Enum.map_join(words, & &1.source)
 
@@ -111,14 +112,14 @@ defmodule Reckon.Tokenizer.SeveralDays do
           token
         end
 
-      [day | more] ++ weekdays_apart(after_words, :ja)
+      [day | more] ++ weekdays_apart(after_words, language)
     else
-      [day | weekdays_apart(rest, :ja)]
+      [day | weekdays_apart(rest, language)]
     end
   end
 
-  def weekdays_apart([token | rest], :ja) do
-    [token | weekdays_apart(rest, :ja)]
+  def weekdays_apart([token | rest], language) when trait?(language, :particles) do
+    [token | weekdays_apart(rest, language)]
   end
 
   def weekdays_apart(tokens, _language) do
@@ -427,11 +428,12 @@ defmodule Reckon.Tokenizer.SeveralDays do
   end
 
   # `来週の月曜日と水曜日`, which has the week first.
-  defp of_one_period([%Token{value: {:period_day, period, {:weekday, _}}} | _] = days, :ja) do
+  defp of_one_period([%Token{value: {:period_day, period, {:weekday, _}}} | _] = days, language)
+       when trait?(language, :particles) do
     Enum.map(days, &in_period(&1, period))
   end
 
-  defp of_one_period(days, :ja) do
+  defp of_one_period(days, language) when trait?(language, :particles) do
     days
   end
 
