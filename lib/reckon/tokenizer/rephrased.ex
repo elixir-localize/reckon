@@ -24,7 +24,9 @@ defmodule Reckon.Tokenizer.Rephrased do
         {start, length, filled(plainer, groups, text)}
       end
 
+    # OTP 27 finds a pattern that matches nothing after its `\K` twice in one place.
     replacements
+    |> Enum.uniq()
     |> Enum.sort()
     |> Spelled.written(text)
   end

@@ -21,6 +21,9 @@ defmodule Reckon.Parallel do
   # English where the money is the euro, so that its `cents` are those of the others.
   @english "en-IE"
 
+  # The moon does not rise in Paris every day, and a tree has the day in it.
+  @moment ~U[2026-12-27 12:00:00Z]
+
   @typedoc "One meaning: its English, whether it is refused, and the ways to say it."
   @type row :: %{
           english: String.t(),
@@ -114,7 +117,7 @@ defmodule Reckon.Parallel do
   # Which hours an evening has is for the language to say.
   defp tree(line, locale) do
     line
-    |> Reckon.parse(locale: locale)
+    |> Reckon.parse(locale: locale, reference_datetime: @moment)
     |> without_hours()
   end
 
