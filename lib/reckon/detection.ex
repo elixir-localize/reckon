@@ -108,7 +108,7 @@ defmodule Reckon.Detection do
              |> Enum.flat_map(&Regex.scan(~r/\p{L}[\p{L}\p{M}]*/u, String.downcase(&1)))
              |> List.flatten()
 
-           {language, MapSet.new(words)}
+           {language, Map.from_keys(words, true)}
          end)
 
   # The letters of the languages that are not written in the Latin alphabet. They put no
@@ -117,11 +117,12 @@ defmodule Reckon.Detection do
   @letters Map.new(@words, fn {language, words} ->
              letters =
                words
+               |> Map.keys()
                |> Enum.join()
                |> String.codepoints()
                |> Enum.reject(&(&1 =~ ~r/[\p{Latin}\p{M}\p{Common}]/u))
 
-             {language, MapSet.new(letters)}
+             {language, Map.from_keys(letters, true)}
            end)
 
   @doc """
@@ -226,7 +227,7 @@ defmodule Reckon.Detection do
   end
 
   defp knows?(language, word) do
-    MapSet.member?(Map.fetch!(@words, language), word) or lettered?(language, word) or
+    is_map_key(Map.fetch!(@words, language), word) or lettered?(language, word) or
       named?(resolved(language), word)
   end
 
@@ -235,7 +236,7 @@ defmodule Reckon.Detection do
 
     word
     |> String.codepoints()
-    |> Enum.any?(&MapSet.member?(letters, &1))
+    |> Enum.any?(&is_map_key(letters, &1))
   end
 
   defp resolved(language) do
