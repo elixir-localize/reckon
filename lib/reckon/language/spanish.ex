@@ -713,6 +713,11 @@ defmodule Reckon.Language.Spanish do
     ~r/(?<=\blas |\bla )(?<hour>\d{1,2}|\p{L}+) (?<way>y|menos) (?<count>\d{1,2}|cinco|diez|veinte|veinticinco)(?![\p{L}\p{N}:])(?! (?:minutos?|horas?|días?)(?!\p{L}))/iu
   ])
 
+  # `a las veintiuna treinta`, `a las veintiuna y media`
+  table(:clock_words_late_minutes, [
+    ~r/(?<=\blas )(?!\d+ \d+ \p{L}{4})(?<hour>(?:1[3-9]|2[0-3])(?= \d\d)|trece|catorce|quince|dieci(?:s[eé]is|siete|ocho|nueve)|veinte|veinti(?:una|d[oó]s|tr[eé]s))(?: (?<way>y|menos))? (?:(?<half>media)|(?<quarter>cuarto)|(?<count>\d\d|cinco|diez|quince|veinte|veinticinco|treinta|treinta y cinco|cuarenta|cuarenta y cinco|cincuenta|cincuenta y cinco))(?![\p{L}\p{N}:])(?! (?:minutos?|horas?|días?|y)(?!\p{L}))/iu
+  ])
+
   none(:clock_words_before_dash)
   none(:clock_words_before_count)
   none(:clock_words_before_tomorrow)

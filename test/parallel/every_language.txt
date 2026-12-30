@@ -1055,3 +1055,38 @@ from Monday to Friday
   es de lunes a viernes
   it da lunedì a venerdì
   ja 月曜日から金曜日まで
+
+at twenty one thirty
+  de um einundzwanzig Uhr dreißig
+  fr à vingt et une heures trente
+  es a las veintiuna treinta ; a las veintiuna y media
+  it alle ventuno trenta ; alle ventuno e trenta ; alle ventuno e mezza
+  ja 二十一時三十分
+
+every day at twenty one thirty
+  de jeden Tag um einundzwanzig Uhr dreißig
+  fr chaque jour à vingt et une heures trente
+  es cada día a las veintiuna treinta ; cada día a las veintiuna y media
+  it ogni giorno alle ventuno trenta ; ogni giorno alle ventuno e mezza
+  ja 毎日二十一時三十分
+
+every day at nineteen oh five
+  de jeden Tag um neunzehn Uhr fünf
+  fr chaque jour à dix-neuf heures cinq
+  es cada día a las diecinueve y cinco
+  it ogni giorno alle diciannove e cinque
+  ja 毎日十九時五分
+
+! how many meetings at 9am
+  de wie viele Termine um 9 Uhr
+  fr combien de réunions à 9h
+  es cuántas reuniones a las 9:00
+  it quante riunioni alle 9
+  ja 午前9時に会議は何件
+
+every day at 2pm and 8pm
+  es cada día a las 14 y 20
+  it ogni giorno alle 14 e 20
+  de jeden Tag um 14 Uhr und 20 Uhr
+  fr chaque jour à 14 heures et 20 heures
+  ja 毎日14時と20時

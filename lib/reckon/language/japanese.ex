@@ -637,6 +637,8 @@ defmodule Reckon.Language.Japanese do
     ~r/(?<!\p{N})(?<hour>\d{1,2})時(?<count>5|10|15|20|25)分(?<way>前)/u
   ])
 
+  none(:clock_words_late_minutes)
+
   table(:clock_words_before_dash, ~r/(?<!\d)(\d{1,2})時(?:([0-5]?\d)分|半)(?=\s*[-–—−~〜～]\s*\d)/u)
   none(:clock_words_before_count)
   none(:clock_words_before_tomorrow)

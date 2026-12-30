@@ -92,6 +92,7 @@ defmodule Reckon.Parser do
     TimesEach,
     TimesThere,
     ToldSums,
+    Unanswered,
     UncountedLengths,
     UnknownTargets,
     UnreadPeriods,
@@ -321,9 +322,11 @@ defmodule Reckon.Parser do
     end
   end
 
-  # `not at 9am` is not nine o'clock.
+  # `not at 9am` is not nine o'clock, and neither is `how many meetings at 9am`.
   defp not_negated({:ok, tree} = answer, tokens, options) do
-    case Negated.word(tokens, tree, Keyword.fetch!(options, :locale)) do
+    locale = Keyword.fetch!(options, :locale)
+
+    case Negated.word(tokens, tree, locale) || Unanswered.word(tokens, tree, locale) do
       nil -> answer
       word -> {:error, {:unexpected, word}}
     end

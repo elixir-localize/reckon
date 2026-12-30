@@ -812,6 +812,11 @@ defmodule Reckon.Language.English do
     ~r/(?:^|(?<=\bat |\bby |\buntil |\btill |\bbefore |\bafter |\bis |['’]s ))(?<count>five|ten|twenty|twenty[- ]five) (?<way>to) (?<hour>\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu
   ])
 
+  # `at twenty one thirty`
+  table(:clock_words_late_minutes, [
+    ~r/(?:^(?=[^,;]* (?:to|until|till|today|tonight|tomorrow|every|[ap]\.?m)(?!\p{L}))|(?<=\bat |\bby |\bfrom |\buntil |\btill |\bto |\bbefore |\bafter |\bbetween |\bis |['’]s |day ))(?<hour>(?:1[3-9]|2[0-3])(?= oh? ?-?\d)|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty(?:[- ](?:one|two|three))?) (?:(?<count>\d\d|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)(?:[- ](?:one|two|three|four|five|six|seven|eight|nine))?)|(?:oh|o)[- ](?<few>\d|one|two|three|four|five|six|seven|eight|nine))(?=\s*(?:$|[,;.!?)–-])| ?[ap]\.?m(?!\p{L})| (?:to|until|till|and|on|in|at|for|with|every|each|today|tonight|tomorrow|sharp|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)(?!\p{L}))/iu
+  ])
+
   none(:clock_words_before_dash)
   none(:clock_words_before_count)
   none(:clock_words_before_tomorrow)

@@ -807,6 +807,9 @@ defmodule Reckon.Language.Tables do
     # `minutes`. `ten to five` in words is a time where it is all there is or where a
     # word for a moment is before it.
     :clock_words_minutes_past,
+    # The same for an hour of the afternoon, `at twenty one thirty`, whose half and quarter
+    # may be said as well.
+    :clock_words_late_minutes,
     # A time whose hour is a word, `9 heures 30`, which the parser takes no minutes
     # after, or whose minutes hide the dash of a range, `8 Uhr 30-17 Uhr`.
     :clock_words_before_dash,

@@ -425,6 +425,67 @@ defmodule Reckon.Temporal.ClockWords do
     end
   end
 
+  @doc false
+  # `at twenty one thirty`, whose hour is as it is said. It is looked for in the line as it
+  # is written, since `alle 14 e 20` is two times and `alle quattordici e venti` is one.
+  @spec late_minutes(String.t(), Locales.tag()) :: [Plain.replacement()]
+  def late_minutes(text, locale) do
+    for pattern <- Language.get(:clock_words_late_minutes, Locales.language(locale), []),
+        match <- matches(pattern, text),
+        {:ok, hour} <- [late_hour(match["hour"], locale)],
+        {:ok, count} <- [late_count(match, locale)] do
+      time = hour * 60 + signed(match["way"], count)
+
+      {match.start, match.length, in_figures(div(time, 60), rem(time, 60))}
+    end
+  end
+
+  # The `et` of `vingt et une` is no number.
+  defp late_hour(words, locale) do
+    hour =
+      words
+      |> Name.fold()
+      |> String.split([" ", "-"])
+      |> Enum.sum_by(&part_of_hour(&1, locale))
+
+    if hour in 13..23 do
+      {:ok, hour}
+    else
+      :error
+    end
+  end
+
+  defp part_of_hour(word, locale) do
+    case Integer.parse(word) do
+      {hour, ""} -> hour
+      _in_words -> named_part(Lexicon.number(word, locale), word, locale)
+    end
+  end
+
+  defp named_part({:ok, number}, _word, _locale) do
+    number
+  end
+
+  defp named_part(:error, word, locale) do
+    if Lexicon.article?(word, locale) do
+      1
+    else
+      0
+    end
+  end
+
+  defp late_count(%{"half" => half}, _locale) when half != "" do
+    {:ok, 30}
+  end
+
+  defp late_count(%{"quarter" => quarter}, _locale) when quarter != "" do
+    {:ok, 15}
+  end
+
+  defp late_count(match, locale) do
+    count_named(counted(match), locale)
+  end
+
   # The five of `nine oh five`.
   defp counted(%{"count" => "", "few" => few}) do
     few

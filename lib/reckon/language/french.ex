@@ -743,6 +743,11 @@ defmodule Reckon.Language.French do
     ~r/(?<=à )(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) (?<count>cinq|dix|vingt|vingt[- ]cinq)(?![\p{L}\p{N}-])(?! (?:minutes?|heures?|jours?)(?!\p{L}))/iu
   ])
 
+  # `à dix-neuf heures cinq`
+  table(:clock_words_late_minutes, [
+    ~r/(?<=à )(?!\d+ \d+ \p{L}{4})(?<hour>1[3-9]|2[0-3]|treize|quatorze|quinze|seize|dix[- ](?:sept|huit|neuf)|vingt(?:[- ]et[- ]une|[- ]deux|[- ]trois)?) heures (?<count>\d{1,2}(?! \p{L}{4})|cinq|dix|vingt|vingt[- ]cinq)(?![\p{L}\p{N}-])(?! (?:minutes?|heures?|jours?)(?!\p{L}))/iu
+  ])
+
   none(:clock_words_before_dash)
   none(:clock_words_before_count)
   none(:clock_words_before_tomorrow)

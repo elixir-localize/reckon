@@ -38,6 +38,10 @@ All notable changes to this project will be documented in this file. This projec
 
 ### Fixed
 
+* `every day at twenty one thirty` lost its time, and `ogni giorno alle ventuno e trenta` was 21:00. An hour after noon in words now has its minutes in every language.
+
+* `how many meetings at 9am` was 9:00 AM, and `every day at 9 45` had no time. Both are refused.
+
 * `daily meeting at 9am` was 9:00 AM with no `daily`, and `monatliches Treffen am 1. um 9 Uhr` and `ogni mese il 5 alle 9` lost the day of the month.
 
 * `every Monday at nine` was read with no hour, in every language, and `tomorrow at seven forty-five` with no time.

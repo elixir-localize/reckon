@@ -807,6 +807,11 @@ defmodule Reckon.Language.Italian do
     ~r/(?<=\ble |alle |delle |ll' )(?<hour>\d{1,2}|\p{L}+) (?<way>e|meno) (?<count>\d{1,2}|cinque|dieci|venti|venticinque)(?![\p{L}\p{N}:])(?! (?:minut[oi]|or[ae]|giorn[oi])(?!\p{L}))/iu
   ])
 
+  # `alle ventuno trenta`, `alle ventuno e mezza`
+  table(:clock_words_late_minutes, [
+    ~r/(?<=\ble |alle |delle )(?!\d+ \d+ \p{L}{4})(?<hour>(?:1[3-9]|2[0-3])(?= \d\d)|tredici|quattordici|quindici|sedici|diciassette|diciotto|diciannove|venti|ventuno|ventidue|ventitr[eé])(?: (?<way>e|meno))? (?:(?<half>mezz[ao])|(?<quarter>(?:un )?quarto)|(?<count>\d\d|cinque|dieci|quindici|venti|venticinque|trenta|trentacinque|quaranta|quarantacinque|cinquanta|cinquantacinque))(?![\p{L}\p{N}:])(?! (?:minut[oi]|or[ae]|giorn[oi])(?!\p{L}))/iu
+  ])
+
   none(:clock_words_before_dash)
   none(:clock_words_before_count)
   none(:clock_words_before_tomorrow)

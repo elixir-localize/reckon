@@ -841,6 +841,8 @@ defmodule Reckon.Language.German do
     ~r/(?<![\p{L}\p{N}:.,-])(?<count>5|10|20|25|fünf|zehn|zwanzig|fünfundzwanzig)(?: Min(?:uten|\.)?)? (?<way>nach|vor) (?<half>halb )?(?<hour>\d{1,2}|\p{L}+)(?: Uhr)?(?=\s*(?:$|[,;.!?)]))/iu
   ])
 
+  none(:clock_words_late_minutes)
+
   table(
     :clock_words_before_dash,
     ~r/(?<![\p{L}\p{N}.,:])(\d{1,2}) Uhr ([0-5]\d)(?=\s*[-–—−~]\s*\d)/iu
