@@ -70,11 +70,13 @@ defmodule Reckon.Tokenizer do
     AroundAmounts,
     AskedUnits,
     BareDays,
+    BareHours,
     BesideDays,
     Bookings,
     BracketedMoney,
     Brackets,
     CalendarTarget,
+    CityCapitals,
     CityNames,
     CurrencyNames,
     DayRanges,
@@ -364,6 +366,7 @@ defmodule Reckon.Tokenizer do
       |> join_day_of_month(locale)
       |> PlacedWeekdays.join(locale)
       |> NamedDays.join(locale)
+      |> BareHours.join(locale)
       |> mark_spans(locale)
       |> PeriodDays.join(locale)
       |> Said.mark(locale)
@@ -439,7 +442,8 @@ defmodule Reckon.Tokenizer do
       |> Plain.plain()
       |> LengthMarks.words()
 
-    {plainer, rephrased} = Rephrased.replaced(marked, locale)
+    named = CityCapitals.put(marked, locale, Keyword.get(options, :variables, []))
+    {plainer, rephrased} = Rephrased.replaced(named, locale)
     {monthly, days} = MonthDaySpans.digits(plainer, locale)
     {told, lengths} = SaidLengths.digits(monthly, locale)
     {said, sentence} = Sentence.digits(told, locale, Keyword.get(options, :variables, []))

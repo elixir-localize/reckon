@@ -27,7 +27,7 @@ defmodule Reckon.Tree.Counted do
   end
 
   def slots({:convert, {kind, from, to}, {:unit, unit}}, context) when kind in [:span, :sub] do
-    if Fields.moment?(from) and Fields.moment?(to) do
+    if Fields.moment?(from) and Fields.moment?(to) and not (clock?(from) and clock?(to)) do
       between(unit, from, to, kind == :sub, context)
     else
       :error
@@ -46,6 +46,15 @@ defmodule Reckon.Tree.Counted do
 
   def slots(_another, _context) do
     :error
+  end
+
+  # `hours between 9am and 5pm` has no day to count from, and is the length of `9am to 5pm`.
+  defp clock?({:in_zone, time, _zone}) do
+    clock?(time)
+  end
+
+  defp clock?(moment) do
+    match?({:time, _hour, _minute, _second}, moment)
   end
 
   defp between(unit, from, to, either?, context) do

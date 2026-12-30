@@ -312,6 +312,7 @@ defmodule Reckon.Language.English do
     sunset: ["sunset", "sundown", "dusk"],
     moonrise: ["moonrise"],
     moonset: ["moonset"],
+    solar_noon: ["solar transit", "solar noon"],
     moon_phase: ["moon phase", "phase of the moon", "lunar phase", "moonphase"],
     daylight: [
       "day length",
@@ -1248,6 +1249,7 @@ defmodule Reckon.Language.English do
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    {~r/(?<!\p{L})solar noon(?!\p{L})/iu, "solar transit"},
     {~r/^\s*\K(?:what(?:['’]s| is) the time|what time is it)(?: now)?(?=\s*\??\s*$)/iu, "now"}
   ])
 
@@ -2056,6 +2058,31 @@ defmodule Reckon.Language.English do
   none(:number_signs)
 
   table(:city_names_clock, ~w(time))
+
+  # Cities whose names are words of the language too, with no accents. In small letters
+  # they are the word: `6pm reading`.
+  table(
+    :city_words,
+    ~w(angers aurora bam bath batman beed bend billings bimbo bo bole bologna boulder buffalo canton carrefour centennial center centurion chandler cochin cologne concord cork corona delta derby divo easter enterprise erode fishers fontana fuji ganja garland hail ho hub hull independence jersey kara lima lira macon madras man manta mascara meridian mesa mesquite metro midland mobile natal nice oral orange paradise parang perm phoenix pisco providence provo pueblo puri ray reading regina resolute reunion rosetta ruse saga sale santos sari savannah slough soma sparks split surprise tamale tanga tete tonk tours troll turbo tyre van warren worthing) ++
+      [
+        "broken arrow",
+        "broken hill",
+        "college station",
+        "federal way",
+        "gold coast",
+        "grand prairie",
+        "green bay",
+        "high point",
+        "little rock",
+        "long beach",
+        "round rock",
+        "spring hill",
+        "spring valley",
+        "sunshine coast",
+        "the woodlands",
+        "thousand oaks"
+      ]
+  )
 
   table(:moments_now, ~w(now))
 

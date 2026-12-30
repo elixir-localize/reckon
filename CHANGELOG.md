@@ -22,11 +22,31 @@ All notable changes to this project will be documented in this file. This projec
 
 * `€50 a month` is read from one word, `50 € monatlich`, `mensuels`, `mensuales` and `mensili`.
 
+* `solar noon in Munich` is when the sun is highest, `:solar_noon` in the tree, and `full moon in Berlin` is on the clock there.
+
+* `meeting at 9am and dinner at 6pm tomorrow` is both times, and `Mondays at 9am and 5pm` is a repeat with two.
+
 ### Fixed
+
+* `every Monday 9 to 5` was the 9th of a month, and `los lunes de 9 a 18` was 18:00 alone. Two numbers after a day are hours.
+
+* `gym Mondays at 9am` was 9:00 AM with no day, and `gimnasio los lunes a las 9` was the next Monday alone.
+
+* `hours between 9am and 5pm` was refused, in every language, and `solar noon in Munich` was 12:00.
 
 * `second half of 2027` was the number 2027 in German and Spanish, and `first working day of June` was refused in French, Spanish and Italian.
 
 * `los lunes a las 9` is every Monday, `tres viernes` and `3 jours ouvrables` alone are refused, and `月の最終営業日` is the last working day of the month.
+
+* `when it's 6pm in Birmingham what time is it in Tokyo`, `Birmingham sunset`, `ora di Palermo` and `heure de Lille` were refused, and are read as they are for Berlin.
+
+* `18:00 réunion` was 18:00 on the island of Réunion, in five languages. In small letters it is a meeting.
+
+* `alle 18 cena`, `um 18` and `18h dîner` were a number or a length, and are hours. `dalle 9 alle 18 domani` is on that day.
+
+* Spanish `a las 18` was the number 18, and is an hour, as in `de las 9 a las 18`. `a las 9 mañana` is tomorrow and not today.
+
+* `6pm birmingham in Tokyo` left Birmingham out. A city after an hour is read in small letters, unless its name is another word, as `reading` is.
 
 * `puesta de sol en Córdoba` and `18:00 Córdoba en Chicago` were Argentina's to a reader in Spain, and `sunset in London, Canada` was refused.
 

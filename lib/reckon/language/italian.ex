@@ -298,6 +298,7 @@ defmodule Reckon.Language.Italian do
     sunset: ["tramonto", "tramonto del sole", "calar del sole", "tramonta il sole"],
     moonrise: ["sorgere della luna", "levata della luna"],
     moonset: ["tramonto della luna"],
+    solar_noon: ["culminazione del sole"],
     moon_phase: ["fase lunare", "fase della luna"],
     daylight: [
       "durata del giorno",
@@ -795,9 +796,11 @@ defmodule Reckon.Language.Italian do
   none(:clock_words_before_count)
   none(:clock_words_before_tomorrow)
 
+  # `alle 18 cena`, and not `alle 18 persone`: more than one of a thing seldom ends in `a`
+  # or `o`.
   table(
     :clock_words_bare_hours,
-    ~r/(?<=\b[Aa]lle |[Dd]alle |[Dd]elle |ll' |[Dd]all' |lle ore |\b[Oo]re |[Tt]ra le |[Ff]ra le |dopo le |fino le |sono le |erso le |[\s,]e le )(?<hour>[01]?\d|2[0-4])(?:[.:](?<minute>[0-5]\d))?(?![\d:%\/])(?![.,]\d)(?=\s*(?:$|[-–—,.;?!)+])| (?:alle|all'|e|ed|o|a|ad|in|il|l'|del|dal|di|da|fino|con|più|ogni|tutti|tutte|ora|domani|oggi|ieri|dopodomani|stasera|\p{L}+dì|sabato|domenica|per|meno|tranne|\p{Lu}\p{L}+|\d)(?!\p{L}))/u
+    ~r/(?<=\b[Aa]lle |[Dd]alle |[Dd]elle |ll' |[Dd]all' |lle ore |\b[Oo]re |[Tt]ra le |[Ff]ra le |dopo le |fino le |sono le |erso le |[\s,]e le )(?<hour>[01]?\d|2[0-4])(?:[.:](?<minute>[0-5]\d))?(?![\d:%\/])(?![.,]\d)(?=\s*(?:$|[-–—,.;?!)+])| (?:alle|all'|e|ed|o|a|ad|in|il|l'|del|dal|di|da|fino|con|più|ogni|tutti|tutte|ora|domani|oggi|ieri|dopodomani|stasera|\p{L}+dì|sabato|domenica|per|meno|tranne|\p{Lu}\p{L}+|(?!(?:euro|uova|paia|miglia|migliaia|centinaia|dita|diviso|moltiplicato|elevato|gennaio|febbraio|marzo|maggio|giugno|luglio|agosto)(?!\p{L}))\p{Ll}{3,}(?<=[ao]|ione)|(?<=[.:]\d\d )(?!(?:libbre|once|sterline|tonnellate|volte|aprile|settembre|ottobre|novembre|dicembre)(?!\p{L}))\p{Ll}{4,}(?<=e)|\d)(?!\p{L}))/u
   )
 
   table(:clock_words_mornings, ["mattina", "mattino"])
@@ -1159,6 +1162,9 @@ defmodule Reckon.Language.Italian do
 
   # `dell'anno` is `del` and `anno`, and `fino alle 17` is said as `hasta las 17` is.
   table(:rephrased, [
+    {~r/(?<!\p{L})mezzogiorno (?:solare|vero)(?!\p{L})/iu, "culminazione del sole"},
+    {~r/(?:\d|di mattina|di sera|di notte|pomeriggio|mezzogiorno|mezzanotte)\K in punto(?!\p{L})/iu,
+     ""},
     {~r/(?<!\p{L})lir[ae](?= sterlin[ae](?!\p{L}))/iu, ""},
     # `quando a Tokyo sono le 18 che ore sono a Roma`
     {~r/^\s*(?i:quando) \Ka (\p{Lu}[\p{L} ]*?) (sono le|è l') ?(\d{1,2}(?:[:.]\d\d)?|una)(?!\p{L})/u,
@@ -2035,6 +2041,14 @@ defmodule Reckon.Language.Italian do
   none(:number_signs)
 
   none(:city_names_clock)
+
+  # Cities whose names are words of the language too, with no accents. In small letters
+  # they are the word: `6pm sale`.
+  table(
+    :city_words,
+    ~w(adoni americana anguilla arcangelo augusta aurora bari bello beni bimbo boma braga colina colonia concordia copto coro corona costanza cuneo damasco delta derby diadema divo erode fiume foggia fontana formosa franca lampa latina lilla lima lira magnesia male man manta marchesi mascara merca merlo mesa metro miri mito mobile modesto monaco montero morbi mosca nome paradise parla pasto pili plano ponce porto potenza prato puri regina reno reunion rialto riga riunione rosario saga sale salta salto sano semel serra soma sopore sorriso tanga tanta tarso tema tiro troll turbo valletta van ventura vespasiano vigo) ++
+      ["la riunione", "la banda", "la mecca", "la romana", "la serena"]
+  )
 
   none(:moments_now)
 

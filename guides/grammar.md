@@ -16135,23 +16135,23 @@ nil
 
 ### `sun`
 
-When the sun or the moon rises or sets in a place.
+When the sun or the moon rises or sets in a place, and when the sun is highest.
 
-* `{event}` is a `choice`: `[:sunrise, :sunset, :moonrise, :moonset]`.
+* `{event}` is a `choice`: `[:sunrise, :sunset, :moonrise, :moonset, :solar_noon]`.
 
 * `{date}` is a `date`: `[{2027, 6, 21}]`.
 
-* **English** — where `event` is `:sunrise`, `(sunrise|sunup|dawn) in Tokyo on {date.main}`; where `event` is `:sunset`, `(sunset|sundown) in Tokyo on {date.main}`; where `event` is `:moonrise`, `moonrise in Tokyo on {date.main}`; where `event` is `:moonset`, `moonset in Tokyo on {date.main}`.
+* **English** — where `event` is `:sunrise`, `(sunrise|sunup|dawn) in Tokyo on {date.main}`; where `event` is `:sunset`, `(sunset|sundown) in Tokyo on {date.main}`; where `event` is `:moonrise`, `moonrise in Tokyo on {date.main}`; where `event` is `:moonset`, `moonset in Tokyo on {date.main}`; where `event` is `:solar_noon`, `solar noon in Tokyo on {date.main}`.
 
-* **German** — where `event` is `:sunrise`, `Sonnenaufgang in Tokio am {date.main}`; where `event` is `:sunset`, `Sonnenuntergang in Tokio am {date.main}`; where `event` is `:moonrise`, `Mondaufgang in Tokio am {date.main}`; where `event` is `:moonset`, `Monduntergang in Tokio am {date.main}`.
+* **German** — where `event` is `:sunrise`, `Sonnenaufgang in Tokio am {date.main}`; where `event` is `:sunset`, `Sonnenuntergang in Tokio am {date.main}`; where `event` is `:moonrise`, `Mondaufgang in Tokio am {date.main}`; where `event` is `:moonset`, `Monduntergang in Tokio am {date.main}`; where `event` is `:solar_noon`, `(Sonnenhöchststand|wahrer Mittag) in Tokio am {date.main}`.
 
-* **French** — where `event` is `:sunrise`, `lever (du|de) soleil à Tokyo le {date.main}`; where `event` is `:sunset`, `coucher (du|de) soleil à Tokyo le {date.main}`; where `event` is `:moonrise`, `lever de [la] lune à Tokyo le {date.main}`; where `event` is `:moonset`, `coucher de [la] lune à Tokyo le {date.main}`.
+* **French** — where `event` is `:sunrise`, `lever (du|de) soleil à Tokyo le {date.main}`; where `event` is `:sunset`, `coucher (du|de) soleil à Tokyo le {date.main}`; where `event` is `:moonrise`, `lever de [la] lune à Tokyo le {date.main}`; where `event` is `:moonset`, `coucher de [la] lune à Tokyo le {date.main}`; where `event` is `:solar_noon`, `(midi solaire|midi vrai|culmination du soleil) à Tokyo le {date.main}`.
 
-* **Spanish** — where `event` is `:sunrise`, `(amanecer|salida del sol) en Tokio el {date.main}`; where `event` is `:sunset`, `(atardecer|puesta del sol) en Tokio el {date.main}`; where `event` is `:moonrise`, `salida de la luna en Tokio el {date.main}`; where `event` is `:moonset`, `puesta de la luna en Tokio el {date.main}`.
+* **Spanish** — where `event` is `:sunrise`, `(amanecer|salida del sol) en Tokio el {date.main}`; where `event` is `:sunset`, `(atardecer|puesta del sol) en Tokio el {date.main}`; where `event` is `:moonrise`, `salida de la luna en Tokio el {date.main}`; where `event` is `:moonset`, `puesta de la luna en Tokio el {date.main}`; where `event` is `:solar_noon`, `(mediodía solar|culminación del sol) en Tokio el {date.main}`.
 
-* **Italian** — where `event` is `:sunrise`, `(alba|sorgere del sole) a Tokyo {date.il}`; where `event` is `:sunset`, `(tramonto|tramonto del sole) a Tokyo {date.il}`; where `event` is `:moonrise`, `(sorgere|levata) della luna a Tokyo {date.il}`; where `event` is `:moonset`, `tramonto della luna a Tokyo {date.il}`.
+* **Italian** — where `event` is `:sunrise`, `(alba|sorgere del sole) a Tokyo {date.il}`; where `event` is `:sunset`, `(tramonto|tramonto del sole) a Tokyo {date.il}`; where `event` is `:moonrise`, `(sorgere|levata) della luna a Tokyo {date.il}`; where `event` is `:moonset`, `tramonto della luna a Tokyo {date.il}`; where `event` is `:solar_noon`, `(mezzogiorno solare|culminazione del sole) a Tokyo {date.il}`.
 
-* **Japanese** — where `event` is `:sunrise`, `{date.main} 東京[の]日の出`; where `event` is `:sunset`, `{date.main} 東京[の](日の入り|日没)`; where `event` is `:moonrise`, `{date.main} 東京[の]月の出`; where `event` is `:moonset`, `{date.main} 東京[の]月の入り`.
+* **Japanese** — where `event` is `:sunrise`, `{date.main} 東京[の]日の出`; where `event` is `:sunset`, `{date.main} 東京[の](日の入り|日没)`; where `event` is `:moonrise`, `{date.main} 東京[の]月の出`; where `event` is `:moonset`, `{date.main} 東京[の]月の入り`; where `event` is `:solar_noon`, `{date.main} 東京[の]南中`.
 
 ```elixir
 {:sky, {:slot, :event}, {:slot, :date}, "Asia/Tokyo"}

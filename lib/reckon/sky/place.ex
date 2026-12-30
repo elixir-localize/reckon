@@ -18,11 +18,11 @@ defmodule Reckon.Sky.Place do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Almanac.{Cities, Places}
+  alias Almanac.{Cities, Name, Places}
   alias Localize.SupplementalData
   alias Localize.Territory
   alias Localize.Territory.Subdivision
-  alias Reckon.{Locales, Said, Token}
+  alias Reckon.{Language, Locales, Said, Token}
   alias Reckon.Sky.Home
   alias Reckon.Temporal.Zones
 
@@ -112,6 +112,17 @@ defmodule Reckon.Sky.Place do
     |> first_kind()
     |> nearest_home(home)
     |> only(name, locale)
+  end
+
+  @doc false
+  # Whether a name is a city's with no capital to say so: `birmingham`, and not `reading`,
+  # which is a word that is a city as well. The code of an airport has its capitals, since
+  # `sin` and `ist` are words.
+  @spec without_capital?(String.t(), Locales.tag()) :: boolean()
+  def without_capital?(name, locale) do
+    not match?({:unknown, _name}, city(name, locale, nil)) and
+      not Enum.any?(every_city(name, locale), &(&1.kind == :airport)) and
+      not Language.word?(:city_words, Name.fold(name), locale)
   end
 
   # Those of the reader's country alone where it is known, and else those first, since the

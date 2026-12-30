@@ -170,6 +170,11 @@ defmodule Reckon.Sky.Beside do
     end
   end
 
+  # The full moon in Berlin is as far off as it is anywhere.
+  defp of_event({:ok, {:convert, {:sky, _event, _day, _zone} = sky, {:zone, _there}}}, slots) do
+    of_event({:ok, sky}, slots)
+  end
+
   defp of_event({:error, _reason} = refused, _slots) do
     refused
   end
@@ -197,7 +202,7 @@ defmodule Reckon.Sky.Beside do
   end
 
   defp clock?(event) do
-    event in [:sunrise, :sunset, :moonrise, :moonset]
+    event in [:sunrise, :sunset, :moonrise, :moonset, :solar_noon]
   end
 
   defp side(:before) do

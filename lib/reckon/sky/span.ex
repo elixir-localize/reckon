@@ -13,7 +13,7 @@ defmodule Reckon.Sky.Span do
   alias Reckon.Sky.{Beside, Side}
   alias Reckon.Tree.Build
 
-  @rises_and_sets [:sunrise, :sunset, :moonrise, :moonset]
+  @rises_and_sets [:sunrise, :sunset, :moonrise, :moonset, :solar_noon]
 
   # `sunrise and sunset` alone asks for both.
   @both Language.words(:span_both)

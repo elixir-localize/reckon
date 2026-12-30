@@ -160,7 +160,7 @@ defmodule Reckon.Tree do
   * `{:finance, kind, amounts}` is a loan or a deposit.
 
   * `{:sky, event, day, zone}` is when the sun or the moon rises or sets, what the
-    moon looks like, how much `:daylight` there is, or when the moon is next or
+    moon looks like, how much `:daylight` there is, when the sun is highest, `:solar_noon`, or when the moon is next or
     was last at a phase, `:next_full_moon`. The day and the zone are `nil` where the line has none,
     and the day of `next sunset` is `:next`.
     A city that no time zone is named for is `{:point, {longitude, latitude}, zone}`.
@@ -180,7 +180,15 @@ defmodule Reckon.Tree do
   @proportions [:of, :on, :off]
   @periods [:day, :week, :weekend, :month, :quarter, :year]
   @comparisons [:percent_of, :percent_off, :percent_more, :percent_less]
-  @events [:sunrise, :sunset, :moonrise, :moonset, :moon_phase, :daylight | Phases.events()]
+  @events [
+    :sunrise,
+    :sunset,
+    :moonrise,
+    :moonset,
+    :solar_noon,
+    :moon_phase,
+    :daylight | Phases.events()
+  ]
   @aggregates [:sum, :average, :median, :minimum, :maximum]
   @sides [:coming, :next, :last]
   @moments [

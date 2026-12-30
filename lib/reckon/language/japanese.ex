@@ -283,6 +283,7 @@ defmodule Reckon.Language.Japanese do
     sunset: ["日の入り", "日の入", "日没"],
     moonrise: ["月の出"],
     moonset: ["月の入り", "月の入", "月没"],
+    solar_noon: ["南中", "太陽の南中"],
     moon_phase: ["月相", "月の満ち欠け"],
     daylight: ["昼の長さ", "日の長さ"]
   })
@@ -1807,6 +1808,8 @@ defmodule Reckon.Language.Japanese do
   none(:one_and_people)
 
   none(:number_signs)
+
+  none(:city_words)
 
   none(:city_names_clock)
 

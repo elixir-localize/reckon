@@ -280,6 +280,7 @@ defmodule Reckon.Language.French do
     sunset: ["coucher du soleil", "coucher de soleil", "crépuscule"],
     moonrise: ["lever de la lune", "lever de lune"],
     moonset: ["coucher de la lune", "coucher de lune"],
+    solar_noon: ["culmination du soleil"],
     moon_phase: ["phase de la lune", "phase lunaire"],
     daylight: ["durée du jour", "heures de jour", "heures de lumière"]
   })
@@ -1095,6 +1096,19 @@ defmodule Reckon.Language.French do
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    {~r/(?<!\p{L})midi (?:solaire|vrai)(?!\p{L})/iu, "culmination du soleil"},
+    # `heure d'Athènes`
+    {~r/(?<!\p{L})heure \Kd['’](?=(?!été|hiver)\p{L})/u, "de "},
+    # `18h, heure de New York demain` is the hour there.
+    {~r/(?<=\dh|\d h|h\d\d|:\d\d|demain),? heure (?:de |d['’])(?=\p{Lu})/u, " à "},
+    {~r/(?<!\p{L})(?:après|avant) \d{1,2}\K heures(?=\s*(?:$|[,.;?!)+-])| (?:à|le|demain|hier|aujourd)(?!\p{L}))/iu,
+     "h"},
+    # `18h dîner` is an hour, and `2h réunion` may be how long it is.
+    {~r/(?<![\p{L}\p{N}.,:])(1[3-9]|2[0-3]) ?h (?=(?:dîner|déjeuner|goûter|apéro|souper|réunion|rendez-vous|rdv|cours|concert|spectacle|film)(?!\p{L}))/iu,
+     "\\1:00 "},
+    # `18h pile` is no length.
+    {~r/(?<![\p{L}\p{N}.,:])(\d{1,2}) ?h pile(?!\p{L})/iu, "\\1:00"},
+    {~r/(?<![\p{L}\p{N}.,:])(\d{1,2}) ?[h:] ?(\d\d) pile(?!\p{L})/iu, "\\1:\\2"},
     {~r/combien \Kd['’](?=euros(?!\p{L}))/iu, "de "},
     # `le 15 du mois` is that day of it.
     {~r/^\s*le \d{1,2}\K(?= du mois(?!\p{L}))/iu, "e jour"},
@@ -1861,6 +1875,14 @@ defmodule Reckon.Language.French do
   table(:number_signs, ~w(n° nº n.))
 
   none(:city_names_clock)
+
+  # Cities whose names are words of the language too, with no accents. In small letters
+  # they are the word: `6pm surprise`.
+  table(
+    :city_words,
+    ~w(americana assis badin baise balsas bam blanc boise bordeaux breves bristol brusque canton capas carrefour center centurion chaman cocos damas delta derby erode ganja genes gent grenade hub lampa lens lima lira londres man mascara mati messine metairie metro mobile muscat natal nome oral orange palma parme pau phoenix plaisance ponce providence reno reunion roseau rosette ruse saga sale sari sens sour sur surate surprise tarse timon tours trente troll turbo valence van vienne) ++
+      ["la reunion", "la banda", "la victoria"]
+  )
 
   none(:moments_now)
 

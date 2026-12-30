@@ -496,6 +496,111 @@ noon
   it le 18 di Berlino a Tokyo ; le 18 ora di Berlino a Tokyo
   ja ベルリンの18時を東京で
 
+noon in Munich
+  de Mittag in München ; um Mittag in München
+  fr midi à Munich
+  es mediodía en Múnich
+  it mezzogiorno a Monaco di Baviera
+  ja ミュンヘンの正午
+
+when it's 6pm in Munich what time is it in Tokyo
+  de wenn es in München 18 Uhr ist, wie viel Uhr ist es in Tokio
+  fr quand il est 18h à Munich, quelle heure est-il à Tokyo
+  es cuando son las 18:00 en Múnich qué hora es en Tokio ; cuando son las 18 en Múnich qué hora es en Tokio
+  it quando a Monaco di Baviera sono le 18 che ore sono a Tokyo
+  ja ミュンヘンが18時のとき東京は何時
+
+6pm in Munich
+  de 18 Uhr in München ; um 18 Uhr in München
+  fr 18h à Munich ; 18h heure de Munich
+  es 18:00 en Múnich ; a las 18 en Múnich
+  it alle 18 a Monaco di Baviera
+  ja ミュンヘン時間18時
+
+solar noon in Munich
+  de Sonnenhöchststand in München ; wahrer Mittag in München
+  fr midi solaire à Munich ; culmination du soleil à Munich
+  es mediodía solar en Múnich
+  it mezzogiorno solare a Monaco di Baviera
+  ja ミュンヘンの南中
+
+full moon in Berlin
+  de Vollmond in Berlin
+  fr pleine lune à Berlin
+  es luna llena en Berlín
+  it luna piena a Berlino
+  ja ベルリンの満月
+
+hours between 9am and 5pm
+  de Stunden zwischen 9 Uhr und 17 Uhr
+  fr heures entre 9h et 17h
+  es horas entre las 9 y las 17 ; horas entre las 9:00 y las 17:00
+  it ore tra le 9 e le 17
+  ja - is said as a length
+
+meeting at 9am and dinner at 6pm
+  de Treffen um 9 Uhr und Abendessen um 18 Uhr
+  fr réunion à 9h et dîner à 18h
+  es reunión a las 9 y cena a las 18
+  it riunione alle 9 e cena alle 18
+  ja 会議9時と夕食18時
+
+meeting at 9am and dinner at 6pm tomorrow
+  de Treffen um 9 Uhr und Abendessen um 18 Uhr morgen
+  fr réunion à 9h et dîner à 18h demain
+  es reunión a las 9 y cena a las 18 mañana
+  it riunione alle 9 e cena alle 18 domani
+  ja 明日会議9時と夕食18時
+
+every Monday 9 to 17
+  de jeden Montag 9 bis 17 ; montags von 9 bis 17
+  fr tous les lundis de 9 à 17
+  es todos los lunes de 9 a 17 ; los lunes de 9 a 17
+  it ogni lunedì da 9 a 17
+  ja 毎週月曜日9時から17時
+
+tomorrow from 9 to 17
+  de morgen von 9 bis 17
+  fr demain de 9 à 17
+  es mañana de 9 a 17
+  it domani da 9 a 17
+  ja 明日9時から17時
+
+every Monday at 9am and 5pm
+  de montags um 9 Uhr und 17 Uhr
+  fr les lundis à 9h et 17h
+  es los lunes a las 9 y a las 17
+  it tutti i lunedì alle 9 e alle 17
+  ja 毎週月曜日9時と17時
+
+gym every Monday at 9am
+  de Training montags um 9 Uhr
+  fr sport les lundis à 9h
+  es gimnasio los lunes a las 9
+  it palestra tutti i lunedì alle 9
+  ja - says the day first
+
+sunset Munich
+  de Sonnenuntergang München ; München Sonnenuntergang
+  fr coucher du soleil Munich
+  es puesta de sol Múnich
+  it tramonto Monaco di Baviera
+  ja ミュンヘンの日の入り
+
+time in Munich
+  de Uhrzeit in München
+  fr heure à Munich ; heure de Munich
+  es hora en Múnich ; hora de Múnich
+  it ora a Monaco di Baviera ; ora di Monaco di Baviera
+  ja ミュンヘンの時刻
+
+6pm meeting
+  de 18 Uhr Treffen ; um 18 Besprechung
+  fr 18:00 réunion ; 18h réunion
+  es 18:00 reunión ; a las 18 reunión
+  it 18:00 riunione ; alle 18 riunione
+  ja 18時に会議
+
 time in Tokyo
   de Uhrzeit in Tokio ; wie spät ist es in Tokio
   fr heure à Tokyo ; quelle heure est-il à Tokyo

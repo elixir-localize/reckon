@@ -257,6 +257,7 @@ defmodule Reckon.Language.Spanish do
     sunset: ["atardecer", "puesta del sol", "puesta de sol", "ocaso", "anochecer"],
     moonrise: ["salida de la luna"],
     moonset: ["puesta de la luna"],
+    solar_noon: ["culminación del sol"],
     moon_phase: ["fase lunar", "fase de la luna"],
     daylight: ["duración del día", "horas de luz"]
   })
@@ -703,7 +704,14 @@ defmodule Reckon.Language.Spanish do
   none(:clock_words_before_count)
   none(:clock_words_before_tomorrow)
 
-  none(:clock_words_bare_hours)
+  # `a las 18` and `a las 18 cena`, and not `a las 18 personas`: no more than one of a
+  # thing has an `s`. Only one hour has `a la`, and `2 elevado a
+  # la 3` is a power. In `de las 9 a las 18` both are hours.
+  table(
+    :clock_words_bare_hours,
+    ~r/(?:(?<=\b[Aa] las )|(?<=\b[Hh]asta las )|(?<=\b[Ss]on las )|(?<=\b[Ee]s la )(?=1(?!\d))|(?:(?<=\b[Dd]e las )|(?<=\b[Dd]esde las ))(?=\d{1,2}(?:\.\d\d)? (?:a|hasta) las \d)|(?<=\b[Aa] la )(?<!elevado a la )(?<!elevada a la )(?<!\d a la )(?=1(?!\d)))(?<hour>[01]?\d|2[0-4])(?:\.(?<minute>[0-5]\d))?(?![\d:%\/])(?![.,]\d)(?=\s*(?:$|[-–—,.;?!)+])| (?:a|al|en|el|la|de la|del|y|hasta|hoy|mañana|ayer|pasado|cada|todos|todas|los|para|por la|más|menos|excepto|salvo|lunes|martes|miércoles|jueves|viernes|sábado|domingo|\p{Lu}\p{L}+|(?!(?:mil|cien|por|entre|elevado|multiplicado|dividido|hora|minuto)(?!\p{L}))\p{Ll}{3,}(?<!s)|\d)(?!\p{L}))/u
+  )
+
   table(:clock_words_mornings, ["mañana"])
   table(:clock_words_afternoons, ["tarde"])
   table(:clock_words_late, ["noche"])
@@ -1081,6 +1089,7 @@ defmodule Reckon.Language.Spanish do
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    {~r/(?<!\p{L})(?:mediodía|mediodia) solar(?!\p{L})/iu, "culminación del sol"},
     # `el 15 del mes` is that day of it.
     {~r/^\s*el \d{1,2}\K(?= del mes(?!\p{L}))/iu, "º día"},
     {~r/¿/u, ""},
@@ -1089,10 +1098,34 @@ defmodule Reckon.Language.Spanish do
     {~r/(?:€|euros?|\$) \Ksemanales(?!\p{L})/iu, "por semana"},
     {~r/(?:€|euros?|\$) \Kmensuales(?!\p{L})/iu, "por mes"},
     {~r/(?:€|euros?|\$) \Kanuales(?!\p{L})/iu, "por año"},
+    # `a las 9 mañana` is tomorrow, and `a las 9 de la mañana` is a morning.
+    {~r/(?<![\p{L}\d])(?<!\d )(a las? \d{1,2}(?:[:.]\d\d)?) mañana(?!\p{L}| por)/iu,
+     "mañana \\1"},
+    {~r/(?:\d|\dh|\d h|horas|la mañana|la tarde|la noche)\K en punto(?!\p{L})/iu, ""},
+    # `a las 9 hora de Tokio` and `a las 9 de Tokio` are there.
+    {~r/(?:(?<!\p{L})a las? \d{1,2}|(?<!\d)\d{1,2}:\d\d)\K(?: hora)? de(?= (?!Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre|Lunes|Martes|Mi[eé]rcoles|Jueves|Viernes|S[aá]bado|Domingo|Año|Navidad|Nochebuena|Nochevieja|Pascua|Pentecostés|Epifanía|Reyes|San Valentín|Halloween|Todos)\p{Lu})/u,
+     " en"},
+    {~r/(?<!\p{L})a las? \d{1,2}(?::\d\d)? \Kpor(?= la (?:mañana|tarde|noche)(?!\p{L}))/iu, "de"},
+    {~r/(?<!\p{L})(?:antes de|después de|hasta) las? \d{1,2}\K ?h(?:oras)?(?=\s*(?:$|[,.;?!)+-])| (?:a|al|en|el|del|y|hoy|mañana|ayer|todos|los)(?!\p{L}))/iu,
+     ":00"},
+    {~r/(?<!\p{L})(?:antes de|después de) las? (?:1[3-9]|2[0-4])\K(?=\s*(?:$|[,.;?!)+-])| (?:al|en|el|del|y|hoy|mañana|ayer|todos|los)(?!\p{L}))/iu,
+     ":00"},
+    {~r/(?<!\p{L})entre las? \d{1,2}\K(?= y las? \d{1,2}(?![\d.,]| (?!menos)\p{Ll}*s(?!\p{L})))/iu,
+     ":00"},
+    {~r/(?<!\p{L})entre las? \d{1,2}(?::\d\d)? y las? \d{1,2}\K(?![\d:.,]| y | menos | \p{Ll}*s(?!\p{L}))/iu,
+     ":00"},
+    {~r/(?<!\p{L})entre las? \d{1,2} (?:y|menos) (?:media|cuarto|\d{1,2}|diez|veinte|cinco|veinticinco) y las? \d{1,2}\K(?![\d:.,]| y | menos | \p{Ll}*s(?!\p{L}))/iu,
+     ":00"},
+    # `a las 9 de Navidad`
+    {~r/(?<!\p{L})a las? \d{1,2}\K(?= de (?:Año Nuevo|Navidad|Nochebuena|Nochevieja|Pascua|Pentecostés|Epifanía|Halloween)(?!\p{L}))/iu,
+     ":00"},
     # An hour alone, or with a place after it.
     {~r/^\s*\Klas (\d{1,2})(?=\s*$| en \p{Lu})/u, "\\1:00"},
     # `los lunes a las 9` is of every week, and `un lunes sí y otro no` of every other.
     {~r/^\s*\Klos(?= (?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados|domingos)(?!\p{L}))/iu,
+     "todos los"},
+    # `gimnasio los lunes a las 9`
+    {~r/^\s*(?!(?:todos|cada|entre|de|desde|hasta|para|antes|después|excepto|salvo|menos|sin|los|días?|cu[aá]ntos)(?!\p{L}))\p{L}{3,} \Klos(?= (?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados|domingos)(?!\p{L}))/iu,
      "todos los"},
     {~r/(?<!\p{L})un (\p{L}+) sí y otro no(?!\p{L})/iu, "cada 2 \\1"},
     {~r/(?<!\p{L})(primer|segund)a mitad(?= (?:del año |del? )?\d{4}(?!\d))/iu, "\\1o semestre"},
@@ -1170,7 +1203,7 @@ defmodule Reckon.Language.Spanish do
 
   table(
     :month_day_spans_spans,
-    ~r/^\s*(?:cada mes|todos los meses)(?<span> del (?<first>\d{1,2}) al (?<last>\d{1,2}))(?=[\s.?!]*$)/iu
+    ~r/^\s*(?:cada mes|todos los meses)(?<span> del? (?<first>\d{1,2}) al? (?<last>\d{1,2}))(?=[\s.?!]*$)/iu
   )
 
   # Reckon.Tokenizer.OperatorWords
@@ -1877,6 +1910,51 @@ defmodule Reckon.Language.Spanish do
   table(:number_signs, ~w(n.º nº))
 
   none(:city_names_clock)
+
+  # Cities whose names are words of the language too, with no accents. In small letters
+  # they are the word: `6pm pasto`.
+  table(
+    :city_words,
+    ~w(adama agra amara amarillo americana anda angeles anguila arad arar araras armenia augusta aurora bahia balsas barinas bata bello braga breves bristol brujas buenaventura bufalo burgas calabozo callao candelaria canoas canton capas cayena central centurion chaman chico chita cocos colina colonia concepcion concordia consolacion coro corona coronel corrientes cuenca delicias delta derby diadema divo encarnacion ensenada escondido esmeraldas fontana fortaleza franca fresno gabela gallegos garua ginebra goma gorja granada guagua hincha lagarto lagos lampa latina leon libertad lima lira manta manzanillo mascara matamoros matanzas merca mesa metro milagro mito mobile modesto monteria montero morales moreno natal norman oral palma palmas parla pasto patos pelotas pergamino pescara pisco plano posadas pueblo quena resistencia reunion rio rosario saga sale salinas salta salto salvador sano santos seto soledad soma sumida sur tabaco tanga tanta tanza taza tema tete timon tiro toda trinidad troll turbo van ventura victoria) ++
+      [
+        "la reunion",
+        "cabo frio",
+        "dos hermanas",
+        "el alto",
+        "el cajon",
+        "el limon",
+        "el monte",
+        "el paso",
+        "el progreso",
+        "el pueblito",
+        "el tambo",
+        "el tigre",
+        "el vigia",
+        "la asuncion",
+        "la banda",
+        "la ceiba",
+        "la libertad",
+        "la plata",
+        "la serena",
+        "la vega",
+        "la victoria",
+        "las cruces",
+        "las cumbres",
+        "las palmas",
+        "las tunas",
+        "las vegas",
+        "los angeles",
+        "monte grande",
+        "ojo de agua",
+        "palo negro",
+        "piedras negras",
+        "pueblo nuevo",
+        "puente alto",
+        "punta de mata",
+        "punto fijo",
+        "villa nueva"
+      ]
+  )
 
   none(:moments_now)
 

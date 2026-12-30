@@ -30,6 +30,7 @@ defmodule Reckon.Language.Tables do
     :moments_now,
     # After a city whose clock is meant.
     :city_names_clock,
+    :city_words,
     # Before the number of a thing.
     :number_signs,
     # A noun whose plural is another word.

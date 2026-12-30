@@ -20,6 +20,9 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
   @days Language.words(:habits_days)
 
+  # What says more of the days than what is done on them.
+  @told [:habits_over, :habits_coming, :habits_at, :habits_on]
+
   @links Language.words(:link_and) ++ ~w(,)
   @month_links Language.words(:link_and_or) ++ ~w(,)
 
@@ -49,16 +52,43 @@ defmodule Reckon.Temporal.Recurrence.Habits do
     if Language.has?(:habits_every, language) do
       context = %{language: language, locale: locale}
 
-      tokens
-      |> day_of_month(context)
-      |> daily(context)
-      |> upcoming(context)
-      |> workdays(context)
-      |> adverb(context)
-      |> arranged(context)
+      after_remark(tokens, in_order(tokens, context), context)
     else
       workdays_by_particles(tokens, language)
     end
+  end
+
+  defp in_order(tokens, context) do
+    tokens
+    |> day_of_month(context)
+    |> daily(context)
+    |> upcoming(context)
+    |> workdays(context)
+    |> adverb(context)
+    |> arranged(context)
+  end
+
+  # `gym Mondays at 9am`, where a time says that it is no prose.
+  defp after_remark([%Token{kind: :word, said: nil} = remark | rest] = tokens, tokens, context) do
+    if remark?(remark, context) and Enum.any?(rest, &is_map_key(fields(&1), :hour)) do
+      case after_remark(rest, in_order(rest, context), context) do
+        ^rest -> tokens
+        arranged -> [remark | arranged]
+      end
+    else
+      tokens
+    end
+  end
+
+  defp after_remark(_tokens, arranged, _context) do
+    arranged
+  end
+
+  defp remark?(token, context) do
+    spoken = spoken(token)
+
+    spoken =~ ~r/^\p{L}{2}/u and Lexicon.role(spoken, context.locale) == :error and
+      not Enum.any?(@told, &Language.word?(&1, spoken, context.locale))
   end
 
   # `el día 1 de cada mes`
@@ -411,6 +441,7 @@ defmodule Reckon.Temporal.Recurrence.Habits do
       |> Lasting.counts_apart(context.locale)
       |> uncounted(context)
       |> months_in_one()
+      |> hours_in_one(context)
 
     case without_hour(rest, context.locale) do
       {:ok, rest} -> bounding?(rest, context) or bounds_alone?(rest, context)
@@ -446,6 +477,25 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
   defp months_in_one(tokens) do
     tokens
+  end
+
+  # `Mondays at 9am and 5pm`, `montags um 9 Uhr und um 17 Uhr`
+  defp hours_in_one([%Token{value: %{hour: _hour}} = hour, %Token{} = link | rest], context) do
+    next = Enum.drop_while(rest, &Language.word?(:habits_at, spoken(&1), context.locale))
+
+    if spoken(link) in @links and match?([%Token{value: %{hour: _next}} | _], next) do
+      hours_in_one(next, context)
+    else
+      [hour, link | hours_in_one(rest, context)]
+    end
+  end
+
+  defp hours_in_one([token | rest], context) do
+    [token | hours_in_one(rest, context)]
+  end
+
+  defp hours_in_one([], _context) do
+    []
   end
 
   defp month?(%Token{kind: :temporal, value: %{month: _month} = fields}) do

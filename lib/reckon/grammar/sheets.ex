@@ -110,9 +110,9 @@ defmodule Reckon.Grammar.Sheets do
     [
       %{
         name: :sun,
-        means: "when the sun or the moon rises or sets in a place",
+        means: "when the sun or the moon rises or sets in a place, and when the sun is highest",
         slots: [
-          event: {:choice, [:sunrise, :sunset, :moonrise, :moonset]},
+          event: {:choice, [:sunrise, :sunset, :moonrise, :moonset, :solar_noon]},
           date: {:date, [{2027, 6, 21}]}
         ],
         said: %{
@@ -120,37 +120,46 @@ defmodule Reckon.Grammar.Sheets do
             {[event: :sunrise], ["(sunrise|sunup|dawn) in Tokyo on {date.main}"]},
             {[event: :sunset], ["(sunset|sundown) in Tokyo on {date.main}"]},
             {[event: :moonrise], ["moonrise in Tokyo on {date.main}"]},
-            {[event: :moonset], ["moonset in Tokyo on {date.main}"]}
+            {[event: :moonset], ["moonset in Tokyo on {date.main}"]},
+            {[event: :solar_noon], ["solar noon in Tokyo on {date.main}"]}
           ],
           de: [
             {[event: :sunrise], ["Sonnenaufgang in Tokio am {date.main}"]},
             {[event: :sunset], ["Sonnenuntergang in Tokio am {date.main}"]},
             {[event: :moonrise], ["Mondaufgang in Tokio am {date.main}"]},
-            {[event: :moonset], ["Monduntergang in Tokio am {date.main}"]}
+            {[event: :moonset], ["Monduntergang in Tokio am {date.main}"]},
+            {[event: :solar_noon], ["(Sonnenhöchststand|wahrer Mittag) in Tokio am {date.main}"]}
           ],
           fr: [
             {[event: :sunrise], ["lever (du|de) soleil à Tokyo le {date.main}"]},
             {[event: :sunset], ["coucher (du|de) soleil à Tokyo le {date.main}"]},
             {[event: :moonrise], ["lever de [la] lune à Tokyo le {date.main}"]},
-            {[event: :moonset], ["coucher de [la] lune à Tokyo le {date.main}"]}
+            {[event: :moonset], ["coucher de [la] lune à Tokyo le {date.main}"]},
+            {[event: :solar_noon],
+             ["(midi solaire|midi vrai|culmination du soleil) à Tokyo le {date.main}"]}
           ],
           it: [
             {[event: :sunrise], ["(alba|sorgere del sole) a Tokyo {date.il}"]},
             {[event: :sunset], ["(tramonto|tramonto del sole) a Tokyo {date.il}"]},
             {[event: :moonrise], ["(sorgere|levata) della luna a Tokyo {date.il}"]},
-            {[event: :moonset], ["tramonto della luna a Tokyo {date.il}"]}
+            {[event: :moonset], ["tramonto della luna a Tokyo {date.il}"]},
+            {[event: :solar_noon],
+             ["(mezzogiorno solare|culminazione del sole) a Tokyo {date.il}"]}
           ],
           es: [
             {[event: :sunrise], ["(amanecer|salida del sol) en Tokio el {date.main}"]},
             {[event: :sunset], ["(atardecer|puesta del sol) en Tokio el {date.main}"]},
             {[event: :moonrise], ["salida de la luna en Tokio el {date.main}"]},
-            {[event: :moonset], ["puesta de la luna en Tokio el {date.main}"]}
+            {[event: :moonset], ["puesta de la luna en Tokio el {date.main}"]},
+            {[event: :solar_noon],
+             ["(mediodía solar|culminación del sol) en Tokio el {date.main}"]}
           ],
           ja: [
             {[event: :sunrise], ["{date.main} 東京[の]日の出"]},
             {[event: :sunset], ["{date.main} 東京[の](日の入り|日没)"]},
             {[event: :moonrise], ["{date.main} 東京[の]月の出"]},
-            {[event: :moonset], ["{date.main} 東京[の]月の入り"]}
+            {[event: :moonset], ["{date.main} 東京[の]月の入り"]},
+            {[event: :solar_noon], ["{date.main} 東京[の]南中"]}
           ]
         },
         tree: {:sky, {:slot, :event}, {:slot, :date}, "Asia/Tokyo"}

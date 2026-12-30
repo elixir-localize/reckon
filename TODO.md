@@ -18,6 +18,14 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **Hours and repeats that lost a part** — `every Monday 9 to 5`, `gym Mondays at 9am`, `hours between 9am and 5pm`, two events on a line, solar noon and a full moon in a place. 2026-12-30.
+
+* [x] **Hours that were numbers, and a meeting that was an island** — `alle 18 cena`, `um 18`, `dalle 9 alle 18 domani` and `18:00 réunion`. 2026-12-30.
+
+* [x] **Places and hours that were refused** — two clocks and a sunset in a city that no zone is named for, `ora di Palermo`, `a las 18 en Valencia` and `mittag in Berlin` are read. 2026-12-30.
+
+* [x] **A city in small letters after an hour** — `6pm birmingham in Tokyo`, `ore 18 palermo`. 2026-12-30.
+
 * [x] **A city is of the reader's own country** — where several share a name, by the time zone or the region of the locale. 2026-12-30.
 
 * [x] **The language of a line is detected** — where no locale is given, and a locale that is not read is an error. 2026-12-30.

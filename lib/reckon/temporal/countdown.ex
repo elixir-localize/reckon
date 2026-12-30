@@ -30,7 +30,7 @@ defmodule Reckon.Temporal.Countdown do
   # `日数` is the number of days.
   @numbers_of Language.entries(:countdown_numbers_of)
 
-  @clock_events [:sunrise, :sunset, :moonrise, :moonset]
+  @clock_events [:sunrise, :sunset, :moonrise, :moonset, :solar_noon]
 
   @whole_days ["year", "month", "week", "day", :length]
 

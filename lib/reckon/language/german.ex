@@ -291,6 +291,7 @@ defmodule Reckon.Language.German do
     sunset: ["sonnenuntergang", "abenddämmerung"],
     moonrise: ["mondaufgang"],
     moonset: ["monduntergang"],
+    solar_noon: ["sonnenhöchststand", "sonnenmittag"],
     moon_phase: ["mondphase", "mondphasen"],
     daylight: ["tageslänge", "länge des tages", "stunden tageslicht"]
   })
@@ -1199,13 +1200,19 @@ defmodule Reckon.Language.German do
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    {~r/(?<!\p{L})wahrer Mittag(?!\p{L})/iu, "Sonnenhöchststand"},
+    {~r/^\s*[Uu]m (?:[01]?\d|2[0-4])\K(?= (?:Frühstück|Mittagessen|Abendessen|Abendbrot|Kaffee|Treffen|Termin|Meeting|Besprechung|Sitzung|Unterricht|Training|Konzert|Kino|Party|Feier|Anruf|Abfahrt|Ankunft)(?!\p{L}))/u,
+     " Uhr"},
+    # `um 18`, where `um 5 erhöhen` is an amount.
+    {~r/^\s*[Uu]m (?:[01]?\d|2[0-4])\K(?=\s*$| in \p{Lu})/u, " Uhr"},
     # So much for each hour, day, week, month or year, said with one word.
     {~r/(?:€|euro|\$) \Kstündlich(?!\p{L})/iu, "pro Stunde"},
     {~r/(?:€|euro|\$) \Ktäglich(?!\p{L})/iu, "pro Tag"},
     {~r/(?:€|euro|\$) \Kwöchentlich(?!\p{L})/iu, "pro Woche"},
     {~r/(?:€|euro|\$) \Kmonatlich(?!\p{L})/iu, "pro Monat"},
     {~r/(?:€|euro|\$) \Kjährlich(?!\p{L})/iu, "pro Jahr"},
-    {~r/^\s*\KMittag(?=\s*$| in \p{Lu})/u, "12 Uhr"},
+    {~r/^\s*\K(?:[Uu]m )?[Mm]ittag(?=\s*$| in (?!(?:der|dem|den|die|das|eine[rmn]?|ein)\s)\p{L}| \p{Lu}[\p{L} ]+ in \p{L})/u,
+     "12 Uhr"},
     {~r/^\s*\Knächste(?= (?:\d{1,2}|zwei|drei|vier|fünf|sechs) \p{L}+tage\s*$)/iu,
      "die nächsten"},
     {~r/(?:erste|zweite)n? \KHälfte(?= (?:des Jahres |von )?\d{4}(?!\d))/iu, "Halbjahr"},
@@ -2005,6 +2012,13 @@ defmodule Reckon.Language.German do
   none(:number_signs)
 
   none(:city_names_clock)
+
+  # Cities whose names are words of the language too, with no accents. In small letters
+  # they are the word: `6pm essen`.
+  table(
+    :city_words,
+    ~w(baden bam bergen bose center delta essen hagen halle hub kiel klang leiden man mang mobile nice oral orange posen resolute rosetta russe sale siegen singen split troll ulm van worms)
+  )
 
   none(:moments_now)
 

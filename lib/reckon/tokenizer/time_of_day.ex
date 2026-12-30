@@ -37,10 +37,16 @@ defmodule Reckon.Tokenizer.TimeOfDay do
     |> words(nil, List.flatten(phrases))
     |> join_times(%{
       phrases: phrases,
+      to: phrases_to(phrases, Language.get(:times_of_day_to, Locales.language(lexicon), [])),
       openings: Lexicon.range_openings(lexicon),
       on: Lexicon.on_day(lexicon),
       articles: Lexicon.date_articles(lexicon)
     })
+  end
+
+  # Where `at` is said as `to` is, `a las` and `alle`.
+  defp phrases_to(phrases, to) do
+    Enum.filter(phrases, &(hd(&1) in to))
   end
 
   @doc false
@@ -246,7 +252,25 @@ defmodule Reckon.Tokenizer.TimeOfDay do
 
   # `9am to 5pm tomorrow` is on the day from its start, and its end is left a
   # time, which `22:00 to 6:00 tomorrow` has on the day after.
-  defp join_day([from, %Token{value: :to} = to, far | rest], words) do
+  # `de 9:00 a las 18:00 mañana` has two words between them.
+  defp join_day([from | rest] = tokens, words) do
+    case Enum.split(rest, to_length(rest, words.to)) do
+      {[_to | _article] = to, [far | after_far]} -> join_days(from, to, far, after_far, words)
+      _no_range -> join_day_to(from, tl(tokens), words)
+    end
+  end
+
+  defp to_length(rest, phrases) do
+    phrase = Enum.find(phrases, &(opening(rest, &1) == &1))
+
+    cond do
+      phrase -> length(phrase)
+      match?([%Token{value: :to} | _rest], rest) -> 1
+      true -> 0
+    end
+  end
+
+  defp join_days(from, to, far, rest, words) do
     count = day_after(rest, words)
 
     if time?(from) and time?(far) and count > 0 do
@@ -255,18 +279,16 @@ defmodule Reckon.Tokenizer.TimeOfDay do
       source = Enum.map_join([far | covered], " ", & &1.source)
 
       [
-        %{from | value: at(day.value, from.value)},
-        to,
-        Token.covering(Token.new(:temporal, far.value, source), [far | covered])
-        | join_times(rest, words)
+        %{from | value: at(day.value, from.value)}
+        | to ++
+            [
+              Token.covering(Token.new(:temporal, far.value, source), [far | covered])
+              | join_times(rest, words)
+            ]
       ]
     else
-      join_day_to(from, [to, far | rest], words)
+      join_day_to(from, to ++ [far | rest], words)
     end
-  end
-
-  defp join_day([token | rest], words) do
-    join_day_to(token, rest, words)
   end
 
   # `6 PM tomorrow`, `6 PM on June 15, 2026`.

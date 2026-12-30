@@ -1251,6 +1251,14 @@ defmodule Reckon.GrammarCase do
     Astro.moonrise(point, date, time_zone: zone)
   end
 
+  defp in_the_sky(:solar_noon, date, place) do
+    {point, zone} = where(place)
+
+    with {:ok, noon} <- Astro.solar_noon(point, date) do
+      DateTime.shift_zone(noon, zone)
+    end
+  end
+
   defp in_the_sky(:moonset, date, place) do
     {point, zone} = where(place)
 

@@ -80,6 +80,7 @@ defmodule Reckon.Parser do
     Remainders,
     Scales,
     SeveralDays,
+    SeveralEvents,
     SeveralPlaces,
     SeveralPrices,
     SeveralTimes,
@@ -262,12 +263,66 @@ defmodule Reckon.Parser do
         refused
 
       _not_refused ->
-        with {:ok, tree} <- parse_line(tokens, options) do
-          tree
-          |> DayParts.with_hours(Keyword.fetch!(options, :locale))
-          |> sound()
-        end
+        tokens
+        |> parse_sound(options)
+        |> or_events(tokens, options)
     end
+  end
+
+  defp parse_sound(tokens, options) do
+    with {:ok, tree} <- parse_line(tokens, options) do
+      tree
+      |> DayParts.with_hours(Keyword.fetch!(options, :locale))
+      |> sound()
+    end
+  end
+
+  # `meeting at 9am and dinner at 6pm` is two times, and what is done then is a remark.
+  defp or_events({:error, {:unexpected, _source}} = refused, tokens, options) do
+    events(refused, tokens, options)
+  end
+
+  defp or_events({:ok, {:both, _one, _another} = tree} = answer, tokens, options) do
+    if Enum.all?(joined(tree), &time?/1) do
+      events(answer, tokens, options)
+    else
+      answer
+    end
+  end
+
+  defp or_events(answer, _tokens, _options) do
+    answer
+  end
+
+  defp events(answer, tokens, options) do
+    case SeveralEvents.without_words(tokens, Keyword.fetch!(options, :locale)) do
+      {:ok, times} -> times |> parse_sound(options) |> or_refused(answer)
+      :error -> answer
+    end
+  end
+
+  defp joined({:both, one, another}) do
+    joined(one) ++ joined(another)
+  end
+
+  defp joined(node) do
+    [node]
+  end
+
+  defp time?({kind, moment, _place_or_time}) when kind in [:at, :in_zone] do
+    kind == :at or time?(moment)
+  end
+
+  defp time?(node) do
+    match?({:time, _hour, _minute, _second}, node)
+  end
+
+  defp or_refused({:ok, tree}, _refused) do
+    {:ok, tree}
+  end
+
+  defp or_refused(_error, refused) do
+    refused
   end
 
   # A place, a currency or a system of units says what something else is in, and is no

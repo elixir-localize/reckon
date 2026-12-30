@@ -78,7 +78,7 @@ defmodule Reckon.Sky do
   alias Almanac.Cities
   alias Localize.Duration
   alias Reckon.{Lexicon, Locales, Temporal, Token}
-  alias Reckon.Sky.{Beside, Day, Home, Phases, Place, Side, Span, Unread}
+  alias Reckon.Sky.{Adjacent, Beside, Day, Home, Phases, Place, Side, Span, Unread}
   alias Reckon.Temporal.Moment
   alias Reckon.Tree
   alias Reckon.Tree.Build
@@ -91,6 +91,7 @@ defmodule Reckon.Sky do
           | :moonset
           | :moon_phase
           | :daylight
+          | :solar_noon
           | :next_new_moon
           | :next_first_quarter
           | :next_full_moon
@@ -271,6 +272,12 @@ defmodule Reckon.Sky do
 
   defp compute(:moonset, point, date, zone) do
     Astro.moonset(point, date, time_zone: zone)
+  end
+
+  defp compute(:solar_noon, point, date, zone) do
+    with {:ok, noon} <- Astro.solar_noon(point, date) do
+      DateTime.shift_zone(noon, zone)
+    end
   end
 
   # From sunrise to sunset, to the minute, since the middle of a city is no closer
@@ -595,6 +602,31 @@ defmodule Reckon.Sky do
   end
 
   @doc false
+  # How many tokens name the sun or the moon at the head of them, and 0 where none does.
+  @spec event_length([Token.t()], Locales.tag()) :: non_neg_integer()
+  def event_length(tokens, locale) do
+    words = words_of(tokens)
+
+    words
+    |> Lexicon.sky_events(locale)
+    |> Enum.find_value(phase_length(words, locale), fn {_event, form} ->
+      case after_form(words, without_spaces(form)) do
+        {:ok, count} -> count
+        :error -> nil
+      end
+    end)
+  end
+
+  # The fewest words that name a phase, and of which the first is one.
+  defp phase_length(words, locale) do
+    Enum.find(1..length(words)//1, 0, fn count ->
+      [_first | others] = taken = Enum.take(words, count)
+
+      Phases.named?(taken, locale) and not Phases.named?(others, locale)
+    end)
+  end
+
+  @doc false
   # Whether a line says when the sun or the moon does something, and does not only have
   # the word in the name of something else: `sunrise every Monday`, and not `sunrise yoga
   # every Monday`.
@@ -652,7 +684,7 @@ defmodule Reckon.Sky do
 
     if Phases.named?(words, locale) do
       with :error <- beside(tokens, options) do
-        Phases.match(tokens, locale)
+        phase_or_there(tokens, locale)
       end
     else
       :error
@@ -663,6 +695,43 @@ defmodule Reckon.Sky do
     with :error <- beside(tokens, options) do
       asked(event, tokens, options)
     end
+  end
+
+  defp phase_or_there(tokens, locale) do
+    with :error <- Phases.match(tokens, locale) do
+      phase_there(tokens, locale)
+    end
+  end
+
+  # `full moon in Berlin` is when it is anywhere, on the clock there.
+  defp phase_there(tokens, locale) do
+    with {%Token{value: %{name: zone}}, others} <- only_place(tokens),
+         {:ok, event} <- Phases.match(others, locale) do
+      {:ok, {:convert, event, {:zone, zone}}}
+    end
+  end
+
+  defp only_place(tokens) do
+    case Enum.split_while(tokens, &(&1.kind != :zone)) do
+      {before, [%Token{value: %{name: _zone}} = place | rest]} ->
+        if match?(%Token{value: value} when value in [:to, :of_reversed], List.last(before)) do
+          {place, Enum.drop(before, -1) ++ rest}
+        else
+          {place, before ++ without_of(rest)}
+        end
+
+      _no_place ->
+        :error
+    end
+  end
+
+  # `ベルリンの満月`
+  defp without_of([%Token{value: :of_reversed} | rest]) do
+    rest
+  end
+
+  defp without_of(tokens) do
+    tokens
   end
 
   defp beside(tokens, options) do
@@ -689,7 +758,8 @@ defmodule Reckon.Sky do
     end
   end
 
-  defp side(event, tokens, locale) when event in [:sunrise, :sunset, :moonrise, :moonset] do
+  defp side(event, tokens, locale)
+       when event in [:sunrise, :sunset, :moonrise, :moonset, :solar_noon] do
     Side.said(tokens, locale)
   end
 
@@ -762,7 +832,8 @@ defmodule Reckon.Sky do
         place
 
       nil ->
-        one_place(tokens, locale, home) ||
+        beside_event(Adjacent.city(tokens, locale, home)) ||
+          one_place(tokens, locale, home) ||
           of_particles(places, Locales.language(locale), locale, home)
     end
   end
@@ -866,6 +937,14 @@ defmodule Reckon.Sky do
       _nothing_after_it ->
         nil
     end
+  end
+
+  defp beside_event({place, _name, _index, _count}) do
+    place
+  end
+
+  defp beside_event(nil) do
+    nil
   end
 
   # `Portland, Nowhere` is no Portland that is known, and `New Salem, North Dakota` is one

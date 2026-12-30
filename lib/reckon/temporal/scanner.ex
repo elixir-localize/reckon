@@ -35,7 +35,7 @@ defmodule Reckon.Temporal.Scanner do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Almanac.{CalendarNames, Cities, Weekdays}
+  alias Almanac.{CalendarNames, Cities, Name, Weekdays}
   alias Calendrical.Japanese
   alias Reckon.{Currency, Language, Lexicon, Locales, Units}
   alias Reckon.Temporal.{PointedTime, TimeRange, Zones}
@@ -749,7 +749,9 @@ defmodule Reckon.Temporal.Scanner do
   # parser of times does not ask. A city that is not the same one in any line is left to
   # `Reckon.Tokenizer.CityNames`, which does.
   defp without_city({:ok, %{time_zone: _zone}} = parsed, source, locale) do
-    if source |> closing_names() |> Enum.any?(&shared_city?(&1, locale)) do
+    names = closing_names(source)
+
+    if Enum.any?(names, &(shared_city?(&1, locale) or word?(&1, locale))) do
       :error
     else
       parsed
@@ -778,6 +780,11 @@ defmodule Reckon.Temporal.Scanner do
 
   defp shared_city?(name, locale) do
     match?({:ok, _zone}, Cities.resolve(name, locale)) and Zones.resolve(name, locale) == :error
+  end
+
+  # `18:00 réunion` is a meeting, and `18:00 Réunion` the island.
+  defp word?(name, locale) do
+    name == String.downcase(name) and Language.word?(:city_words, Name.fold(name), locale)
   end
 
   defp window_source(text, words, window) do
