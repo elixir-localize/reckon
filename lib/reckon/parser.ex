@@ -444,7 +444,7 @@ defmodule Reckon.Parser do
     with :ok <- SharedCurrencies.check(tokens, variables, locale),
          :ok <- UnknownTargets.check(tokens, variables, locale),
          :ok <- UnreadPeriods.check(tokens, locale),
-         :ok <- CityNames.check(tokens, locale),
+         :ok <- CityNames.check(tokens, options),
          tokens = with_prices(tokens, variables, locale),
          :ok <- numbers_read(UnreadSums.mark(tokens, locale), names),
          :ok <- Kilos.check(tokens, variables),

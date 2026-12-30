@@ -708,7 +708,7 @@ defmodule Reckon.Temporal.ClockWords do
   # `9 heures New York à Tokyo`.
   defp place?([_whole, name], locale) do
     match?({:ok, _zone}, Zones.resolve(name, locale)) or
-      not match?({:unknown, _name}, Place.city(name, locale))
+      not match?({:unknown, _name}, Place.city(name, locale, nil))
   end
 
   defp place?(nil, _locale) do

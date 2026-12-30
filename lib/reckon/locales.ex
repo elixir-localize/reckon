@@ -272,6 +272,19 @@ defmodule Reckon.Locales do
   end
 
   @doc false
+  # The subtags that a locale was written with, up to its first extension: `["en", "GB"]`.
+  @spec stated_subtags(tag()) :: [String.t()]
+  def stated_subtags(%Localize.LanguageTag{canonical_locale_id: id}) when is_binary(id) do
+    id
+    |> String.split("-")
+    |> Enum.take_while(&(String.length(&1) > 1))
+  end
+
+  def stated_subtags(%Localize.LanguageTag{}) do
+    []
+  end
+
+  @doc false
   # The place a locale is of, with no language of its own: `und-CH` for `fr-CH` and
   # `de-CH` alike, with what the locale says of its week, its currency and its units.
   # A tree is run in one, so no answer depends on the language that it was read in.

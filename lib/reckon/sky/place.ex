@@ -12,6 +12,8 @@ defmodule Reckon.Sky.Place do
   #
   # A name that is several cities' is `{:several, name, example}`, and the state or the
   # country beside it says which: `Portland, Oregon`, `Cambridge, MA`, `スペインのグラナダ`.
+  # With neither it is the one in the reader's own country, where that is known and has one:
+  # see `Reckon.Sky.Home`. Where a guess is all there is, the reader is asked.
   # The clock of a city is read here as well, by `Reckon.Tokenizer.CityNames`.
 
   import Reckon.Language, only: [trait?: 2]
@@ -21,6 +23,8 @@ defmodule Reckon.Sky.Place do
   alias Localize.Territory
   alias Localize.Territory.Subdivision
   alias Reckon.{Locales, Said, Token}
+  alias Reckon.Sky.Home
+  alias Reckon.Temporal.Zones
 
   # Degrees within which a city is the one that a zone is named for.
   @near 0.75
@@ -36,33 +40,94 @@ defmodule Reckon.Sky.Place do
 
   @doc false
   # The place that is written as `name`, of which the time zone is known.
-  @spec in_zone(String.t(), String.t(), Locales.tag()) :: t()
-  def in_zone(name, zone, locale) do
-    if name == zone or its_city?(name, zone, locale) do
-      zone
-    else
-      name
-      |> cities(locale)
-      |> Enum.find(&(&1.zone == zone))
-      |> point(name)
+  @spec in_zone(String.t(), String.t(), Locales.tag(), Home.t()) :: t()
+  def in_zone(name, zone, locale, home) do
+    cond do
+      name == zone ->
+        zone
+
+      its_city?(name, zone, locale) ->
+        namesake(zone, name, locale, home) || zone
+
+      true ->
+        city_in_zone(name, zone, locale)
     end
+  end
+
+  defp city_in_zone(name, zone, locale) do
+    name
+    |> cities(locale)
+    |> Enum.find(&(&1.zone == zone))
+    |> point(name)
   end
 
   @doc false
   # The place that is written as `name`, where it is that of one city. `Springfield` is three.
-  @spec named(String.t(), Locales.tag()) :: t()
-  def named(name, locale) do
+  @spec named(String.t(), Locales.tag(), Home.t()) :: t()
+  def named(name, locale, home) do
     case Cities.resolve(name, locale) do
-      {:ok, zone} -> unrivalled(zone, name, locale)
-      :error -> city(name, locale)
+      {:ok, zone} -> of_zone(namesake(zone, name, locale, home), zone, name, locale)
+      :error -> city(name, locale, home)
     end
+  end
+
+  defp of_zone(nil, zone, name, locale) do
+    unrivalled(zone, name, locale)
+  end
+
+  defp of_zone(namesake, _zone, _name, _locale) do
+    namesake
+  end
+
+  # The city of the same name in the reader's own country, where a zone is named for one
+  # abroad. `London` is read as England's in any line, so a reader in Canada is asked,
+  # and `Córdoba` is not, so it is Spain's to a reader there.
+  defp namesake(_zone, _name, _locale, nil) do
+    nil
+  end
+
+  defp namesake(zone, name, locale, {certainty, country}) do
+    cities = every_city(name, locale)
+    own = in_country(cities, country)
+    famous? = match?({:ok, _zone}, Zones.resolve(name, locale))
+
+    cond do
+      Enum.empty?(own) or Enum.any?(own, &near?(&1, zone)) -> nil
+      certainty == :known and not famous? -> only(first_kind(own), name, locale)
+      certainty == :known or not famous? -> several(own ++ (cities -- own), name, locale)
+      true -> nil
+    end
+  end
+
+  defp in_country(cities, country) do
+    Enum.filter(cities, &(country in &1.territories))
   end
 
   @doc false
   # The one city that has a name, of those that `Almanac.Places` has.
-  @spec city(String.t(), Locales.tag()) :: t()
-  def city(name, locale) do
-    only(first_kind(cities(name, locale)), name, locale)
+  @spec city(String.t(), Locales.tag(), Home.t()) :: t()
+  def city(name, locale, home) do
+    name
+    |> cities(locale)
+    |> first_kind()
+    |> nearest_home(home)
+    |> only(name, locale)
+  end
+
+  # Those of the reader's country alone where it is known, and else those first, since the
+  # first is the example of how to say which.
+  defp nearest_home(cities, nil) do
+    cities
+  end
+
+  defp nearest_home(cities, {certainty, country}) do
+    own = in_country(cities, country)
+
+    if certainty == :known and match?([_ | _], own) do
+      own
+    else
+      own ++ (cities -- own)
+    end
   end
 
   @doc false

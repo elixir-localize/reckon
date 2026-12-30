@@ -10,8 +10,9 @@ defmodule Reckon.Tokenizer.CityNames do
 
   import Reckon.Language, only: [trait?: 2]
 
+  alias Almanac.Cities
   alias Reckon.{Language, Lexicon, Locales, Sky, Token}
-  alias Reckon.Sky.Place
+  alias Reckon.Sky.{Home, Place}
   alias Reckon.Temporal.Zones
   alias Reckon.Tokenizer.Places
 
@@ -29,21 +30,26 @@ defmodule Reckon.Tokenizer.CityNames do
           {:unknown_place, String.t()} | {:several_places, String.t(), String.t()}
 
   @doc false
-  @spec join([Token.t()], Locales.tag()) :: [Token.t()]
-  def join(tokens, locale) do
+  @spec join([Token.t()], Keyword.t()) :: [Token.t()]
+  def join(tokens, options) do
+    locale = Keyword.fetch!(options, :locale)
+    reader = {locale, Home.of(options)}
+
     cond do
-      Sky.named?(tokens, locale) -> joined(tokens, nil, {:sky, locale})
-      of_time?(tokens, locale) -> joined(tokens, nil, {kind(tokens), locale})
+      Sky.named?(tokens, locale) -> joined(tokens, nil, {:sky, reader})
+      of_time?(tokens, locale) -> joined(tokens, nil, {kind(tokens), reader})
       true -> tokens
     end
   end
 
   @doc false
   # Refuses a city that is several, or that the state beside it does not have.
-  @spec check([Token.t()], Locales.tag()) :: :ok | {:error, refusal()}
-  def check(tokens, locale) do
+  @spec check([Token.t()], Keyword.t()) :: :ok | {:error, refusal()}
+  def check(tokens, options) do
+    locale = Keyword.fetch!(options, :locale)
+
     if of_time?(tokens, locale) and not Sky.named?(tokens, locale) do
-      refused([nil | tokens], {kind(tokens), locale})
+      refused([nil | tokens], {kind(tokens), {locale, Home.of(options)}})
     else
       :ok
     end
@@ -148,17 +154,18 @@ defmodule Reckon.Tokenizer.CityNames do
     end
   end
 
-  defp place([%Token{kind: kind} | _rest] = tokens, before, {line, locale})
+  defp place([%Token{kind: kind} | _rest] = tokens, before, {line, {locale, _home} = reader})
        when kind in [:word, :zone] do
     cond do
-      not trait?(Locales.language(locale), :particles) and not in_place?(before, tokens, line) ->
+      not trait?(Locales.language(locale), :particles) and not in_place?(before, tokens, line) and
+          not zone_after_time?(before, tokens, locale) ->
         nil
 
       line == :sky ->
-        alone(tokens, locale)
+        alone(tokens, reader)
 
       true ->
-        Place.read(tokens, locale) || alone(tokens, locale)
+        Place.read(tokens, locale) || alone(tokens, reader)
     end
   end
 
@@ -185,22 +192,35 @@ defmodule Reckon.Tokenizer.CityNames do
     capital?(tokens) and (line == :difference or clock?(before))
   end
 
+  # `6pm halifax in Tokyo`, in small letters. A city that a zone is named for is no other
+  # word, as `nice` and `mobile` are.
+  defp zone_after_time?(nil, _tokens, _locale) do
+    false
+  end
+
+  defp zone_after_time?(before, tokens, locale) do
+    clock?(before) and
+      tokens
+      |> Token.runs(Cities.maximum_length(locale))
+      |> Enum.any?(fn {name, _count} -> match?({:ok, _zone}, Cities.resolve(name, locale)) end)
+  end
+
   defp capital?([%Token{source: source} | _rest]) do
     source =~ ~r/^\p{Lu}/u
   end
 
   # A city that has no state beside it. `Zones` has read the ones it knows.
-  defp alone([%Token{kind: :word} | _rest] = tokens, locale) do
+  defp alone([%Token{kind: :word} | _rest] = tokens, {locale, home}) do
     tokens
     |> Token.runs(Place.longest(locale))
     |> Enum.find_value(fn {name, count} ->
       if ends?(Enum.drop(tokens, count), locale) do
-        known(Place.city(name, locale), name, count)
+        known(Place.named(name, locale, home), name, count)
       end
     end)
   end
 
-  defp alone(_tokens, _locale) do
+  defp alone(_tokens, _reader) do
     nil
   end
 

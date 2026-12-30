@@ -14,6 +14,10 @@ All notable changes to this project will be documented in this file. This projec
 
 * Italian reads what the other languages do, such as `un lunedì sì e uno no`, `dalle 9 ad adesso`, `20 € al chilo` and `le 18 di Berlino a Tokyo`.
 
+* `sunset in Birmingham` is the one in the reader's own country, by the `:zone` or a region such as `en-GB`. Without either it is asked which is meant.
+
+* `Reckon.Highlight.line/2` and `lines/2` take a `:zone`, so that such a city has the colour of a place where the sheet answers for it.
+
 * `how many dollars is €100` converts the money, and `what time is it` is the time, in every language.
 
 * `€50 a month` is read from one word, `50 € monatlich`, `mensuels`, `mensuales` and `mensili`.
@@ -23,6 +27,10 @@ All notable changes to this project will be documented in this file. This projec
 * `second half of 2027` was the number 2027 in German and Spanish, and `first working day of June` was refused in French, Spanish and Italian.
 
 * `los lunes a las 9` is every Monday, `tres viernes` and `3 jours ouvrables` alone are refused, and `月の最終営業日` is the last working day of the month.
+
+* `puesta de sol en Córdoba` and `18:00 Córdoba en Chicago` were Argentina's to a reader in Spain, and `sunset in London, Canada` was refused.
+
+* `tramonto a Palermo` is in Italy, and `Birmingham, UK` is read, with Almanac 0.2.2, which is now the least.
 
 * `in a month and 3 days` was refused in every language, and Italian `tonnellate` were short tons.
 

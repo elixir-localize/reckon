@@ -50,8 +50,9 @@ defmodule Reckon do
     say so, and otherwise `Localize.get_locale/0`.
 
   * `:zone` is the reader's own IANA time zone, which is the clock `today` and
-    `now` are read on and the place `sunrise` is asked about. The default is
-    none: the clock is then UTC, and a line that needs a place says so.
+    `now` are read on and the place `sunrise` is asked about. Its country says which
+    `Birmingham` is meant, as the region of a locale such as `en-GB` does without it. The
+    default is none: the clock is then UTC, and a line that needs a place says so.
 
   * `:prefer_local` is whether a quantity is answered in the units the reader's
     territory uses. The default is `false`.

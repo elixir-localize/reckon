@@ -57,7 +57,7 @@ defmodule Reckon.Highlight do
 
   @type segment :: {atom() | [atom()] | nil, String.t()}
 
-  @options [:locale, :variables, :mark_authored]
+  @options [:locale, :zone, :variables, :mark_authored]
 
   @trailing_comment ~r{//.*$}u
   # The classes `:mark_authored` can mark.
@@ -86,6 +86,10 @@ defmodule Reckon.Highlight do
 
   * `:locale` is the locale to read the line in, which decides what is a number
     and what is a unit. Defaults to `Localize.get_locale/0`.
+
+  * `:zone` is the reader's own IANA time zone, the one given to `Reckon.Sheet.new/2`.
+    Its country says which `Birmingham` is meant, and a city that is not known to be one
+    is not coloured. Defaults to none.
 
   * `:variables` are the names bound above this line. A word matching one is
     coloured as a variable, which is the only way to see at a glance that a
@@ -128,7 +132,7 @@ defmodule Reckon.Highlight do
 
     0
     |> Line.classify(source, locale)
-    |> segments(source, locale, variables)
+    |> segments(source, [locale: locale, zone: Keyword.get(options, :zone)], variables)
     |> colour_tags()
     |> as_written(written, Plain.replaced(written))
     |> Enum.reject(fn {_class, text} -> text == "" end)
@@ -283,30 +287,30 @@ defmodule Reckon.Highlight do
   # A heading and a comment are whole-line decisions, and neither is tokenized
   # at all — colouring a comment's contents as arithmetic would claim the
   # engine read something it deliberately skipped.
-  defp segments(%Line{kind: :heading}, source, _locale, _variables) do
+  defp segments(%Line{kind: :heading}, source, _reader, _variables) do
     [{:heading, source}]
   end
 
-  defp segments(%Line{kind: :comment}, source, _locale, _variables) do
+  defp segments(%Line{kind: :comment}, source, _reader, _variables) do
     [{:comment, source}]
   end
 
-  defp segments(%Line{kind: :blank}, source, _locale, _variables) do
+  defp segments(%Line{kind: :blank}, source, _reader, _variables) do
     [{nil, source}]
   end
 
-  defp segments(%Line{kind: kind, expression: expression}, source, _locale, _variables)
+  defp segments(%Line{kind: kind, expression: expression}, source, _reader, _variables)
        when is_nil(expression) or kind == :aggregate do
     [{nil, source}]
   end
 
-  defp segments(%Line{expression: expression} = line, source, locale, variables) do
+  defp segments(%Line{expression: expression} = line, source, reader, variables) do
     {body, comment} = split_comment(source)
 
     case :binary.match(body, expression) do
       {start, length} ->
         prefix(line, binary_part(body, 0, start)) ++
-          tokenized(expression, locale, variables) ++
+          tokenized(expression, reader, variables) ++
           [{nil, binary_part(body, start + length, byte_size(body) - start - length)}] ++
           comment
 
@@ -359,8 +363,9 @@ defmodule Reckon.Highlight do
   # The gaps matter as much as the tokens: an editor drawing these in order has
   # to reproduce the line byte for byte, or the text drifts out from under the
   # cursor.
-  defp tokenized(expression, locale, variables) do
-    {:ok, tokens} = Tokenizer.tokenize(expression, locale: locale, variables: variables)
+  defp tokenized(expression, reader, variables) do
+    locale = Keyword.fetch!(reader, :locale)
+    {:ok, tokens} = Tokenizer.tokenize(expression, [{:variables, variables} | reader])
 
     {segments, cursor} =
       tokens

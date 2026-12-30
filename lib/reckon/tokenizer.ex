@@ -394,7 +394,7 @@ defmodule Reckon.Tokenizer do
       # Taxes first: British English also reads `GST` as Gulf Standard Time.
       |> join_taxes(locale)
       |> join_zones(locale)
-      |> CityNames.join(locale)
+      |> CityNames.join(options)
       |> Moments.hours_apart()
       |> SaidWith.join(locale)
       |> Said.mark(locale)

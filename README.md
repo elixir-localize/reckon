@@ -61,7 +61,7 @@ mix localize.download_locales
 mix unicode.string.download.dictionaries
 ```
 
-The sun and the moon are answered for the city that is named, and `time in Sapporo` is that of the city. A name that several cities have is refused until the state or the country is beside it: `Springfield, Illinois`. A city that no time zone is named for, such as Munich, needs its coordinates, which [Almanac](https://hexdocs.pm/almanac/places.html) reads with `exqlite`. Without it `sunset in Munich` and `time in Sapporo` are refused. It has the cities of 100,000 people and more, and the capitals:
+The sun and the moon are answered for the city that is named, and `time in Sapporo` is that of the city. A name that several cities have is the one in your own country, which your `:zone` or a region such as `en-GB` says. Where neither does, or your country has several, it is refused until the state or the country is beside it: `Springfield, Illinois`. A city that no time zone is named for, such as Munich, needs its coordinates, which [Almanac](https://hexdocs.pm/almanac/places.html) reads with `exqlite`. Without it `sunset in Munich` and `time in Sapporo` are refused. It has the cities of 100,000 people and more, and the capitals:
 
 ```elixir
 {:exqlite, "~> 0.44"}

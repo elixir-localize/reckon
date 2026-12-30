@@ -366,7 +366,13 @@ defmodule Reckon.Line do
     locale = Map.fetch!(context, :locale)
 
     variables = Map.fetch!(context, :variables)
-    options = [locale: locale, variables: Map.keys(variables), reference_date: today(context)]
+
+    options = [
+      locale: locale,
+      zone: Map.get(context, :zone),
+      variables: Map.keys(variables),
+      reference_date: today(context)
+    ]
 
     with {:ok, tokens} <- Tokenizer.tokenize(expression, options),
          {:ok, counted} <- counted(tokens, expression, options) do

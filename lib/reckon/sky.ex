@@ -78,7 +78,7 @@ defmodule Reckon.Sky do
   alias Almanac.Cities
   alias Localize.Duration
   alias Reckon.{Lexicon, Locales, Temporal, Token}
-  alias Reckon.Sky.{Beside, Day, Phases, Place, Side, Span, Unread}
+  alias Reckon.Sky.{Beside, Day, Home, Phases, Place, Side, Span, Unread}
   alias Reckon.Temporal.Moment
   alias Reckon.Tree
   alias Reckon.Tree.Build
@@ -554,7 +554,12 @@ defmodule Reckon.Sky do
 
     # The two ends share a place, and the reader's own is theirs only where the line has
     # none, so neither is read with it.
-    read = &one(&1, Keyword.delete(options, :zone))
+    apart =
+      options
+      |> Keyword.put(:home, Home.of(options))
+      |> Keyword.delete(:zone)
+
+    read = &one(&1, apart)
 
     with :error <- Span.match(tokens, locale, read, home(Keyword.get(options, :zone))) do
       one(tokens, options)
@@ -676,9 +681,9 @@ defmodule Reckon.Sky do
   defp question(event, tokens, options) do
     locale = Keyword.fetch!(options, :locale)
     {date, tokens, rest} = date_said(tokens, locale)
-    place = place(tokens, locale) || home(Keyword.get(options, :zone))
+    place = place(tokens, locale, Home.of(options)) || home(Keyword.get(options, :zone))
 
-    case unread(event, place, rest, locale) do
+    case unread(event, place, rest, options) do
       nil -> {:ok, {:sky, event, date || side(event, tokens, locale), place}}
       %Token{source: source} -> {:error, {:unexpected, source}}
     end
@@ -716,8 +721,8 @@ defmodule Reckon.Sky do
     nil
   end
 
-  defp unread(_event, place, tokens, locale) do
-    Unread.first(tokens, place, locale)
+  defp unread(_event, place, tokens, options) do
+    Unread.first(tokens, place, options)
   end
 
   # The reader's zone tells the time everywhere on a sheet, but it only says
@@ -749,12 +754,16 @@ defmodule Reckon.Sky do
   # answer confidently for Sydney a question that named Longyearbyen.
   #
   # A state or a country beside a city says which of the name it is.
-  defp place(tokens, locale) do
+  defp place(tokens, locale, home) do
     places = places(tokens, Locales.language(locale), locale)
 
     case Enum.find_value(places, &Place.read(&1, locale)) do
-      {place, _name, _count} -> place
-      nil -> one_place(tokens, locale) || of_particles(places, Locales.language(locale), locale)
+      {place, _name, _count} ->
+        place
+
+      nil ->
+        one_place(tokens, locale, home) ||
+          of_particles(places, Locales.language(locale), locale, home)
     end
   end
 
@@ -777,21 +786,21 @@ defmodule Reckon.Sky do
   end
 
   # `札幌の日の入り`
-  defp of_particles(places, language, locale) when trait?(language, :particles) do
+  defp of_particles(places, language, locale, home) when trait?(language, :particles) do
     Enum.find_value(places, fn tokens ->
       tokens
       |> Token.runs(Place.longest(locale))
-      |> Enum.find_value(&before_event(&1, tokens, locale))
+      |> Enum.find_value(&before_event(&1, tokens, locale, home))
     end)
   end
 
-  defp of_particles(_places, _language, _locale) do
+  defp of_particles(_places, _language, _locale, _home) do
     nil
   end
 
-  defp before_event({name, count}, tokens, locale) do
+  defp before_event({name, count}, tokens, locale, home) do
     if match?([%Token{value: :of_reversed}, _event | _rest], Enum.drop(tokens, count)) do
-      known(Place.named(name, locale))
+      known(Place.named(name, locale, home))
     end
   end
 
@@ -803,25 +812,25 @@ defmodule Reckon.Sky do
     place
   end
 
-  defp one_place(tokens, locale) do
+  defp one_place(tokens, locale, home) do
     case Enum.find(tokens, &(&1.kind == :zone)) do
       %Token{value: %{name: zone}, source: name} ->
-        in_zone(name, zone, tokens, locale)
+        in_zone(name, zone, tokens, locale, home)
 
       %Token{value: zone, source: name} when is_binary(zone) ->
-        in_zone(name, zone, tokens, locale)
+        in_zone(name, zone, tokens, locale, home)
 
       _no_zone_token ->
-        named_place(tokens, locale)
+        named_place(tokens, locale, home)
     end
   end
 
   # `Grenoble, France` is the city, where France alone is no one place, and `Paris,
   # Texas` is not in France.
-  defp in_zone(name, zone, tokens, locale) do
-    case {Place.in_zone(name, zone, locale), word_after(tokens)} do
+  defp in_zone(name, zone, tokens, locale, home) do
+    case {Place.in_zone(name, zone, locale, home), word_after(tokens)} do
       {{:unknown, _name} = unknown, _word} ->
-        city_before(named_place(tokens, locale), unknown, zone)
+        city_before(named_place(tokens, locale, home), unknown, zone)
 
       {place, nil} ->
         place
@@ -847,12 +856,12 @@ defmodule Reckon.Sky do
     end
   end
 
-  defp named_place(tokens, locale) do
+  defp named_place(tokens, locale, home) do
     case Enum.drop_while(tokens, &(not preposition?(&1, locale))) do
       [_preposition, first | following] ->
         named = [first | following]
 
-        of_no_other(lookup(named, locale), named, locale)
+        of_no_other(lookup(named, locale, home), named, locale)
 
       _nothing_after_it ->
         nil
@@ -900,20 +909,20 @@ defmodule Reckon.Sky do
 
   # Matched in lower case and reported as typed. The reader wrote `Atlantis`
   # and the message that comes back should say `Atlantis`.
-  defp lookup(tokens, locale) do
+  defp lookup(tokens, locale, home) do
     name = words(tokens)
 
     tokens
     |> Token.runs(Cities.maximum_length(locale))
-    |> Enum.find_value({:unknown, name}, &place_named(&1, name, locale))
+    |> Enum.find_value({:unknown, name}, &place_named(&1, name, locale, home))
   end
 
   # `Port Moresby`, `Ho Chi Minh City` and `New Salem, North Dakota` are each
   # one name in several words, so the longest run that is a name wins. A city
   # that no zone is named for has to be the whole name, since there are thousands
   # and `Ho Chi Minh Citie` begins with one.
-  defp place_named({run, _count}, name, locale) do
-    case Place.named(run, locale) do
+  defp place_named({run, _count}, name, locale, home) do
+    case Place.named(run, locale, home) do
       {:unknown, _name} -> nil
       zone when is_binary(zone) -> zone
       place -> whole_name(place, run, name)

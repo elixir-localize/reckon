@@ -259,4 +259,28 @@ defmodule Reckon.HighlightTest do
       assert :unit in segments
     end
   end
+
+  describe "a city that several places have" do
+    test "is coloured where the reader's time zone says which is meant" do
+      for {line, locale, zone, coloured} <- [
+            {"puesta de sol en Valencia", "es", "Europe/Madrid", {:zone, "Valencia"}},
+            {"sunset in Birmingham", "en", "Europe/London", {:zone, "Birmingham"}},
+            {"18:00 Córdoba en Chicago", "es", "Europe/Madrid", {:temporal, "18:00 Córdoba"}}
+          ] do
+        assert coloured in Highlight.line(line, locale: locale, zone: zone)
+        assert [segments] = Highlight.lines(line, locale: locale, zone: zone)
+        assert coloured in segments
+        refute coloured in Highlight.line(line, locale: locale)
+      end
+    end
+
+    test "is plain where the zone does not say, or is none" do
+      for zone <- [nil, "Etc/UTC", "Nowhere/Atlantis", "", 7, :zone] do
+        assert {:word, "Valencia"} in Highlight.line("puesta de sol en Valencia",
+                 locale: "es",
+                 zone: zone
+               )
+      end
+    end
+  end
 end

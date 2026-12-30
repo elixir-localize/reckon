@@ -35,7 +35,7 @@ defmodule Reckon.Temporal.Scanner do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Almanac.{CalendarNames, Weekdays}
+  alias Almanac.{CalendarNames, Cities, Weekdays}
   alias Calendrical.Japanese
   alias Reckon.{Currency, Language, Lexicon, Locales, Units}
   alias Reckon.Temporal.{PointedTime, TimeRange, Zones}
@@ -194,6 +194,9 @@ defmodule Reckon.Temporal.Scanner do
 
   # An abbreviation at the end of a time, `18 Uhr EST`.
   @closing_abbreviation ~r/[A-Z]{2,5}$/
+
+  # The words that a time ends with, and no digits.
+  @closing_words ~r/(?<=\s)[^\d\[\]]+$/u
 
   @type segment :: {:text, String.t()} | {:temporal, map(), String.t()}
 
@@ -645,6 +648,7 @@ defmodule Reckon.Temporal.Scanner do
       source
       |> parse(context.parse)
       |> abbreviated_zone(source, locale)
+      |> without_city(source, locale)
       |> of_a_day(source)
       |> window_fields(source, window)
     end
@@ -739,6 +743,41 @@ defmodule Reckon.Temporal.Scanner do
 
   defp named_zone(:error, fields) do
     {:ok, fields}
+  end
+
+  # `18:00 Córdoba` is in Spain to a reader there and in Argentina to another, which the
+  # parser of times does not ask. A city that is not the same one in any line is left to
+  # `Reckon.Tokenizer.CityNames`, which does.
+  defp without_city({:ok, %{time_zone: _zone}} = parsed, source, locale) do
+    if source |> closing_names() |> Enum.any?(&shared_city?(&1, locale)) do
+      :error
+    else
+      parsed
+    end
+  end
+
+  defp without_city(parsed, _source, _locale) do
+    parsed
+  end
+
+  # `18:00 La Paz` closes with `La Paz` and with `Paz`.
+  defp closing_names(source) do
+    case Regex.run(@closing_words, source) do
+      [words] -> words |> String.split() |> tails()
+      nil -> []
+    end
+  end
+
+  defp tails([]) do
+    []
+  end
+
+  defp tails([_first | rest] = words) do
+    [Enum.join(words, " ") | tails(rest)]
+  end
+
+  defp shared_city?(name, locale) do
+    match?({:ok, _zone}, Cities.resolve(name, locale)) and Zones.resolve(name, locale) == :error
   end
 
   defp window_source(text, words, window) do

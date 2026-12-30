@@ -18,6 +18,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **A city is of the reader's own country** — where several share a name, by the time zone or the region of the locale. 2026-12-30.
+
 * [x] **The language of a line is detected** — where no locale is given, and a locale that is not read is an error. 2026-12-30.
 
 * [x] **Italian reads what the others do** — a corpus of the same meanings in every language is compared by tree, `mix reckon.language` reports what one has still to say, and the faults it found in German, French, Spanish and Japanese are fixed. 2026-12-30.
