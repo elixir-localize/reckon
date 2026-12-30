@@ -16,6 +16,20 @@ defmodule Reckon.Grammar.Times do
   defp alone do
     [
       %{
+        name: :working_hours,
+        means: "the hours of a working day, whose later one is in the afternoon",
+        slots: [],
+        said: %{
+          en: ["[from ]9 to 5", "9am to 5", "9:00 to 5:00"],
+          de: ["[von ]9 bis 5"],
+          fr: ["[de ]9 à 5"],
+          it: ["dalle 9 alle 5"],
+          es: ["[de ]9 a 5", "de las 9 a las 5"],
+          ja: ["9から5"]
+        },
+        tree: {:span, {:time, 9, 0, 0}, {:time, 17, 0, 0}}
+      },
+      %{
         name: :now,
         means: "the moment the line is read",
         slots: [],

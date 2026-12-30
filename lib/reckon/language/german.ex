@@ -705,14 +705,42 @@ defmodule Reckon.Language.German do
 
   table(:phases_names, %{
     new_moon: ["neumond"],
-    first_quarter: ["zunehmender halbmond", "zunehmende halbmond"],
+    first_quarter: [
+      "erstes viertel des mondes",
+      "zunehmender halbmond",
+      "zunehmende halbmond",
+      "zunehmenden halbmond"
+    ],
     full_moon: ["vollmond"],
-    last_quarter: ["abnehmender halbmond", "abnehmende halbmond"]
+    last_quarter: [
+      "letztes viertel des mondes",
+      "abnehmender halbmond",
+      "abnehmende halbmond",
+      "abnehmenden halbmond"
+    ],
+    solstice: ["sonnenwende"],
+    equinox: ["tagundnachtgleiche", "tag-und-nacht-gleiche", "äquinoktium"],
+    winter_solstice: ["wintersonnenwende"],
+    summer_solstice: ["sommersonnenwende"],
+    spring_equinox: [
+      "frühlings-tagundnachtgleiche",
+      "frühlingstagundnachtgleiche",
+      "frühjahrs-tagundnachtgleiche",
+      "frühlingsäquinoktium"
+    ],
+    autumn_equinox: ["herbst-tagundnachtgleiche", "herbsttagundnachtgleiche", "herbstäquinoktium"],
+    waxing_crescent: ["zunehmende mondsichel", "zunehmenden mondsichel", "zunehmende sichel"],
+    waxing_gibbous: ["zunehmender dreiviertelmond", "zunehmenden dreiviertelmond"],
+    waning_gibbous: ["abnehmender dreiviertelmond", "abnehmenden dreiviertelmond"],
+    waning_crescent: ["abnehmende mondsichel", "abnehmenden mondsichel", "abnehmende sichel"]
   })
 
   table(:phases_last, ~w(letzter letzte letzten))
 
-  table(:phases_around, ~w(nächster nächste nächsten der den wann ist war im in am nach ab ?))
+  table(
+    :phases_around,
+    ~w(nächster nächste nächsten der die den zum zur wann ist war im in am nach ab ?)
+  )
 
   # Reckon.Sky.Side
 
@@ -795,6 +823,9 @@ defmodule Reckon.Language.German do
   table(:clock_words_near_days, {"heute", " um "})
 
   table(:clock_words_spoken, [
+    # `um eins` and `um ein Uhr`, and not `5 um eins erhöht`
+    {~r/(?<=\bum )(?<hour>ein) Uhr(?! ?\d|\p{L}| (?:dreißig|fünfzehn))/iu, 0},
+    {~r/(?<=\bum )(?<!\d um )(?<hour>eins)(?=\s*(?:$|[,;.!?)]))/iu, 0},
     {~r/(?<![\p{L}\p{N}])halb (?<hour>\d{1,2}|\p{L}+)(?![\p{L}\p{N}:.,]|\s*[%\p{Sc}])/iu, -30},
     {~r/(?<![\p{L}\p{N}])Viertel nach (?<hour>\d{1,2}|\p{L}+)(?![\p{L}\p{N}:])/iu, 15},
     {~r/(?<![\p{L}\p{N}])Viertel vor (?<hour>\d{1,2}|\p{L}+)(?![\p{L}\p{N}:])/iu, -15}
@@ -922,6 +953,48 @@ defmodule Reckon.Language.German do
 
   none(:habits_day_before_number)
   table(:habits_on_day, "am")
+
+  table(:habits_adjectives, %{
+    "tägliche" => {1, "day"},
+    "täglicher" => {1, "day"},
+    "tägliches" => {1, "day"},
+    "täglichen" => {1, "day"},
+    "täglichem" => {1, "day"},
+    "wöchentliche" => {1, "week"},
+    "wöchentlicher" => {1, "week"},
+    "wöchentliches" => {1, "week"},
+    "wöchentlichen" => {1, "week"},
+    "wöchentlichem" => {1, "week"},
+    "zweiwöchentliche" => {2, "week"},
+    "zweiwöchentlicher" => {2, "week"},
+    "zweiwöchentliches" => {2, "week"},
+    "zweiwöchentlichen" => {2, "week"},
+    "zweiwöchentlichem" => {2, "week"},
+    "vierzehntägige" => {2, "week"},
+    "vierzehntägiger" => {2, "week"},
+    "vierzehntägiges" => {2, "week"},
+    "vierzehntägigen" => {2, "week"},
+    "vierzehntägigem" => {2, "week"},
+    "monatliche" => {1, "month"},
+    "monatlicher" => {1, "month"},
+    "monatliches" => {1, "month"},
+    "monatlichen" => {1, "month"},
+    "monatlichem" => {1, "month"},
+    "vierteljährliche" => {3, "month"},
+    "vierteljährlicher" => {3, "month"},
+    "vierteljährliches" => {3, "month"},
+    "vierteljährlichen" => {3, "month"},
+    "vierteljährlichem" => {3, "month"},
+    "jährliche" => {1, "year"},
+    "jährlicher" => {1, "year"},
+    "jährliches" => {1, "year"},
+    "jährlichen" => {1, "year"},
+    "jährlichem" => {1, "year"}
+  })
+
+  table(:habits_closed, ["geschlossen", "geöffnet", "offen", "zu", "frei", "arbeit", "arbeiten"])
+  table(:negated_before, ["nicht", "nie", "niemals"])
+  table(:negated_after, ["nicht"])
 
   table(:habits_adverbs, %{
     "täglich" => {1, "day"},
@@ -1197,9 +1270,28 @@ defmodule Reckon.Language.German do
   # The word between a distance and a speed, `100 km mit 50 km/h`.
   table(:everyday_units_at_speed, ~w(mit))
 
+  # Reckon.Tokenizer.WeekHours
+
+  table(:week_hours, %{
+    days:
+      ~r/(?<![\p{L}\p{N}])(?:jeden Tag |täglich |jeden )?(?:von |vom )?(\p{L}+)\.?(?: ?[-–—] ?| bis )(\p{L}+)\.?(?!\p{L})/iu,
+    hours:
+      ~r/^,? (?:von |zwischen |um )?\d{1,2}(?:[:.]\d\d)?(?: ?Uhr| ?(?:[-–—]|bis|und) ?\d)|^,? um \d|^,? \d{1,2}:\d\d|^,? (?:morgens|vormittags|mittags|nachmittags|abends|nachts)(?!\p{L})/iu,
+    names: ~w(Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag),
+    every: "jeden ",
+    to: " bis ",
+    until: " bis "
+  })
+
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    # `um ein Uhr dreißig`
+    {~r/(?<!\p{L})um \Kein(?= Uhr (?:\d|\p{L}+(?:zehn|zig|ßig)(?!\p{L})))/iu, "1"},
+    # `am Wochenende geschlossen` is every one of them.
+    {~r/(?<!\p{L})am Wochenende(?= (?:geschlossen|geöffnet|offen|zu|frei)(?!\p{L}))/iu,
+     "an Wochenenden"},
+    {~r/(?<!\p{L})(?:geschlossen|geöffnet|offen) \Kam Wochenende(?=\s*$)/iu, "an Wochenenden"},
     {~r/(?<!\p{L})wahrer Mittag(?!\p{L})/iu, "Sonnenhöchststand"},
     {~r/^\s*[Uu]m (?:[01]?\d|2[0-4])\K(?= (?:Frühstück|Mittagessen|Abendessen|Abendbrot|Kaffee|Treffen|Termin|Meeting|Besprechung|Sitzung|Unterricht|Training|Konzert|Kino|Party|Feier|Anruf|Abfahrt|Ankunft)(?!\p{L}))/u,
      " Uhr"},

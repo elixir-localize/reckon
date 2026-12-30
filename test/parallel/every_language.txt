@@ -772,3 +772,286 @@ next 3 Mondays
   es 5 € + 3 km
   it 5 € + 3 km
   ja 5ユーロ + 3km
+
+# The sun at its turning points, and the other phases of the moon
+
+next solstice
+  de nächste Sonnenwende
+  fr prochain solstice ; quand est le prochain solstice
+  es próximo solsticio ; cuándo es el próximo solsticio
+  it prossimo solstizio ; quando è il prossimo solstizio
+  ja 次の至点
+
+winter solstice
+  de Wintersonnenwende ; wann ist die Wintersonnenwende
+  fr solstice d'hiver ; quand est le solstice d'hiver
+  es solsticio de invierno ; cuándo es el solsticio de invierno
+  it solstizio d'inverno ; quando è il solstizio d'inverno
+  ja 冬至 ; 冬至はいつですか
+
+spring equinox 2027
+  de Frühlings-Tagundnachtgleiche 2027 ; Frühlingsäquinoktium 2027
+  fr équinoxe de printemps 2027
+  es equinoccio de primavera 2027 ; equinoccio de primavera de 2027
+  it equinozio di primavera 2027
+  ja 2027年の春分
+
+summer solstice in Sydney
+  de Sommersonnenwende in Sydney
+  fr solstice d'été à Sydney
+  es solsticio de verano en Sídney
+  it solstizio d'estate a Sydney
+  ja シドニーの夏至
+
+last quarter moon
+  de abnehmender Halbmond ; letztes Viertel des Mondes
+  fr dernier quartier de lune ; dernier quartier
+  es cuarto menguante
+  it ultimo quarto
+  ja 下弦の月
+
+waxing crescent moon
+  de zunehmende Mondsichel
+  fr premier croissant de lune
+  es luna creciente
+  it luna crescente
+  ja 三日月
+
+full moon 2027
+  de Vollmond 2027
+  fr pleine lune 2027 ; pleine lune en 2027
+  es luna llena 2027 ; luna llena en 2027
+  it luna piena 2027 ; luna piena nel 2027
+  ja 2027年の満月
+
+days until last quarter moon
+  de Tage bis zum abnehmenden Halbmond
+  fr jours jusqu'au dernier quartier de lune
+  es días hasta el cuarto menguante
+  it giorni fino all'ultimo quarto
+  ja 下弦の月まで何日
+
+full moon in Birmingham, England
+  de Vollmond in Birmingham, England
+  fr pleine lune à Birmingham, Angleterre
+  es luna llena en Birmingham, Inglaterra
+  it luna piena a Birmingham, Inghilterra
+  ja - a city with its state is not written so
+
+! full moon at 9am
+  de Vollmond um 9 Uhr
+  fr pleine lune à 9h
+  es luna llena a las 9
+  it luna piena alle 9
+  ja 9時に満月
+
+# What is done as often as is said before it
+
+daily meeting at 9am
+  de tägliches Treffen um 9 Uhr
+  fr réunion quotidienne à 9h
+  es reunión diaria a las 9
+  it riunione quotidiana alle 9
+  ja 毎日9時に会議
+
+daily meeting at 9am and 5pm
+  de tägliches Treffen um 9 Uhr und 17 Uhr
+  fr réunion quotidienne à 9h et 17h
+  es reunión diaria a las 9 y a las 17
+  it riunione quotidiana alle 9 e alle 17
+  ja 毎日9時と17時に会議
+
+weekly meeting on Monday at 9am
+  de wöchentliches Treffen am Montag um 9 Uhr
+  fr réunion hebdomadaire le lundi à 9h
+  es reunión semanal el lunes a las 9
+  it riunione settimanale il lunedì alle 9
+  ja 毎週月曜日9時に会議
+
+monthly meeting on the 5th at 9am
+  de monatliches Treffen am 5. um 9 Uhr
+  fr réunion mensuelle le 5 à 9h
+  es reunión mensual el día 5 a las 9
+  it riunione mensile il 5 alle 9 ; riunione mensile il giorno 5 alle 9
+  ja 毎月5日9時に会議
+
+weekly meeting on June 5 at 9am
+  de wöchentliches Treffen am 5. Juni um 9 Uhr
+  fr réunion hebdomadaire le 5 juin à 9h
+  es reunión semanal el 5 de junio a las 9
+  it riunione settimanale il 5 giugno alle 9
+  ja - no word for how often stands before a thing on one day
+
+every month on the 5 at 9am
+  de jeden Monat am 5. um 9 Uhr
+  fr chaque mois le 5 à 9h ; tous les mois le 5 à 9h
+  es cada mes el 5 a las 9 ; cada mes el día 5 a las 9
+  it ogni mese il 5 alle 9 ; ogni mese il giorno 5 alle 9
+  ja 毎月5日9時
+
+every month from 5 to 10
+  de jeden Monat vom 5. bis 10.
+  fr chaque mois de 5 à 10 ; chaque mois du 5 au 10
+  es cada mes de 5 a 10 ; cada mes del 5 al 10
+  it ogni mese dal 5 al 10
+  ja 毎月5日から10日まで
+
+closed Mondays
+  de montags geschlossen
+  fr fermé le lundi
+  es cerrado los lunes
+  it chiuso il lunedì
+  ja 月曜定休
+
+closed on weekends
+  de am Wochenende geschlossen ; an Wochenenden geschlossen
+  fr fermé le week-end
+  es cerrado los fines de semana
+  it chiuso nei fine settimana
+  ja 週末定休
+
+team meeting weekdays at 9am
+  de Treffen werktags um 9 Uhr
+  fr réunion en semaine à 9h
+  es reunión entre semana a las 9
+  it riunione nei giorni feriali alle 9
+  ja 平日9時に会議
+
+# Two hours with no day
+
+9 to 5
+  de 9 bis 5 ; von 9 bis 5
+  fr 9 à 5 ; de 9 à 5
+  es 9 a 5 ; de 9 a 5 ; de las 9 a las 5
+  it dalle 9 alle 5
+  ja 9から5
+
+open 9 to 5
+  de geöffnet 9 bis 5 ; geöffnet von 9 bis 5
+  fr ouvert de 9 à 5
+  es abierto de 9 a 5
+  it aperto dalle 9 alle 5
+  ja - a shop is open at hours that are written as hours
+
+9 to 17 on Monday
+  de 9 bis 17 am Montag
+  fr de 9 à 17 lundi
+  es de 9 a 17 el lunes
+  it dalle 9 alle 17 lunedì
+  ja 月曜日9から17
+
+! not at 9am
+  de nicht um 9 Uhr
+  fr pas à 9h
+  es no a las 9
+  it non alle 9
+  ja 9時ではない
+
+! call not on Monday
+  de Anruf nicht am Montag
+  fr appel pas le lundi
+  es llamada no el lunes
+  it chiamata non il lunedì
+  ja 電話は月曜日ではない
+
+# The hours of a week
+
+Monday to Friday 9 to 5
+  de Montag bis Freitag 9 bis 5 ; montags bis freitags von 9 bis 5
+  fr du lundi au vendredi de 9 à 5
+  es de lunes a viernes de 9 a 5 ; abierto de lunes a viernes de 9 a 5
+  it dal lunedì al venerdì dalle 9 alle 5
+  ja 月曜日から金曜日まで9から5
+
+Mon-Fri 9:00-17:00
+  de Mo-Fr 9:00-17:00 ; Mo.-Fr. 9-17 Uhr
+  fr lun-ven 9h-17h
+  es lun-vie 9:00-17:00
+  it lun-ven 9:00-17:00 ; lun-ven 9-17
+  ja 月〜金 9:00〜17:00
+
+Monday to Friday at 9am
+  de Montag bis Freitag um 9 Uhr
+  fr du lundi au vendredi à 9h
+  es de lunes a viernes a las 9
+  it dal lunedì al venerdì alle 9
+  ja 月曜日から金曜日まで9時
+
+every Monday 9-17
+  de jeden Montag 9-17
+  fr chaque lundi 9-17
+  es cada lunes 9-17
+  it ogni lunedì 9-17
+  ja 毎週月曜日9〜17
+
+# Hours in words in a repeat
+
+every Monday at nine
+  de jeden Montag um neun Uhr
+  fr chaque lundi à neuf heures
+  es cada lunes a las nueve
+  it ogni lunedì alle nove
+  ja 毎週月曜日九時
+
+every day at nine thirty
+  de jeden Tag um neun Uhr dreißig
+  fr tous les jours à neuf heures trente
+  es todos los días a las nueve treinta ; todos los días a las nueve y media
+  it ogni giorno alle nove trenta ; ogni giorno alle nove e mezza
+  ja 毎日午前九時半
+
+every day at one
+  de jeden Tag um eins ; jeden Tag um ein Uhr
+  fr tous les jours à une heure
+  es todos los días a la una
+  it ogni giorno all'una
+  ja 毎日一時
+
+every day at one thirty
+  de jeden Tag um ein Uhr dreißig
+  fr tous les jours à une heure trente
+  es todos los días a la una y media
+  it ogni giorno all'una e mezza
+  ja 毎日一時半
+
+Monday to Friday at noon
+  de Montag bis Freitag um 12 Uhr
+  fr du lundi au vendredi à midi
+  es de lunes a viernes al mediodía
+  it dal lunedì al venerdì a mezzogiorno
+  ja 月曜日から金曜日まで正午
+
+9:30 to 5
+  de 9:30 bis 5
+  fr de 9h30 à 17h
+  es de las 9:30 a las 5
+  it dalle 9:30 alle 5
+  ja - `9時半から5時` is on a clock of 24 hours
+
+! every Monday for two hours
+  de jeden Montag für zwei Stunden
+  fr chaque lundi pendant deux heures
+  es cada lunes durante dos horas
+  it ogni lunedì per due ore
+  ja 毎週月曜日に二時間
+
+every other Monday at nine
+  de jeden zweiten Montag um neun Uhr
+  fr un lundi sur deux à neuf heures
+  es cada dos lunes a las nueve
+  it un lunedì su due alle nove
+  ja 隔週月曜日九時
+
+! how many Fridays at 9am
+  de wie viele Freitage um 9 Uhr
+  fr combien de vendredis à 9h
+  es cuántos viernes a las 9:00
+  it quanti venerdì alle 9
+  ja 午前9時に金曜日は何回
+
+from Monday to Friday
+  de von Montag bis Freitag
+  fr de lundi à vendredi
+  es de lunes a viernes
+  it da lunedì a venerdì
+  ja 月曜日から金曜日まで

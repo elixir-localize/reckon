@@ -559,7 +559,17 @@ defmodule Reckon.Language.Japanese do
     new_moon: ["新月"],
     first_quarter: ["上弦の月"],
     full_moon: ["満月"],
-    last_quarter: ["下弦の月"]
+    last_quarter: ["下弦の月"],
+    equinox: ["分点"],
+    solstice: ["至点"],
+    winter_solstice: ["冬至"],
+    summer_solstice: ["夏至"],
+    spring_equinox: ["春分点", "春分"],
+    autumn_equinox: ["秋分点", "秋分"],
+    waxing_crescent: ["みかづき"],
+    waxing_gibbous: ["十三夜月"],
+    waning_gibbous: ["十六夜月"],
+    waning_crescent: ["有明月"]
   })
 
   table(:phases_last, ~w(前 前回 先))
@@ -709,6 +719,11 @@ defmodule Reckon.Language.Japanese do
 
   none(:habits_day_before_number)
   none(:habits_on_day)
+
+  none(:habits_adjectives)
+  none(:habits_closed)
+  none(:negated_before)
+  table(:negated_after, ["ではない", "ではありません", "じゃない", "ではなく"])
 
   none(:habits_adverbs)
 
@@ -894,9 +909,27 @@ defmodule Reckon.Language.Japanese do
   none(:everyday_units_stones)
   none(:everyday_units_at_speed)
 
+  # Reckon.Tokenizer.WeekHours
+
+  table(:week_hours, %{
+    days: ~r/(?:毎日|毎週)?([月火水木金土日])(?:曜日?)?(?:から|[-–—〜～~])([月火水木金土日])(?:曜日?)?(?:まで)?は?/u,
+    hours: ~r/^[、\s]*(?:午前|午後)?\d{1,2}(?:時|:\d\d|(?:[-–—〜～~]|から)\d)/u,
+    names: ~w(月曜日 火曜日 水曜日 木曜日 金曜日 土曜日 日曜日),
+    every: "毎週",
+    to: "から",
+    until: "から"
+  })
+
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    # `毎週月曜日9〜17`
+    {~r/曜日? ?\d{1,2}\K[-–—〜～~](?=\d{1,2}(?![\d:時]))/u, "から"},
+    # The moon three days old, and no 3rd of a month.
+    {~r/三日月/u, "みかづき"},
+    # `月曜定休` is every Monday.
+    {~r/(?<![\p{L}\p{N}])(?:土日|週末)は?(?:定休日?|休業|お?休み)(?=\s*$)/u, "毎週末"},
+    {~r/(?<![\p{L}\p{N}])([月火水木金土日])曜日?は?(?:定休日?|休業|お?休み)(?=\s*$)/u, "毎週\\1曜日"},
     {~r/^\s*\K(?:今)?何時(?:です)?か?(?=\s*[?？]?\s*$)/u, "今"},
     # `90ユーロを2人で`
     {~r/(?<=ユーロ|[円€]|ドル)を(\d{1,2})人で(?=\s*$)/u, "÷\\1"},

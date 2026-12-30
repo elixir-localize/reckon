@@ -95,4 +95,18 @@ defmodule Reckon.Temporal.Recurrence.LeftOutTest do
       {:ja, "2026年12月30日まで毎日、1月1日の3日前を除く", "2026/12/27, 2026/12/28, 2026/12/30"}
     ])
   end
+
+  # `every Monday at 9am except the first two` was 9:00 AM.
+  test "a repeat that leaves out what is not read is refused" do
+    for {locale, line} <- [
+          en: "every Monday at 9am except the first two",
+          en: "every Monday except foo",
+          fr: "chaque lundi sauf les 2 premiers",
+          fr: "chaque lundi sauf les 2 derniers",
+          en: "every Monday except the first 2",
+          de: "jeden Montag um 9 Uhr außer den ersten zwei"
+        ] do
+      assert {^line, {:error, _reason}} = {line, Reckon.parse(line, locale: locale)}
+    end
+  end
 end

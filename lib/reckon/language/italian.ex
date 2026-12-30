@@ -677,11 +677,25 @@ defmodule Reckon.Language.Italian do
     new_moon: ["luna nuova", "novilunio"],
     first_quarter: ["primo quarto"],
     full_moon: ["luna piena", "plenilunio"],
-    last_quarter: ["ultimo quarto"]
+    last_quarter: ["ultimo quarto"],
+    solstice: ["solstizio"],
+    equinox: ["equinozio"],
+    winter_solstice: ["solstizio di inverno", "solstizio d'inverno", "solstizio invernale"],
+    summer_solstice: ["solstizio di estate", "solstizio d'estate", "solstizio estivo"],
+    spring_equinox: ["equinozio di primavera", "equinozio primaverile"],
+    autumn_equinox: ["equinozio di autunno", "equinozio d'autunno", "equinozio autunnale"],
+    waxing_crescent: ["luna crescente"],
+    waxing_gibbous: ["luna gibbosa crescente", "gibbosa crescente"],
+    waning_gibbous: ["luna gibbosa calante", "gibbosa calante"],
+    waning_crescent: ["luna calante"]
   })
 
   table(:phases_last, ~w(ultima ultimo scorsa))
-  table(:phases_around, ~w(prossima prossimo la il l' quando è era in a di del della dopo alla ?))
+
+  table(
+    :phases_around,
+    ~w(prossima prossimo la il l' quando è era in nel a di del della dopo alla ?)
+  )
 
   # Reckon.Sky.Side
 
@@ -789,6 +803,7 @@ defmodule Reckon.Language.Italian do
   ])
 
   table(:clock_words_minutes_past, [
+    ~r/(?<=\balle |\ble )(?<hour>una|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici) (?<count>\d\d|dieci|quindici|venti|venticinque|trenta|trentacinque|quaranta|quarantacinque|cinquanta|cinquantacinque)(?=\s*(?:$|[,;.!?)–-])| \p{Ll}{1,3}(?!\p{L}))/iu,
     ~r/(?<=\ble |alle |delle |ll' )(?<hour>\d{1,2}|\p{L}+) (?<way>e|meno) (?<count>\d{1,2}|cinque|dieci|venti|venticinque)(?![\p{L}\p{N}:])(?! (?:minut[oi]|or[ae]|giorn[oi])(?!\p{L}))/iu
   ])
 
@@ -898,6 +913,22 @@ defmodule Reckon.Language.Italian do
   table(:habits_every, "ogni")
   table(:habits_day_before_number, {"giorno", ["il", "ogni"]})
   table(:habits_on_day, "il")
+
+  table(:habits_adjectives, %{
+    "quotidiano" => {1, "day"},
+    "quotidiana" => {1, "day"},
+    "giornaliero" => {1, "day"},
+    "giornaliera" => {1, "day"},
+    "settimanale" => {1, "week"},
+    "quindicinale" => {2, "week"},
+    "mensile" => {1, "month"},
+    "trimestrale" => {3, "month"},
+    "annuale" => {1, "year"}
+  })
+
+  table(:habits_closed, ["chiuso", "chiusa", "aperto", "aperta", "lavoro"])
+  table(:negated_before, ["non", "mai"])
+  none(:negated_after)
 
   table(:habits_adverbs, %{
     "quotidianamente" => {1, "day"},
@@ -1158,10 +1189,29 @@ defmodule Reckon.Language.Italian do
   none(:everyday_units_stones)
   none(:everyday_units_at_speed)
 
+  # Reckon.Tokenizer.WeekHours
+
+  table(:week_hours, %{
+    days:
+      ~r/(?<![\p{L}\p{N}])(?:ogni giorno |tutti i giorni |ogni )?(?:dal |dalla |da )?(\p{L}+)\.?(?: ?[-–—] ?| al | alla | a )(\p{L}+)\.?(?!\p{L})/iu,
+    hours: ~r/^,? (?:dalle |tra le |alle )(?:ore )?\d|^,? \d{1,2}(?::\d\d| ?[-–—] ?\d)/iu,
+    names: ~w(lunedì martedì mercoledì giovedì venerdì sabato domenica),
+    every: "ogni ",
+    to: " a ",
+    until: " a "
+  })
+
   # Reckon.Tokenizer.Rephrased
 
   # `dell'anno` is `del` and `anno`, and `fino alle 17` is said as `hasta las 17` is.
   table(:rephrased, [
+    {~r/(?<!\p{L})(?:chius|apert)[oaie] \K(?:il|nel) fine settimana(?! ?\d|\p{L}| pross| scors)/iu,
+     "nei fine settimana"},
+    # `chiuso il lunedì` is every Monday.
+    {~r/(?<!\p{L})(?:chius|apert)[oaie] \K(?:il|la) (lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica) e (?:il |la )?(lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)(?! ?\d|\p{L}| pross| scors)/iu,
+     "ogni \\1 e \\2"},
+    {~r/(?<!\p{L})(?:chius|apert)[oaie] \K(?:il|la) (lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)(?! ?\d|\p{L}| pross| scors| e )/iu,
+     "ogni \\1"},
     {~r/(?<!\p{L})mezzogiorno (?:solare|vero)(?!\p{L})/iu, "culminazione del sole"},
     {~r/(?:\d|di mattina|di sera|di notte|pomeriggio|mezzogiorno|mezzanotte)\K in punto(?!\p{L})/iu,
      ""},

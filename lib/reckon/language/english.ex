@@ -679,7 +679,17 @@ defmodule Reckon.Language.English do
     new_moon: ["new moon"],
     first_quarter: ["first quarter moon", "first quarter of the moon"],
     full_moon: ["full moon"],
-    last_quarter: ["last quarter moon", "third quarter moon", "last quarter of the moon"]
+    last_quarter: ["last quarter moon", "third quarter moon", "last quarter of the moon"],
+    solstice: ["solstice"],
+    equinox: ["equinox"],
+    winter_solstice: ["winter solstice"],
+    summer_solstice: ["summer solstice"],
+    spring_equinox: ["spring equinox", "vernal equinox"],
+    autumn_equinox: ["autumn equinox", "autumnal equinox", "fall equinox"],
+    waxing_crescent: ["waxing crescent moon", "waxing crescent"],
+    waxing_gibbous: ["waxing gibbous moon", "waxing gibbous"],
+    waning_gibbous: ["waning gibbous moon", "waning gibbous"],
+    waning_crescent: ["waning crescent moon", "waning crescent"]
   })
 
   table(:phases_last, ~w(last previous))
@@ -771,6 +781,9 @@ defmodule Reckon.Language.English do
   table(:clock_words_near_days, {"today", " at "})
 
   table(:clock_words_spoken, [
+    # `at one`, which is no number of anything
+    {~r/(?<=\bat )(?<hour>one)(?=\s*(?:$|[,;.!?)–-])| ?[ap]\.?m(?!\p{L})| (?:to|until|till|and|on|for|with|every|each|today|tonight|tomorrow)(?!\p{L}))/iu,
+     0},
     {~r/(?<![\p{L}\p{N}])half past (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu, 30},
     # As the British say it, where something says that it is a time.
     {~r/(?<=\bat |\bby |\buntil |\btill |\bbefore |\bafter )half (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:.%])/iu,
@@ -791,6 +804,8 @@ defmodule Reckon.Language.English do
   ])
 
   table(:clock_words_minutes_past, [
+    # `at nine thirty` and `at nine oh five`
+    ~r/(?:^(?=[^,;]* (?:to|until|till|today|tonight|tomorrow|every|[ap]\.?m)(?!\p{L}))|(?<=\bat |\bby |\bfrom |\buntil |\btill |\bto |\bbefore |\bafter |\bbetween |\bis |['’]s |day ))(?<hour>\d{1,2}(?= oh? ?-?\d)|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) (?:(?<count>\d\d|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty)(?:[- ](?:one|two|three|four|five|six|seven|eight|nine))?)|(?:oh|o)[- ](?<few>\d|one|two|three|four|five|six|seven|eight|nine))(?=\s*(?:$|[,;.!?)–-])| ?[ap]\.?m(?!\p{L})| (?:to|until|till|and|on|in|at|for|with|every|each|today|tonight|tomorrow|sharp|(?:mon|tues|wednes|thurs|fri|satur|sun)days?)(?!\p{L}))/iu,
     ~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five)(?: min(?:ute)?s?)? (?<way>past) (?<hour>\d{1,2}|\p{L}+)(?!(?! ?[ap]\.?m)[\p{L}\p{N}:])/iu,
     ~r/(?<![\p{L}\p{N}:.,-])(?<count>five|ten|twenty|twenty[- ]five) (?<way>to) (?!(?:12|twelve) ?[ap]\.?m)(?<hour>\d{1,2}|\p{L}+)(?= ?[ap]\.?m)/iu,
     ~r/(?<![\p{L}\p{N}:.,-])(?<count>\d{1,2}|five|ten|twenty|twenty[- ]five) min(?:ute)?s? (?<way>to) (?<hour>\d{1,2}|\p{L}+)(?=\s*(?:$|[,;.!?)]))/iu,
@@ -922,6 +937,11 @@ defmodule Reckon.Language.English do
 
   none(:habits_day_before_number)
   none(:habits_on_day)
+
+  table(:habits_adjectives, %{"nightly" => {1, "day"}, "annual" => {1, "year"}})
+  table(:habits_closed, ["closed", "open", "shut", "off", "work", "working"])
+  table(:negated_before, ["not", "never"])
+  none(:negated_after)
 
   table(:habits_adverbs, %{
     "daily" => {1, "day"},
@@ -1245,6 +1265,19 @@ defmodule Reckon.Language.English do
   # The unit whose second number is of a smaller one, `11 stone 4`.
   table(:everyday_units_stones, ~w(stone st))
   none(:everyday_units_at_speed)
+
+  # Reckon.Tokenizer.WeekHours
+
+  table(:week_hours, %{
+    days:
+      ~r/(?<![\p{L}\p{N}])(?:every day |daily |every )?(?:from )?(\p{L}+)\.?(?: ?[-–—] ?| to | through | thru )(\p{L}+)\.?(?!\p{L})/iu,
+    hours:
+      ~r/^,? (?:from |between |at )?\d{1,2}(?::\d\d| ?[ap]\.?m(?!\p{L})| ?(?:[-–—]|to|until|till|and) ?\d)|^,? at \d|^,? (?:in the )?(?:mornings|afternoons|evenings|nights)(?!\p{L})/iu,
+    names: ~w(Monday Tuesday Wednesday Thursday Friday Saturday Sunday),
+    every: "every ",
+    to: " to ",
+    until: " to "
+  })
 
   # Reckon.Tokenizer.Rephrased
 

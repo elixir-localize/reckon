@@ -25,12 +25,49 @@ defmodule Reckon.Temporal.Occasions do
     today = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
     tokens = Enum.reject(tokens, &(&1.source in @marks))
 
-    with {:ok, weekday, rest} <-
-           asked(tokens, %{language: Locales.language(locale), locale: locale}),
-         {:ok, days} <- Within.days(rest, locale, today) do
+    context = %{language: Locales.language(locale), locale: locale}
+
+    with :ok <- of_no_hour(tokens, locale),
+         {:ok, weekday, rest} <- asked(tokens, context),
+         {:ok, days} <- within(rest, tokens, locale, today) do
       {from, to} = days.said
 
       {:ok, {:weekdays_between, weekday, Build.moment(from), Build.moment(to)}}
+    end
+  end
+
+  # The day and the hour of `cuántos viernes a las 9:00` are one token.
+  defp of_no_hour(tokens, locale) do
+    case question(tokens, locale) do
+      {:ok, [%Token{kind: :temporal, value: %{day_of_week: _day, hour: _hour}} | _rest]} ->
+        if asked?(tokens) do
+          {:error, :not_a_day}
+        else
+          :ok
+        end
+
+      _no_hour ->
+        :ok
+    end
+  end
+
+  # The `de` of `combien de lundis` asks nothing in `de lundi à vendredi`.
+  defp asked?([%Token{kind: kind} | _rest]) do
+    kind == :word
+  end
+
+  defp asked?([]) do
+    false
+  end
+
+  # `how many Fridays at 9am` is of no period, and was 9:00 AM.
+  defp within(rest, tokens, locale, today) do
+    days = Within.days(rest, locale, today)
+
+    if days == :error and asked?(tokens) and Enum.any?(rest, &(&1.kind == :temporal)) do
+      {:error, :not_a_day}
+    else
+      days
     end
   end
 

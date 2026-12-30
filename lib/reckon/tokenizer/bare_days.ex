@@ -38,11 +38,46 @@ defmodule Reckon.Tokenizer.BareDays do
         tokens
 
       repeats?(tokens, locale) ->
-        on_a_side(tokens, locale)
+        tokens
+        |> on_a_side(locale)
+        |> before_time(day_words(language, locale), locale)
 
       true ->
         days(coming(on_a_side(tokens, locale)), nil, language)
     end
+  end
+
+  # `on the 5`, `el día 5`, `am 5`
+  defp day_words(language, locale) do
+    [Language.get(:habits_on_day, language) | Lexicon.date_articles(locale)]
+  end
+
+  # `ogni mese il 5 alle 9` and `chaque mois le 5 à 9h`, whose numbers are a day and an hour
+  # and not two hours, nor five who come at nine.
+  defp before_time([%Token{} = on, %Token{kind: :number} = number | rest], words, locale) do
+    if String.downcase(on.source) in words and number.value in @days and
+         time_next?(rest, locale) do
+      [on, %{number | kind: :ordinal, alternatives: []} | rest]
+    else
+      [on | before_time([number | rest], words, locale)]
+    end
+  end
+
+  defp before_time([token | rest], words, locale) do
+    [token | before_time(rest, words, locale)]
+  end
+
+  defp before_time([], _words, _locale) do
+    []
+  end
+
+  defp time_next?(tokens, locale) do
+    Enum.any?(Lexicon.at(locale), fn at ->
+      {said, rest} = Enum.split(tokens, length(at))
+
+      Enum.map(said, &String.downcase(&1.source)) == at and
+        match?([%Token{kind: :temporal, value: %{hour: _hour}} | _rest], rest)
+    end)
   end
 
   @doc false

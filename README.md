@@ -14,7 +14,7 @@ Reckon is a calculator that reads a line the way somebody would write it, in the
 
 * **Holidays and the calendar** — `days until Easter 2028`, `every Christmas`, Mother's Day on the date of the reader's own territory, week numbers and leap years.
 
-* **The sun and moon** — sunrise, sunset and the phase of the moon, for a place named in the reader's language.
+* **The sun and moon** — sunrise, sunset, the phases of the moon, solstices and equinoxes, for a place named in the reader's language.
 
 * **A command line** — `reckon "3 weeks from Tuesday"`, a sheet from standard input, or an interactive session.
 

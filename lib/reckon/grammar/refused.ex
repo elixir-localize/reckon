@@ -248,12 +248,12 @@ defmodule Reckon.Grammar.Refused do
         means: "two numbers with a word for how far one goes",
         slots: [],
         said: %{
-          en: ["9 (to|till|until) 5"],
-          de: ["9 bis 5"],
-          fr: ["9 jusqu'à 5"],
-          it: ["9 fino a 5"],
-          es: ["9 hasta 5"],
-          ja: ["9から5まで"]
+          en: ["1 (to|till|until) 5"],
+          de: ["1 bis 5"],
+          fr: ["1 jusqu'à 5"],
+          it: ["1 fino a 5"],
+          es: ["1 hasta 5"],
+          ja: ["1から5まで"]
         },
         tree: :refused
       },

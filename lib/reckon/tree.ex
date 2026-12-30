@@ -160,10 +160,14 @@ defmodule Reckon.Tree do
   * `{:finance, kind, amounts}` is a loan or a deposit.
 
   * `{:sky, event, day, zone}` is when the sun or the moon rises or sets, what the
-    moon looks like, how much `:daylight` there is, when the sun is highest, `:solar_noon`, or when the moon is next or
-    was last at a phase, `:next_full_moon`. The day and the zone are `nil` where the line has none,
-    and the day of `next sunset` is `:next`.
-    A city that no time zone is named for is `{:point, {longitude, latitude}, zone}`.
+    moon looks like, how much `:daylight` there is or when the sun is highest,
+    `:solar_noon`. It is also when the moon is next or was last at one of its eight
+    phases, `:next_full_moon`, and when the sun is at a solstice or an equinox,
+    `:next_june_solstice`, `:last_equinox`. A season has the month that it begins in
+    where the line asks about, so `winter solstice in Sydney` is the one in June. The
+    day and the zone are `nil` where the line has none, and the day of `next sunset` is
+    `:next`. A city that no time zone is named for is
+    `{:point, {longitude, latitude}, zone}`.
 
   ## What can be relied on
 

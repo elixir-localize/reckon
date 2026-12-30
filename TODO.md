@@ -18,6 +18,8 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 ## Done
 
+* [x] **Solstices, equinoxes and every phase of the moon** — in six languages, with a year and a place; also `9 to 5`, `closed Mondays`, `daily meeting at 9am`, and `not at 9am` refused. 2026-12-30.
+
 * [x] **Hours and repeats that lost a part** — `every Monday 9 to 5`, `gym Mondays at 9am`, `hours between 9am and 5pm`, two events on a line, solar noon and a full moon in a place. 2026-12-30.
 
 * [x] **Hours that were numbers, and a meeting that was an island** — `alle 18 cena`, `um 18`, `dalle 9 alle 18 domani` and `18:00 réunion`. 2026-12-30.

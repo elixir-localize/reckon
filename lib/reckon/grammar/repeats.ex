@@ -2024,6 +2024,46 @@ defmodule Reckon.Grammar.Repeats do
         tree: {:repeat, {1, "day"}, [], [at: {:time, 9, 0, 0}]}
       },
       %{
+        name: :weekdays_with_their_hours,
+        means: "the days of a week with their hours, which come round every week",
+        slots: [],
+        said: %{
+          en: [
+            "[open |every ]Monday (to|through) Friday (9 to 5|9am to 5pm)",
+            "Mon-Fri (9-5|9am-5pm)",
+            "Mondays to Fridays 9 to 5"
+          ],
+          de: [
+            "[jeden ]Montag bis Freitag [von ]9 bis 17 Uhr",
+            "(Mo-Fr|Mo.-Fr.) 9-17 Uhr",
+            "montags bis freitags [von ]9 bis 17 Uhr"
+          ],
+          fr: ["[ouvert ]du lundi au vendredi de 9h à 17h", "lun-ven 9h-17h"],
+          it: ["[aperto ]dal lunedì al venerdì dalle 9 alle 17", "lun-ven 9-17"],
+          es: ["[abierto ]de lunes a viernes de 9:00 a 17:00", "lun-vie 9:00-17:00"],
+          ja: ["[毎週]月曜日から金曜日まで9時から17時", "月〜金 9:00〜17:00"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]],
+           [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+      },
+      %{
+        name: :weekdays_at_a_time,
+        means: "the days of a week at a time, which come round every week",
+        slots: [],
+        said: %{
+          en: ["(Monday|Mondays) to (Friday|Fridays) at 9am"],
+          de: ["(Montag bis Freitag|montags bis freitags) um 9 Uhr"],
+          fr: ["du lundi au vendredi à 9h"],
+          it: ["dal lunedì al venerdì alle 9"],
+          es: ["de lunes a viernes a las 9"],
+          ja: ["[毎週]月曜日から金曜日まで9時"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]],
+           [at: {:time, 9, 0, 0}]}
+      },
+      %{
         name: :every_weekday_during,
         means: "a weekday of every week from one time to another",
         slots: [day: {:weekday, [1, 5]}],

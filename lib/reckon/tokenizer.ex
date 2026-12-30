@@ -63,7 +63,7 @@ defmodule Reckon.Tokenizer do
     Units
   }
 
-  alias Reckon.Sky.Place
+  alias Reckon.Sky.{Phases, Place}
   alias Reckon.Temporal.{ClockWords, Scanner, TimeRange, Week, Zones}
 
   alias Reckon.Tokenizer.{
@@ -381,6 +381,7 @@ defmodule Reckon.Tokenizer do
       |> PartsOfDay.join(locale, Keyword.get(options, :variables, []))
       |> TimeOfDay.join(input, locale)
       |> FromDay.join(locale)
+      |> Phases.as_words(locale)
       |> Said.mark(locale)
       |> join_percentages(locale)
       |> join_money(locale)
@@ -419,6 +420,7 @@ defmodule Reckon.Tokenizer do
       |> place_in_original(clocks)
       |> place_in_original(spelled)
       |> place_in_originals(replaced)
+      |> BareHours.after_noon(Text.scrub(written), locale)
 
     {:ok, tokens}
   end

@@ -9,7 +9,7 @@ defmodule Reckon.Tokenizer.UnreadSumsTest do
       {:en, "31 in hex", :refused},
       {:en, "10 over 2", :refused},
       {:en, "$100 plus tax", :refused},
-      {:es, "9 hasta 5", :refused},
+      {:es, "90 hasta 5", :refused},
       {:en, "how long to double at 7%", :refused}
     ])
   end

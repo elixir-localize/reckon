@@ -100,6 +100,7 @@ defmodule Reckon.Temporal.Recurrence do
 
   """
 
+  alias Almanac.Weekdays
   alias Reckon.{Language, Lexicon, Token}
 
   alias Reckon.Sky
@@ -126,7 +127,7 @@ defmodule Reckon.Temporal.Recurrence do
     YearDays
   }
 
-  alias Reckon.Tokenizer.{Moments, PeriodParts, WeekdayOnDay}
+  alias Reckon.Tokenizer.{BareDays, Moments, PeriodParts, WeekdayOnDay}
 
   @last_weeks Language.words(:week_last_in_a_word)
   @day_of_a_month ~r/(\p{L}\.? \d+)(?:#{Language.pattern(:ordinal_suffixes)})\b/iu
@@ -266,6 +267,16 @@ defmodule Reckon.Temporal.Recurrence do
       {:error, :not_a_day}
     else
       answer
+    end
+  end
+
+  # The `cuarto` of `días hasta el cuarto menguante` and the `dernier` of `dernier quartier`
+  # are no days of anything.
+  defp without_sky({:error, :not_a_day} = refused, tokens, locale) do
+    if Sky.phase?(tokens, locale) and not BareDays.repeats?(tokens, locale) do
+      :error
+    else
+      refused
     end
   end
 
@@ -750,15 +761,42 @@ defmodule Reckon.Temporal.Recurrence do
     {tokens, except} = LeftOut.split(tokens, locale)
     options = Keyword.put(options, :except?, not Enum.empty?(except))
 
+    said = tokens
+
     with :ok <- none_away(tokens, locale),
          {:ok, tokens, time} <- TimesOfDay.split(tokens, locale),
          {:ok, tokens, time} <- Lasting.hours(tokens, time, locale),
          {:ok, away, time} <- DaysAway.clock(options[:away], time),
          options = Keyword.merge(options, away: away, timed?: match?([_ | _], time)),
-         {:ok, {:recurrence, rule, from, stated}} <- ruled(tokens, locale, options),
+         ruled = ruled(tokens, locale, options),
+         {:ok, {:recurrence, rule, from, stated}} <- all_left_out(ruled, said, locale),
          {:ok, except} <- LeftOut.with_places(except, rule, stated) do
       {:ok, {:recurrence, rule, from, stated ++ time ++ excepted(except)}}
     end
+  end
+
+  # `every Monday at 9am except the first two` is no repeat to the rule, and was a time.
+  defp all_left_out(:error, said, locale) do
+    # `every ticket except mine $20` has no day.
+    if Enum.any?(said, &of_days?(&1, locale)) and repeats?(said, locale) and
+         LeftOut.unread?(said, locale) do
+      {:error, :not_a_day}
+    else
+      :error
+    end
+  end
+
+  defp all_left_out(ruled, _said, _locale) do
+    ruled
+  end
+
+  # A weekday is a word where a line is read again as prose.
+  defp of_days?(%Token{kind: :temporal}, _locale) do
+    true
+  end
+
+  defp of_days?(%Token{source: source}, locale) do
+    match?({:ok, _weekday}, Weekdays.resolve(source, locale))
   end
 
   defp none_away(tokens, locale) do

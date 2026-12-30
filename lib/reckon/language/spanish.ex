@@ -603,7 +603,17 @@ defmodule Reckon.Language.Spanish do
     new_moon: ["luna nueva"],
     first_quarter: ["cuarto creciente"],
     full_moon: ["luna llena"],
-    last_quarter: ["cuarto menguante"]
+    last_quarter: ["cuarto menguante"],
+    solstice: ["solsticio"],
+    equinox: ["equinoccio"],
+    winter_solstice: ["solsticio de invierno"],
+    summer_solstice: ["solsticio de verano"],
+    spring_equinox: ["equinoccio de primavera"],
+    autumn_equinox: ["equinoccio de otoño"],
+    waxing_crescent: ["luna creciente"],
+    waxing_gibbous: ["luna gibosa creciente", "gibosa creciente"],
+    waning_gibbous: ["luna gibosa menguante", "gibosa menguante"],
+    waning_crescent: ["luna menguante"]
   })
 
   table(:phases_last, ~w(última último anterior))
@@ -686,6 +696,8 @@ defmodule Reckon.Language.Spanish do
   table(:clock_words_near_days, {"hoy", " a las "})
 
   table(:clock_words_spoken, [
+    {~r/(?<=\ba la )(?<hour>una)(?=\s*(?:$|[,;.!?)–-])| (?:hasta|en|hoy|mañana|cada|todos|los|con|para)(?!\p{L}))/iu,
+     0},
     {~r/(?:(?<=a las )|(?<=a la )|(?<= y las )|(?<=^las ))(?<hour>\d{1,2})(?= en \p{Lu})/u, 0},
     {~r/(?<=\blas |\bla )(?<hour>\d{1,2}|\p{L}+) y media(?!\p{L})/iu, 30},
     {~r/(?<=\blas |\bla )(?<hour>\d{1,2}|\p{L}+) y cuarto(?!\p{L})/iu, 15},
@@ -697,6 +709,7 @@ defmodule Reckon.Language.Spanish do
   none(:clock_words_beside_middles)
 
   table(:clock_words_minutes_past, [
+    ~r/(?<=\blas |\bla )(?<hour>una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce) (?<count>\d\d|diez|quince|veinte|veinticinco|treinta|treinta y cinco|cuarenta|cuarenta y cinco|cincuenta|cincuenta y cinco)(?=\s*(?:$|[,;.!?)–-])| \p{Ll}{1,3}(?!\p{L}))/iu,
     ~r/(?<=\blas |\bla )(?<hour>\d{1,2}|\p{L}+) (?<way>y|menos) (?<count>\d{1,2}|cinco|diez|veinte|veinticinco)(?![\p{L}\p{N}:])(?! (?:minutos?|horas?|días?)(?!\p{L}))/iu
   ])
 
@@ -816,6 +829,20 @@ defmodule Reckon.Language.Spanish do
 
   table(:habits_day_before_number, {"día", ["el", "cada"]})
   table(:habits_on_day, "el")
+
+  table(:habits_adjectives, %{
+    "diario" => {1, "day"},
+    "diaria" => {1, "day"},
+    "semanal" => {1, "week"},
+    "quincenal" => {2, "week"},
+    "mensual" => {1, "month"},
+    "trimestral" => {3, "month"},
+    "anual" => {1, "year"}
+  })
+
+  table(:habits_closed, ["cerrado", "cerrada", "abierto", "abierta", "trabajo"])
+  table(:negated_before, ["no", "nunca", "jamás"])
+  none(:negated_after)
 
   table(:habits_adverbs, %{
     "diariamente" => {1, "day"},
@@ -1085,6 +1112,19 @@ defmodule Reckon.Language.Spanish do
   none(:everyday_units_metric)
   none(:everyday_units_stones)
   none(:everyday_units_at_speed)
+
+  # Reckon.Tokenizer.WeekHours
+
+  table(:week_hours, %{
+    days:
+      ~r/(?<![\p{L}\p{N}])(?:todos los días |cada día |cada )?(?:de |del )?(\p{L}+)\.?(?: ?[-–—] ?| a | al )(\p{L}+)\.?(?!\p{L})/iu,
+    hours:
+      ~r/^,? (?:de |desde |entre |a )(?:las )?\d|^,? \d{1,2}(?::\d\d| ?h(?!\p{L})| ?(?:[-–—]|a) ?\d)/iu,
+    names: ~w(lunes martes miércoles jueves viernes sábado domingo),
+    every: "cada ",
+    to: " a ",
+    until: " a "
+  })
 
   # Reckon.Tokenizer.Rephrased
 

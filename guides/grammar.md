@@ -4673,6 +4673,26 @@ A day that comes round in a quarter.
 
 Times of day, the spans between them, and the time in another place.
 
+### `working_hours`
+
+The hours of a working day, whose later one is in the afternoon.
+
+* **English** — `[from ]9 to 5`; `9am to 5`; `9:00 to 5:00`.
+
+* **German** — `[von ]9 bis 5`.
+
+* **French** — `[de ]9 à 5`.
+
+* **Spanish** — `[de ]9 a 5`; `de las 9 a las 5`.
+
+* **Italian** — `dalle 9 alle 5`.
+
+* **Japanese** — `9から5`.
+
+```elixir
+{:span, {:time, 9, 0, 0}, {:time, 17, 0, 0}}
+```
+
 ### `now`
 
 The moment the line is read.
@@ -8707,6 +8727,48 @@ Every day at a time.
 
 ```elixir
 {:repeat, {1, "day"}, [], [at: {:time, 9, 0, 0}]}
+```
+
+### `weekdays_with_their_hours`
+
+The days of a week with their hours, which come round every week.
+
+* **English** — `[open |every ]Monday (to|through) Friday (9 to 5|9am to 5pm)`; `Mon-Fri (9-5|9am-5pm)`; `Mondays to Fridays 9 to 5`.
+
+* **German** — `[jeden ]Montag bis Freitag [von ]9 bis 17 Uhr`; `(Mo-Fr|Mo.-Fr.) 9-17 Uhr`; `montags bis freitags [von ]9 bis 17 Uhr`.
+
+* **French** — `[ouvert ]du lundi au vendredi de 9h à 17h`; `lun-ven 9h-17h`.
+
+* **Spanish** — `[abierto ]de lunes a viernes de 9:00 a 17:00`; `lun-vie 9:00-17:00`.
+
+* **Italian** — `[aperto ]dal lunedì al venerdì dalle 9 alle 17`; `lun-ven 9-17`.
+
+* **Japanese** — `[毎週]月曜日から金曜日まで9時から17時`; `月〜金 9:00〜17:00`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]],
+ [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+```
+
+### `weekdays_at_a_time`
+
+The days of a week at a time, which come round every week.
+
+* **English** — `(Monday|Mondays) to (Friday|Fridays) at 9am`.
+
+* **German** — `(Montag bis Freitag|montags bis freitags) um 9 Uhr`.
+
+* **French** — `du lundi au vendredi à 9h`.
+
+* **Spanish** — `de lunes a viernes a las 9`.
+
+* **Italian** — `dal lunedì al venerdì alle 9`.
+
+* **Japanese** — `[毎週]月曜日から金曜日まで9時`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]],
+ [at: {:time, 9, 0, 0}]}
 ```
 
 ### `every_weekday_during`
@@ -15840,6 +15902,204 @@ When the moon is full in a month.
 {:sky, :next_full_moon, {:month, :nearest, {:slot, :month}}, nil}
 ```
 
+### `moon_phases`
+
+When the moon is next in one of its other phases.
+
+* `{phase}` is a `choice`: `[:waxing_crescent, :first_quarter, :waxing_gibbous, :waning_gibbous, :last_quarter, :waning_crescent]`.
+
+* **English** — where `phase` is `:waxing_crescent`, `[next] waxing crescent`; where `phase` is `:first_quarter`, `[next] first quarter moon`; where `phase` is `:waxing_gibbous`, `[next] waxing gibbous moon`; where `phase` is `:waning_gibbous`, `[next] waning gibbous moon`; where `phase` is `:last_quarter`, `[next] last quarter moon`; where `phase` is `:waning_crescent`, `[next] waning crescent`.
+
+* **German** — where `phase` is `:waxing_crescent`, `[nächste] zunehmende Mondsichel`; where `phase` is `:first_quarter`, `[nächster] zunehmender Halbmond`; where `phase` is `:waxing_gibbous`, `[nächster] zunehmender Dreiviertelmond`; where `phase` is `:waning_gibbous`, `[nächster] abnehmender Dreiviertelmond`; where `phase` is `:last_quarter`, `[nächster] abnehmender Halbmond`; where `phase` is `:waning_crescent`, `[nächste] abnehmende Mondsichel`.
+
+* **French** — where `phase` is `:waxing_crescent`, `[prochain] premier croissant de lune`; where `phase` is `:first_quarter`, `[prochain] premier quartier de lune`; where `phase` is `:waxing_gibbous`, `[prochaine] lune gibbeuse croissante`; where `phase` is `:waning_gibbous`, `[prochaine] lune gibbeuse décroissante`; where `phase` is `:last_quarter`, `[prochain] dernier quartier de lune`; where `phase` is `:waning_crescent`, `[prochain] dernier croissant de lune`.
+
+* **Spanish** — where `phase` is `:waxing_crescent`, `[próxima] luna creciente`; where `phase` is `:first_quarter`, `[próximo] cuarto creciente`; where `phase` is `:waxing_gibbous`, `[próxima] luna gibosa creciente`; where `phase` is `:waning_gibbous`, `[próxima] luna gibosa menguante`; where `phase` is `:last_quarter`, `[próximo] cuarto menguante`; where `phase` is `:waning_crescent`, `[próxima] luna menguante`.
+
+* **Italian** — where `phase` is `:waxing_crescent`, `[prossima] luna crescente`; where `phase` is `:first_quarter`, `[prossimo] primo quarto`; where `phase` is `:waxing_gibbous`, `[prossima] luna gibbosa crescente`; where `phase` is `:waning_gibbous`, `[prossima] luna gibbosa calante`; where `phase` is `:last_quarter`, `[prossimo] ultimo quarto`; where `phase` is `:waning_crescent`, `[prossima] luna calante`.
+
+* **Japanese** — where `phase` is `:waxing_crescent`, `[次の]三日月`; where `phase` is `:first_quarter`, `[次の]上弦の月`; where `phase` is `:waxing_gibbous`, `[次の]十三夜月`; where `phase` is `:waning_gibbous`, `[次の]十六夜月`; where `phase` is `:last_quarter`, `[次の]下弦の月`; where `phase` is `:waning_crescent`, `[次の]有明月`.
+
+```elixir
+# where phase is :waxing_crescent
+{:sky, :next_waxing_crescent, nil, nil}
+
+# where phase is :first_quarter
+{:sky, :next_first_quarter, nil, nil}
+
+# where phase is :waxing_gibbous
+{:sky, :next_waxing_gibbous, nil, nil}
+
+# where phase is :waning_gibbous
+{:sky, :next_waning_gibbous, nil, nil}
+
+# where phase is :last_quarter
+{:sky, :next_last_quarter, nil, nil}
+
+# where phase is :waning_crescent
+{:sky, :next_waning_crescent, nil, nil}
+```
+
+### `moon_in_year`
+
+When the moon is first full in a year.
+
+* `{year}` is a `year`: `[2027]`.
+
+* **English** — `full moon [in] {year}`.
+
+* **German** — `Vollmond {year}`.
+
+* **French** — `pleine lune [en] {year}`.
+
+* **Spanish** — `luna llena [en] {year}`.
+
+* **Italian** — `luna piena {year}`.
+
+* **Japanese** — `{year}年の満月`.
+
+```elixir
+{:sky, :next_full_moon, {:year, {:slot, :year}}, nil}
+```
+
+### `solstices`
+
+When the sun is next at a solstice or an equinox.
+
+* `{season}` is a `choice`: `[:spring, :summer, :autumn, :winter]`.
+
+* **English** — where `season` is `:spring`, `[next] spring equinox`; where `season` is `:summer`, `[next] summer solstice`; where `season` is `:autumn`, `[next] (autumn|fall) equinox`; where `season` is `:winter`, `[next] winter solstice`.
+
+* **German** — where `season` is `:spring`, `[nächste] Frühlings-Tagundnachtgleiche`; where `season` is `:summer`, `[nächste] Sommersonnenwende`; where `season` is `:autumn`, `[nächste] Herbst-Tagundnachtgleiche`; where `season` is `:winter`, `[nächste] Wintersonnenwende`.
+
+* **French** — where `season` is `:spring`, `[prochain] équinoxe de printemps`; where `season` is `:summer`, `[prochain] solstice d'été`; where `season` is `:autumn`, `[prochain] équinoxe d'automne`; where `season` is `:winter`, `[prochain] solstice d'hiver`.
+
+* **Spanish** — where `season` is `:spring`, `[próximo] equinoccio de primavera`; where `season` is `:summer`, `[próximo] solsticio de verano`; where `season` is `:autumn`, `[próximo] equinoccio de otoño`; where `season` is `:winter`, `[próximo] solsticio de invierno`.
+
+* **Italian** — where `season` is `:spring`, `[prossimo] equinozio di primavera`; where `season` is `:summer`, `[prossimo] solstizio d'estate`; where `season` is `:autumn`, `[prossimo] equinozio d'autunno`; where `season` is `:winter`, `[prossimo] solstizio d'inverno`.
+
+* **Japanese** — where `season` is `:spring`, `[次の]春分`; where `season` is `:summer`, `[次の]夏至`; where `season` is `:autumn`, `[次の]秋分`; where `season` is `:winter`, `[次の]冬至`.
+
+```elixir
+# where season is :spring
+{:sky, :next_march_equinox, nil, nil}
+
+# where season is :summer
+{:sky, :next_june_solstice, nil, nil}
+
+# where season is :autumn
+{:sky, :next_september_equinox, nil, nil}
+
+# where season is :winter
+{:sky, :next_december_solstice, nil, nil}
+```
+
+### `solstices_in_year`
+
+When the sun is at a solstice or an equinox in a year.
+
+* `{season}` is a `choice`: `[:spring, :summer, :autumn, :winter]`.
+
+* `{year}` is a `year`: `[2027]`.
+
+* **English** — where `season` is `:spring`, `spring equinox {year}`; where `season` is `:summer`, `summer solstice {year}`; where `season` is `:autumn`, `(autumn|fall) equinox {year}`; where `season` is `:winter`, `winter solstice {year}`.
+
+* **German** — where `season` is `:spring`, `Frühlings-Tagundnachtgleiche {year}`; where `season` is `:summer`, `Sommersonnenwende {year}`; where `season` is `:autumn`, `Herbst-Tagundnachtgleiche {year}`; where `season` is `:winter`, `Wintersonnenwende {year}`.
+
+* **French** — where `season` is `:spring`, `équinoxe de printemps {year}`; where `season` is `:summer`, `solstice d'été {year}`; where `season` is `:autumn`, `équinoxe d'automne {year}`; where `season` is `:winter`, `solstice d'hiver {year}`.
+
+* **Spanish** — where `season` is `:spring`, `equinoccio de primavera {year}`; where `season` is `:summer`, `solsticio de verano {year}`; where `season` is `:autumn`, `equinoccio de otoño {year}`; where `season` is `:winter`, `solsticio de invierno {year}`.
+
+* **Italian** — where `season` is `:spring`, `equinozio di primavera {year}`; where `season` is `:summer`, `solstizio d'estate {year}`; where `season` is `:autumn`, `equinozio d'autunno {year}`; where `season` is `:winter`, `solstizio d'inverno {year}`.
+
+* **Japanese** — where `season` is `:spring`, `{year}年の春分`; where `season` is `:summer`, `{year}年の夏至`; where `season` is `:autumn`, `{year}年の秋分`; where `season` is `:winter`, `{year}年の冬至`.
+
+```elixir
+# where season is :spring
+{:sky, :next_march_equinox, {:year, {:slot, :year}}, nil}
+
+# where season is :summer
+{:sky, :next_june_solstice, {:year, {:slot, :year}}, nil}
+
+# where season is :autumn
+{:sky, :next_september_equinox, {:year, {:slot, :year}}, nil}
+
+# where season is :winter
+{:sky, :next_december_solstice, {:year, {:slot, :year}}, nil}
+```
+
+### `solstice_beside_now`
+
+The solstice or the equinox that is next, or was last.
+
+* `{side}` is a `choice`: `[:solstice, :equinox, :last_solstice, :last_equinox]`.
+
+* **English** — where `side` is `:solstice`, `next solstice`; where `side` is `:equinox`, `next equinox`; where `side` is `:last_solstice`, `last solstice`; where `side` is `:last_equinox`, `last equinox`.
+
+* **German** — where `side` is `:solstice`, `nächste Sonnenwende`; where `side` is `:equinox`, `nächste Tagundnachtgleiche`; where `side` is `:last_solstice`, `letzte Sonnenwende`; where `side` is `:last_equinox`, `letzte Tagundnachtgleiche`.
+
+* **French** — where `side` is `:solstice`, `prochain solstice`; where `side` is `:equinox`, `prochain équinoxe`; where `side` is `:last_solstice`, `dernier solstice`; where `side` is `:last_equinox`, `dernier équinoxe`.
+
+* **Spanish** — where `side` is `:solstice`, `próximo solsticio`; where `side` is `:equinox`, `próximo equinoccio`; where `side` is `:last_solstice`, `último solsticio`; where `side` is `:last_equinox`, `último equinoccio`.
+
+* **Italian** — where `side` is `:solstice`, `prossimo solstizio`; where `side` is `:equinox`, `prossimo equinozio`; where `side` is `:last_solstice`, `ultimo solstizio`; where `side` is `:last_equinox`, `ultimo equinozio`.
+
+* **Japanese** — where `side` is `:solstice`, `次の至点`; where `side` is `:equinox`, `次の分点`; where `side` is `:last_solstice`, `前回の至点`; where `side` is `:last_equinox`, `前回の分点`.
+
+```elixir
+# where side is :solstice
+{:sky, :next_solstice, nil, nil}
+
+# where side is :equinox
+{:sky, :next_equinox, nil, nil}
+
+# where side is :last_solstice
+{:sky, :last_solstice, nil, nil}
+
+# where side is :last_equinox
+{:sky, :last_equinox, nil, nil}
+```
+
+### `solstice_there`
+
+A solstice named for the season it begins in a place south of the equator.
+
+* **English** — `winter solstice in Sydney`.
+
+* **German** — `Wintersonnenwende in Sydney`.
+
+* **French** — `solstice d'hiver à Sydney`.
+
+* **Spanish** — `solsticio de invierno en Sídney`.
+
+* **Italian** — `solstizio d'inverno a Sydney`.
+
+* **Japanese** — `シドニーの冬至`.
+
+```elixir
+{:convert, {:sky, :next_june_solstice, nil, nil}, {:zone, "Australia/Sydney"}}
+```
+
+### `days_until_solstice`
+
+How many days it is until a solstice.
+
+* **English** — `days until [the] winter solstice`.
+
+* **German** — `Tage bis zur Wintersonnenwende`.
+
+* **French** — `jours jusqu'au solstice d'hiver`.
+
+* **Spanish** — `días hasta el solsticio de invierno`.
+
+* **Italian** — `giorni fino al solstizio d'inverno`.
+
+* **Japanese** — `冬至まで何日`.
+
+```elixir
+{:until, "day", {:sky, :next_december_solstice, nil, nil}}
+```
+
 ### `daylight`
 
 How long the sun is up on a day.
@@ -16693,17 +16953,17 @@ How often something is done, with no day it is done on.
 
 Two numbers with a word for how far one goes.
 
-* **English** — `9 (to|till|until) 5`.
+* **English** — `1 (to|till|until) 5`.
 
-* **German** — `9 bis 5`.
+* **German** — `1 bis 5`.
 
-* **French** — `9 jusqu'à 5`.
+* **French** — `1 jusqu'à 5`.
 
-* **Spanish** — `9 hasta 5`.
+* **Spanish** — `1 hasta 5`.
 
-* **Italian** — `9 fino a 5`.
+* **Italian** — `1 fino a 5`.
 
-* **Japanese** — `9から5まで`.
+* **Japanese** — `1から5まで`.
 
 ```elixir
 :refused

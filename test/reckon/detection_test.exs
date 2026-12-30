@@ -12,13 +12,16 @@ defmodule Reckon.DetectionTest do
   @ambiguous [
     {:en, "3 billion euros"},
     {:en, "triple 50"},
+    {:en, "9:30 to 5"},
     {:en, "€20 per kilo"},
     {:fr, "à 8h30"},
     {:it, "le 18"},
     {:it, "90 € in due"},
     {:it, "4 per 5"},
     {:it, "12 per 4"},
-    {:it, "alle 18"}
+    {:it, "alle 18"},
+    {:es, "9 a 5"},
+    {:fr, "lun-ven 9h-17h"}
   ]
 
   # Every line is read from five locales, which takes a while where cores are few.

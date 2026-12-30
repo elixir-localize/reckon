@@ -75,6 +75,18 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
     end)
   end
 
+  @doc false
+  # Whether a line still says that something is left out, `except the first two`, which
+  # `split/2` has not read.
+  @spec unread?([Token.t()], Locales.tag()) :: boolean()
+  def unread?(tokens, locale) do
+    phrases = Lexicon.exceptions(locale)
+
+    Enum.any?(0..(length(tokens) - 1)//1, fn index ->
+      not is_nil(phrase(Enum.drop(tokens, index), phrases))
+    end)
+  end
+
   defp phrase(tokens, phrases) do
     Enum.find_value(phrases, fn {words, kind} ->
       count = length(words)
@@ -93,7 +105,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
       {:ok, days, spent, rest} ->
         rest = without_link(rest, locale)
 
-        if dated?(days) and not linked?(rest) do
+        if dated?(days) and not linked?(rest) and not several_places?(rest, locale) do
           {before, rest} = out_of_brackets(before, rest)
 
           {before ++ time_of(spent) ++ rest, days}
@@ -102,6 +114,16 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
       :error ->
         nil
     end
+  end
+
+  # The `2` of `sauf les 2 premiers` is how many are left out and no day.
+  defp several_places?([%Token{} = place | _rest], locale) do
+    match?({:ok, _place}, Lexicon.ordinal(spoken(place), locale)) or
+      Language.word?(:habits_over, spoken(place), locale)
+  end
+
+  defp several_places?([], _locale) do
+    false
   end
 
   # `6月7日と6月14日を除く`, whose dates come first.

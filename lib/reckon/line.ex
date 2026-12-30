@@ -399,8 +399,29 @@ defmodule Reckon.Line do
     answer
   end
 
+  # `every Monday at nine` gains its hour. The `deux` of `un lundi sur deux` is of the days,
+  # which are read without it.
+  defp with_counts(
+         {:ok, _value, {:repeat, every, which, _bounds}} = answer,
+         {:ok, _counted, {:repeat, counted_every, counted_which, _more}} = counted
+       ) do
+    if {every, which} == {counted_every, counted_which} do
+      counted
+    else
+      answer
+    end
+  end
+
   defp with_counts(_answer, {:ok, _value, _tree} = counted) do
     counted
+  end
+
+  # `every Monday for two hours` is refused where `for 2 hours` is.
+  defp with_counts(
+         {:ok, _value, {:repeat, _every, _which, _bounds}},
+         {:error, {:unexpected, _number}} = refusal
+       ) do
+    refusal
   end
 
   defp with_counts(answer, _no_answer) do

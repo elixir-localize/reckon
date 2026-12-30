@@ -33,4 +33,29 @@ defmodule Reckon.Sky.PhasesTest do
     assert [%{error: nil, value: %{at: at}}] = sheet.lines
     assert DateTime.to_date(at) == ~D[2027-03-22]
   end
+
+  test "each phase of the moon is asked for" do
+    assert_answers([
+      {:en, "waxing crescent", "Jan 11, 2027, 11:31 PM"},
+      {:en, "last quarter moon", "Dec 30, 2026, 6:59 PM"},
+      {:en, "days since last quarter moon", "26 days"},
+      {:fr, "jours jusqu'au dernier quartier de lune", "3 jours"},
+      {:es, "días hasta el cuarto menguante", "3 días"}
+    ])
+  end
+
+  test "a year, and a city with its state or with several of the name" do
+    assert_answers([
+      {:en, "full moon 2027", "Jan 22, 2027, 12:17 PM"},
+      {:en, "full moon in Rochester, New York", "Jan 22, 2027, 7:17 AM"},
+      {:en, "full moon in Springfield", :refused}
+    ])
+  end
+
+  test "a time of day is no part of when it is" do
+    assert_answers([
+      {:en, "full moon at 9am", :refused},
+      {:en, "full moon party at 9am", "9:00 AM"}
+    ])
+  end
 end

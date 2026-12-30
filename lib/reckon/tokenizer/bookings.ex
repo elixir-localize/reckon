@@ -70,7 +70,7 @@ defmodule Reckon.Tokenizer.Bookings do
     end
   end
 
-  # `room 5 at 6pm`
+  # `room 5 at 6pm`.
   defp booked([%Token{kind: :word} = what, %Token{kind: :number} = number | rest], words) do
     if what.source =~ ~r/^\p{L}/u and moment_next?(rest, tl(words.openings)) do
       [what, word(number) | rest]

@@ -23,8 +23,17 @@ defmodule Reckon.GrammarCase do
   ]
 
   # What another English says is something else: the dollar is its own, the day of a
-  # date in figures comes first, and the week begins on Monday.
-  @regional [:money, :numeric_date, :end_of_every_week, :start_of_every_week]
+  # date in figures comes first, the week begins on Monday, and a season is of the
+  # hemisphere.
+  @regional [
+    :money,
+    :numeric_date,
+    :end_of_every_week,
+    :start_of_every_week,
+    :solstices,
+    :solstices_in_year,
+    :days_until_solstice
+  ]
 
   # What the sheets of a few rules declare on the lines before the one read.
   @declared %{
@@ -79,10 +88,29 @@ defmodule Reckon.GrammarCase do
   # be. From one to the next is thirty days at the most.
   @month 30 * 86_400
   @phases %{
-    next_full_moon: {180, 0, @month},
     next_new_moon: {0, 0, @month},
+    next_waxing_crescent: {45, 0, @month},
+    next_first_quarter: {90, 0, @month},
+    next_waxing_gibbous: {135, 0, @month},
+    next_full_moon: {180, 0, @month},
+    next_waning_gibbous: {225, 0, @month},
+    next_last_quarter: {270, 0, @month},
+    next_waning_crescent: {315, 0, @month},
     last_full_moon: {180, -@month, 0},
     last_new_moon: {0, -@month, 0}
+  }
+
+  # When the sun is at each, by the month and the day of it that it is on in any year of
+  # now, or on the day before it or after it.
+  @seasons %{
+    next_march_equinox: [{3, 20}],
+    next_june_solstice: [{6, 21}],
+    next_september_equinox: [{9, 23}],
+    next_december_solstice: [{12, 21}],
+    next_solstice: [{6, 21}, {12, 21}],
+    next_equinox: [{3, 20}, {9, 23}],
+    last_solstice: [{6, 21}, {12, 21}],
+    last_equinox: [{3, 20}, {9, 23}]
   }
 
   @around_periods %{
@@ -1034,6 +1062,11 @@ defmodule Reckon.GrammarCase do
   end
 
   # On another clock it is the same moment.
+  defp right?(name, slots, {:convert, {:sky, event, _, _} = sky, {:zone, zone}}, line, context)
+       when is_map_key(@seasons, event) do
+    line.value.at.time_zone == zone and right?(name, slots, sky, line, context)
+  end
+
   defp right?(name, slots, {:convert, {:sky, _, _, _} = sky, {:zone, zone}}, line, context) do
     line.value.time_zone == zone and right?(name, slots, sky, line, context)
   end
@@ -1051,6 +1084,13 @@ defmodule Reckon.GrammarCase do
 
   # The time that is as far off as was answered has to be the time of the event, and the
   # next one. The moon is counted to in days.
+  defp right?(_name, _slots, {:until, _unit, {:sky, event, nil, nil}}, line, context)
+       when is_map_key(@seasons, event) do
+    day = nearest_season(event, DateTime.to_date(context.now))
+
+    abs(line.value.value - Date.diff(day, DateTime.to_date(context.now))) <= 1
+  end
+
   defp right?(_name, _slots, {:until, _unit, {:sky, event, nil, nil}}, line, context) do
     {phase, 0, _later} = Map.fetch!(@phases, event)
     {:ok, at} = Astro.date_time_lunar_phase_at_or_after(context.now, phase)
@@ -1124,6 +1164,14 @@ defmodule Reckon.GrammarCase do
     {:length, 0, seconds} = Reference.canonical(line.value, context.locale)
 
     abs(DateTime.diff(down, up) - seconds) <= 120
+  end
+
+  # A solstice is within a day of the same date in every year, so this asks Astro nothing.
+  defp right?(_name, _slots, {:sky, event, _year, _zone} = tree, line, context)
+       when is_map_key(@seasons, event) do
+    day = nearest_season(event, DateTime.to_date(phase_from(tree, context)))
+
+    abs(Date.diff(DateTime.to_date(line.value.at), day)) <= 1
   end
 
   # The moon is in the phase asked for, and is not in it again before.
@@ -1220,6 +1268,19 @@ defmodule Reckon.GrammarCase do
   defp answered?(expected, tree, line, context) do
     not is_nil(line.formatted) and unit?(tree, line.value) and
       Reference.same?(expected, Reference.canonical(line.value, context.locale))
+  end
+
+  defp nearest_season(event, from) do
+    days =
+      for year <- (from.year - 1)..(from.year + 1), {month, day} <- Map.fetch!(@seasons, event) do
+        Date.new!(year, month, day)
+      end
+
+    if String.starts_with?(Atom.to_string(event), "last") do
+      days |> Enum.filter(&(Date.compare(&1, from) != :gt)) |> List.last()
+    else
+      Enum.find(days, &(Date.compare(&1, from) != :lt))
+    end
   end
 
   defp phase_from({:sky, _event, nil, _zone}, context) do

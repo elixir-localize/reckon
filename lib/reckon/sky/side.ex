@@ -30,9 +30,8 @@ defmodule Reckon.Sky.Side do
   # Whether an event is the first thing in the tokens, with its side or without.
   @spec begins?([Token.t()], Locales.tag()) :: boolean()
   def begins?(tokens, locale) do
-    tokens
-    |> after_side(locale)
-    |> event?(locale)
+    # The `dernier` of `dernier quartier de lune` is in its name.
+    event?(tokens, locale) or event?(after_side(tokens, locale), locale)
   end
 
   defp after_side([%Token{} = token | rest] = tokens, locale) do

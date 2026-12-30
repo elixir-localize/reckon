@@ -157,16 +157,29 @@ defmodule Reckon.Sky.Beside do
   defp asked(question, event, locale, read) do
     case Countdown.asked_of(question, locale: locale) do
       {:ok, %{from: from, to: to} = slots} when is_nil(from) or is_nil(to) ->
-        of_event(read.(event), slots)
+        refuse_unasked(of_event(read.(event), slots), question)
 
       _no_question ->
         nil
     end
   end
 
+  # `days since the last sunset`, which would be answered with the sunset.
+  defp refuse_unasked(:unasked, question) do
+    unit = Enum.find(question, hd(question), &(&1.kind == :unit))
+
+    {:error, {:unexpected, unit.source}}
+  end
+
+  defp refuse_unasked(answer, _question) do
+    answer
+  end
+
   defp of_event({:ok, {:sky, _event, _day, _zone} = sky}, slots) do
     if askable?(sky, slots.unit) do
       {:ok, asked_for(slots, sky)}
+    else
+      :unasked
     end
   end
 

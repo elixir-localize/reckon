@@ -11,7 +11,7 @@ defmodule Reckon.Tokenizer.Rephrased do
   # pattern. Two that overlap are settled for the one that begins first.
 
   alias Reckon.{Language, Locales, Plain}
-  alias Reckon.Tokenizer.Spelled
+  alias Reckon.Tokenizer.{Spelled, WeekHours}
 
   @doc false
   @spec replaced(String.t(), Locales.tag()) :: {String.t(), [Plain.replacement()]}
@@ -23,6 +23,8 @@ defmodule Reckon.Tokenizer.Rephrased do
           [{start, length} | groups] <- Regex.scan(pattern, text, return: :index) do
         {start, length, filled(plainer, groups, text)}
       end
+
+    replacements = replacements ++ WeekHours.replacements(text, locale)
 
     # OTP 27 finds a pattern that matches nothing after its `\K` twice in one place.
     replacements

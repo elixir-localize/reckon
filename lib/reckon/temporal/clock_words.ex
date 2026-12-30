@@ -420,9 +420,18 @@ defmodule Reckon.Temporal.ClockWords do
     for pattern <- Language.get(:clock_words_minutes_past, language, []),
         match <- matches(pattern, text),
         {:ok, hour} <- [hour_named(match["hour"], locale)],
-        {:ok, count} <- [count_named(match["count"], locale)] do
+        {:ok, count} <- [count_named(counted(match), locale)] do
       {match.start, match.length, from_hour(hour, half(match) + signed(match["way"], count))}
     end
+  end
+
+  # The five of `nine oh five`.
+  defp counted(%{"count" => "", "few" => few}) do
+    few
+  end
+
+  defp counted(%{"count" => count}) do
+    count
   end
 
   # `fünf vor halb drei` is 2:25.
@@ -519,8 +528,41 @@ defmodule Reckon.Temporal.ClockWords do
 
   # `alle 9` and `dalle 9.30`, whose article is said of an hour and of little else.
   defp bare_hours(text, language) do
-    for match <- matches(Language.get(:clock_words_bare_hours, language), text) do
-      {match.start, match.length, in_figures(String.to_integer(match["hour"]), minutes(match))}
+    :clock_words_bare_hours
+    |> Language.get(language)
+    |> matches(text)
+    |> Enum.map(&{&1.start, &1.length, String.to_integer(&1["hour"]), minutes(&1)})
+    |> to_afternoon(text, language)
+    |> Enum.map(fn {start, length, hour, minute} -> {start, length, in_figures(hour, minute)} end)
+  end
+
+  # `dalle 9 alle 5` and `de las 9 a las 5`, as `9 to 5` is: whoever says it of a day means
+  # five in the afternoon.
+  defp to_afternoon(
+         [{start, length, from, _} = one, {next, _, to, _} = another | rest],
+         text,
+         language
+       ) do
+    between = binary_part(text, start + length, next - start - length)
+
+    # `dalle 9:00 alle 5:00` is on a clock of 24 hours.
+    clock? = String.contains?(binary_part(text, next, elem(another, 1)), ":")
+
+    if to < from and from < 12 and not clock? and until?(between, language) do
+      [one, put_elem(another, 2, to + 12) | to_afternoon(rest, text, language)]
+    else
+      [one | to_afternoon([another | rest], text, language)]
+    end
+  end
+
+  defp to_afternoon(hours, _text, _language) do
+    hours
+  end
+
+  defp until?(between, language) do
+    case String.split(String.downcase(between)) do
+      [to | others] -> to in Language.get(:times_of_day_to, language, []) and length(others) < 2
+      [] -> false
     end
   end
 

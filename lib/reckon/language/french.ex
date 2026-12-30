@@ -618,10 +618,20 @@ defmodule Reckon.Language.French do
     new_moon: ["nouvelle lune"],
     first_quarter: ["premier quartier de lune", "premier quartier"],
     full_moon: ["pleine lune"],
-    last_quarter: ["dernier quartier de lune", "dernier quartier"]
+    last_quarter: ["dernier quartier de lune", "dernier quartier"],
+    solstice: ["solstice"],
+    equinox: ["équinoxe"],
+    winter_solstice: ["solstice d'hiver"],
+    summer_solstice: ["solstice d'été"],
+    spring_equinox: ["équinoxe de printemps", "équinoxe du printemps"],
+    autumn_equinox: ["équinoxe d'automne"],
+    waxing_crescent: ["premier croissant de lune", "premier croissant"],
+    waxing_gibbous: ["lune gibbeuse croissante", "gibbeuse croissante"],
+    waning_gibbous: ["lune gibbeuse décroissante", "gibbeuse décroissante"],
+    waning_crescent: ["dernier croissant de lune", "dernier croissant"]
   })
 
-  table(:phases_last, ~w(dernière précédente))
+  table(:phases_last, ~w(dernier dernière précédent précédente))
 
   table(:phases_around, ~w(prochaine prochain la le quand est était en au après de à ?))
 
@@ -702,6 +712,9 @@ defmodule Reckon.Language.French do
   table(:clock_words_near_days, {"aujourd'hui", " à "})
 
   table(:clock_words_spoken, [
+    # `à une heure de Paris` is how far it is.
+    {~r/(?<=\bà )(?<hour>une) heure(?!\p{L}| ?\d| (?:de|du|des|et|moins|trente|quinze)(?!\p{L})| d['’])/iu,
+     0},
     {~r/(?<![\p{L}\p{N}])(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) et quart(?!\p{L})/iu, 15},
     {~r/(?<![\p{L}\p{N}])(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) moins le quart(?!\p{L})/iu,
      -15},
@@ -841,6 +854,26 @@ defmodule Reckon.Language.French do
 
   none(:habits_day_before_number)
   table(:habits_on_day, "le")
+
+  table(:habits_adjectives, %{
+    "quotidien" => {1, "day"},
+    "quotidienne" => {1, "day"},
+    "journalier" => {1, "day"},
+    "journalière" => {1, "day"},
+    "hebdomadaire" => {1, "week"},
+    "bimensuel" => {2, "week"},
+    "bimensuelle" => {2, "week"},
+    "mensuel" => {1, "month"},
+    "mensuelle" => {1, "month"},
+    "trimestriel" => {3, "month"},
+    "trimestrielle" => {3, "month"},
+    "annuel" => {1, "year"},
+    "annuelle" => {1, "year"}
+  })
+
+  table(:habits_closed, ["fermé", "fermée", "ouvert", "ouverte", "travail"])
+  table(:negated_before, ["pas", "jamais"])
+  none(:negated_after)
 
   table(:habits_adverbs, %{
     "quotidiennement" => {1, "day"},
@@ -1093,9 +1126,31 @@ defmodule Reckon.Language.French do
   none(:everyday_units_stones)
   none(:everyday_units_at_speed)
 
+  # Reckon.Tokenizer.WeekHours
+
+  table(:week_hours, %{
+    days:
+      ~r/(?<![\p{L}\p{N}])(?:tous les jours |chaque jour |chaque )?(?:du |de )?(\p{L}+)\.?(?: ?[-–—] ?| au | à )(\p{L}+)\.?(?!\p{L})/iu,
+    hours: ~r/^,? (?:de |entre |à )?\d{1,2}(?::\d\d| ?h(?!\p{L})| ?(?:[-–—]|à|et) ?\d)/iu,
+    names: ~w(lundi mardi mercredi jeudi vendredi samedi dimanche),
+    every: "chaque ",
+    to: " au ",
+    until: " à "
+  })
+
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    # `à une heure trente`
+    {~r/(?<!\p{L})à \Kune heure(?= (?:\d|dix|quinze|vingt|trente|quarante|cinquante)(?!\p{L}))/iu,
+     "1 heure"},
+    {~r/(?<!\p{L})(?:fermée?|ouverte?)s? \Kle week-end(?! ?\d|\p{L}| proch| derni)/iu,
+     "les week-ends"},
+    # `fermé le lundi` is every Monday.
+    {~r/(?<!\p{L})(?:fermée?|ouverte?)s? \Kle (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) et le (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?! ?\d|\p{L}| proch| derni)/iu,
+     "les \\1s et les \\2s"},
+    {~r/(?<!\p{L})(?:fermée?|ouverte?)s? \Kle (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?! ?\d|\p{L}| proch| derni| et le)/iu,
+     "les \\1s"},
     {~r/(?<!\p{L})midi (?:solaire|vrai)(?!\p{L})/iu, "culmination du soleil"},
     # `heure d'Athènes`
     {~r/(?<!\p{L})heure \Kd['’](?=(?!été|hiver)\p{L})/u, "de "},

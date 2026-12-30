@@ -1,6 +1,6 @@
 # A grammar that proves the engine
 
-**Status:** in progress, 2026-12-29
+**Status:** in progress, 2026-12-30
 
 Reckon was tested line by line, and each line tested was one that somebody had thought of. The grammar turns that round: what the engine reads is written down as rules, every rule is said in every language, and the tests are made from the rules. A phrase nobody has written a rule for is not claimed to work.
 
@@ -137,6 +137,8 @@ Each of these may mean two things, and is refused unless the reading it has is g
 * **A time in a place** — `6pm in Berlin` is on Berlin's clock, as `6pm Berlin` is. A conversion names both places, `6pm Sydney in Berlin`, so `6pm to Berlin` and `18時をベルリンで` do not say where the time is, and are refused.
 
 * **The moment it is** — `now`, and what is counted from it, is on the reader's clock and keeps that behind a name. `start in Berlin` is taken there from the reader's clock where `start = now`, and is Berlin's own time where `start = 6pm`.
+
+* **A season has a hemisphere** — `winter solstice` is in December in Berlin and in June in Sydney. The parser settles it, by the place in the line, the reader's time zone or the country of the locale, so the tree has the month: `{:sky, :next_june_solstice, nil, nil}`.
 
 * **A time beside the sun** — `sunset tomorrow at 5pm` and `sunset next week` are refused, since the sunset of tomorrow or of today would leave a part of them out.
 

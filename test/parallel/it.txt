@@ -1080,7 +1080,7 @@ half of €50
 ! 12 in binary
   it 12 in binario
 
-! 9 to 5
+9 to 5
   it 9 fino 5
 
 # lengths
@@ -1490,7 +1490,7 @@ every Monday except the first of the month
 every weekday except Wednesday
   it ogni giorno lavorativo tranne il mercoledì ; tutti i giorni feriali tranne il mercoledì
 
-! Monday to Friday 9am to 5pm
+Monday to Friday 9am to 5pm
   it dal lunedì al venerdì dalle 9 alle 17 ; da lunedì a venerdì dalle 9 alle 17
 
 last Friday of every quarter

@@ -24,9 +24,11 @@ defmodule Reckon.Tokenizer.SeveralEventsTest do
 
   test "a repeat is not made two times" do
     assert_answers([
-      {:en, "every Monday at 9am and dinner at 6pm", :refused},
-      {:en, "daily meeting at 9am and 5pm", :refused}
+      {:en, "every Monday at 9am and dinner at 6pm", :refused}
     ])
+
+    assert {:ok, {:repeat, {1, "day"}, [], [at: [{:time, 9, 0, 0}, {:time, 17, 0, 0}]]}} =
+             Reckon.parse("daily meeting at 9am and 5pm", locale: :en)
   end
 
   test "what is no time is not left out" do

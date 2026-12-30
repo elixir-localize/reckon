@@ -5,8 +5,8 @@ defmodule Reckon.Tokenizer.CityNames do
   # the largest are safe in any line: `time in Nice`, `6pm Berlin in Sapporo`, `札幌の時刻`.
   # With its state or its country it is one name, `6pm in San Jose, California`.
   #
-  # `Reckon.Sky` reads a city with its state itself, since it wants to know where the city
-  # is and not only its zone.
+  # `Reckon.Sky` reads a city with its state itself for the sun, since it wants to know where
+  # the city is and not only its zone. A full moon is the same everywhere but for the clock.
 
   import Reckon.Language, only: [trait?: 2]
 
@@ -36,6 +36,7 @@ defmodule Reckon.Tokenizer.CityNames do
     reader = {locale, Home.of(options)}
 
     cond do
+      Sky.phase?(tokens, locale) -> joined(tokens, nil, {:phase, reader})
       Sky.named?(tokens, locale) -> tokens |> beside_event(reader) |> joined(nil, {:sky, reader})
       of_time?(tokens, locale) -> tokens |> joined(nil, {kind(tokens, locale), reader}) |> hours()
       true -> tokens
@@ -93,10 +94,13 @@ defmodule Reckon.Tokenizer.CityNames do
   def check(tokens, options) do
     locale = Keyword.fetch!(options, :locale)
 
-    if of_time?(tokens, locale) and not Sky.named?(tokens, locale) do
-      refused([nil | tokens], {kind(tokens, locale), {locale, Home.of(options)}})
-    else
-      :ok
+    reader = {locale, Home.of(options)}
+
+    cond do
+      Sky.phase?(tokens, locale) -> refused([nil | tokens], {:phase, reader})
+      Sky.named?(tokens, locale) -> :ok
+      of_time?(tokens, locale) -> refused([nil | tokens], {kind(tokens, locale), reader})
+      true -> :ok
     end
   end
 
@@ -246,10 +250,10 @@ defmodule Reckon.Tokenizer.CityNames do
         nil
 
       line == :sky ->
-        alone(tokens, line, reader)
+        alone(tokens, before, line, reader)
 
       true ->
-        Place.read(tokens, locale) || alone(tokens, line, reader)
+        Place.read(tokens, locale) || alone(tokens, before, line, reader)
     end
   end
 
@@ -267,7 +271,7 @@ defmodule Reckon.Tokenizer.CityNames do
     name?(tokens, locale)
   end
 
-  defp in_place?(_before, _tokens, :sky, _locale) do
+  defp in_place?(_before, _tokens, line, _locale) when line in [:sky, :phase] do
     false
   end
 
@@ -310,20 +314,31 @@ defmodule Reckon.Tokenizer.CityNames do
   end
 
   # A city that has no state beside it. `Zones` has read the ones it knows.
-  defp alone([%Token{kind: :word} | _rest] = tokens, line, {locale, home}) do
+  defp alone([%Token{kind: :word} | _rest] = tokens, before, line, {locale, home}) do
     tokens
     |> Token.runs(Place.longest(locale))
     |> Enum.find_value(fn {name, count} ->
       following = Enum.drop(tokens, count)
 
-      if ends?(following, locale) or asks?(following, line, locale) do
+      if ends?(following, locale) or asks?(following, line, locale) or
+           remark?(before, name, following, locale) do
         known(Place.named(name, locale, home), name, count)
       end
     end)
   end
 
-  defp alone(_tokens, _line, _reader) do
+  defp alone(_tokens, _before, _line, _reader) do
     nil
+  end
+
+  # `6pm Birmingham dinner`, where `6pm Nice restaurant` is no city.
+  defp remark?(before, name, [%Token{kind: :word, source: source} | _rest], locale) do
+    not is_nil(before) and clock?(before) and source =~ ~r/^\p{Ll}/u and name =~ ~r/^\p{Lu}/u and
+      not Language.word?(:city_words, Name.fold(name), locale)
+  end
+
+  defp remark?(_before, _name, _following, _locale) do
+    false
   end
 
   # The `what` after `when it's 6pm in Birmingham`.

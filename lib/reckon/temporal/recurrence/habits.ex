@@ -14,10 +14,6 @@ defmodule Reckon.Temporal.Recurrence.Habits do
   alias Reckon.{Language, Lexicon, Locales, Said, Token}
   alias Reckon.Temporal.Recurrence.{DayParts, Lasting, LeftOut}
 
-  # Before the number of an hour: `daily at 8`.
-
-  # `the next 3 Mondays`, and `the last 3 Mondays`.
-
   @days Language.words(:habits_days)
 
   # What says more of the days than what is done on them.
@@ -28,20 +24,24 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
   @between Language.words(:link_between)
 
-  # Beside the words that bound a repeat.
-
   @doc false
-  # `monthly on the 15th` is a repeat, and `monthly rent due on the 1st` is a day.
+  # `monthly on the 15th` and `monatliches Treffen am 15.` are repeats, and `monthly rent due
+  # on the 1st` is a day.
   @spec adverb_on_a_day?([Token.t()], Locales.tag()) :: boolean()
   def adverb_on_a_day?(tokens, locale) do
     language = Locales.language(locale)
-    adverbs = Language.get(:habits_adverbs, language, %{})
+    context = %{language: language, locale: locale}
     on = Language.get(:habits_on_day, language, "on")
 
-    tokens
-    |> Enum.map(&String.downcase(&1.source))
-    |> Enum.chunk_every(2, 1, :discard)
-    |> Enum.any?(fn [adverb, next] -> is_map_key(adverbs, adverb) and next == on end)
+    case Enum.drop_while(tokens, &is_nil(how_often(&1, context))) do
+      [_adverb | rest] ->
+        next = Enum.find(rest, &(spoken(&1) == on or not remark?(&1, context)))
+
+        not is_nil(next) and spoken(next) == on
+
+      [] ->
+        false
+    end
   end
 
   @doc false
@@ -52,6 +52,11 @@ defmodule Reckon.Temporal.Recurrence.Habits do
     if Language.has?(:habits_every, language) do
       context = %{language: language, locale: locale}
 
+      tokens =
+        tokens
+        |> day_of_month(context)
+        |> without_last_remark(context)
+
       after_remark(tokens, in_order(tokens, context), context)
     else
       workdays_by_particles(tokens, language)
@@ -60,7 +65,6 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
   defp in_order(tokens, context) do
     tokens
-    |> day_of_month(context)
     |> daily(context)
     |> upcoming(context)
     |> workdays(context)
@@ -68,10 +72,23 @@ defmodule Reckon.Temporal.Recurrence.Habits do
     |> arranged(context)
   end
 
-  # `gym Mondays at 9am`, where a time says that it is no prose.
+  # `Mondays closed`, `montags geschlossen`
+  defp without_last_remark(tokens, context) do
+    {last, before} = List.pop_at(tokens, -1)
+
+    if match?([_ | _], before) and Language.word?(:habits_closed, spoken(last), context.locale) and
+         in_order(before, context) != before do
+      before
+    else
+      tokens
+    end
+  end
+
+  # `gym Mondays at 9am` and `closed Mondays`. The words after the days are prose, as in
+  # `Mondays are busy`.
   defp after_remark([%Token{kind: :word, said: nil} = remark | rest] = tokens, tokens, context) do
-    if remark?(remark, context) and Enum.any?(rest, &is_map_key(fields(&1), :hour)) do
-      case after_remark(rest, in_order(rest, context), context) do
+    if remark?(remark, context) do
+      case after_remark(rest, said_after_remark(rest, context), context) do
         ^rest -> tokens
         arranged -> [remark | arranged]
       end
@@ -84,27 +101,48 @@ defmodule Reckon.Temporal.Recurrence.Habits do
     arranged
   end
 
+  # `daily` and `on the 1st` say how often something is only where there is an hour.
+  defp said_after_remark(tokens, context) do
+    if Enum.any?(tokens, &is_map_key(fields(&1), :hour)) do
+      in_order(tokens, context)
+    else
+      days_said(tokens, context)
+    end
+  end
+
+  defp days_said(tokens, context) do
+    tokens
+    |> workdays(context)
+    |> arranged(context)
+  end
+
   defp remark?(token, context) do
     spoken = spoken(token)
 
     spoken =~ ~r/^\p{L}{2}/u and Lexicon.role(spoken, context.locale) == :error and
+      Lexicon.interval(spoken, context.locale) == :error and
+      not Lexicon.how_many?(spoken, context.locale) and
       not Enum.any?(@told, &Language.word?(&1, spoken, context.locale))
   end
 
   # `el día 1 de cada mes`
-  defp day_of_month([%Token{} = the, %Token{value: "day"} = day, number | rest] = tokens, context)
+  defp day_of_month([%Token{} = the, %Token{value: "day"} = day, number | rest], context)
        when number.kind == :number do
     {word, before} = Language.get(:habits_day_before_number, context.language, {nil, []})
 
     if spoken(day) == word and spoken(the) in before do
-      [the, number | rest]
+      [the, %{number | kind: :ordinal} | rest]
     else
-      tokens
+      [the | day_of_month([day, number | rest], context)]
     end
   end
 
-  defp day_of_month(tokens, _context) do
-    tokens
+  defp day_of_month([token | rest], context) do
+    [token | day_of_month(rest, context)]
+  end
+
+  defp day_of_month([], _context) do
+    []
   end
 
   # `a diario`
@@ -149,8 +187,8 @@ defmodule Reckon.Temporal.Recurrence.Habits do
   end
 
   @doc false
-  # Whether a line is the days of work as a repeat. `weekdays until June` counts
-  # them, and is not.
+  # Whether a line is the days of work as a repeat, whatever is done on them: `team meeting
+  # weekdays at 9am`. `weekdays until June` counts them, and is not.
   @spec workdays?([Token.t()], Locales.tag()) :: boolean()
   def workdays?(tokens, locale) do
     language = Locales.language(locale)
@@ -158,10 +196,19 @@ defmodule Reckon.Temporal.Recurrence.Habits do
     if Language.has?(:habits_every, language) do
       context = %{language: language, locale: locale}
 
-      workdays(tokens, context) != tokens
+      workdays_after_remarks?(tokens, context)
     else
       workdays_by_particles(tokens, language) != tokens
     end
+  end
+
+  defp workdays_after_remarks?([token | rest] = tokens, context) do
+    workdays(tokens, context) != tokens or
+      (token.kind == :word and remark?(token, context) and workdays_after_remarks?(rest, context))
+  end
+
+  defp workdays_after_remarks?([], _context) do
+    false
   end
 
   # `weekdays at 8`, `werktags um 8 Uhr`
@@ -290,23 +337,79 @@ defmodule Reckon.Temporal.Recurrence.Habits do
   end
 
   defp adverb([%Token{} = first | rest] = tokens, context) do
-    how_often = Map.get(Language.get(:habits_adverbs, context.language, %{}), spoken(first))
+    often = how_often(first, context)
 
-    if not is_nil(how_often) and match?([_ | _], rest) and dated?(rest, context) do
-      {count, unit} = how_often
+    case {often, done_then(first, rest, often, context)} do
+      {{count, unit}, [_ | _] = rest} ->
+        every = Language.fetch!(:habits_every, context.language)
 
-      [
-        %{first | kind: :word, value: Language.fetch!(:habits_every, context.language)}
-        |> Map.put(:source, Language.fetch!(:habits_every, context.language)),
-        Token.new(:number, count, Integer.to_string(count)),
-        Token.new(:unit, unit, unit) | rest
-      ]
-    else
-      tokens
+        [
+          %{first | kind: :word, value: every, source: every},
+          Token.new(:number, count, Integer.to_string(count)),
+          Token.new(:unit, unit, unit) | rest
+        ]
+
+      _prose ->
+        tokens
     end
   end
 
   defp adverb([], _context) do
+    []
+  end
+
+  defp how_often(token, context) do
+    Enum.find_value([:habits_adverbs, :habits_adjectives], fn table ->
+      Map.get(Language.get(table, context.language, %{}), spoken(token))
+    end)
+  end
+
+  # What follows the word, without what is done then: `daily meeting at 9am`, `tägliches
+  # Treffen um 9 Uhr`. With no hour, `monthly rent due on the 1st`, that is prose, and the
+  # `weekly meeting on June 5 at 9am` is one of them.
+  defp done_then(_first, _rest, nil, _context) do
+    nil
+  end
+
+  defp done_then(first, rest, {_count, unit}, context) do
+    another_day? = Enum.any?(rest, &other_day?(fields(&1), unit))
+
+    without = Enum.drop_while(rest, &(&1.kind == :word and remark?(&1, context)))
+
+    cond do
+      # `réunion hebdomadaire le 5 juin`
+      another_day? and adjective?(first, context) -> nil
+      dated?(rest, context) -> rest
+      another_day? or not Enum.any?(rest, &is_map_key(fields(&1), :hour)) -> nil
+      dated?(without_places(without), context) -> without
+      true -> nil
+    end
+  end
+
+  defp adjective?(token, context) do
+    :habits_adjectives
+    |> Language.get(context.language, %{})
+    |> is_map_key(spoken(token))
+  end
+
+  defp other_day?(%{day: _day} = fields, unit) do
+    unit in ["day", "week"] or not is_map_key(fields, :month)
+  end
+
+  defp other_day?(_fields, _unit) do
+    false
+  end
+
+  # `daily call in Berlin at 9am`
+  defp without_places([%Token{value: :to}, %Token{kind: :zone} | rest]) do
+    without_places(rest)
+  end
+
+  defp without_places([token | rest]) do
+    [token | without_places(rest)]
+  end
+
+  defp without_places([]) do
     []
   end
 
@@ -481,7 +584,7 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
   # `Mondays at 9am and 5pm`, `montags um 9 Uhr und um 17 Uhr`
   defp hours_in_one([%Token{value: %{hour: _hour}} = hour, %Token{} = link | rest], context) do
-    next = Enum.drop_while(rest, &Language.word?(:habits_at, spoken(&1), context.locale))
+    next = Enum.drop_while(rest, &at?(&1, context))
 
     if spoken(link) in @links and match?([%Token{value: %{hour: _next}} | _], next) do
       hours_in_one(next, context)
@@ -496,6 +599,11 @@ defmodule Reckon.Temporal.Recurrence.Habits do
 
   defp hours_in_one([], _context) do
     []
+  end
+
+  # `las 9 y a las 17`, whose `a` is a `to` as well.
+  defp at?(%Token{value: value} = token, context) do
+    value == :to or Language.word?(:habits_at, spoken(token), context.locale)
   end
 
   defp month?(%Token{kind: :temporal, value: %{month: _month} = fields}) do

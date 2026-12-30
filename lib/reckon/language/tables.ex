@@ -872,6 +872,11 @@ defmodule Reckon.Language.Tables do
     # The article in a word that has `of` in it, `antes del 15`.
     :days_away_contracted,
 
+    # Reckon.Tokenizer.Negated
+    # What says that a time is not meant, before it and after it.
+    :negated_before,
+    :negated_after,
+
     # Reckon.Temporal.Recurrence.Habits
     :habits_every,
     # `quarterly from June 1` is every three months from it. `monthly rent` is prose.
@@ -879,6 +884,10 @@ defmodule Reckon.Language.Tables do
     # The word for a day before its number, and what comes before that: `el día 1`.
     :habits_day_before_number,
     :habits_adverbs,
+    # The same as they are beside a noun, `réunion quotidienne`.
+    :habits_adjectives,
+    # What a place is on those days, where it is said after them: `Mondays closed`.
+    :habits_closed,
     # The days of work, and how a repeat of them is written.
     :habits_workdays,
     # Those of them that may be counted as well as repeated, `weekdays until June`.
@@ -1032,6 +1041,10 @@ defmodule Reckon.Language.Tables do
     # Reckon.Tokenizer.Rephrased
     # A way of saying something, and what is read in its place.
     :rephrased,
+
+    # Reckon.Tokenizer.WeekHours
+    # Two weekdays, the hours that make a repeat of them, and how that is written.
+    :week_hours,
 
     # Reckon.Detection
     # Words that say which language a line is in and are read as no part of a calculation.

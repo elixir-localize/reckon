@@ -1,7 +1,7 @@
 defmodule Reckon.Sky do
   @moduledoc """
-  Sunrise, sunset, moonrise, moonset, the hours of daylight and the phases of the
-  moon.
+  Sunrise, sunset, moonrise, moonset, the hours of daylight, the phases of the moon, and
+  the solstices and equinoxes.
 
       sunrise                          where you are, today
       sunset tomorrow
@@ -10,6 +10,7 @@ defmodule Reckon.Sky do
       moonset on December 24, 2026
       moon phase today
       next full moon
+      winter solstice 2027
       day length in Oslo
       1 hour before sunset
       how long until sunset
@@ -96,10 +97,30 @@ defmodule Reckon.Sky do
           | :next_first_quarter
           | :next_full_moon
           | :next_last_quarter
+          | :next_waxing_crescent
+          | :next_waxing_gibbous
+          | :next_waning_gibbous
+          | :next_waning_crescent
           | :last_new_moon
           | :last_first_quarter
           | :last_full_moon
           | :last_last_quarter
+          | :last_waxing_crescent
+          | :last_waxing_gibbous
+          | :last_waning_gibbous
+          | :last_waning_crescent
+          | :next_solstice
+          | :next_june_solstice
+          | :next_december_solstice
+          | :next_equinox
+          | :next_march_equinox
+          | :next_september_equinox
+          | :last_solstice
+          | :last_june_solstice
+          | :last_december_solstice
+          | :last_equinox
+          | :last_march_equinox
+          | :last_september_equinox
 
   @typedoc """
   Where an event is asked about: the time zone of the city it is named for, another
@@ -602,6 +623,15 @@ defmodule Reckon.Sky do
   end
 
   @doc false
+  # Whether a line names a phase of the moon or a solstice, and nothing that needs a place.
+  @spec phase?([Token.t()], Locales.tag()) :: boolean()
+  def phase?(tokens, locale) do
+    words = words_of(tokens)
+
+    Phases.named?(words, locale) and match?([], Lexicon.sky_events(words, locale))
+  end
+
+  @doc false
   # How many tokens name the sun or the moon at the head of them, and 0 where none does.
   @spec event_length([Token.t()], Locales.tag()) :: non_neg_integer()
   def event_length(tokens, locale) do
@@ -640,7 +670,18 @@ defmodule Reckon.Sky do
       form = without_spaces(form)
 
       Enum.any?(0..(length(words) - 1)//1, &on_its_own?(Enum.drop(tokens, &1), form, locale))
-    end)
+    end) or phase_on_its_own?(tokens, words, locale)
+  end
+
+  # `full moon every month`, and not `full moon party every month`.
+  defp phase_on_its_own?(tokens, words, locale) do
+    Phases.named?(words, locale) and
+      Enum.any?(0..(length(words) - 1)//1, fn index ->
+        [_first | _more] = named = Enum.drop(words, index)
+        count = phase_length(named, locale)
+
+        count > 0 and not another_name?(Enum.at(tokens, index + count), locale)
+      end)
   end
 
   # Whether the tokens open with the event, and with no more of a name behind it.
@@ -684,45 +725,112 @@ defmodule Reckon.Sky do
 
     if Phases.named?(words, locale) do
       with :error <- beside(tokens, options) do
-        phase_or_there(tokens, locale)
+        phase_or_there(tokens, options)
       end
     else
       :error
     end
   end
 
+  # `full moon at 9am` says when it is, and the moon does not go by that. `full moon party at
+  # 9am` is a party.
+  defp phase_at_a_time(tokens, options) do
+    {times, others} = Enum.split_with(tokens, &timed?/1)
+    at = options |> Keyword.fetch!(:locale) |> Lexicon.at() |> List.flatten()
+    others = Enum.reject(others, &(&1.said == :at or String.downcase(&1.source) in at))
+
+    case {times, Phases.match(others, nil, options)} do
+      {[time | _more], {:ok, _phase}} -> {:error, {:unexpected, time.source}}
+      _no_time -> :error
+    end
+  end
+
+  # `sunset on the summer solstice` is on a day that is not read here.
   defp event_said(event, tokens, options) do
     with :error <- beside(tokens, options) do
-      asked(event, tokens, options)
+      case Phases.name(words_of(tokens), Keyword.fetch!(options, :locale)) do
+        nil -> asked(event, tokens, options)
+        name -> {:error, {:unexpected, name}}
+      end
     end
   end
 
-  defp phase_or_there(tokens, locale) do
-    with :error <- Phases.match(tokens, locale) do
-      phase_there(tokens, locale)
+  defp phase_or_there(tokens, options) do
+    with :error <- Phases.match(tokens, nil, options),
+         :error <- phase_there(tokens, options) do
+      phase_at_a_time(tokens, options)
     end
   end
 
-  # `full moon in Berlin` is when it is anywhere, on the clock there.
-  defp phase_there(tokens, locale) do
-    with {%Token{value: %{name: zone}}, others} <- only_place(tokens),
-         {:ok, event} <- Phases.match(others, locale) do
+  # `full moon in Berlin` is when it is anywhere, on the clock there, and `full moon in
+  # Paris and Berlin` on both.
+  defp phase_there(tokens, options) do
+    with {:ok, zones, others} <- places_apart(tokens) do
+      zones
+      |> Enum.map(&phase_in(&1, others, options))
+      |> together()
+    end
+  end
+
+  defp phase_in(%Token{value: %{name: zone}}, tokens, options) do
+    with {:ok, event} <- Phases.match(tokens, zone, options) do
       {:ok, {:convert, event, {:zone, zone}}}
     end
   end
 
-  defp only_place(tokens) do
-    case Enum.split_while(tokens, &(&1.kind != :zone)) do
-      {before, [%Token{value: %{name: _zone}} = place | rest]} ->
-        if match?(%Token{value: value} when value in [:to, :of_reversed], List.last(before)) do
-          {place, Enum.drop(before, -1) ++ rest}
-        else
-          {place, before ++ without_of(rest)}
-        end
+  defp together([one]) do
+    one
+  end
 
-      _no_place ->
-        :error
+  defp together([one | others]) do
+    with {:ok, one} <- one,
+         {:ok, others} <- together(others) do
+      {:ok, {:together, one, others}}
     end
+  end
+
+  # The places of a line, and the line without them.
+  defp places_apart(tokens) do
+    tokens = in_each(tokens)
+
+    case Enum.split_while(tokens, &(not place?(&1))) do
+      {_tokens, []} ->
+        :error
+
+      {before, rest} ->
+        {places, rest} = Enum.split_while(rest, &(place?(&1) or link?(&1)))
+
+        if match?(%Token{value: value} when value in [:to, :of_reversed], List.last(before)) do
+          {:ok, Enum.filter(places, &place?/1), Enum.drop(before, -1) ++ rest}
+        else
+          {:ok, Enum.filter(places, &place?/1), before ++ without_of(rest)}
+        end
+    end
+  end
+
+  # `à Paris et à Berlin`
+  defp in_each([link, %Token{value: :to} = to, place | rest]) do
+    if link?(link) and place?(place) do
+      [link | in_each([place | rest])]
+    else
+      [link | in_each([to, place | rest])]
+    end
+  end
+
+  defp in_each([token | rest]) do
+    [token | in_each(rest)]
+  end
+
+  defp in_each([]) do
+    []
+  end
+
+  defp place?(%Token{kind: kind, value: value}) do
+    kind == :zone and match?(%{name: _zone}, value)
+  end
+
+  defp link?(%Token{value: value, source: source}) do
+    value in [:intersect, :comma] or source in [",", "、"]
   end
 
   # `ベルリンの満月`

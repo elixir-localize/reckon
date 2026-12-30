@@ -63,6 +63,7 @@ defmodule Reckon.Parser do
   alias Reckon.Tokenizer.{
     AskedMoney,
     AtRate,
+    BareHours,
     BesideBrackets,
     Brackets,
     CityNames,
@@ -75,6 +76,7 @@ defmodule Reckon.Parser do
     MixedUnits,
     Moments,
     MovedDates,
+    Negated,
     OutOf,
     Places,
     Remainders,
@@ -266,6 +268,8 @@ defmodule Reckon.Parser do
         tokens
         |> parse_sound(options)
         |> or_events(tokens, options)
+        |> or_hours(tokens, options)
+        |> not_negated(tokens, options)
     end
   end
 
@@ -292,6 +296,41 @@ defmodule Reckon.Parser do
 
   defp or_events(answer, _tokens, _options) do
     answer
+  end
+
+  # `open 9 to 5`, whose numbers are hours.
+  defp or_hours({:error, _reason} = refused, tokens, options) do
+    hours(refused, tokens, options)
+  end
+
+  # A number is in no other, so `9 to 5 on Monday` has no answer either.
+  defp or_hours({:ok, tree} = answer, tokens, options) do
+    numbers = &match?({:convert, {:number, _one}, _another}, &1)
+
+    if Enum.any?(Tree.nodes(tree), numbers) do
+      hours(answer, tokens, options)
+    else
+      answer
+    end
+  end
+
+  defp hours(answer, tokens, options) do
+    case BareHours.alone(tokens, Keyword.fetch!(options, :locale)) do
+      {:ok, hours} -> hours |> parse_sound(options) |> or_refused(answer)
+      :error -> answer
+    end
+  end
+
+  # `not at 9am` is not nine o'clock.
+  defp not_negated({:ok, tree} = answer, tokens, options) do
+    case Negated.word(tokens, tree, Keyword.fetch!(options, :locale)) do
+      nil -> answer
+      word -> {:error, {:unexpected, word}}
+    end
+  end
+
+  defp not_negated(refused, _tokens, _options) do
+    refused
   end
 
   defp events(answer, tokens, options) do

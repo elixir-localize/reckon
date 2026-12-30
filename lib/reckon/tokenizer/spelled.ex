@@ -87,12 +87,10 @@ defmodule Reckon.Tokenizer.Spelled do
 
       context = %{text: text, locale: locale, names: named_words(names), where: where}
 
-      if repeats?(words, context) do
-        {text, []}
-      else
-        words
-        |> replace(context)
-        |> written(text)
+      cond do
+        not repeats?(words, context) -> written(replace(words, context), text)
+        where == :in_place -> {text, []}
+        true -> written(in_repeat(words, context), text)
       end
     end
   end
@@ -116,6 +114,31 @@ defmodule Reckon.Tokenizer.Spelled do
 
   defp repeats?(_words, _context) do
     false
+  end
+
+  # The hours and lengths of a repeat, `every Monday at nine`. The count that comes after
+  # its `every`, and a half, are read with the repeat.
+  defp in_repeat([], _context) do
+    []
+  end
+
+  defp in_repeat([word | rest] = words, context) do
+    if Lexicon.every?(word.name, context.locale) do
+      in_repeat(Enum.drop(rest, 1), context)
+    else
+      case whole_number(words, context) do
+        {:ok, replacements, after_number} -> replacements ++ in_repeat(after_number, context)
+        :error -> in_repeat(rest, context)
+      end
+    end
+  end
+
+  defp whole_number([first | _rest] = words, context) do
+    if joined?(first, context) do
+      :error
+    else
+      spelled(words, context)
+    end
   end
 
   defp named_words(names) do
@@ -352,7 +375,8 @@ defmodule Reckon.Tokenizer.Spelled do
   defp number_anywhere(value, taken, rest, %{where: :everywhere} = context)
        when is_integer(value) and value > 1 do
     if hd(taken).name in @also_words or Regex.match?(~r/^\s*\d/u, text_after(taken, context)) or
-         match?({:ok, _value, _count}, cardinal(rest, context)) do
+         match?({:ok, _value, _count}, cardinal(rest, context)) or
+         every_other?(lowercased(text_before(taken, context)), context) do
       :error
     else
       {:ok, [replacement(taken, value)], rest}
@@ -361,6 +385,15 @@ defmodule Reckon.Tokenizer.Spelled do
 
   defp number_anywhere(_value, _taken, _rest, _context) do
     :error
+  end
+
+  # The `deux` of `un lundi sur deux` is read with its day.
+  defp every_other?([], _context) do
+    false
+  end
+
+  defp every_other?([_ | _] = before, context) do
+    Language.word?(:counted_after_day, List.last(before), context.locale)
   end
 
   # `split €90 four ways` has an amount and then how many share it.

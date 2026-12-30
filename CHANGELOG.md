@@ -26,7 +26,33 @@ All notable changes to this project will be documented in this file. This projec
 
 * `meeting at 9am and dinner at 6pm tomorrow` is both times, and `Mondays at 9am and 5pm` is a repeat with two.
 
+* `winter solstice`, `next equinox` and `March equinox 2027` are read in every language, with a year, a place and `next` or `last`. A season is that of the place asked about, or else of the reader's country.
+
+* All eight phases of the moon have a time, `waxing crescent` and `last quarter moon`, with a year, `full moon 2027`, and in a city that several share, `full moon in Birmingham, England`.
+
+* `9 to 5`, `open 9 to 5` and `9 to 5 on weekdays` are hours, and `every month from 5 to 10` is six days of it.
+
+* `Mon-Fri 9-5`, `Montag bis Freitag 9 bis 17 Uhr` and `du lundi au vendredi à 9h` are repeats in every language.
+
+* `closed Mondays`, `montags geschlossen` and `team meeting weekdays at 9am` are repeats.
+
 ### Fixed
+
+* `daily meeting at 9am` was 9:00 AM with no `daily`, and `monatliches Treffen am 1. um 9 Uhr` and `ogni mese il 5 alle 9` lost the day of the month.
+
+* `every Monday at nine` was read with no hour, in every language, and `tomorrow at seven forty-five` with no time.
+
+* `9:30 to 5:30` was 20 hours, where `9 to 5` is 8. Where hours have AM and PM, the later of two is in the afternoon unless one of them says otherwise.
+
+* `every Monday at 9am except the first two` was 9:00 AM, and is refused.
+
+* `chaque lundi sauf les 2 premiers` left out the second of each month, and `how many Fridays at 9am` was 9:00 AM. Both are refused.
+
+* `not at 9am` was 9:00 AM, and `full moon at 9am` as well. Both are refused, as `days since the last sunset` is.
+
+* `ogni lunedì 9-17` was 9:00 in a time zone 17 hours behind, and `Mon-Fri 9-5` was 4.
+
+* `dalle 9 alle 5` and `de las 9 a las 5` were 20 hours, where `9 to 5` is 8.
 
 * `every Monday 9 to 5` was the 9th of a month, and `los lunes de 9 a 18` was 18:00 alone. Two numbers after a day are hours.
 

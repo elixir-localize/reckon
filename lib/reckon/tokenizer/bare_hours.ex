@@ -7,14 +7,192 @@ defmodule Reckon.Tokenizer.BareHours do
   #
   # Whoever says `9 to 5` of a day means five in the afternoon, and `22 to 6` is the night.
 
+  import Reckon.Language, only: [trait?: 2]
+
   alias Almanac.Weekdays
   alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence.Habits
+  alias Reckon.Tokenizer.SeveralDays
 
   @doc false
   @spec join([Token.t()], Locales.tag()) :: [Token.t()]
   def join(tokens, locale) do
     join(tokens, Enum.any?(tokens, &Lexicon.every?(word(&1), locale)), locale)
+  end
+
+  @doc false
+  # The hours of a line that is refused as it is: `9 to 5`, `open 9 to 5`, `9 to 5 tomorrow`.
+  # `10 to 5` may be ten minutes to it, and `9 to 17` and `from 10 to 20` are numbers.
+  @spec alone([Token.t()], Locales.tag()) :: {:ok, [Token.t()]} | :error
+  def alone(tokens, locale) do
+    tokens = without_full_stop(tokens)
+
+    case Enum.split_while(tokens, &(&1.kind != :number)) do
+      {before, [one, to, %Token{kind: :number} = another | rest]} ->
+        {said, from} = opened(before, locale)
+
+        if Language.word?(until(from, locale), word(to), locale) do
+          pair(said, from, [one, to, another], rest, locale)
+        else
+          :error
+        end
+
+      _no_pair ->
+        :error
+    end
+  end
+
+  # `von 9 bis 5.`, whose full stop may be that of `5.`, the fifth.
+  defp without_full_stop(tokens) do
+    case List.last(tokens) do
+      %Token{kind: :word, source: "."} -> Enum.drop(tokens, -1)
+      _no_full_stop -> tokens
+    end
+  end
+
+  @doc false
+  # The five of `9:30 to 5:30` is in the afternoon, as that of `9 to 5` is, where an hour is
+  # said with AM and PM and neither of these is. On a clock of 24 hours only a bare one is,
+  # `9:30 bis 5`.
+  @spec after_noon([Token.t()], String.t(), Locales.tag()) :: [Token.t()]
+  def after_noon([from, %Token{kind: :keyword, value: :to} = to | rest], text, locale) do
+    # The `las` of `de las 9:30 a las 5`
+    {articles, rest} =
+      Enum.split_while(rest, &Language.word?(:moments_hour_articles, word(&1), locale))
+
+    [from, to] ++ articles ++ after_noon(ended(from, rest, text, locale), text, locale)
+  end
+
+  def after_noon([token | rest], text, locale) do
+    [token | after_noon(rest, text, locale)]
+  end
+
+  def after_noon([], _text, _locale) do
+    []
+  end
+
+  defp ended(from, [until | rest], text, locale) do
+    if later?(from, until, text) and bare?(written(until, text), locale) do
+      [%{until | value: %{until.value | hour: until.value.hour + 12}} | rest]
+    else
+      [until | rest]
+    end
+  end
+
+  defp ended(_from, [], _text, _locale) do
+    []
+  end
+
+  defp later?(
+         %Token{kind: :temporal, value: %{hour: from} = first} = token,
+         %Token{kind: :temporal, value: %{hour: to} = last},
+         text
+       )
+       when from in 5..12 and to in 1..11 and not is_map_key(last, :day_of_week) and
+              not is_map_key(last, :day) do
+    {to, Map.get(last, :minute, 0)} < {from, Map.get(first, :minute, 0)} and
+      not String.starts_with?(written(token, text), "0")
+  end
+
+  defp later?(_from, _until, _text) do
+    false
+  end
+
+  # `5` and `five`, and `5:30` where that is as good as `5:30 PM`.
+  defp bare?(written, locale) do
+    cond do
+      written =~ ~r/^\d{1,2}$/ -> true
+      written =~ ~r/^[1-9]\d?[:.]\d\d$/ -> trait?(Locales.language(locale), :am_and_pm)
+      true -> in_words?(String.split(String.downcase(written), [" ", "-"]), locale)
+    end
+  end
+
+  # `five`, and `five thirty` as `5:30`
+  defp in_words?([hour | minutes], locale) do
+    Enum.all?([hour | minutes], &match?({:ok, _number}, Lexicon.number(&1, locale))) and
+      (Enum.empty?(minutes) or trait?(Locales.language(locale), :am_and_pm))
+  end
+
+  defp written(%Token{start: start, length: length}, text)
+       when is_integer(start) and is_integer(length) and start + length <= byte_size(text) do
+    binary_part(text, start, length)
+  end
+
+  defp written(_token, _text) do
+    ""
+  end
+
+  # The words before the first number, without the `from` or `between` they end in.
+  defp opened(before, locale) do
+    last = List.last(before)
+
+    if not is_nil(last) and
+         (Language.word?(:times_of_day_from, word(last), locale) or
+            Language.word?(:link_between, word(last), locale)) do
+      {Enum.drop(before, -1), last}
+    else
+      {before, nil}
+    end
+  end
+
+  defp pair(said, from, [one, to, another], rest, locale) do
+    numbers = {one.value, another.value}
+
+    if hour?(one) and hour?(another) and
+         (hours?(said, from, numbers, locale) or on_a_day?(said, numbers, rest)) do
+      to = %{to | kind: :keyword, value: :to}
+
+      on_day([clock(one, one.value), to, clock(another, afternoon(one, another))], rest, locale)
+    else
+      :error
+    end
+  end
+
+  defp hours?([], nil, {one, another}, _locale) do
+    one in 8..9 and another in 4..6
+  end
+
+  # `from 9 to 17`, and `from 10 to 20` is as much an amount that has grown.
+  defp hours?([], _from, {one, another}, _locale) do
+    one in 5..11 and another != one and not (rem(one, 5) == 0 and rem(another, 5) == 0) and
+      (another < one or another > 12)
+  end
+
+  # `open 10 to 6`, `hours from 9 to 5`
+  defp hours?(said, _from, {one, another}, locale) do
+    one != another and
+      Enum.all?(said, &(&1.value == "hour" or Language.word?(:habits_closed, word(&1), locale)))
+  end
+
+  # `9 to 17 on Monday`: what follows says which two numbers these are.
+  defp on_a_day?(said, {one, another}, rest) do
+    one != another and Enum.empty?(said) and not Enum.empty?(rest)
+  end
+
+  # `9 to 5 tomorrow` and `9 to 5 on weekdays`, whose day comes first in any other line. `9
+  # to 17 people` is a count of them.
+  defp on_day(hours, [], _locale) do
+    {:ok, hours}
+  end
+
+  defp on_day([one | others] = hours, rest, locale) do
+    day = List.last(rest)
+
+    cond do
+      day?(day, locale) and day.kind == :temporal and Enum.all?(Enum.drop(rest, -1), &on?/1) ->
+        {:ok, [%{one | value: SeveralDays.with_time(day.value, {:clock, one.value})} | others]}
+
+      Habits.arrange(rest ++ [one], locale) != rest ++ [one] ->
+        {:ok, rest ++ hours}
+
+      true ->
+        :error
+    end
+  end
+
+  # `9 to 5 on Monday`
+  defp on?(%Token{kind: kind, value: value}) do
+    kind == :word or value == :on
   end
 
   # `Friday 9`, whose 9 was taken for the 9th.
@@ -36,6 +214,14 @@ defmodule Reckon.Tokenizer.BareHours do
     end
   end
 
+  # `every month from 5 to 10`, `chaque mois de 5 à 10`
+  defp join([%Token{kind: :unit, value: "month"} = month | rest], true, locale) do
+    case days(rest, locale) do
+      {:ok, days} -> [month | days]
+      :error -> [month | join(rest, true, locale)]
+    end
+  end
+
   defp join([%Token{} = day | rest], every?, locale) do
     case hours(rest, locale) do
       {:ok, joined} ->
@@ -52,6 +238,35 @@ defmodule Reckon.Tokenizer.BareHours do
 
   defp join([], _every?, _locale) do
     []
+  end
+
+  defp days(tokens, locale) do
+    {before, rest} = Enum.split_while(tokens, &(&1.kind != :number))
+
+    case {opened(before, locale), rest} do
+      {{[], from}, [one, to, %Token{kind: :number} = another | rest]} ->
+        if in_order?(one.value, another.value) and ends?(rest, locale) and
+             Language.word?(until(from, locale), word(to), locale) do
+          {:ok, each(one, another) ++ rest}
+        else
+          :error
+        end
+
+      _no_days ->
+        :error
+    end
+  end
+
+  defp in_order?(one, another) do
+    is_integer(one) and is_integer(another) and one in 1..31 and another in 1..31 and
+      one < another
+  end
+
+  # Each of them, as `every month from the 5th to the 10th` has them.
+  defp each(one, another) do
+    one.value..another.value
+    |> Enum.map(&%{one | kind: :ordinal, value: &1, source: "#{&1}", alternatives: []})
+    |> Enum.intersperse(Token.new(:keyword, :intersect, ","))
   end
 
   # `every Monday` has no `:relative`, and nor has the day of `Friday the 13th`.
@@ -114,6 +329,10 @@ defmodule Reckon.Tokenizer.BareHours do
   end
 
   # `between 9 and 17`
+  defp until(nil, _locale) do
+    :times_of_day_to
+  end
+
   defp until(from, locale) do
     if Language.word?(:link_between, word(from), locale) do
       :link_and
@@ -127,7 +346,7 @@ defmodule Reckon.Tokenizer.BareHours do
          until,
          locale
        ) do
-    if hour?(one) and hour?(another) and one.value != another.value and ends?(rest) and
+    if hour?(one) and hour?(another) and one.value != another.value and ends?(rest, locale) and
          Language.word?(until, word(to), locale) do
       {:ok, [clock(one, one.value), to, clock(another, afternoon(one, another)) | rest]}
     else
@@ -156,24 +375,29 @@ defmodule Reckon.Tokenizer.BareHours do
   end
 
   # `Monday 9 to 17 people` is no time, and nor is `Monday 9 to 17 June`.
-  defp ends?([]) do
+  defp ends?([], _locale) do
     true
   end
 
-  defp ends?([%Token{value: :to}, %Token{kind: :zone} | _rest]) do
+  defp ends?([%Token{value: :to}, %Token{kind: :zone} | _rest], _locale) do
     true
   end
 
   # A city is made a zone after this.
-  defp ends?([%Token{value: :to}, %Token{kind: :word, source: source} | _rest]) do
+  defp ends?([%Token{value: :to}, %Token{kind: :word, source: source} | _rest], _locale) do
     source =~ ~r/^\p{Lu}/u
   end
 
-  defp ends?([%Token{kind: :zone} | _rest]) do
+  defp ends?([%Token{kind: :zone} | _rest], _locale) do
     true
   end
 
-  defp ends?(_rest) do
+  # `daily 9 to 5 open`
+  defp ends?([last], locale) do
+    Language.word?(:habits_closed, word(last), locale)
+  end
+
+  defp ends?(_rest, _locale) do
     false
   end
 

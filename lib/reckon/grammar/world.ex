@@ -547,6 +547,269 @@ defmodule Reckon.Grammar.World do
         tree: {:sky, :next_full_moon, {:month, :nearest, {:slot, :month}}, nil}
       },
       %{
+        name: :moon_phases,
+        means: "when the moon is next in one of its other phases",
+        slots: [
+          phase:
+            {:choice,
+             [
+               :waxing_crescent,
+               :first_quarter,
+               :waxing_gibbous,
+               :waning_gibbous,
+               :last_quarter,
+               :waning_crescent
+             ]}
+        ],
+        said: %{
+          en: [
+            {[phase: :waxing_crescent], ["[next] waxing crescent"]},
+            {[phase: :first_quarter], ["[next] first quarter moon"]},
+            {[phase: :waxing_gibbous], ["[next] waxing gibbous moon"]},
+            {[phase: :waning_gibbous], ["[next] waning gibbous moon"]},
+            {[phase: :last_quarter], ["[next] last quarter moon"]},
+            {[phase: :waning_crescent], ["[next] waning crescent"]}
+          ],
+          de: [
+            {[phase: :waxing_crescent], ["[nächste] zunehmende Mondsichel"]},
+            {[phase: :first_quarter], ["[nächster] zunehmender Halbmond"]},
+            {[phase: :waxing_gibbous], ["[nächster] zunehmender Dreiviertelmond"]},
+            {[phase: :waning_gibbous], ["[nächster] abnehmender Dreiviertelmond"]},
+            {[phase: :last_quarter], ["[nächster] abnehmender Halbmond"]},
+            {[phase: :waning_crescent], ["[nächste] abnehmende Mondsichel"]}
+          ],
+          fr: [
+            {[phase: :waxing_crescent], ["[prochain] premier croissant de lune"]},
+            {[phase: :first_quarter], ["[prochain] premier quartier de lune"]},
+            {[phase: :waxing_gibbous], ["[prochaine] lune gibbeuse croissante"]},
+            {[phase: :waning_gibbous], ["[prochaine] lune gibbeuse décroissante"]},
+            {[phase: :last_quarter], ["[prochain] dernier quartier de lune"]},
+            {[phase: :waning_crescent], ["[prochain] dernier croissant de lune"]}
+          ],
+          it: [
+            {[phase: :waxing_crescent], ["[prossima] luna crescente"]},
+            {[phase: :first_quarter], ["[prossimo] primo quarto"]},
+            {[phase: :waxing_gibbous], ["[prossima] luna gibbosa crescente"]},
+            {[phase: :waning_gibbous], ["[prossima] luna gibbosa calante"]},
+            {[phase: :last_quarter], ["[prossimo] ultimo quarto"]},
+            {[phase: :waning_crescent], ["[prossima] luna calante"]}
+          ],
+          es: [
+            {[phase: :waxing_crescent], ["[próxima] luna creciente"]},
+            {[phase: :first_quarter], ["[próximo] cuarto creciente"]},
+            {[phase: :waxing_gibbous], ["[próxima] luna gibosa creciente"]},
+            {[phase: :waning_gibbous], ["[próxima] luna gibosa menguante"]},
+            {[phase: :last_quarter], ["[próximo] cuarto menguante"]},
+            {[phase: :waning_crescent], ["[próxima] luna menguante"]}
+          ],
+          ja: [
+            {[phase: :waxing_crescent], ["[次の]三日月"]},
+            {[phase: :first_quarter], ["[次の]上弦の月"]},
+            {[phase: :waxing_gibbous], ["[次の]十三夜月"]},
+            {[phase: :waning_gibbous], ["[次の]十六夜月"]},
+            {[phase: :last_quarter], ["[次の]下弦の月"]},
+            {[phase: :waning_crescent], ["[次の]有明月"]}
+          ]
+        },
+        tree: [
+          {[phase: :waxing_crescent], {:sky, :next_waxing_crescent, nil, nil}},
+          {[phase: :first_quarter], {:sky, :next_first_quarter, nil, nil}},
+          {[phase: :waxing_gibbous], {:sky, :next_waxing_gibbous, nil, nil}},
+          {[phase: :waning_gibbous], {:sky, :next_waning_gibbous, nil, nil}},
+          {[phase: :last_quarter], {:sky, :next_last_quarter, nil, nil}},
+          {[phase: :waning_crescent], {:sky, :next_waning_crescent, nil, nil}}
+        ]
+      },
+      %{
+        name: :moon_in_year,
+        means: "when the moon is first full in a year",
+        slots: [year: {:year, [2027]}],
+        said: %{
+          en: ["full moon [in] {year}"],
+          de: ["Vollmond {year}"],
+          fr: ["pleine lune [en] {year}"],
+          it: ["luna piena {year}"],
+          es: ["luna llena [en] {year}"],
+          ja: ["{year}年の満月"]
+        },
+        tree: {:sky, :next_full_moon, {:year, {:slot, :year}}, nil}
+      },
+      %{
+        name: :solstices,
+        means: "when the sun is next at a solstice or an equinox",
+        slots: [season: {:choice, [:spring, :summer, :autumn, :winter]}],
+        said: %{
+          en: [
+            {[season: :spring], ["[next] spring equinox"]},
+            {[season: :summer], ["[next] summer solstice"]},
+            {[season: :autumn], ["[next] (autumn|fall) equinox"]},
+            {[season: :winter], ["[next] winter solstice"]}
+          ],
+          de: [
+            {[season: :spring], ["[nächste] Frühlings-Tagundnachtgleiche"]},
+            {[season: :summer], ["[nächste] Sommersonnenwende"]},
+            {[season: :autumn], ["[nächste] Herbst-Tagundnachtgleiche"]},
+            {[season: :winter], ["[nächste] Wintersonnenwende"]}
+          ],
+          fr: [
+            {[season: :spring], ["[prochain] équinoxe de printemps"]},
+            {[season: :summer], ["[prochain] solstice d'été"]},
+            {[season: :autumn], ["[prochain] équinoxe d'automne"]},
+            {[season: :winter], ["[prochain] solstice d'hiver"]}
+          ],
+          it: [
+            {[season: :spring], ["[prossimo] equinozio di primavera"]},
+            {[season: :summer], ["[prossimo] solstizio d'estate"]},
+            {[season: :autumn], ["[prossimo] equinozio d'autunno"]},
+            {[season: :winter], ["[prossimo] solstizio d'inverno"]}
+          ],
+          es: [
+            {[season: :spring], ["[próximo] equinoccio de primavera"]},
+            {[season: :summer], ["[próximo] solsticio de verano"]},
+            {[season: :autumn], ["[próximo] equinoccio de otoño"]},
+            {[season: :winter], ["[próximo] solsticio de invierno"]}
+          ],
+          ja: [
+            {[season: :spring], ["[次の]春分"]},
+            {[season: :summer], ["[次の]夏至"]},
+            {[season: :autumn], ["[次の]秋分"]},
+            {[season: :winter], ["[次の]冬至"]}
+          ]
+        },
+        tree: [
+          {[season: :spring], {:sky, :next_march_equinox, nil, nil}},
+          {[season: :summer], {:sky, :next_june_solstice, nil, nil}},
+          {[season: :autumn], {:sky, :next_september_equinox, nil, nil}},
+          {[season: :winter], {:sky, :next_december_solstice, nil, nil}}
+        ]
+      },
+      %{
+        name: :solstices_in_year,
+        means: "when the sun is at a solstice or an equinox in a year",
+        slots: [season: {:choice, [:spring, :summer, :autumn, :winter]}, year: {:year, [2027]}],
+        said: %{
+          en: [
+            {[season: :spring], ["spring equinox {year}"]},
+            {[season: :summer], ["summer solstice {year}"]},
+            {[season: :autumn], ["(autumn|fall) equinox {year}"]},
+            {[season: :winter], ["winter solstice {year}"]}
+          ],
+          de: [
+            {[season: :spring], ["Frühlings-Tagundnachtgleiche {year}"]},
+            {[season: :summer], ["Sommersonnenwende {year}"]},
+            {[season: :autumn], ["Herbst-Tagundnachtgleiche {year}"]},
+            {[season: :winter], ["Wintersonnenwende {year}"]}
+          ],
+          fr: [
+            {[season: :spring], ["équinoxe de printemps {year}"]},
+            {[season: :summer], ["solstice d'été {year}"]},
+            {[season: :autumn], ["équinoxe d'automne {year}"]},
+            {[season: :winter], ["solstice d'hiver {year}"]}
+          ],
+          it: [
+            {[season: :spring], ["equinozio di primavera {year}"]},
+            {[season: :summer], ["solstizio d'estate {year}"]},
+            {[season: :autumn], ["equinozio d'autunno {year}"]},
+            {[season: :winter], ["solstizio d'inverno {year}"]}
+          ],
+          es: [
+            {[season: :spring], ["equinoccio de primavera {year}"]},
+            {[season: :summer], ["solsticio de verano {year}"]},
+            {[season: :autumn], ["equinoccio de otoño {year}"]},
+            {[season: :winter], ["solsticio de invierno {year}"]}
+          ],
+          ja: [
+            {[season: :spring], ["{year}年の春分"]},
+            {[season: :summer], ["{year}年の夏至"]},
+            {[season: :autumn], ["{year}年の秋分"]},
+            {[season: :winter], ["{year}年の冬至"]}
+          ]
+        },
+        tree: [
+          {[season: :spring], {:sky, :next_march_equinox, {:year, {:slot, :year}}, nil}},
+          {[season: :summer], {:sky, :next_june_solstice, {:year, {:slot, :year}}, nil}},
+          {[season: :autumn], {:sky, :next_september_equinox, {:year, {:slot, :year}}, nil}},
+          {[season: :winter], {:sky, :next_december_solstice, {:year, {:slot, :year}}, nil}}
+        ]
+      },
+      %{
+        name: :solstice_beside_now,
+        means: "the solstice or the equinox that is next, or was last",
+        slots: [side: {:choice, [:solstice, :equinox, :last_solstice, :last_equinox]}],
+        said: %{
+          en: [
+            {[side: :solstice], ["next solstice"]},
+            {[side: :equinox], ["next equinox"]},
+            {[side: :last_solstice], ["last solstice"]},
+            {[side: :last_equinox], ["last equinox"]}
+          ],
+          de: [
+            {[side: :solstice], ["nächste Sonnenwende"]},
+            {[side: :equinox], ["nächste Tagundnachtgleiche"]},
+            {[side: :last_solstice], ["letzte Sonnenwende"]},
+            {[side: :last_equinox], ["letzte Tagundnachtgleiche"]}
+          ],
+          fr: [
+            {[side: :solstice], ["prochain solstice"]},
+            {[side: :equinox], ["prochain équinoxe"]},
+            {[side: :last_solstice], ["dernier solstice"]},
+            {[side: :last_equinox], ["dernier équinoxe"]}
+          ],
+          it: [
+            {[side: :solstice], ["prossimo solstizio"]},
+            {[side: :equinox], ["prossimo equinozio"]},
+            {[side: :last_solstice], ["ultimo solstizio"]},
+            {[side: :last_equinox], ["ultimo equinozio"]}
+          ],
+          es: [
+            {[side: :solstice], ["próximo solsticio"]},
+            {[side: :equinox], ["próximo equinoccio"]},
+            {[side: :last_solstice], ["último solsticio"]},
+            {[side: :last_equinox], ["último equinoccio"]}
+          ],
+          ja: [
+            {[side: :solstice], ["次の至点"]},
+            {[side: :equinox], ["次の分点"]},
+            {[side: :last_solstice], ["前回の至点"]},
+            {[side: :last_equinox], ["前回の分点"]}
+          ]
+        },
+        tree: [
+          {[side: :solstice], {:sky, :next_solstice, nil, nil}},
+          {[side: :equinox], {:sky, :next_equinox, nil, nil}},
+          {[side: :last_solstice], {:sky, :last_solstice, nil, nil}},
+          {[side: :last_equinox], {:sky, :last_equinox, nil, nil}}
+        ]
+      },
+      %{
+        name: :solstice_there,
+        means: "a solstice named for the season it begins in a place south of the equator",
+        slots: [],
+        said: %{
+          en: ["winter solstice in Sydney"],
+          de: ["Wintersonnenwende in Sydney"],
+          fr: ["solstice d'hiver à Sydney"],
+          it: ["solstizio d'inverno a Sydney"],
+          es: ["solsticio de invierno en Sídney"],
+          ja: ["シドニーの冬至"]
+        },
+        tree: {:convert, {:sky, :next_june_solstice, nil, nil}, {:zone, "Australia/Sydney"}}
+      },
+      %{
+        name: :days_until_solstice,
+        means: "how many days it is until a solstice",
+        slots: [],
+        said: %{
+          en: ["days until [the] winter solstice"],
+          de: ["Tage bis zur Wintersonnenwende"],
+          fr: ["jours jusqu'au solstice d'hiver"],
+          it: ["giorni fino al solstizio d'inverno"],
+          es: ["días hasta el solsticio de invierno"],
+          ja: ["冬至まで何日"]
+        },
+        tree: {:until, "day", {:sky, :next_december_solstice, nil, nil}}
+      },
+      %{
         name: :daylight,
         means: "how long the sun is up on a day",
         slots: [],
