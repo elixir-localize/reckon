@@ -66,6 +66,18 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDayTest do
     ])
   end
 
+  test "one side of a time is as far as the day goes" do
+    assert_answers([
+      {:en, "every Monday before noon until January 1", "Dec 28, 2026, 12:00 AM – 12:00 PM"},
+      {:en, "every Monday after 5pm 1 time", "Dec 28, 2026, 5:00 PM – 12:00 AM"},
+      {:it, "ogni lunedì prima di mezzogiorno 1 volta", "28 dic 2026, 00:00 – 12:00"},
+      {:en, "every Monday shortly before noon", :refused},
+      {:en, "every Monday before midnight", :refused},
+      {:en, "every Monday until 6pm", :refused},
+      {:en, "every evening after 7", :refused}
+    ])
+  end
+
   test "times that are no span are refused, and so is one on two clocks" do
     assert_answers([
       {:en, "every Monday at 9am Sydney in Berlin", :refused},

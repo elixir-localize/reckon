@@ -301,15 +301,15 @@ defmodule Reckon.Grammar.Refused do
       },
       %{
         name: :days_with_one_end,
-        means: "days that come round until, before or after a time, with no other end",
+        means: "days that come round until a time, with no beginning",
         slots: [],
         said: %{
-          en: ["every Monday (until|before|after) 6pm"],
-          de: ["jeden Montag (bis|vor|nach) 18 Uhr"],
-          fr: ["chaque lundi (jusqu'à|avant|après) 18h"],
-          it: ["ogni lunedì fino alle 18:00", "ogni lunedì (prima delle|dopo le) 18:00"],
-          es: ["cada lunes hasta las 18:00", "cada lunes (antes|después) de las 18:00"],
-          ja: ["毎週月曜日18時(まで|前|以降)"]
+          en: ["every Monday until 6pm"],
+          de: ["jeden Montag bis 18 Uhr"],
+          fr: ["chaque lundi jusqu'à 18h"],
+          it: ["ogni lunedì fino alle 18:00"],
+          es: ["cada lunes hasta las 18:00"],
+          ja: ["毎週月曜日18時まで"]
         },
         tree: :refused
       },

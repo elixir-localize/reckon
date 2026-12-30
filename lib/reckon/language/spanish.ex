@@ -107,7 +107,11 @@ defmodule Reckon.Language.Spanish do
   table(:times_of_day_from, ~w(de entre desde))
   table(:times_of_day_to, ~w(a hasta))
   table(:times_of_day_at_or_to, ~w(a al))
-  table(:times_of_day_one_end, ~w(hasta antes después))
+  table(:times_of_day_one_end, ~w(hasta))
+  table(:times_of_day_sides, %{before: ~w(antes), after: ~w(después)})
+  table(:times_of_day_sides_after, %{before: [], after: []})
+  table(:times_of_day_side_of, ~w(de del))
+  table(:times_of_day_nearly, ~w(poco justo inmediatamente no))
   table(:times_of_day_of_place, ~w(hora de))
   table(:unread_articles, ~w(la el))
   table(:year_days_links, ~w(y o e u))
@@ -259,6 +263,8 @@ defmodule Reckon.Language.Spanish do
     moonset: ["puesta de la luna"],
     solar_noon: ["culminación del sol"],
     moon_phase: ["fase lunar", "fase de la luna"],
+    golden_hour: ["hora dorada de la tarde", "hora dorada"],
+    morning_golden_hour: ["hora dorada de la mañana", "hora dorada del amanecer"],
     daylight: ["duración del día", "horas de luz"]
   })
 
@@ -615,6 +621,16 @@ defmodule Reckon.Language.Spanish do
     waning_gibbous: ["luna gibosa menguante", "gibosa menguante"],
     waning_crescent: ["luna menguante"]
   })
+
+  table(:phases_plurals, %{
+    full_moon: ["lunas llenas"],
+    new_moon: ["lunas nuevas"],
+    solstice: ["solsticios"],
+    equinox: ["equinoccios"]
+  })
+
+  # What says that one comes round.
+  table(:phases_every, %{moon: "cada", sun: "cada"})
 
   table(:phases_last, ~w(última último anterior))
 
@@ -1124,7 +1140,7 @@ defmodule Reckon.Language.Spanish do
     days:
       ~r/(?<![\p{L}\p{N}])(?:todos los días |cada día |cada )?(?:de |del )?(\p{L}+)\.?(?: ?[-–—] ?| a | al )(\p{L}+)\.?(?!\p{L})/iu,
     hours:
-      ~r/^,? (?:de |desde |entre |a )(?:las )?\d|^,? \d{1,2}(?::\d\d| ?h(?!\p{L})| ?(?:[-–—]|a) ?\d)/iu,
+      ~r/^,? (?:de |desde |entre |a |antes del? |después del? )(?:las? )?\d|^,? \d{1,2}(?::\d\d| ?h(?!\p{L})| ?(?:[-–—]|a) ?\d)/iu,
     names: ~w(lunes martes miércoles jueves viernes sábado domingo),
     every: "cada ",
     to: " a ",

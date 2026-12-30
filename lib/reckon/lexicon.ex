@@ -259,8 +259,9 @@ defmodule Reckon.Lexicon do
 
   # The form is taken out, so the `日の出` of a longer one is not named again.
   defp event_named({form, event}, {events, line}) do
-    words = String.split(line)
-    tight = Enum.join(words)
+    # The `aube` of `l'aube` is a word of its own.
+    words = String.split(line, ~r/\s+|(?<=['’])/u, trim: true)
+    tight = line |> String.split() |> Enum.join()
 
     cond do
       not names_event?(form, words, line, tight) -> {events, line}

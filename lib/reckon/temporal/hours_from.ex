@@ -11,15 +11,22 @@ defmodule Reckon.Temporal.HoursFrom do
   @spec evaluate(term(), pos_integer()) :: {:ok, Tempo.t()} | {:error, term()}
   def evaluate(moment, minutes) do
     with {:ok, from} <- on_a_day(moment) do
-      interval =
-        Tempo.Interval.new!(
-          from: Tempo.from_elixir!(from),
-          to: Tempo.from_elixir!(later(from, minutes)),
-          metadata: %{}
-        )
-
-      Tempo.IntervalSet.new([interval])
+      between(from, later(from, minutes))
     end
+  end
+
+  @doc false
+  @spec between(time, time) :: {:ok, Tempo.t()} | {:error, term()}
+        when time: DateTime.t() | NaiveDateTime.t()
+  def between(from, to) do
+    interval =
+      Tempo.Interval.new!(
+        from: Tempo.from_elixir!(from),
+        to: Tempo.from_elixir!(to),
+        metadata: %{}
+      )
+
+    Tempo.IntervalSet.new([interval])
   end
 
   defp on_a_day(%Moment{at: at}) do

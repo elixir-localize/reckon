@@ -107,7 +107,11 @@ defmodule Reckon.Language.English do
   table(:times_of_day_from, ~w(from between))
   table(:times_of_day_to, ~w(to until till))
   none(:times_of_day_at_or_to)
-  table(:times_of_day_one_end, ~w(to until till before after))
+  table(:times_of_day_one_end, ~w(to until till))
+  table(:times_of_day_sides, %{before: ~w(before), after: ~w(after)})
+  table(:times_of_day_sides_after, %{before: [], after: []})
+  none(:times_of_day_side_of)
+  table(:times_of_day_nearly, ~w(shortly just right soon immediately not))
   table(:times_of_day_of_place, ~w(time))
   table(:unread_articles, ~w(the on))
   table(:year_days_links, ~w(and or))
@@ -314,6 +318,12 @@ defmodule Reckon.Language.English do
     moonset: ["moonset"],
     solar_noon: ["solar transit", "solar noon"],
     moon_phase: ["moon phase", "phase of the moon", "lunar phase", "moonphase"],
+    golden_hour: ["evening golden hour", "golden hour"],
+    morning_golden_hour: [
+      "morning golden hour",
+      "golden hour in the morning",
+      "sunrise golden hour"
+    ],
     daylight: [
       "day length",
       "length of the day",
@@ -691,6 +701,16 @@ defmodule Reckon.Language.English do
     waning_gibbous: ["waning gibbous moon", "waning gibbous"],
     waning_crescent: ["waning crescent moon", "waning crescent"]
   })
+
+  table(:phases_plurals, %{
+    full_moon: ["full moons"],
+    new_moon: ["new moons"],
+    solstice: ["solstices"],
+    equinox: ["equinoxes"]
+  })
+
+  # What says that one comes round.
+  table(:phases_every, %{moon: "every", sun: "every"})
 
   table(:phases_last, ~w(last previous))
 
@@ -1277,7 +1297,7 @@ defmodule Reckon.Language.English do
     days:
       ~r/(?<![\p{L}\p{N}])(?:every day |daily |every )?(?:from )?(\p{L}+)\.?(?: ?[-–—] ?| to | through | thru )(\p{L}+)\.?(?!\p{L})/iu,
     hours:
-      ~r/^,? (?:from |between |at )?\d{1,2}(?::\d\d| ?[ap]\.?m(?!\p{L})| ?(?:[-–—]|to|until|till|and) ?\d)|^,? at \d|^,? (?:in the )?(?:mornings|afternoons|evenings|nights)(?!\p{L})/iu,
+      ~r/^,? (?:from |between |at )?\d{1,2}(?::\d\d| ?[ap]\.?m(?!\p{L})| ?(?:[-–—]|to|until|till|and) ?\d)|^,? at \d|^,? (?:before|after) \d|^,? (?:in the )?(?:mornings|afternoons|evenings|nights)(?!\p{L})/iu,
     names: ~w(Monday Tuesday Wednesday Thursday Friday Saturday Sunday),
     every: "every ",
     to: " to ",
@@ -1880,7 +1900,7 @@ defmodule Reckon.Language.English do
 
   none(:holidays_unlisted)
 
-  table(:clock_words_times, ~w(times x))
+  table(:clock_words_times, ~w(times? x))
 
   table(:clock_words_runs_on, ["to", "until", "till"])
 

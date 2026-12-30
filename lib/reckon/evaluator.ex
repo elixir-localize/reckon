@@ -39,6 +39,7 @@ defmodule Reckon.Evaluator do
     Tree
   }
 
+  alias Reckon.Sky.GoldenHour
   alias Reckon.Temporal.Recurrence.Kept
 
   alias Reckon.Temporal.{
@@ -88,6 +89,8 @@ defmodule Reckon.Evaluator do
 
   # What counts to a date, or from one, finds its own year for it.
   @counted [:until, :since, :sky, :workdays_between, :weekdays_between, :repeat]
+
+  @golden GoldenHour.events()
 
   # Units whose product means nothing here.
   @lengths_of_time ~w(second minute hour day week fortnight month quarter year decade century)
@@ -310,6 +313,33 @@ defmodule Reckon.Evaluator do
 
   defp value_of({:decade, year}, _environment, _options) do
     Uncertain.resolve(year: {:mask, Integer.digits(div(year, 10)) ++ [:x]})
+  end
+
+  # `golden hour in Berlin in Tokyo time`
+  defp value_of({:convert, {:sky, event, _, _} = asked, {:zone, zone}}, _environment, options)
+       when event in @golden do
+    {:sky, event, slots} = fields(asked, options)
+
+    with {:ok, {from, to}} <- Sky.hours(event, slots, options),
+         {:ok, from} <- DateTime.shift_zone(from, zone),
+         {:ok, to} <- DateTime.shift_zone(to, zone) do
+      HoursFrom.between(from, to)
+    end
+  end
+
+  # `1 hour before golden hour` is before it begins, and after it when it is over.
+  defp value_of({way, {:sky, event, _, _} = asked, length}, environment, options)
+       when way in [:add, :sub] and event in @golden do
+    {:sky, event, slots} = fields(asked, options)
+
+    with {:ok, {from, to}} <- Sky.hours(event, slots, options),
+         {:ok, length} <- eval(length, environment, options) do
+      if way == :sub do
+        combine(:sub, from, length, options)
+      else
+        combine(:add, to, length, options)
+      end
+    end
   end
 
   # `sunrise and sunset`, `June 5, June 10 and July 5`
@@ -561,7 +591,8 @@ defmodule Reckon.Evaluator do
   defp context(options) do
     %{
       locale: Keyword.get(options, :locale),
-      today: Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+      today: Keyword.get_lazy(options, :reference_date, &Date.utc_today/0),
+      zone: now(options).time_zone
     }
   end
 

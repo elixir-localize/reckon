@@ -6,16 +6,18 @@ defmodule Reckon.Temporal.Recurrence.HolidayRepeats do
   # day moves.
 
   alias Reckon.Temporal.Holidays
+  alias Reckon.Temporal.Recurrence.SkyRepeats
   alias Reckon.Token
 
   @type rule ::
-          {:holiday, Holidays.holiday(), interval :: pos_integer(),
+          {:holiday, Holidays.holiday() | SkyRepeats.day(), interval :: pos_integer(),
            {:count, pos_integer()} | {:until, Date.t()}}
 
   @doc false
   # The holiday that a repeat is of, `nil` where there is none, and an error where
   # the line names another day beside it.
-  @spec holiday([Token.t()]) :: {:ok, Holidays.holiday() | nil} | {:error, :not_a_day}
+  @spec holiday([Token.t()]) ::
+          {:ok, Holidays.holiday() | SkyRepeats.day() | nil} | {:error, :not_a_day}
   def holiday(tokens) do
     {named, others} = Enum.split_with(tokens, &holiday?/1)
 
@@ -39,6 +41,14 @@ defmodule Reckon.Temporal.Recurrence.HolidayRepeats do
   @doc false
   # The days there are of a rule, from a date on.
   @spec days(rule(), Date.t()) :: {:ok, Tempo.t()} | {:error, term()}
+  def days({:holiday, {_event, {:sky, _zone}}, _interval, _limit} = rule, from) do
+    case SkyRepeats.days(rule, from) do
+      {:ok, []} -> {:error, :no_dates}
+      {:ok, days} -> Tempo.IntervalSet.new(Enum.map(days, &whole_day/1))
+      {:error, _reason} = error -> error
+    end
+  end
+
   def days({:holiday, holiday, interval, bound}, from) do
     with {:ok, first} <- Holidays.on_or_after(holiday, from) do
       case bounded(holiday, first, interval, bound) do
@@ -80,6 +90,11 @@ defmodule Reckon.Temporal.Recurrence.HolidayRepeats do
 
   defp holiday?(_token) do
     false
+  end
+
+  # `im Jahr 2027`
+  defp placed?(%Token{kind: :temporal, value: %{year: _year} = fields}) do
+    match?([_ | _], Map.keys(fields) -- [:calendar, :year])
   end
 
   defp placed?(%Token{kind: kind}) do

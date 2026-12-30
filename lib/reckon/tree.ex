@@ -123,7 +123,7 @@ defmodule Reckon.Tree do
   * `{:repeat, {interval, unit}, which, bounds}` is a day that comes round. `which`
     has the `:weekdays`, as pairs of a position or `nil` and a day, the `:days` of
     the month, the `:months` and the `:position` among them, or the `:holiday` by
-    its name. Where the days are so many before or after those, `:away` is how many,
+    its name, or the `:phase` of the moon. Where the days are so many before or after those, `:away` is how many,
     -3 for three before and `{-2, "month"}` or `{-2, "workday"}` for other units, and
     `:except` leaves out some of those. Several days of a year are a list, `:any`, of
     such a `which` for each, and `:through` is the last day of each stretch of them.
@@ -161,9 +161,11 @@ defmodule Reckon.Tree do
 
   * `{:sky, event, day, zone}` is when the sun or the moon rises or sets, what the
     moon looks like, how much `:daylight` there is or when the sun is highest,
-    `:solar_noon`. It is also when the moon is next or was last at one of its eight
+    `:solar_noon`, or the hours of low sun, the `:golden_hour` before it sets and the
+    `:morning_golden_hour`. It is also when the moon is next or was last at one of its eight
     phases, `:next_full_moon`, and when the sun is at a solstice or an equinox,
-    `:next_june_solstice`, `:last_equinox`. A season has the month that it begins in
+    `:next_june_solstice`, `:last_equinox`, and the day of another event may be one of
+    those: `sunset on the summer solstice`. A season has the month that it begins in
     where the line asks about, so `winter solstice in Sydney` is the one in June. The
     day and the zone are `nil` where the line has none, and the day of `next sunset` is
     `:next`. A city that no time zone is named for is
@@ -191,6 +193,8 @@ defmodule Reckon.Tree do
     :moonset,
     :solar_noon,
     :moon_phase,
+    :golden_hour,
+    :morning_golden_hour,
     :daylight | Phases.events()
   ]
   @aggregates [:sum, :average, :median, :minimum, :maximum]
@@ -317,6 +321,10 @@ defmodule Reckon.Tree do
 
   * `:holiday` is a day of the year by its name.
 
+  * `:phase` is the day of a phase of the moon, such as `:full_moon`, or of a solstice or an
+    equinox, `:june_solstice`. The moon has them by the month and the sun by the year, and
+    the interval counts them.
+
   * `:away` is how far the days are from those.
 
   * `:through` is the last day of a stretch that begins with each, and `:lasts` how long
@@ -331,6 +339,7 @@ defmodule Reckon.Tree do
           | {:months, [1..12]}
           | {:position, [integer()]}
           | {:holiday, String.t()}
+          | {:phase, atom()}
           | {:away, away()}
           | {:through, left_out()}
           | {:lasts, every()}

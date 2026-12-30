@@ -158,6 +158,11 @@ defmodule Reckon.Temporal.Recurrence.Unread do
     false
   end
 
+  # The full moon of `full moon every month` comes round with the months.
+  defp date?(%Token{value: %{holiday: {_phase, {:sky, _zone}}}}) do
+    false
+  end
+
   defp date?(%Token{kind: :temporal, value: %{month: _, day: _}}) do
     true
   end

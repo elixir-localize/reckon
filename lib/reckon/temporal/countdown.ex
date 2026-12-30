@@ -17,7 +17,8 @@ defmodule Reckon.Temporal.Countdown do
 
   alias Localize.{Duration, Unit}
   alias Reckon.{Language, Lexicon, Locales, Sky, Temporal, Token}
-  alias Reckon.Temporal.{Moment, Remaining, Week, Within}
+  alias Reckon.Sky.{GoldenHour, Phases}
+  alias Reckon.Temporal.{Moment, Remaining, Week, Window, Within}
   alias Reckon.Tree.Build
 
   @nights Language.words(:countdown_nights)
@@ -30,7 +31,9 @@ defmodule Reckon.Temporal.Countdown do
   # `日数` is the number of days.
   @numbers_of Language.entries(:countdown_numbers_of)
 
-  @clock_events [:sunrise, :sunset, :moonrise, :moonset, :solar_noon]
+  @clock_events [:sunrise, :sunset, :moonrise, :moonset, :solar_noon | GoldenHour.events()]
+
+  @phases Phases.events()
 
   @whole_days ["year", "month", "week", "day", :length]
 
@@ -370,7 +373,7 @@ defmodule Reckon.Temporal.Countdown do
     %{unit: unit, either?: either?} = slots
 
     with {:ok, from} <- in_the_sky(first, asked, options),
-         {:ok, to} <- in_the_sky(event, said, options) do
+         {:ok, to} <- in_the_sky(event, said, after_the_first(slots, from, options)) do
       if either? and DateTime.after?(from, to) do
         to_sky(to, from, event, unit)
       else
@@ -390,9 +393,20 @@ defmodule Reckon.Temporal.Countdown do
     end
   end
 
+  # The summer solstice of `days between the spring equinox and the summer solstice` is the
+  # first after that equinox.
+  defp after_the_first(%{either?: false, to: {:sky, event, %{date: nil}}}, from, options)
+       when event in @phases do
+    Keyword.put(options, :reference_datetime, DateTime.add(from, 1))
+  end
+
+  defp after_the_first(_slots, _from, options) do
+    options
+  end
+
   # A phase of the moon is a `Reckon.Temporal.Moment`, and a sunrise a `DateTime`.
   defp in_the_sky(event, asked, options) do
-    case Sky.evaluate(event, asked, options) do
+    case Sky.moment(event, asked, options) do
       {:ok, %Moment{at: %DateTime{} = at}} -> {:ok, at}
       {:ok, %DateTime{} = at} -> {:ok, at}
       {:ok, _no_moment} -> {:error, :not_a_clock_time}
@@ -519,6 +533,12 @@ defmodule Reckon.Temporal.Countdown do
     {:ok, duration}
   end
 
+  defp start(%{from: {:sky, event, asked}, unit: unit}, options) do
+    with {:ok, at} <- in_the_sky(event, asked, options) do
+      {:ok, on_a_day(here(at, options), event, unit)}
+    end
+  end
+
   defp start(%{from: nil, unit: unit, to: to}, options) do
     if unit in @whole_days and not timed?(to) do
       Temporal.resolve({:deictic, :today}, options)
@@ -577,6 +597,15 @@ defmodule Reckon.Temporal.Countdown do
 
   defp start(%{from: from}, options) do
     Temporal.resolve(first_day(from), options)
+  end
+
+  # `days between Christmas and the summer solstice`
+  defp finish(%{to: {:sky, event, asked}, unit: unit} = slots, start, options) do
+    with {:ok, from} <- naive(start, options),
+         {:ok, from} <- there(from, options),
+         {:ok, at} <- in_the_sky(event, asked, after_the_first(slots, from, options)) do
+      {:ok, on_a_day(here(at, options), event, unit)}
+    end
   end
 
   defp finish(%{to: nil, unit: unit, from: from}, _start, options) do
@@ -642,6 +671,27 @@ defmodule Reckon.Temporal.Countdown do
 
   defp finish(%{to: to}, _start, options) do
     Temporal.resolve(first_day(to), options)
+  end
+
+  defp there(naive, options) do
+    Window.at(NaiveDateTime.to_date(naive), NaiveDateTime.to_time(naive), now(options).time_zone)
+  end
+
+  # On the reader's clock, as the day it is counted to or from is.
+  defp here(at, options) do
+    case DateTime.shift_zone(at, now(options).time_zone) do
+      {:ok, here} -> DateTime.to_naive(here)
+      {:error, _no_such_zone} -> DateTime.to_naive(at)
+    end
+  end
+
+  # A sunset is at its time, and a phase of the moon is on a day.
+  defp on_a_day(at, event, unit) when event in @phases and unit in @whole_days do
+    midnight(NaiveDateTime.to_date(at))
+  end
+
+  defp on_a_day(at, _event, _unit) do
+    at
   end
 
   # The first of the days around today on which the time in its place is on the side of

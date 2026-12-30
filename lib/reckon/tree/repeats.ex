@@ -21,6 +21,7 @@ defmodule Reckon.Tree.Repeats do
   def rule({:repeat, every, which, bounds}, context) do
     stated = stated(bounds, context)
     first = Keyword.get(stated, :from, context.today)
+    context = Map.put(context, :zone, stated[:zone] || context.zone)
 
     rules =
       for {every, which} <- kinds(every, which) do
@@ -79,6 +80,11 @@ defmodule Reckon.Tree.Repeats do
 
   defp limited({interval, "year"}, [holiday: name], limit, {first, _away, context}) do
     {{:holiday, {name, Holidays.territory(context.locale)}, interval, limit}, first}
+  end
+
+  # The day a moon is full on is that of the place the line names, or else the reader's.
+  defp limited({interval, _unit}, [phase: event], limit, {first, _away, context}) do
+    {{:holiday, {event, {:sky, context.zone}}, interval, limit}, first}
   end
 
   defp limited({interval, unit}, which, {kind, limit}, {first, away, _context}) do

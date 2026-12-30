@@ -2064,6 +2064,54 @@ defmodule Reckon.Grammar.Repeats do
            [at: {:time, 9, 0, 0}]}
       },
       %{
+        name: :weekdays_before_a_time,
+        means: "the days of a week from midnight to a time, which come round every week",
+        slots: [],
+        said: %{
+          en: ["Monday to Friday before (noon|12pm)", "weekdays before noon"],
+          de: ["Montag bis Freitag vor (12 Uhr|Mittag)"],
+          fr: ["du lundi au vendredi avant midi"],
+          it: ["dal lunedì al venerdì prima di mezzogiorno"],
+          es: ["de lunes a viernes antes del mediodía"],
+          ja: ["(平日|月曜日から金曜日)の正午前"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]],
+           [during: {{:time, 0, 0, 0}, {:time, 12, 0, 0}}]}
+      },
+      %{
+        name: :every_weekday_before,
+        means: "a weekday of every week from midnight to a time",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: ["every {day} before 9[am]"],
+          de: ["jeden {day} vor 9 Uhr"],
+          fr: ["chaque {day} avant 9h"],
+          it: ["ogni {day} prima delle 9[:00]"],
+          es: ["cada {day} antes de las 9[:00]"],
+          ja: ["毎週{day}[の]9時(前|以前)"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]],
+           [during: {{:time, 0, 0, 0}, {:time, 9, 0, 0}}]}
+      },
+      %{
+        name: :every_weekday_after,
+        means: "a weekday of every week from a time to midnight",
+        slots: [day: {:weekday, [1, 5]}],
+        said: %{
+          en: ["every {day} after (5pm|17:00)"],
+          de: ["jeden {day} nach 17 Uhr"],
+          fr: ["chaque {day} après 17h"],
+          it: ["ogni {day} dopo le 17:00"],
+          es: ["cada {day} después de las 17:00"],
+          ja: ["毎週{day}[の]17時(以降|以後)"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [{nil, {:slot, :day}}]],
+           [during: {{:time, 17, 0, 0}, {:time, 0, 0, 0}}]}
+      },
+      %{
         name: :every_weekday_during,
         means: "a weekday of every week from one time to another",
         slots: [day: {:weekday, [1, 5]}],

@@ -118,7 +118,11 @@ defmodule Reckon.Language.German do
   table(:times_of_day_from, ~w(von zwischen des))
   table(:times_of_day_to, ~w(bis))
   none(:times_of_day_at_or_to)
-  table(:times_of_day_one_end, ~w(bis vor nach))
+  table(:times_of_day_one_end, ~w(bis))
+  table(:times_of_day_sides, %{before: ~w(vor), after: ~w(nach)})
+  table(:times_of_day_sides_after, %{before: [], after: []})
+  none(:times_of_day_side_of)
+  table(:times_of_day_nearly, ~w(kurz knapp gleich direkt unmittelbar nicht))
   table(:times_of_day_of_place, ~w(Uhr))
   table(:unread_articles, ~w(der die das am))
   table(:year_days_links, ~w(und oder))
@@ -293,6 +297,13 @@ defmodule Reckon.Language.German do
     moonset: ["monduntergang"],
     solar_noon: ["sonnenhöchststand", "sonnenmittag"],
     moon_phase: ["mondphase", "mondphasen"],
+    golden_hour: [
+      "abendliche goldene stunde",
+      "goldene stunde am abend",
+      "goldenen stunde",
+      "goldene stunde"
+    ],
+    morning_golden_hour: ["morgendliche goldene stunde", "goldene stunde am morgen"],
     daylight: ["tageslänge", "länge des tages", "stunden tageslicht"]
   })
 
@@ -726,6 +737,7 @@ defmodule Reckon.Language.German do
       "frühlings-tagundnachtgleiche",
       "frühlingstagundnachtgleiche",
       "frühjahrs-tagundnachtgleiche",
+      "frühjahrstagundnachtgleiche",
       "frühlingsäquinoktium"
     ],
     autumn_equinox: ["herbst-tagundnachtgleiche", "herbsttagundnachtgleiche", "herbstäquinoktium"],
@@ -734,6 +746,16 @@ defmodule Reckon.Language.German do
     waning_gibbous: ["abnehmender dreiviertelmond", "abnehmenden dreiviertelmond"],
     waning_crescent: ["abnehmende mondsichel", "abnehmenden mondsichel", "abnehmende sichel"]
   })
+
+  table(:phases_plurals, %{
+    full_moon: ["vollmonde", "vollmonden"],
+    new_moon: ["neumonde", "neumonden"],
+    solstice: ["sonnenwenden"],
+    equinox: ["tagundnachtgleichen", "äquinoktien"]
+  })
+
+  # What says that one comes round.
+  table(:phases_every, %{moon: "jeder", sun: "jede"})
 
   table(:phases_last, ~w(letzter letzte letzten))
 
@@ -1278,7 +1300,7 @@ defmodule Reckon.Language.German do
     days:
       ~r/(?<![\p{L}\p{N}])(?:jeden Tag |täglich |jeden )?(?:von |vom )?(\p{L}+)\.?(?: ?[-–—] ?| bis )(\p{L}+)\.?(?!\p{L})/iu,
     hours:
-      ~r/^,? (?:von |zwischen |um )?\d{1,2}(?:[:.]\d\d)?(?: ?Uhr| ?(?:[-–—]|bis|und) ?\d)|^,? um \d|^,? \d{1,2}:\d\d|^,? (?:morgens|vormittags|mittags|nachmittags|abends|nachts)(?!\p{L})/iu,
+      ~r/^,? (?:von |zwischen |um )?\d{1,2}(?:[:.]\d\d)?(?: ?Uhr| ?(?:[-–—]|bis|und) ?\d)|^,? (?:um|vor|nach) \d|^,? \d{1,2}:\d\d|^,? (?:vor|nach)(?: dem)? Mittag(?!\p{L})|^,? (?:morgens|vormittags|mittags|nachmittags|abends|nachts)(?!\p{L})/iu,
     names: ~w(Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag),
     every: "jeden ",
     to: " bis ",
@@ -1288,6 +1310,8 @@ defmodule Reckon.Language.German do
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    # `vor Mittag` is before 12, and `am Mittag` is a part of the day.
+    {~r/(?<![\p{L}\p{N}])(?i:vor|nach)(?: dem)? \KMittag(?!\p{L})/u, "12 Uhr"},
     # `um ein Uhr dreißig`
     {~r/(?<!\p{L})um \Kein(?= Uhr (?:\d|\p{L}+(?:zehn|zig|ßig)(?!\p{L})))/iu, "1"},
     # `am Wochenende geschlossen` is every one of them.

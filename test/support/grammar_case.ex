@@ -32,7 +32,10 @@ defmodule Reckon.GrammarCase do
     :start_of_every_week,
     :solstices,
     :solstices_in_year,
-    :days_until_solstice
+    :days_until_solstice,
+    :sunset_on_solstice,
+    :days_between_solstices,
+    :every_solstice
   ]
 
   # What the sheets of a few rules declare on the lines before the one read.
@@ -1025,6 +1028,47 @@ defmodule Reckon.GrammarCase do
     right?(name, slots, sky, %{line | value: less}, context)
   end
 
+  # The second is the first there is after the first.
+  defp right?(_name, _slots, {:convert, {:span, from, to}, {:unit, "day"}}, line, context)
+       when elem(from, 0) == :sky and elem(to, 0) == :sky do
+    first = nearest_of(elem(from, 1), context.now)
+    second = nearest_of(elem(to, 1), first)
+    days = Date.diff(DateTime.to_date(second), DateTime.to_date(first))
+
+    abs(line.value.value - days) <= 1
+  end
+
+  # On the day in the place that the moon is full.
+  defp right?(_name, _slots, {:sky, event, {:sky, phase, nil, nil}, place}, line, context) do
+    {_point, zone} = where(place)
+    day = phase |> nearest_of(context.now) |> DateTime.shift_zone!(zone) |> DateTime.to_date()
+
+    Enum.any?(-1..1, fn away ->
+      {:ok, at} = in_the_sky(event, Date.add(day, away), place)
+
+      (away == 0 or is_map_key(@seasons, phase)) and abs(DateTime.diff(line.value, at)) <= 60
+    end)
+  end
+
+  # From one time to the other.
+  defp right?(_name, _slots, {:sky, event, {:date, year, month, day}, place}, line, context)
+       when event in [:golden_hour, :morning_golden_hour] do
+    {point, zone} = where(place)
+    date = Date.new!(year, month, day)
+    options = [time_zone: zone, solar_elevation: 84]
+
+    {{:ok, from}, {:ok, to}} =
+      if event == :golden_hour do
+        {Astro.sunset(point, date, options), in_the_sky(:sunset, date, place)}
+      else
+        {in_the_sky(:sunrise, date, place), Astro.sunrise(point, date, options)}
+      end
+
+    {:dates, [{start, finish}], ^zone} = Reference.canonical(line.value, context.locale)
+
+    near?(start, from) and near?(finish, to)
+  end
+
   # From one to the other is the time between them, to the minute.
   defp right?(_name, _slots, {:span, {:sky, _, _, _} = from, to}, line, context) do
     {:sky, first, {:date, year, month, day}, place} = from
@@ -1199,6 +1243,23 @@ defmodule Reckon.GrammarCase do
       :refused -> is_nil(line.formatted)
       expected -> answered?(expected, tree, line, context)
     end
+  end
+
+  defp near?(at, sky) do
+    abs(NaiveDateTime.diff(at, DateTime.to_naive(sky))) <= 60
+  end
+
+  defp nearest_of(event, from) when is_map_key(@seasons, event) do
+    event
+    |> nearest_season(DateTime.to_date(from))
+    |> DateTime.new!(~T[12:00:00])
+  end
+
+  defp nearest_of(event, from) do
+    {phase, 0, _later} = Map.fetch!(@phases, event)
+    {:ok, at} = Astro.date_time_lunar_phase_at_or_after(from, phase)
+
+    at
   end
 
   defp seconds({:length, 0, seconds}) do

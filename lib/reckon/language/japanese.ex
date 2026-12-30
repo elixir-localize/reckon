@@ -103,6 +103,10 @@ defmodule Reckon.Language.Japanese do
   table(:times_of_day_to, ~w(から))
   none(:times_of_day_at_or_to)
   none(:times_of_day_one_end)
+  table(:times_of_day_sides, %{before: [], after: []})
+  table(:times_of_day_sides_after, %{before: ~w(前 以前), after: ~w(後 以降 以後)})
+  none(:times_of_day_side_of)
+  none(:times_of_day_nearly)
   none(:times_of_day_of_place)
   none(:unread_articles)
   table(:year_days_links, ~w(と や))
@@ -285,6 +289,8 @@ defmodule Reckon.Language.Japanese do
     moonset: ["月の入り", "月の入", "月没"],
     solar_noon: ["南中", "太陽の南中"],
     moon_phase: ["月相", "月の満ち欠け"],
+    golden_hour: ["夕方のゴールデンアワー", "ゴールデンアワー"],
+    morning_golden_hour: ["朝のゴールデンアワー"],
     daylight: ["昼の長さ", "日の長さ"]
   })
 
@@ -571,6 +577,11 @@ defmodule Reckon.Language.Japanese do
     waning_gibbous: ["十六夜月"],
     waning_crescent: ["有明月"]
   })
+
+  table(:phases_plurals, %{})
+
+  # What says that one comes round.
+  table(:phases_every, %{moon: "毎月", sun: "毎年"})
 
   table(:phases_last, ~w(前 前回 先))
 
@@ -915,7 +926,7 @@ defmodule Reckon.Language.Japanese do
 
   table(:week_hours, %{
     days: ~r/(?:毎日|毎週)?([月火水木金土日])(?:曜日?)?(?:から|[-–—〜～~])([月火水木金土日])(?:曜日?)?(?:まで)?は?/u,
-    hours: ~r/^[、\s]*(?:午前|午後)?\d{1,2}(?:時|:\d\d|(?:[-–—〜～~]|から)\d)/u,
+    hours: ~r/^[、\s]*の?(?:午前|午後)?\d{1,2}(?:時|:\d\d|(?:[-–—〜～~]|から)\d)/u,
     names: ~w(月曜日 火曜日 水曜日 木曜日 金曜日 土曜日 日曜日),
     every: "毎週",
     to: "から",
@@ -925,10 +936,16 @@ defmodule Reckon.Language.Japanese do
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    # `平日の9時` is a weekday at nine.
+    {~r/(?<=平日)の(?=(?:午前|午後)?\d{1,2}[時:]|正午)/u, ""},
+    # `月曜の昼前`
+    {~r/(?<!\p{L})お?昼(?=前(?!\p{L}))|(?<=[のは])お?昼(?=前)/u, "12時"},
     # `毎週月曜日9〜17`
     {~r/曜日? ?\d{1,2}\K[-–—〜～~](?=\d{1,2}(?![\d:時]))/u, "から"},
     # The moon three days old, and no 3rd of a month.
     {~r/三日月/u, "みかづき"},
+    # `満月のたびに` is every full moon.
+    {~r/(?<phase>満月|新月|夏至|冬至|春分|秋分)のたびに?/u, "\\1ごと"},
     # `月曜定休` is every Monday.
     {~r/(?<![\p{L}\p{N}])(?:土日|週末)は?(?:定休日?|休業|お?休み)(?=\s*$)/u, "毎週末"},
     {~r/(?<![\p{L}\p{N}])([月火水木金土日])曜日?は?(?:定休日?|休業|お?休み)(?=\s*$)/u, "毎週\\1曜日"},
@@ -1346,7 +1363,7 @@ defmodule Reckon.Language.Japanese do
 
   table(:times_of_day_until_after, ~w(まで))
 
-  table(:times_of_day_one_end_after, ~w(まで 前 後 以降 以前))
+  table(:times_of_day_one_end_after, ~w(まで))
 
   table(:unread_ends, ~w(末 末日))
 

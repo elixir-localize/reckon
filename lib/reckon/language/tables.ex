@@ -423,6 +423,12 @@ defmodule Reckon.Language.Tables do
     :times_of_day_to,
     :times_of_day_at_or_to,
     :times_of_day_one_end,
+    # The two sides of a time, before it and after it, and what is between.
+    :times_of_day_sides,
+    :times_of_day_sides_after,
+    :times_of_day_side_of,
+    # `shortly before noon`, which is not from midnight, and `not before noon`.
+    :times_of_day_nearly,
     :times_of_day_of_place,
     :unread_articles,
     :year_days_links,
@@ -761,6 +767,8 @@ defmodule Reckon.Language.Tables do
     # Reckon.Sky.Phases
     :phases_names,
     :phases_last,
+    :phases_plurals,
+    :phases_every,
     :phases_around,
 
     # Reckon.Sky.Side

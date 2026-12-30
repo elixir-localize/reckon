@@ -917,6 +917,26 @@ defmodule Reckon.Reference do
     end
   end
 
+  # A day has the moon in a phase where it is past the angle by the next midnight, and the
+  # sun is at a solstice on the day that Astro says.
+  def value({:repeat, {interval, _unit}, [phase: event], bounds}, context) do
+    until = Keyword.get(bounds, :until, ~D[9999-12-31])
+
+    dates =
+      bounds
+      |> Keyword.get(:from, today(context))
+      |> Stream.iterate(&Date.add(&1, 1))
+      |> Stream.filter(&in_phase?(event, &1, context.now.time_zone))
+      |> Stream.take_every(interval)
+      |> Stream.take_while(&(not Date.after?(&1, until)))
+
+    if Keyword.has_key?(bounds, :until) do
+      {:dates, dates |> kept(bounds, context) |> Enum.to_list()}
+    else
+      {:dates, dates |> kept(bounds, context) |> Enum.take(Keyword.get(bounds, :times, 5))}
+    end
+  end
+
   # `every year` is this day of each.
   def value({:repeat, {1, "year"}, [], bounds}, context) do
     today = today(context)
@@ -948,6 +968,23 @@ defmodule Reckon.Reference do
     else
       {:dates, Enum.take(dates, Keyword.get(bounds, :times, 5))}
     end
+  end
+
+  defp in_phase?(:full_moon, day, zone) do
+    [from, to] =
+      for date <- [day, Date.add(day, 1)] do
+        date
+        |> DateTime.new!(~T[00:00:00], zone, @zone_database)
+        |> Astro.lunar_phase_at()
+      end
+
+    from < 180 and to >= 180
+  end
+
+  defp in_phase?(:june_solstice, day, zone) do
+    {:ok, at} = Astro.solstice(day.year, :june)
+
+    DateTime.to_date(DateTime.shift_zone!(at, zone, @zone_database)) == day
   end
 
   # Every day of the repeat from a year ago on that is not left out, each moved, and

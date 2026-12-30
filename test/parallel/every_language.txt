@@ -1090,3 +1090,126 @@ every day at 2pm and 8pm
   de jeden Tag um 14 Uhr und 20 Uhr
   fr chaque jour à 14 heures et 20 heures
   ja 毎日14時と20時
+
+# The hours of low sun, and what is on the day of a phase or between two of them
+
+golden hour in Rome
+  de goldene Stunde in Rom
+  fr heure dorée à Rome ; l'heure dorée à Rome
+  es hora dorada en Roma ; la hora dorada en Roma
+  it ora dorata a Roma ; l'ora dorata a Roma
+  ja ローマのゴールデンアワー
+
+golden hour in Rome tomorrow morning
+  de goldene Stunde in Rom morgen früh
+  fr heure dorée à Rome demain matin
+  es hora dorada en Roma mañana por la mañana
+  it ora dorata a Roma domani mattina
+  ja 明日の朝のローマのゴールデンアワー
+
+sunset in Rome on the winter solstice
+  de Sonnenuntergang in Rom zur Wintersonnenwende
+  fr coucher du soleil à Rome au solstice d'hiver
+  es puesta del sol en Roma en el solsticio de invierno
+  it tramonto a Roma al solstizio d'inverno
+  ja 冬至のローマの日の入り
+
+days between the spring equinox and the summer solstice
+  de Tage zwischen der Frühlings-Tagundnachtgleiche und der Sommersonnenwende
+  fr jours entre l'équinoxe de printemps et le solstice d'été
+  es días entre el equinoccio de primavera y el solsticio de verano
+  it giorni tra l'equinozio di primavera e il solstizio d'estate
+  ja 春分から夏至まで何日
+
+# Repeats of a phase, and with one side of a time
+
+every full moon
+  de jeden Vollmond ; bei jedem Vollmond
+  fr chaque pleine lune ; toutes les pleines lunes
+  es cada luna llena ; todas las lunas llenas
+  it ogni luna piena ; tutte le lune piene
+  ja 毎月満月 ; 満月ごと ; 満月のたびに
+
+every full moon at 8pm
+  de jeden Vollmond um 20 Uhr
+  fr chaque pleine lune à 20h
+  es cada luna llena a las 20:00
+  it ogni luna piena alle 20:00
+  ja 毎月満月の午後8時 ; 満月ごとに午後8時
+
+every other full moon
+  de jeden zweiten Vollmond ; alle zwei Vollmonde
+  fr toutes les deux pleines lunes ; toutes les 2 pleines lunes
+  es cada dos lunas llenas
+  it ogni due lune piene
+  ja - has no short way to count them
+
+full moons in 2027
+  de Vollmonde 2027 ; Vollmonde im Jahr 2027
+  fr pleines lunes en 2027 ; pleines lunes 2027
+  es lunas llenas en 2027 ; lunas llenas 2027
+  it lune piene nel 2027 ; lune piene 2027
+  ja 2027年の満月ごと
+
+every equinox
+  de jedes Äquinoktium
+  fr chaque équinoxe
+  es cada equinoccio
+  it ogni equinozio
+  ja - has no one word for the two
+
+every winter solstice
+  de jede Wintersonnenwende
+  fr chaque solstice d'hiver
+  es cada solsticio de invierno
+  it ogni solstizio d'inverno
+  ja 毎年の冬至 ; 毎年冬至
+
+Monday to Friday before noon
+  de Montag bis Freitag vor 12 Uhr ; Montag bis Freitag vor Mittag
+  fr du lundi au vendredi avant midi
+  es de lunes a viernes antes del mediodía
+  it dal lunedì al venerdì prima di mezzogiorno
+  ja 月曜日から金曜日の正午前 ; 平日の正午前
+
+every Monday before 9:30
+  de jeden Montag vor 9:30 Uhr
+  fr chaque lundi avant 9h30
+  es cada lunes antes de las 9:30
+  it ogni lunedì prima delle 9:30
+  ja 毎週月曜日の9時30分前 ; 毎週月曜日9:30以前
+
+every day after 5pm
+  de jeden Tag nach 17 Uhr
+  fr tous les jours après 17h
+  es todos los días después de las 17:00
+  it ogni giorno dopo le 17:00
+  ja 毎日17時以降
+
+! every Monday until 6pm
+  de jeden Montag bis 18 Uhr
+  fr chaque lundi jusqu'à 18h
+  es cada lunes hasta las 18:00
+  it ogni lunedì fino alle 18:00
+  ja 毎週月曜日18時まで
+
+! every morning before 9am
+  de jeden Morgen vor 9 Uhr
+  fr chaque matin avant 9h
+  es cada mañana antes de las 9:00
+  it ogni mattina prima delle 9:00
+  ja 毎朝9時前
+
+! full moon every 2 years
+  de Vollmond alle 2 Jahre
+  fr pleine lune tous les 2 ans
+  es luna llena cada 2 años
+  it luna piena ogni 2 anni
+  ja 2年ごとに満月
+
+! June 5, 2027 after 7pm
+  de 5. Juni 2027 nach 19 Uhr
+  fr 5 juin 2027 après 19h
+  es 5 de junio de 2027 después de las 19:00
+  it 5 giugno 2027 dopo le 19:00
+  ja 2027年6月5日19時以降

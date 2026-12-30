@@ -40,7 +40,11 @@ defmodule Reckon.Tree.Fields do
     2 => :day_after_tomorrow
   }
 
-  @type context :: %{locale: Locales.tag(), today: Date.t()}
+  @type context :: %{
+          required(:locale) => Locales.tag(),
+          required(:today) => Date.t(),
+          optional(:zone) => String.t()
+        }
 
   @doc false
   # Whether a tree names a day or a time, which a line may count from or to.

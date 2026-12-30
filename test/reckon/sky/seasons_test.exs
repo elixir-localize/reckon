@@ -37,7 +37,6 @@ defmodule Reckon.Sky.SeasonsTest do
 
   test "what is not about the moment is refused" do
     assert_answers([
-      {:en, "sunset on the summer solstice", :refused},
       {:en, "summer solstice at 9am", :refused},
       {:en, "solstice party $50", "$50.00"}
     ])

@@ -34,9 +34,21 @@ All notable changes to this project will be documented in this file. This projec
 
 * `Mon-Fri 9-5`, `Montag bis Freitag 9 bis 17 Uhr` and `du lundi au vendredi à 9h` are repeats in every language.
 
+* `golden hour in Rome` is the hours of low sun until sunset, and `morning golden hour` those from sunrise, `:golden_hour` and `:morning_golden_hour` in the tree.
+
+* `sunset in Rome on the winter solstice` and `days between the spring equinox and the summer solstice` are read in every language, with the phases of the moon as well.
+
+* `every full moon at 8pm`, `full moons in 2027` and `every winter solstice` are repeats, with a `:phase` in the tree.
+
+* `Monday to Friday before noon` and `every Monday after 5pm` are repeats, from midnight until the time or from it until midnight.
+
 * `closed Mondays`, `montags geschlossen` and `team meeting weekdays at 9am` are repeats.
 
 ### Fixed
+
+* `every full moon at 8pm` was 8:00 PM, and `every Monday at noon 1 time` lost its hour.
+
+* `every Monday before 9` was every Monday with no hour, and `毎週月曜日17時以後` was at 17:00. `明日19時以降`, which was 19:00, is refused.
 
 * `every day at twenty one thirty` lost its time, and `ogni giorno alle ventuno e trenta` was 21:00. An hour after noon in words now has its minutes in every language.
 

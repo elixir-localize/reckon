@@ -117,7 +117,11 @@ defmodule Reckon.Language.Italian do
   table(:times_of_day_from, ~w(da dal dalle dall' dalla tra fra))
   table(:times_of_day_to, ~w(a al alle all' alla fino))
   table(:times_of_day_at_or_to, ~w(a al alle all' alla))
-  table(:times_of_day_one_end, ~w(fino prima dopo delle dell'))
+  table(:times_of_day_one_end, ~w(fino))
+  table(:times_of_day_sides, %{before: ~w(prima), after: ~w(dopo)})
+  table(:times_of_day_sides_after, %{before: [], after: []})
+  table(:times_of_day_side_of, ~w(di delle dell' della le l' la))
+  table(:times_of_day_nearly, ~w(poco subito appena non))
   table(:times_of_day_of_place, ~w(ora di))
   table(:unread_articles, ~w(il l' la lo))
   table(:year_days_links, ~w(e ed o))
@@ -300,6 +304,8 @@ defmodule Reckon.Language.Italian do
     moonset: ["tramonto della luna"],
     solar_noon: ["culminazione del sole"],
     moon_phase: ["fase lunare", "fase della luna"],
+    golden_hour: ["ora dorata della sera", "ora dorata"],
+    morning_golden_hour: ["ora dorata del mattino", "ora dorata della mattina"],
     daylight: [
       "durata del giorno",
       "lunghezza del giorno",
@@ -689,6 +695,16 @@ defmodule Reckon.Language.Italian do
     waning_gibbous: ["luna gibbosa calante", "gibbosa calante"],
     waning_crescent: ["luna calante"]
   })
+
+  table(:phases_plurals, %{
+    full_moon: ["lune piene"],
+    new_moon: ["lune nuove"],
+    solstice: ["solstizi"],
+    equinox: ["equinozi"]
+  })
+
+  # What says that one comes round.
+  table(:phases_every, %{moon: "ogni", sun: "ogni"})
 
   table(:phases_last, ~w(ultima ultimo scorsa))
 
@@ -1199,7 +1215,8 @@ defmodule Reckon.Language.Italian do
   table(:week_hours, %{
     days:
       ~r/(?<![\p{L}\p{N}])(?:ogni giorno |tutti i giorni |ogni )?(?:dal |dalla |da )?(\p{L}+)\.?(?: ?[-–—] ?| al | alla | a )(\p{L}+)\.?(?!\p{L})/iu,
-    hours: ~r/^,? (?:dalle |tra le |alle )(?:ore )?\d|^,? \d{1,2}(?::\d\d| ?[-–—] ?\d)/iu,
+    hours:
+      ~r/^,? (?:dalle |tra le |alle |prima di |prima delle |dopo |dopo le )(?:ore )?\d|^,? \d{1,2}(?::\d\d| ?[-–—] ?\d)/iu,
     names: ~w(lunedì martedì mercoledì giovedì venerdì sabato domenica),
     every: "ogni ",
     to: " a ",

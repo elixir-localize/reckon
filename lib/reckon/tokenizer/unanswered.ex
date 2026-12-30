@@ -4,7 +4,7 @@ defmodule Reckon.Tokenizer.Unanswered do
   # A line whose tree has left out what it is about. `how many meetings at 9am` is no nine
   # o'clock, and `every day at 9 45` has an hour that its days have not.
 
-  alias Reckon.{Lexicon, Locales, Token}
+  alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Tree.Fields
 
   @doc false
@@ -16,8 +16,21 @@ defmodule Reckon.Tokenizer.Unanswered do
 
   def word(tokens, tree, locale) do
     if Fields.moment?(tree) do
-      asked(tokens, locale)
+      asked(tokens, locale) || one_side(List.last(tokens), locale)
     end
+  end
+
+  # `明日19時以降` is from seven on, and not at seven.
+  defp one_side(%Token{kind: :word, source: source}, locale) do
+    sides = Language.fetch!(:times_of_day_sides_after, Locales.language(locale))
+
+    if Enum.any?(sides, fn {_side, words} -> source in words end) do
+      source
+    end
+  end
+
+  defp one_side(_no_word, _locale) do
+    nil
   end
 
   # The `de` of `combien de` asks nothing where a line begins with it.

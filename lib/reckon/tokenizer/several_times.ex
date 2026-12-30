@@ -127,7 +127,7 @@ defmodule Reckon.Tokenizer.SeveralTimes do
   end
 
   defp said_and_lasting(tokens, locale) do
-    with {:ok, others, said} <- TimesOfDay.split(tokens, locale),
+    with {:ok, others, said} <- TimesOfDay.split(tokens, locale, :stated),
          {:ok, others, times} <- Lasting.hours(others, said, locale) do
       {:ok, others, Keyword.put(times, :said, said)}
     end

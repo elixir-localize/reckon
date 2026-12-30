@@ -121,6 +121,7 @@ defmodule Reckon.Temporal.Recurrence do
     Occurrences,
     PeriodEnds,
     Positions,
+    SkyRepeats,
     TimesOfDay,
     Unread,
     WeekdayList,
@@ -188,8 +189,8 @@ defmodule Reckon.Temporal.Recurrence do
             optional(:count) => pos_integer(),
             optional(:until) => Date.t()
           }
-          | {:holiday, {name :: String.t(), territory :: atom()}, pos_integer(),
-             {:count, pos_integer()} | {:until, Date.t()}}
+          | {:holiday, {name :: String.t() | atom(), territory :: atom() | {:sky, String.t()}},
+             pos_integer(), {:count, pos_integer()} | {:until, Date.t()}}
 
   @doc """
   Recognises a recurrence phrase.
@@ -239,6 +240,8 @@ defmodule Reckon.Temporal.Recurrence do
     locale = Keyword.fetch!(options, :locale)
 
     with :error <- Hourly.match(tokens, options) do
+      tokens = SkyRepeats.mark(tokens, options)
+
       tokens
       |> dates(locale, options)
       |> without_amount(tokens)
@@ -864,7 +867,7 @@ defmodule Reckon.Temporal.Recurrence do
 
     case holiday(spend(tokens, spent), locale) do
       {:ok, nil} -> build(tokens, {spacing, spent}, bounds, locale, reference)
-      {:ok, holiday} -> each_year(holiday, tokens, spacing, bounds, reference)
+      {:ok, holiday} -> each_year(holiday, tokens, spacing, bounds, reference, locale)
       {:error, _reason} = error -> error
     end
   end
@@ -887,16 +890,32 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   # `every Easter until 2035`
-  defp each_year(holiday, tokens, spacing, bounds, reference) do
+  defp each_year(holiday, tokens, spacing, bounds, reference, locale) do
     begins = bounds.start || start_date(tokens)
     from = begins || reference
 
-    with {:ok, interval} <- years_apart(spacing),
+    with {:ok, interval} <- years_apart(holiday, spacing, tokens, locale),
          {:ok, bound} <- bound(%{interval: interval}, bounds, from, tokens) do
       rule = moved({:holiday, holiday, interval, bound}, days_of(bounds.away))
 
-      {:ok, {:recurrence, rule, from, stated(begins, bounds)}}
+      {:ok, {:recurrence, rule, from, stated(begins, bounds) ++ there(holiday, tokens)}}
     end
+  end
+
+  defp there({_event, {:sky, _zone}}, tokens) do
+    SkyRepeats.zone(tokens)
+  end
+
+  defp there(_holiday, _tokens) do
+    []
+  end
+
+  defp years_apart({event, {:sky, _zone}}, spacing, tokens, locale) do
+    SkyRepeats.apart(event, spacing, tokens, locale)
+  end
+
+  defp years_apart(_holiday, spacing, _tokens, _locale) do
+    years_apart(spacing)
   end
 
   defp years_apart(nil) do
@@ -1506,9 +1525,10 @@ defmodule Reckon.Temporal.Recurrence do
   defp date_spacing(tokens, locale) do
     tokens
     |> Enum.with_index()
-    |> Enum.chunk_every(3, 1, :discard)
-    |> Enum.find_value(fn [{every, _first}, {apart, index}, {date, _last}] ->
-      if every?(every, locale) and match?(%{month: _month, day: _day}, date.value) do
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.find_value(fn [{apart, index}, {date, _last}] ->
+      if match?(%{month: _month, day: _day}, date.value) and
+           marker_ends_at?(tokens, index - 1, locale) do
         interval = interval(apart, locale)
 
         interval && {{:year, interval}, index}

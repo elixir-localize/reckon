@@ -810,6 +810,153 @@ defmodule Reckon.Grammar.World do
         tree: {:until, "day", {:sky, :next_december_solstice, nil, nil}}
       },
       %{
+        name: :sunset_on_full_moon,
+        means: "when the sun sets on the day that the moon is next full",
+        slots: [],
+        said: %{
+          en: ["sunset in Tokyo on the next full moon"],
+          de: ["Sonnenuntergang in Tokio am nächsten Vollmond"],
+          fr: ["coucher du soleil à Tokyo à la prochaine pleine lune"],
+          it: ["tramonto a Tokyo alla prossima luna piena"],
+          es: ["puesta del sol en Tokio en la próxima luna llena"],
+          ja: ["次の満月の東京の日の入り"]
+        },
+        tree: {:sky, :sunset, {:sky, :next_full_moon, nil, nil}, "Asia/Tokyo"}
+      },
+      %{
+        name: :sunset_on_solstice,
+        means: "when the sun sets on the day of a solstice",
+        slots: [],
+        said: %{
+          en: ["sunset in Tokyo on the summer solstice"],
+          de: ["Sonnenuntergang in Tokio (zur|am Tag der) Sommersonnenwende"],
+          fr: ["coucher du soleil à Tokyo au solstice d'été"],
+          it: ["tramonto a Tokyo al solstizio d'estate"],
+          es: ["puesta del sol en Tokio en el solsticio de verano"],
+          ja: ["夏至の東京の日の入り"]
+        },
+        tree: {:sky, :sunset, {:sky, :next_june_solstice, nil, nil}, "Asia/Tokyo"}
+      },
+      %{
+        name: :days_between_phases,
+        means: "how many days it is from one phase of the moon to the first of another after it",
+        slots: [],
+        said: %{
+          en: ["days between the next new moon and the next full moon"],
+          de: ["Tage zwischen dem nächsten Neumond und dem nächsten Vollmond"],
+          fr: ["jours entre la prochaine nouvelle lune et la prochaine pleine lune"],
+          it: ["giorni tra la prossima luna nuova e la prossima luna piena"],
+          es: ["días entre la próxima luna nueva y la próxima luna llena"],
+          ja: ["次の新月から次の満月まで何日"]
+        },
+        tree:
+          {:convert, {:span, {:sky, :next_new_moon, nil, nil}, {:sky, :next_full_moon, nil, nil}},
+           {:unit, "day"}}
+      },
+      %{
+        name: :days_between_solstices,
+        means: "how many days it is from an equinox to the first solstice after it",
+        slots: [],
+        said: %{
+          en: ["days between the spring equinox and the summer solstice"],
+          de: ["Tage zwischen der Frühlings-Tagundnachtgleiche und der Sommersonnenwende"],
+          fr: ["jours entre l'équinoxe de printemps et le solstice d'été"],
+          it: ["giorni tra l'equinozio di primavera e il solstizio d'estate"],
+          es: ["días entre el equinoccio de primavera y el solsticio de verano"],
+          ja: ["春分から夏至まで何日"]
+        },
+        tree:
+          {:convert,
+           {:span, {:sky, :next_march_equinox, nil, nil}, {:sky, :next_june_solstice, nil, nil}},
+           {:unit, "day"}}
+      },
+      %{
+        name: :golden_hour,
+        means: "the hours before the sun sets, from when it is six degrees high",
+        slots: [],
+        said: %{
+          en: ["golden hour in Tokyo on June 1, 2027"],
+          de: ["goldene Stunde in Tokio am 1. Juni 2027"],
+          fr: ["heure dorée à Tokyo le 1er juin 2027"],
+          it: ["ora dorata a Tokyo il 1 giugno 2027"],
+          es: ["hora dorada en Tokio el 1 de junio de 2027"],
+          ja: ["2027年6月1日の東京のゴールデンアワー"]
+        },
+        tree: {:sky, :golden_hour, {:date, 2027, 6, 1}, "Asia/Tokyo"}
+      },
+      %{
+        name: :morning_golden_hour,
+        means: "the hours after the sun rises, until it is six degrees high",
+        slots: [],
+        said: %{
+          en: ["morning golden hour in Tokyo on June 1, 2027"],
+          de: ["(goldene Stunde am Morgen|morgendliche goldene Stunde) in Tokio am 1. Juni 2027"],
+          fr: ["heure dorée du matin à Tokyo le 1er juin 2027"],
+          it: ["ora dorata del mattino a Tokyo il 1 giugno 2027"],
+          es: ["hora dorada de la mañana en Tokio el 1 de junio de 2027"],
+          ja: ["2027年6月1日の東京の朝のゴールデンアワー"]
+        },
+        tree: {:sky, :morning_golden_hour, {:date, 2027, 6, 1}, "Asia/Tokyo"}
+      },
+      %{
+        name: :every_full_moon,
+        means: "the day of every full moon",
+        slots: [],
+        said: %{
+          en: ["every full moon", "full moon every month"],
+          de: ["(jeden|bei jedem) Vollmond"],
+          fr: ["chaque pleine lune", "toutes les pleines lunes"],
+          it: ["ogni luna piena", "tutte le lune piene"],
+          es: ["cada luna llena", "todas las lunas llenas"],
+          ja: ["毎月[の]満月", "満月(ごと|のたびに)"]
+        },
+        tree: {:repeat, {1, "month"}, [phase: :full_moon], []}
+      },
+      %{
+        name: :every_other_full_moon_at_a_time,
+        means: "every other full moon, at a time",
+        slots: [],
+        said: %{
+          en: ["every (other|second) full moon at 8pm"],
+          de: ["jeden zweiten Vollmond um 20 Uhr"],
+          fr: ["toutes les (2|deux) pleines lunes à 20h"],
+          it: ["ogni due lune piene alle 20:00"],
+          es: ["cada dos lunas llenas a las 20:00"],
+          ja: {:not_said, "has no short way to count them"}
+        },
+        tree: {:repeat, {2, "month"}, [phase: :full_moon], [at: {:time, 20, 0, 0}]}
+      },
+      %{
+        name: :full_moons_in_year,
+        means: "the days of a year that the moon is full on",
+        slots: [],
+        said: %{
+          en: ["full moons in 2028"],
+          de: ["Vollmonde [im Jahr ]2028"],
+          fr: ["pleines lunes (en|de) 2028"],
+          it: ["lune piene (nel|del) 2028"],
+          es: ["lunas llenas (en|de) 2028"],
+          ja: ["2028年の満月ごと"]
+        },
+        tree:
+          {:repeat, {1, "month"}, [phase: :full_moon],
+           [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
+      },
+      %{
+        name: :every_solstice,
+        means: "the day of a solstice in every year",
+        slots: [],
+        said: %{
+          en: ["every summer solstice", "summer solstice every year"],
+          de: ["jede Sommersonnenwende"],
+          fr: ["chaque solstice d'été"],
+          it: ["ogni solstizio d'estate"],
+          es: ["cada solsticio de verano"],
+          ja: ["毎年[の]夏至"]
+        },
+        tree: {:repeat, {1, "year"}, [phase: :june_solstice], []}
+      },
+      %{
         name: :daylight,
         means: "how long the sun is up on a day",
         slots: [],

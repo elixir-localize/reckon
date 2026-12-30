@@ -11,6 +11,8 @@ defmodule Reckon.Sky do
       moon phase today
       next full moon
       winter solstice 2027
+      sunset in Oslo on the summer solstice
+      golden hour in Rome
       day length in Oslo
       1 hour before sunset
       how long until sunset
@@ -61,6 +63,12 @@ defmodule Reckon.Sky do
   The names are translated and the number is CLDR's, so a German sheet reads
   `Zunehmende Sichel 🌒 · 29 % beleuchtet`.
 
+  ## What the golden hour is
+
+  It is the light before sunset, from when the sun is 6° above the horizon until it sets, and
+  `morning golden hour` is from sunrise until the sun is as high again. Where the sun is never
+  so high that day it is from noon, or until noon. The answer is the two times, to the minute.
+
   ## The words you type are yours too
 
   `Sonnenaufgang`, `lever du soleil`, `amanecer`, `日の出` — the vocabulary is
@@ -79,8 +87,22 @@ defmodule Reckon.Sky do
   alias Almanac.Cities
   alias Localize.Duration
   alias Reckon.{Lexicon, Locales, Temporal, Token}
-  alias Reckon.Sky.{Adjacent, Beside, Day, Home, Phases, Place, Side, Span, Unread}
-  alias Reckon.Temporal.Moment
+
+  alias Reckon.Sky.{
+    Adjacent,
+    Beside,
+    Between,
+    Day,
+    GoldenHour,
+    Home,
+    Phases,
+    Place,
+    Side,
+    Span,
+    Unread
+  }
+
+  alias Reckon.Temporal.{HoursFrom, Moment, Window}
   alias Reckon.Tree
   alias Reckon.Tree.Build
 
@@ -93,6 +115,8 @@ defmodule Reckon.Sky do
           | :moon_phase
           | :daylight
           | :solar_noon
+          | :golden_hour
+          | :morning_golden_hour
           | :next_new_moon
           | :next_first_quarter
           | :next_full_moon
@@ -141,6 +165,7 @@ defmodule Reckon.Sky do
         }
 
   @phases Phases.events()
+  @golden GoldenHour.events()
 
   # The emoji's sectors, so the name and the picture cannot disagree. Astro
   # picks the emoji by 45° sectors centred on the cardinal phases, which is
@@ -222,6 +247,12 @@ defmodule Reckon.Sky do
     {:error, {:no_location, event}}
   end
 
+  def evaluate(event, slots, options) when event in @golden do
+    with {:ok, {from, to}} <- hours(event, slots, options) do
+      HoursFrom.between(from, to)
+    end
+  end
+
   # The next may be tomorrow's, so its day is part of the answer.
   def evaluate(event, %{date: side} = slots, options) when side in [:next, :last] do
     with {:ok, at} <- nearest(side, event, slots, options) do
@@ -235,6 +266,49 @@ defmodule Reckon.Sky do
       event
       |> compute(point, date, Place.zone(slots.zone))
       |> report(event)
+    end
+  end
+
+  @doc false
+  # The moment of an event, which of the golden hour is when it begins.
+  @spec moment(event(), slots(), keyword()) :: {:ok, term()} | {:error, term()}
+  def moment(event, %{zone: zone} = slots, options) when event in @golden and not is_nil(zone) do
+    with {:ok, {from, _to}} <- hours(event, slots, options) do
+      {:ok, from}
+    end
+  end
+
+  def moment(event, slots, options) do
+    evaluate(event, slots, options)
+  end
+
+  @doc false
+  # From when until when the golden hour is.
+  @spec hours(event(), slots(), keyword()) ::
+          {:ok, {DateTime.t(), DateTime.t()}} | {:error, term()}
+  def hours(event, %{zone: nil}, _options) do
+    {:error, {:no_location, event}}
+  end
+
+  def hours(event, %{date: side} = slots, options) when side in [:next, :last] do
+    with {:ok, at} <- nearest(side, event, slots, options),
+         {:ok, point} <- Place.coordinates(slots.zone) do
+      golden(event, point, DateTime.to_date(at), Place.zone(slots.zone))
+    end
+  end
+
+  def hours(event, slots, options) do
+    with {:ok, point} <- Place.coordinates(slots.zone),
+         {:ok, date} <- date(slots, options) do
+      golden(event, point, date, Place.zone(slots.zone))
+    end
+  end
+
+  defp golden(event, point, date, zone) do
+    case GoldenHour.hours(event, point, date, zone) do
+      {:ok, hours} -> {:ok, hours}
+      {:error, _reason} when event == :golden_hour -> {:error, {:no_event, :sunset}}
+      {:error, _reason} -> {:error, {:no_event, :sunrise}}
     end
   end
 
@@ -260,7 +334,7 @@ defmodule Reckon.Sky do
         do: [:today, :tomorrow, :day_after_tomorrow],
         else: [:today, :yesterday, :day_before_yesterday]
 
-    found = Enum.map(days, &evaluate(event, %{slots | date: {:deictic, &1}}, options))
+    found = Enum.map(days, &moment(event, %{slots | date: {:deictic, &1}}, options))
 
     refused = Enum.find(found, {:error, {:no_event, event}}, &match?({:error, _reason}, &1))
 
@@ -268,7 +342,7 @@ defmodule Reckon.Sky do
   end
 
   def nearest(_side, event, slots, options) do
-    evaluate(event, slots, options)
+    moment(event, slots, options)
   end
 
   defp side_of(at, now) do
@@ -305,18 +379,8 @@ defmodule Reckon.Sky do
   # than that. In a northern midsummer the sun sets after midnight.
   defp compute(:daylight, point, date, zone) do
     with {:ok, rise} <- Astro.sunrise(point, date, time_zone: zone),
-         {:ok, set} <- sunset_after(rise, point, date, zone) do
+         {:ok, set} <- GoldenHour.sunset_after(rise, point, date, zone) do
       {:ok, Duration.new_from_seconds(round(DateTime.diff(set, rise) / 60) * 60)}
-    end
-  end
-
-  defp sunset_after(rise, point, date, zone) do
-    with {:ok, set} <- Astro.sunset(point, date, time_zone: zone) do
-      if DateTime.after?(set, rise) do
-        {:ok, set}
-      else
-        Astro.sunset(point, Date.add(date, 1), time_zone: zone)
-      end
     end
   end
 
@@ -349,6 +413,18 @@ defmodule Reckon.Sky do
     end
   end
 
+  # The day of the next solstice is today where that was this morning.
+  defp date(%{date: {:sky, event, asked}, zone: zone}, options) do
+    zone = Place.zone(zone) || now(options).time_zone
+
+    with {:ok, start} <- Window.at(today(zone, options), ~T[00:00:00], zone),
+         {:ok, %Moment{at: at}} <-
+           Phases.evaluate(event, asked, Keyword.put(options, :reference_datetime, start)),
+         {:ok, there} <- DateTime.shift_zone(at, zone) do
+      {:ok, DateTime.to_date(there)}
+    end
+  end
+
   defp date(%{date: fields, zone: zone}, options) do
     fields
     |> Temporal.without_zone()
@@ -372,6 +448,10 @@ defmodule Reckon.Sky do
       %DateTime{} = moment -> date_in(moment, zone)
       %Date{} = date -> date
     end
+  end
+
+  defp now(options) do
+    Keyword.get_lazy(options, :reference_datetime, &DateTime.utc_now/0)
   end
 
   defp asked_at(options) do
@@ -608,9 +688,33 @@ defmodule Reckon.Sky do
     # reader's, and lives with the rest of it in `Reckon.Lexicon`.
     case Lexicon.sky_events(words, locale) do
       [] -> phase(tokens, words, options)
-      [{event, _form}] -> event_said(event, tokens, options)
+      [{event, form}] -> event_said(event, in_its_name(tokens, form), options)
       [_event, {_another, form} | _rest] -> {:error, {:unexpected, form}}
     end
+  end
+
+  # The `Morgen` of `goldene Stunde am Morgen` is no tomorrow, and the `ora` of `ora dorata`
+  # no moment. Of two, `morgen goldene Stunde am Morgen`, the last is in the name.
+  defp in_its_name(tokens, form) do
+    named = String.split(form)
+
+    tokens
+    |> Enum.reverse()
+    |> Enum.split_while(&(not of_the_name?(&1, named)))
+    |> case do
+      {_all, []} -> tokens
+      {later, [token | before]} -> Enum.reverse(before, [as_a_word(token) | Enum.reverse(later)])
+    end
+  end
+
+  defp of_the_name?(%Token{kind: kind, source: source}, named) do
+    words = String.split(String.downcase(source))
+
+    kind == :temporal and match?([_ | _], words) and Enum.all?(words, &(&1 in named))
+  end
+
+  defp as_a_word(token) do
+    %{token | kind: :word, value: token.source, alternatives: []}
   end
 
   @doc false
@@ -745,18 +849,54 @@ defmodule Reckon.Sky do
     end
   end
 
-  # `sunset on the summer solstice` is on a day that is not read here.
   defp event_said(event, tokens, options) do
     with :error <- beside(tokens, options) do
       case Phases.name(words_of(tokens), Keyword.fetch!(options, :locale)) do
         nil -> asked(event, tokens, options)
-        name -> {:error, {:unexpected, name}}
+        name -> on_a_phase(event, tokens, name, options)
       end
     end
   end
 
+  # `sunset in Berlin on the summer solstice`, whose day is that of the solstice there. `the
+  # day after the summer solstice` is another day.
+  defp on_a_phase(event, tokens, name, options) do
+    case Phases.runs(tokens, options) do
+      [{before, phase, rest} | _shorter] ->
+        event
+        |> asked_of_a_day(before ++ rest, options)
+        |> on_day_of(phase, name, options)
+
+      [] ->
+        {:error, {:unexpected, name}}
+    end
+  end
+
+  defp asked_of_a_day(event, tokens, options) do
+    if Enum.any?(tokens, &(&1.value in [:before, :after])) do
+      :error
+    else
+      asked(event, tokens, options)
+    end
+  end
+
+  defp on_day_of({:ok, {:sky, event, nil, place}}, phase, _name, options) do
+    with {:ok, day} <- Phases.match(phase, Place.zone(place), options) do
+      {:ok, {:sky, event, day, place}}
+    end
+  end
+
+  defp on_day_of({:error, _reason} = refused, _phase, _name, _options) do
+    refused
+  end
+
+  defp on_day_of(_another_day, _phase, name, _options) do
+    {:error, {:unexpected, name}}
+  end
+
   defp phase_or_there(tokens, options) do
     with :error <- Phases.match(tokens, nil, options),
+         :error <- Between.match(tokens, options),
          :error <- phase_there(tokens, options) do
       phase_at_a_time(tokens, options)
     end
@@ -858,6 +998,7 @@ defmodule Reckon.Sky do
   defp question(event, tokens, options) do
     locale = Keyword.fetch!(options, :locale)
     {date, tokens, rest} = date_said(tokens, locale)
+    {event, date} = part_said(event, date)
     place = place(tokens, locale, Home.of(options)) || home(Keyword.get(options, :zone))
 
     case unread(event, place, rest, options) do
@@ -867,12 +1008,31 @@ defmodule Reckon.Sky do
   end
 
   defp side(event, tokens, locale)
-       when event in [:sunrise, :sunset, :moonrise, :moonset, :solar_noon] do
+       when event in [
+              :sunrise,
+              :sunset,
+              :moonrise,
+              :moonset,
+              :solar_noon | @golden
+            ] do
     Side.said(tokens, locale)
   end
 
   defp side(_event, _tokens, _locale) do
     nil
+  end
+
+  # `golden hour tomorrow morning`
+  defp part_said(event, {:day_part, part, day}) when event in @golden do
+    if part == :morning do
+      {:morning_golden_hour, day}
+    else
+      {event, day}
+    end
+  end
+
+  defp part_said(event, date) do
+    {event, date}
   end
 
   # The day, the line to find a place in and what is left of it without the day. The

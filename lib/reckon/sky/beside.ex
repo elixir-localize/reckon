@@ -11,7 +11,7 @@ defmodule Reckon.Sky.Beside do
   import Reckon.Language, only: [trait?: 2]
 
   alias Reckon.{Language, Lexicon, Locales, Token}
-  alias Reckon.Sky.{Phases, Side}
+  alias Reckon.Sky.{GoldenHour, Phases, Side}
   alias Reckon.Temporal.Countdown
   alias Reckon.Tree.Build
 
@@ -21,6 +21,7 @@ defmodule Reckon.Sky.Beside do
   @most_days 100_000
 
   @phases Phases.events()
+  @golden GoldenHour.events()
 
   @type read :: ([Token.t()] -> {:ok, term()} | {:error, term()} | :error)
 
@@ -215,7 +216,7 @@ defmodule Reckon.Sky.Beside do
   end
 
   defp clock?(event) do
-    event in [:sunrise, :sunset, :moonrise, :moonset, :solar_noon]
+    event in [:sunrise, :sunset, :moonrise, :moonset, :solar_noon | @golden]
   end
 
   defp side(:before) do

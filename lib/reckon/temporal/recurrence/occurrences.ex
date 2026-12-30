@@ -18,6 +18,7 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
   # The number of days there are, or the last of them, is in each rule, and is that
   # of the whole.
 
+  alias Reckon.Sky.Phases
   alias Reckon.Temporal.Holidays
   alias Reckon.Temporal.Recurrence
   alias Reckon.Temporal.Recurrence.{Lasting, Moved}
@@ -231,6 +232,15 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
 
   defp days({count, unit}) do
     count * Map.get(@days, unit, @days["year"])
+  end
+
+  # A month of the moon, and a year of the sun of which there may be two in one.
+  defp apart({:holiday, {event, {:sky, _zone}}, interval, _limit}) do
+    cond do
+      Phases.body(event) == :moon -> interval * @shortest.month
+      Phases.once?(event) -> interval * @shortest.year
+      true -> interval * div(@shortest.year, 2)
+    end
   end
 
   defp apart({:holiday, _holiday, interval, _limit}) do

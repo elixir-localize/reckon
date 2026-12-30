@@ -59,12 +59,26 @@ defmodule Reckon.Sky.Side do
     line = Enum.join(words, " ")
 
     case Lexicon.sky_events(words, locale) do
-      [{_event, form} | _rest] -> String.starts_with?(line, form)
-      [] -> Phases.named?(words, locale)
+      [{_event, form} | _rest] -> String.starts_with?(without_elided(line, locale), form)
+      [] -> Phases.begins?(words, locale)
     end
   end
 
   defp event?(_tokens, _locale) do
     false
+  end
+
+  # `l'heure dorée`, whose article is no word apart.
+  defp without_elided(line, locale) do
+    :beside_articles
+    |> Language.fetch!(Locales.language(locale))
+    |> Enum.filter(&String.ends_with?(&1, ["'", "’"]))
+    |> Enum.find_value(line, fn article ->
+      if String.starts_with?(line, article) do
+        line
+        |> String.replace_prefix(article, "")
+        |> String.trim_leading()
+      end
+    end)
   end
 end

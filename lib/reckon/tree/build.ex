@@ -6,6 +6,7 @@ defmodule Reckon.Tree.Build do
   # has in every language.
 
   alias Reckon.{Percentage, Rate, SalesTax, Tree}
+  alias Reckon.Sky.Phases
   alias Reckon.Temporal.{Recurrence, Zones}
 
   @powers %{2 => "square-", 3 => "cubic-"}
@@ -612,14 +613,14 @@ defmodule Reckon.Tree.Build do
     {:repeat, every, which ++ [through: every_year(last)], bounds}
   end
 
-  def repeat({:holiday, {name, _territory}, interval, bound}, stated) do
-    until =
-      case bound do
-        {:until, date} -> date
-        {:count, _count} -> nil
-      end
+  def repeat({:holiday, {event, {:sky, _zone}}, interval, bound}, stated) do
+    unit = Atom.to_string(Phases.body_unit(event))
 
-    {:repeat, {interval, "year"}, [holiday: name], bounds(until, stated)}
+    {:repeat, {interval, unit}, [phase: event], bounds(last(bound), stated)}
+  end
+
+  def repeat({:holiday, {name, _territory}, interval, bound}, stated) do
+    {:repeat, {interval, "year"}, [holiday: name], bounds(last(bound), stated)}
   end
 
   def repeat(rule, stated) do
@@ -637,6 +638,14 @@ defmodule Reckon.Tree.Build do
     every = {Map.get(rule, :interval, 1), Atom.to_string(rule.freq)}
 
     {:repeat, every, which, bounds(rule[:until], stated)}
+  end
+
+  defp last({:until, date}) do
+    date
+  end
+
+  defp last({:count, _count}) do
+    nil
   end
 
   defp kinds({:repeat, :several, [any: kinds], _bounds}) do

@@ -7,6 +7,7 @@ defmodule Reckon.Tree.Evaluation do
 
   alias Localize.Unit
   alias Reckon.{Evaluator, Locales, Tree}
+  alias Reckon.Sky.Phases
   alias Reckon.Temporal.Holidays
   alias Reckon.Tree.{Fields, Period}
 
@@ -21,6 +22,7 @@ defmodule Reckon.Tree.Evaluation do
   @no_ends [:time, :stretch, :day_part]
   @places [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]
   @of_a_day [:workday?, :week_of]
+  @phases Phases.events()
   @asked [:difference, :whole]
 
   @doc false
@@ -223,6 +225,11 @@ defmodule Reckon.Tree.Evaluation do
     is_integer(count) and unit in @longer and day?(day)
   end
 
+  # `sunset on the summer solstice`
+  defp day_of_sky?({:sky, event, day, nil}) do
+    event in @phases and (not is_tuple(day) or day_of_sky?(day))
+  end
+
   defp day_of_sky?(day) do
     day?(day)
   end
@@ -305,10 +312,10 @@ defmodule Reckon.Tree.Evaluation do
     Enum.all?(several, &(is_list(&1) and repeat?(every, &1, bounds)))
   end
 
-  # A holiday is a day by itself.
+  # A holiday is a day by itself, and so is that of a full moon.
   defp repeat?({_interval, unit}, which, bounds) do
     unit in @longer and
-      (is_nil(which[:holiday]) or Enum.all?(@numbered, &is_nil(which[&1]))) and
+      (is_nil(which[:holiday] || which[:phase]) or Enum.all?(@numbered, &is_nil(which[&1]))) and
       Enum.all?(which, &which?(&1, unit)) and Enum.all?(bounds, &on_days?/1)
   end
 
@@ -341,6 +348,10 @@ defmodule Reckon.Tree.Evaluation do
 
   defp which?({:holiday, name}, "year") do
     is_binary(name)
+  end
+
+  defp which?({:phase, event}, unit) do
+    event in Phases.names() and unit == Atom.to_string(Phases.body_unit(event))
   end
 
   defp which?({:away, {count, unit}}, _unit) do

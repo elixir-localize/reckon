@@ -8771,6 +8771,73 @@ The days of a week at a time, which come round every week.
  [at: {:time, 9, 0, 0}]}
 ```
 
+### `weekdays_before_a_time`
+
+The days of a week from midnight to a time, which come round every week.
+
+* **English** — `Monday to Friday before (noon|12pm)`; `weekdays before noon`.
+
+* **German** — `Montag bis Freitag vor (12 Uhr|Mittag)`.
+
+* **French** — `du lundi au vendredi avant midi`.
+
+* **Spanish** — `de lunes a viernes antes del mediodía`.
+
+* **Italian** — `dal lunedì al venerdì prima di mezzogiorno`.
+
+* **Japanese** — `(平日|月曜日から金曜日)の正午前`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]],
+ [during: {{:time, 0, 0, 0}, {:time, 12, 0, 0}}]}
+```
+
+### `every_weekday_before`
+
+A weekday of every week from midnight to a time.
+
+* `{day}` is a `weekday`: `[1, 5]`.
+
+* **English** — `every {day} before 9[am]`.
+
+* **German** — `jeden {day} vor 9 Uhr`.
+
+* **French** — `chaque {day} avant 9h`.
+
+* **Spanish** — `cada {day} antes de las 9[:00]`.
+
+* **Italian** — `ogni {day} prima delle 9[:00]`.
+
+* **Japanese** — `毎週{day}[の]9時(前|以前)`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]],
+ [during: {{:time, 0, 0, 0}, {:time, 9, 0, 0}}]}
+```
+
+### `every_weekday_after`
+
+A weekday of every week from a time to midnight.
+
+* `{day}` is a `weekday`: `[1, 5]`.
+
+* **English** — `every {day} after (5pm|17:00)`.
+
+* **German** — `jeden {day} nach 17 Uhr`.
+
+* **French** — `chaque {day} après 17h`.
+
+* **Spanish** — `cada {day} después de las 17:00`.
+
+* **Italian** — `ogni {day} dopo le 17:00`.
+
+* **Japanese** — `毎週{day}[の]17時(以降|以後)`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]],
+ [during: {{:time, 17, 0, 0}, {:time, 0, 0, 0}}]}
+```
+
 ### `every_weekday_during`
 
 A weekday of every week from one time to another.
@@ -16100,6 +16167,208 @@ How many days it is until a solstice.
 {:until, "day", {:sky, :next_december_solstice, nil, nil}}
 ```
 
+### `sunset_on_full_moon`
+
+When the sun sets on the day that the moon is next full.
+
+* **English** — `sunset in Tokyo on the next full moon`.
+
+* **German** — `Sonnenuntergang in Tokio am nächsten Vollmond`.
+
+* **French** — `coucher du soleil à Tokyo à la prochaine pleine lune`.
+
+* **Spanish** — `puesta del sol en Tokio en la próxima luna llena`.
+
+* **Italian** — `tramonto a Tokyo alla prossima luna piena`.
+
+* **Japanese** — `次の満月の東京の日の入り`.
+
+```elixir
+{:sky, :sunset, {:sky, :next_full_moon, nil, nil}, "Asia/Tokyo"}
+```
+
+### `sunset_on_solstice`
+
+When the sun sets on the day of a solstice.
+
+* **English** — `sunset in Tokyo on the summer solstice`.
+
+* **German** — `Sonnenuntergang in Tokio (zur|am Tag der) Sommersonnenwende`.
+
+* **French** — `coucher du soleil à Tokyo au solstice d'été`.
+
+* **Spanish** — `puesta del sol en Tokio en el solsticio de verano`.
+
+* **Italian** — `tramonto a Tokyo al solstizio d'estate`.
+
+* **Japanese** — `夏至の東京の日の入り`.
+
+```elixir
+{:sky, :sunset, {:sky, :next_june_solstice, nil, nil}, "Asia/Tokyo"}
+```
+
+### `days_between_phases`
+
+How many days it is from one phase of the moon to the first of another after it.
+
+* **English** — `days between the next new moon and the next full moon`.
+
+* **German** — `Tage zwischen dem nächsten Neumond und dem nächsten Vollmond`.
+
+* **French** — `jours entre la prochaine nouvelle lune et la prochaine pleine lune`.
+
+* **Spanish** — `días entre la próxima luna nueva y la próxima luna llena`.
+
+* **Italian** — `giorni tra la prossima luna nuova e la prossima luna piena`.
+
+* **Japanese** — `次の新月から次の満月まで何日`.
+
+```elixir
+{:convert, {:span, {:sky, :next_new_moon, nil, nil}, {:sky, :next_full_moon, nil, nil}},
+ {:unit, "day"}}
+```
+
+### `days_between_solstices`
+
+How many days it is from an equinox to the first solstice after it.
+
+* **English** — `days between the spring equinox and the summer solstice`.
+
+* **German** — `Tage zwischen der Frühlings-Tagundnachtgleiche und der Sommersonnenwende`.
+
+* **French** — `jours entre l'équinoxe de printemps et le solstice d'été`.
+
+* **Spanish** — `días entre el equinoccio de primavera y el solsticio de verano`.
+
+* **Italian** — `giorni tra l'equinozio di primavera e il solstizio d'estate`.
+
+* **Japanese** — `春分から夏至まで何日`.
+
+```elixir
+{:convert, {:span, {:sky, :next_march_equinox, nil, nil}, {:sky, :next_june_solstice, nil, nil}},
+ {:unit, "day"}}
+```
+
+### `golden_hour`
+
+The hours before the sun sets, from when it is six degrees high.
+
+* **English** — `golden hour in Tokyo on June 1, 2027`.
+
+* **German** — `goldene Stunde in Tokio am 1. Juni 2027`.
+
+* **French** — `heure dorée à Tokyo le 1er juin 2027`.
+
+* **Spanish** — `hora dorada en Tokio el 1 de junio de 2027`.
+
+* **Italian** — `ora dorata a Tokyo il 1 giugno 2027`.
+
+* **Japanese** — `2027年6月1日の東京のゴールデンアワー`.
+
+```elixir
+{:sky, :golden_hour, {:date, 2027, 6, 1}, "Asia/Tokyo"}
+```
+
+### `morning_golden_hour`
+
+The hours after the sun rises, until it is six degrees high.
+
+* **English** — `morning golden hour in Tokyo on June 1, 2027`.
+
+* **German** — `(goldene Stunde am Morgen|morgendliche goldene Stunde) in Tokio am 1. Juni 2027`.
+
+* **French** — `heure dorée du matin à Tokyo le 1er juin 2027`.
+
+* **Spanish** — `hora dorada de la mañana en Tokio el 1 de junio de 2027`.
+
+* **Italian** — `ora dorata del mattino a Tokyo il 1 giugno 2027`.
+
+* **Japanese** — `2027年6月1日の東京の朝のゴールデンアワー`.
+
+```elixir
+{:sky, :morning_golden_hour, {:date, 2027, 6, 1}, "Asia/Tokyo"}
+```
+
+### `every_full_moon`
+
+The day of every full moon.
+
+* **English** — `every full moon`; `full moon every month`.
+
+* **German** — `(jeden|bei jedem) Vollmond`.
+
+* **French** — `chaque pleine lune`; `toutes les pleines lunes`.
+
+* **Spanish** — `cada luna llena`; `todas las lunas llenas`.
+
+* **Italian** — `ogni luna piena`; `tutte le lune piene`.
+
+* **Japanese** — `毎月[の]満月`; `満月(ごと|のたびに)`.
+
+```elixir
+{:repeat, {1, "month"}, [phase: :full_moon], []}
+```
+
+### `every_other_full_moon_at_a_time`
+
+Every other full moon, at a time.
+
+* **English** — `every (other|second) full moon at 8pm`.
+
+* **German** — `jeden zweiten Vollmond um 20 Uhr`.
+
+* **French** — `toutes les (2|deux) pleines lunes à 20h`.
+
+* **Spanish** — `cada dos lunas llenas a las 20:00`.
+
+* **Italian** — `ogni due lune piene alle 20:00`.
+
+* **Japanese** — not said: has no short way to count them.
+
+```elixir
+{:repeat, {2, "month"}, [phase: :full_moon], [at: {:time, 20, 0, 0}]}
+```
+
+### `full_moons_in_year`
+
+The days of a year that the moon is full on.
+
+* **English** — `full moons in 2028`.
+
+* **German** — `Vollmonde [im Jahr ]2028`.
+
+* **French** — `pleines lunes (en|de) 2028`.
+
+* **Spanish** — `lunas llenas (en|de) 2028`.
+
+* **Italian** — `lune piene (nel|del) 2028`.
+
+* **Japanese** — `2028年の満月ごと`.
+
+```elixir
+{:repeat, {1, "month"}, [phase: :full_moon], [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
+```
+
+### `every_solstice`
+
+The day of a solstice in every year.
+
+* **English** — `every summer solstice`; `summer solstice every year`.
+
+* **German** — `jede Sommersonnenwende`.
+
+* **French** — `chaque solstice d'été`.
+
+* **Spanish** — `cada solsticio de verano`.
+
+* **Italian** — `ogni solstizio d'estate`.
+
+* **Japanese** — `毎年[の]夏至`.
+
+```elixir
+{:repeat, {1, "year"}, [phase: :june_solstice], []}
+```
+
 ### `daylight`
 
 How long the sun is up on a day.
@@ -17031,19 +17300,19 @@ What comes round within a day, on some days alone.
 
 ### `days_with_one_end`
 
-Days that come round until, before or after a time, with no other end.
+Days that come round until a time, with no beginning.
 
-* **English** — `every Monday (until|before|after) 6pm`.
+* **English** — `every Monday until 6pm`.
 
-* **German** — `jeden Montag (bis|vor|nach) 18 Uhr`.
+* **German** — `jeden Montag bis 18 Uhr`.
 
-* **French** — `chaque lundi (jusqu'à|avant|après) 18h`.
+* **French** — `chaque lundi jusqu'à 18h`.
 
-* **Spanish** — `cada lunes hasta las 18:00`; `cada lunes (antes|después) de las 18:00`.
+* **Spanish** — `cada lunes hasta las 18:00`.
 
-* **Italian** — `ogni lunedì fino alle 18:00`; `ogni lunedì (prima delle|dopo le) 18:00`.
+* **Italian** — `ogni lunedì fino alle 18:00`.
 
-* **Japanese** — `毎週月曜日18時(まで|前|以降)`.
+* **Japanese** — `毎週月曜日18時まで`.
 
 ```elixir
 :refused

@@ -92,47 +92,47 @@ msgstr "その日、そこでは月の出がありません"
 msgid "the moon does not set there that day"
 msgstr "その日、そこでは月の入りがありません"
 
-#: lib/reckon/sky.ex:451
+#: lib/reckon/sky.ex:531
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr "上弦の月"
 
-#: lib/reckon/sky.ex:459
+#: lib/reckon/sky.ex:539
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr "満月"
 
-#: lib/reckon/sky.ex:467
+#: lib/reckon/sky.ex:547
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr "下弦の月"
 
-#: lib/reckon/sky.ex:443
+#: lib/reckon/sky.ex:523
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr "新月"
 
-#: lib/reckon/sky.ex:471
+#: lib/reckon/sky.ex:551
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr "有明月"
 
-#: lib/reckon/sky.ex:463
+#: lib/reckon/sky.ex:543
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr "十六夜月"
 
-#: lib/reckon/sky.ex:447
+#: lib/reckon/sky.ex:527
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr "三日月"
 
-#: lib/reckon/sky.ex:455
+#: lib/reckon/sky.ex:535
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr "十三夜月"
 
-#: lib/reckon/sky.ex:429
+#: lib/reckon/sky.ex:509
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · 輝面比 {$lit}"

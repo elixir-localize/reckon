@@ -107,7 +107,11 @@ defmodule Reckon.Language.French do
   table(:times_of_day_from, ~w(de des entre))
   table(:times_of_day_to, ~w(à jusqu'à jusqu’à))
   table(:times_of_day_at_or_to, ~w(à))
-  table(:times_of_day_one_end, ~w(jusqu'à jusqu’à avant après))
+  table(:times_of_day_one_end, ~w(jusqu'à jusqu’à))
+  table(:times_of_day_sides, %{before: ~w(avant), after: ~w(après)})
+  table(:times_of_day_sides_after, %{before: [], after: []})
+  none(:times_of_day_side_of)
+  table(:times_of_day_nearly, ~w(juste peu pas))
   table(:times_of_day_of_place, ~w(heure de))
   table(:unread_articles, ~w(le la))
   table(:year_days_links, ~w(et ou))
@@ -282,6 +286,8 @@ defmodule Reckon.Language.French do
     moonset: ["coucher de la lune", "coucher de lune"],
     solar_noon: ["culmination du soleil"],
     moon_phase: ["phase de la lune", "phase lunaire"],
+    golden_hour: ["heure dorée du soir", "heure dorée"],
+    morning_golden_hour: ["heure dorée du matin"],
     daylight: ["durée du jour", "heures de jour", "heures de lumière"]
   })
 
@@ -631,9 +637,19 @@ defmodule Reckon.Language.French do
     waning_crescent: ["dernier croissant de lune", "dernier croissant"]
   })
 
+  table(:phases_plurals, %{
+    full_moon: ["pleines lunes"],
+    new_moon: ["nouvelles lunes"],
+    solstice: ["solstices"],
+    equinox: ["équinoxes"]
+  })
+
+  # What says that one comes round.
+  table(:phases_every, %{moon: "chaque", sun: "chaque"})
+
   table(:phases_last, ~w(dernier dernière précédent précédente))
 
-  table(:phases_around, ~w(prochaine prochain la le quand est était en au après de à ?))
+  table(:phases_around, ~w(prochaine prochain la le l' d' du quand est était en au après de à ?))
 
   # Reckon.Sky.Side
 
@@ -1136,7 +1152,8 @@ defmodule Reckon.Language.French do
   table(:week_hours, %{
     days:
       ~r/(?<![\p{L}\p{N}])(?:tous les jours |chaque jour |chaque )?(?:du |de )?(\p{L}+)\.?(?: ?[-–—] ?| au | à )(\p{L}+)\.?(?!\p{L})/iu,
-    hours: ~r/^,? (?:de |entre |à )?\d{1,2}(?::\d\d| ?h(?!\p{L})| ?(?:[-–—]|à|et) ?\d)/iu,
+    hours:
+      ~r/^,? (?:de |entre |à |avant |après )?\d{1,2}(?::\d\d| ?h(?!\p{L})| ?(?:[-–—]|à|et) ?\d)/iu,
     names: ~w(lundi mardi mercredi jeudi vendredi samedi dimanche),
     every: "chaque ",
     to: " au ",

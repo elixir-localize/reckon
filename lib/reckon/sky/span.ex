@@ -10,10 +10,12 @@ defmodule Reckon.Sky.Span do
   import Reckon.Language, only: [trait?: 2]
 
   alias Reckon.{Language, Locales, Token}
-  alias Reckon.Sky.{Beside, Side}
+  alias Reckon.Sky.{Beside, GoldenHour, Phases, Side}
   alias Reckon.Tree.Build
 
-  @rises_and_sets [:sunrise, :sunset, :moonrise, :moonset, :solar_noon]
+  @rises_and_sets [:sunrise, :sunset, :moonrise, :moonset, :solar_noon | GoldenHour.events()]
+
+  @phases Phases.events()
 
   # `sunrise and sunset` alone asks for both.
   @both Language.words(:span_both)
@@ -126,6 +128,10 @@ defmodule Reckon.Sky.Span do
 
   defp at_home({kind, one, two}, home) do
     {kind, at_home(one, home), at_home(two, home)}
+  end
+
+  defp at_home({:sky, event, _day, _zone} = phase, _home) when event in @phases do
+    phase
   end
 
   defp at_home({:sky, event, day, zone}, home) do
@@ -346,6 +352,12 @@ defmodule Reckon.Sky.Span do
       _in_order ->
         {:ok, Build.counted(unit, from, to, false)}
     end
+  end
+
+  # `time between the spring equinox and the summer solstice`
+  defp between({:sky, first, _, _} = from, {:sky, second, _, _} = to, unit)
+       when first in @phases and second in @phases do
+    {:ok, Build.counted(unit, from, to, false)}
   end
 
   defp between(_from, _to, _unit) do

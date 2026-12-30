@@ -6,6 +6,8 @@ defmodule Reckon.Tree.Counted do
 
   alias Reckon.Tree.{Fields, Period}
 
+  defguardp is_sky(tree) when is_tuple(tree) and tuple_size(tree) == 4 and elem(tree, 0) == :sky
+
   @doc false
   @spec slots(Reckon.Tree.t(), Fields.context()) :: {:ok, :between | :within, map()} | :error
   def slots({:until, unit, moment}, context) do
@@ -22,8 +24,12 @@ defmodule Reckon.Tree.Counted do
     between(:length, from, to, true, context)
   end
 
-  def slots({:span, {:sky, _, _, _} = from, {:sky, _, _, _} = to}, context) do
-    between(:length, from, to, false, context)
+  def slots({:span, from, to}, context) when is_sky(from) or is_sky(to) do
+    if Fields.moment?(from) and Fields.moment?(to) do
+      between(:length, from, to, false, context)
+    else
+      :error
+    end
   end
 
   def slots({:convert, {kind, from, to}, {:unit, unit}}, context) when kind in [:span, :sub] do
