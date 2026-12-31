@@ -5,6 +5,21 @@ defmodule Reckon.ParserTest do
 
   alias Reckon.{Parser, Tokenizer}
 
+  # The words for a share of something, for one left out and for one put on it.
+  @shares %{
+    en: [{"10% of 200", 20}, {"10% off 200", 180}, {"10% on 200", 220}, {"half of 200", 100}],
+    de: [
+      {"10 % von 200", 20},
+      {"10 % Rabatt auf 200", 180},
+      {"10 % auf 200", 220},
+      {"die Hälfte von 200", 100}
+    ],
+    fr: [{"10 % de 200", 20}, {"10 % de remise sur 200", 180}, {"la moitié de 200", 100}],
+    es: [{"10 % de 200", 20}, {"10 % de descuento en 200", 180}, {"la mitad de 200", 100}],
+    it: [{"10% di 200", 20}, {"10% di sconto su 200", 180}, {"la metà di 200", 100}],
+    ja: [{"200の10%", 20}, {"200の10%引き", 180}, {"200の半分", 100}]
+  }
+
   doctest Reckon.Parser
 
   defp parse(input, options \\ []) do
@@ -572,6 +587,31 @@ defmodule Reckon.ParserTest do
           Enum.drop(second, :rand.uniform(length(second)) - 1),
         " "
       )
+    end
+  end
+
+  describe "a percentage or a share inside a sum" do
+    for language <- Map.keys(@shares) do
+      test "is worked out before what is added to it or taken from it, in #{language}" do
+        wrong =
+          for {share, value} <- Map.fetch!(@shares, unquote(language)),
+              {other, more} <- Map.fetch!(@shares, unquote(language)),
+              {line, expected} <- [
+                {"#{share} + 30", value + 30},
+                {"#{share} - 5", value - 5},
+                {"30 + #{share}", 30 + value},
+                {"500 - #{share}", 500 - value},
+                {"#{share} + #{other}", value + more},
+                {"#{share} - #{other}", value - more},
+                {"(#{share}) * 2 + 1", value * 2 + 1}
+              ],
+              got = Reckon.calculate(line, locale: unquote(language)),
+              got != {:ok, "#{expected}"} do
+            {line, got, expected}
+          end
+
+        assert Enum.uniq(wrong) == []
+      end
     end
   end
 end

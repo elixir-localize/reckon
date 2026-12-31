@@ -45,7 +45,7 @@ defmodule Reckon.Temporal.ClockWords do
   @midday Language.words(:clock_words_midday)
   @at_night Language.words(:clock_words_at_night)
   @night 6
-  @near_hour ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/-])#{Enum.map_join(Language.words(:clock_words_no_hour_after), &"(?<!#{&1} )")}((\d{1,2})(?:#{Language.pattern(:clock_words_hour_written)})?)(?: ?[-–—] ?| (?:#{Language.pattern(:clock_words_joining_hours)}) (?:#{Language.pattern(:clock_words_hour_articles)})?)$/iu
+  @near_hour ~r/(?<![\p{L}\p{N}\p{Sc}.,:\/-])#{Enum.map_join(Language.words(:clock_words_no_hour_after), &"(?<!#{&1} )")}((\d{1,2})(?:[:.h]([0-5]\d))?(?:#{Language.pattern(:clock_words_hour_written)})?)(?: ?[-–—] ?| (?:#{Language.pattern(:clock_words_joining_hours)}) (?:#{Language.pattern(:clock_words_hour_articles)})?)$/iu
   @nights @at_night ++ @midday
 
   # The words for an hour that is still to come.
@@ -235,19 +235,38 @@ defmodule Reckon.Temporal.ClockWords do
     end
   end
 
-  # The 7 of `7 to 9 in the evening` is in the evening too.
+  # The 7 of `7 to 9 in the evening` is in the evening too, as are that of `7:30 to 9 in the
+  # evening` and the 11 of `11 to 1 at night`.
   defp near_hours(text, language) do
     for match <- matches(Language.fetch!(:clock_words_parts_of_day, language), text),
         far = String.to_integer(match["hour"]),
         far in 1..12,
-        [_whole, {start, length}, {from, size}] <- [near_hour_before(text, match.start)],
+        [_whole, {start, length}, {from, size} | minute] <- [near_hour_before(text, match.start)],
         hour = text |> binary_part(from, size) |> String.to_integer(),
         hour in 1..11,
         not date_before?(text, from, language),
         part = String.downcase(match["part"] <> (match["night"] || "")),
-        hour_in(part, hour) < hour_in(part, far) and hour < far do
-      {start, length, in_figures(hour_in(part, hour), 0)}
+        minute = near_minute(minute, text),
+        same_part?(part, {hour, minute}, {far, minutes(match)}) do
+      {start, length, in_figures(hour_in(part, hour), minute)}
     end
+  end
+
+  defp same_part?(part, {hour, _minute} = near, {last, _last_minute} = far) do
+    {first, last_in_part} = {hour_in(part, hour), hour_in(part, last)}
+
+    (near < far and first <= last_in_part and last < @noon) or
+      (part in @at_night and first >= @noon and last_in_part < @night)
+  end
+
+  defp near_minute([{start, size}], text) when size > 0 do
+    text
+    |> binary_part(start, size)
+    |> String.to_integer()
+  end
+
+  defp near_minute(_no_minutes, _text) do
+    0
   end
 
   defp near_hour_before(text, start) do

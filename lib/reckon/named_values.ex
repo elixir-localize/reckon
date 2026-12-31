@@ -119,6 +119,24 @@ defmodule Reckon.NamedValues do
   end
 
   @doc false
+  # A line with the names of its days written as the days, `until 2030-03-01`.
+  @spec with_dates(String.t(), map()) :: String.t()
+  def with_dates(text, variables) do
+    for {name, {:temporal, %{year: _, month: _, day: _} = day}} <- tokens(variables),
+        not is_map_key(day, :hour),
+        reduce: text do
+      text -> String.replace(text, whole(name), date_written(day))
+    end
+  end
+
+  defp date_written(%{year: year, month: month, day: day}) do
+    [{year, 4}, {month, 2}, {day, 2}]
+    |> Enum.map_join("-", fn {part, digits} ->
+      String.pad_leading("#{part}", digits, "0")
+    end)
+  end
+
+  @doc false
   # A line with the names of its lengths written as the lengths, `for 8 hours`.
   @spec with_lengths(String.t(), map(), keyword()) :: String.t()
   def with_lengths(text, variables, options) do

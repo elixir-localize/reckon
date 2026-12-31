@@ -14,6 +14,7 @@ defmodule Reckon.Tokenizer.OperatorWords do
   import Reckon.Language, only: [trait?: 2]
 
   alias Reckon.{Language, Lexicon, Locales, Token, Units}
+  alias Reckon.Temporal.Recurrence.{Bounds, Lasting}
 
   @values [
     :number,
@@ -63,6 +64,7 @@ defmodule Reckon.Tokenizer.OperatorWords do
       articles: Language.fetch!(:operator_words_articles, Locales.language(locale)),
       particles?: trait?(Locales.language(locale), :particles),
       locale: locale,
+      every?: Enum.any?(tokens, &Lexicon.every?(String.downcase(&1.source), locale)),
       counted?: false
     })
   end
@@ -178,9 +180,16 @@ defmodule Reckon.Tokenizer.OperatorWords do
   defp between(
          [%Token{value: :minus} = token, next, %Token{kind: :word} = counted | rest],
          before,
-         _context
+         context
        ) do
-    if between_counts?(token, before, next, [counted]) do
+    # `every evening 7-9 for 3 weeks` counts nothing.
+    hours? =
+      context.every? and
+        (Lasting.ahead?(counted, context.locale) or excepting?(counted, context.locale) or
+           Bounds.opening([counted | rest], context.locale) != :error or
+           in_a_month?(rest))
+
+    if not hours? and between_counts?(token, before, next, [counted]) do
       {:ok, %{token | kind: :malformed, alternatives: []}, [next, counted | rest]}
     else
       :error
@@ -197,6 +206,17 @@ defmodule Reckon.Tokenizer.OperatorWords do
 
   defp between(tokens, before, context) do
     phrase(tokens, before, context)
+  end
+
+  # `jeden Abend 19-21 im Juni`
+  defp in_a_month?(rest) do
+    match?([%Token{kind: :temporal} | _], rest)
+  end
+
+  defp excepting?(%Token{source: source}, locale) do
+    Enum.any?(Lexicon.exceptions(locale), fn {[word | _more], _kind} ->
+      word == String.downcase(source)
+    end)
   end
 
   defp minus(token, before, next, rest) do

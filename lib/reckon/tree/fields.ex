@@ -145,6 +145,10 @@ defmodule Reckon.Tree.Fields do
     {:period_day, period(period, context), {:weekday, position, weekday}}
   end
 
+  def of({:nth, position, :workday, period}, context) do
+    {:period_day, period(period, context), {:workday, position, Week.weekend(context.locale)}}
+  end
+
   def of({:weekday_in, weekday, week}, context) do
     {:period_day, period(week, context), {:weekday, weekday}}
   end

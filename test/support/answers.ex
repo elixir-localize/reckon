@@ -7,6 +7,9 @@ defmodule Reckon.Answers do
 
   import ExUnit.Assertions
 
+  @folder Path.expand("../answers", __DIR__)
+  @comment "#"
+
   @now ~U[2026-12-27 12:00:00Z]
 
   # Each line is a locale, what is written and what it answers, or `:refused`. The
@@ -38,7 +41,31 @@ defmodule Reckon.Answers do
     if is_nil(line.formatted) do
       :refused
     else
-      String.replace(line.formatted, ~r/[\x{A0}\x{202F}\x{2009}]/u, " ")
+      # The dates of a repeat are kept apart from the text around them by marks.
+      line.formatted
+      |> String.replace(~r/[\x{A0}\x{202F}\x{2009}]/u, " ")
+      |> String.replace(~r/[\x{2068}\x{2069}]/u, "")
+    end
+  end
+
+  # The lines of `test/answers` of a language.
+  @spec lines(atom()) :: [{atom(), String.t(), String.t() | :refused}]
+  def lines(locale) do
+    @folder
+    |> Path.join("#{locale}.txt")
+    |> File.read!()
+    |> String.split("\n", trim: true)
+    |> Enum.reject(&String.starts_with?(&1, @comment))
+    |> Enum.map(&line(&1, locale))
+  end
+
+  defp line(text, locale) do
+    [source, answer] = String.split(text, " => ")
+
+    if answer == "refused" do
+      {locale, source, :refused}
+    else
+      {locale, source, answer}
     end
   end
 end

@@ -25,13 +25,16 @@ defmodule Reckon.Plain do
   * **An arrow to the right is `->`**, which converts — `5 km → miles`. One that
     begins a line is a bullet.
 
+  * **Several spaces are one**, except those that begin a line.
+
   * **Multiply, divide, equals, brackets and arrows** — listed here, as CLDR has no set
     of them.
 
   ## What is left as it is
 
   * **An en dash** — CLDR has it for a minus, and `Lunch – $12` and
-    `9:00 – 17:00` have it for a dash.
+    `9:00 – 17:00` have it for a dash. Between two letters it is a hyphen,
+    as in `week–end`.
 
   * **Full-width punctuation** — `，`, `．`, `：`, `；`, `！`, `？` and `～` belong
     to the prose around them. The first three are plain between two digits, as
@@ -89,6 +92,7 @@ defmodule Reckon.Plain do
                 {@colon, ":"},
                 {@times, "*"},
                 {@divide, "/"},
+                {["–"], "-"},
                 {["﹦"], "="},
                 {["﹙"], "("},
                 {["﹚"], ")"}
@@ -124,8 +128,10 @@ defmodule Reckon.Plain do
   # Everything Unicode calls white space is here too, except the space itself
   # and the newline, which separates one line from the next.
   @written ~r/
-    [^\S\x20\n]
+    (?<=\S)[^\S\n]{2,}(?=\S)
+    | [^\S\x20\n]
     | (?<=[\p{L}\p{N})])[⁺⁻]?[⁰¹²³⁴-⁹]++
+    | (?<=\p{Ll})–(?=\p{Latin})
     | [\x{3300}-\x{33FF}℃℉ℓ]
     | [\x{FF61}-\x{FF9F}]++
     | [＂-＋－／-９＜-＞＠［-｀｛-｝]
@@ -249,11 +255,12 @@ defmodule Reckon.Plain do
     end)
   end
 
-  # A power is one part, however many digits it has, and anything else is
+  # A power is one part, however many digits it has, and so are the spaces between two
+  # words, and anything else is
   # replaced a character at a time. An emoji and its variation selector are one
   # grapheme, and so are a half-width kana and its voicing mark.
   defp parts(<<first::utf8, _rest::binary>> = written) do
-    if Map.has_key?(@raised, <<first::utf8>>) do
+    if Map.has_key?(@raised, <<first::utf8>>) or String.trim(written) == "" do
       [written]
     else
       String.graphemes(written)

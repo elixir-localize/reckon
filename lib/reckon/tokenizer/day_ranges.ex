@@ -10,8 +10,9 @@ defmodule Reckon.Tokenizer.DayRanges do
 
   import Reckon.Language, only: [trait?: 2]
 
-  alias Almanac.Months
-  alias Reckon.{Language, Locales, Plain}
+  alias Almanac.{Months, Units}
+  alias Reckon.{Language, Lexicon, Locales, Plain}
+  alias Reckon.Temporal.Recurrence.Habits
   alias Reckon.Tokenizer.Spelled
 
   # What joins the days where it is no word for `to`, and the word that is.
@@ -49,9 +50,54 @@ defmodule Reckon.Tokenizer.DayRanges do
           Regex.scan(pattern, text, return: :index, capture: ["first", "last", "month"]),
         in_order?(slice(text, first), slice(text, last)),
         month?(slice(text, month), language, locale),
+        not an_hour?(text, first, locale),
+        not ends?(text, {first, last}, locale),
         first > month or not after_month?(text, first, language, locale) do
       {month, first, last}
     end
+  end
+
+  # The 9 of `a las 9 hasta el 24 de diciembre` is no day.
+  defp an_hour?(text, {start, _length}, locale) do
+    before =
+      text
+      |> binary_part(0, start)
+      |> String.downcase()
+      |> String.split()
+
+    Enum.any?(Lexicon.at(locale), &(Enum.take(before, -length(&1)) == &1))
+  end
+
+  # `réunion mensuelle le 5 jusqu'au 24 décembre`, whose 5 is one of every month. `du 5
+  # jusqu'au 24 décembre` has its beginning said.
+  defp ends?(text, {{start, length}, {last, _length}}, locale) do
+    before =
+      text
+      |> binary_part(0, start)
+      |> String.downcase()
+      |> String.split()
+
+    between = text |> slice({start + length, last - start - length}) |> String.downcase()
+    bounds = Lexicon.bounds(locale).words
+
+    (Enum.any?(before, &every_month?(&1, before, locale)) or hours?(text, start)) and
+      Enum.any?(bounds, fn {[word | _more], kind} ->
+        kind == :until and String.contains?(between, word)
+      end) and
+      not Enum.any?(bounds, fn {words, kind} ->
+        kind in [:from, :pair] and words == Enum.take(before, -1)
+      end)
+  end
+
+  # The 5 of `de 9 a 5 hasta el 24 de diciembre`, and the 20 of `14 e 20 fino al 24 dicembre`
+  defp hours?(text, start) do
+    binary_part(text, 0, start) =~ ~r/\d ?(?:\p{Pd}|\p{L}{1,3}) ?(?:\p{L}{1,3} )?$/u
+  end
+
+  defp every_month?(word, before, locale) do
+    Habits.often(word, Locales.language(locale)) == {1, "month"} or
+      (Units.resolve(word, locale) == {:ok, "month"} and
+         Enum.any?(before, &Lexicon.every?(&1, locale)))
   end
 
   # The 5 of `every June 5 until 30 December 2028` has a month of its own.

@@ -7,8 +7,8 @@ defmodule Reckon.Sky.Unread do
   #
   # A number after a word is a remark: `sunset in Berlin for 5 people`.
 
+  alias Reckon.{Language, Lexicon, Token}
   alias Reckon.Sky.Place
-  alias Reckon.Token
 
   @understood [{:deictic, :today}, {:deictic, :now}]
   @values [:number, :percentage, :duration, :share, :ordinal]
@@ -71,6 +71,13 @@ defmodule Reckon.Sky.Unread do
 
   defp unread?(%Token{kind: kind}, before, next, _asked) when kind in @values do
     not word?(before) and not word?(next)
+  end
+
+  # `sunset in Rome after June 5`, whose day has been taken out, and not `sunset after work`.
+  defp unread?(%Token{value: side}, _before, next, {_place, locale})
+       when side in [:before, :after] do
+    not word?(next) or String.downcase(next.source) in Lexicon.date_articles(locale) or
+      Language.word?(:phases_around, String.downcase(next.source), locale)
   end
 
   # `an hour before`

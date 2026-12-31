@@ -80,4 +80,22 @@ defmodule Reckon.Temporal.Recurrence.HabitsTest do
       assert {^line, {:error, _reason}} = {line, Reckon.parse(line, locale: :en)}
     end
   end
+
+  test "the time may come before the days" do
+    for {locale, line} <- [
+          en: "9am on Mondays",
+          en: "9am Mondays",
+          en: "yoga 9am on Mondays",
+          de: "um 9 Uhr montags",
+          es: "a las 9 los lunes"
+        ] do
+      assert {line, Reckon.parse(line, locale: locale)} ==
+               {line, {:ok, {:repeat, {1, "week"}, [weekdays: [nil: 1]], [at: {:time, 9, 0, 0}]}}}
+    end
+
+    assert {:ok, {:repeat, {1, "week"}, _days, [at: _nine, zone: "Europe/Berlin"]}} =
+             Reckon.parse("9am in Berlin on Mondays", locale: :en)
+
+    assert {:ok, {:at, {:day, :coming, 1}, _nine}} = Reckon.parse("9am on the 1st", locale: :en)
+  end
 end

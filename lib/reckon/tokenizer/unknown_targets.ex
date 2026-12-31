@@ -55,9 +55,12 @@ defmodule Reckon.Tokenizer.UnknownTargets do
   end
 
   # `500 Stunden in Arbeitstagen`
-  defp target([_to, %Token{source: word}], _before, _variables, _locale)
-       when word in @working_days do
-    {:error, {:unknown_target, word, nil}}
+  defp target([_to, %Token{source: word}] = tokens, before, variables, locale) do
+    if String.downcase(word) in @working_days do
+      {:error, {:unknown_target, word, nil}}
+    else
+      unknown_word(tokens, before, variables, locale)
+    end
   end
 
   defp target(tokens, before, variables, locale) do

@@ -219,6 +219,8 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
 
     cond do
       not day_of_year?(first) -> nil
+      # `jeden Vollmond bis 24. Dezember` ends then.
+      word(joining) in @to and of_the_sky?(first) -> nil
       word(joining) in @to or (between? and word(joining) in @links) -> to(first, after_it)
       word(joining) in @links -> several([first], [joining | rest], locale)
       true -> nil
@@ -227,6 +229,10 @@ defmodule Reckon.Temporal.Recurrence.YearDays do
 
   defp run_from(_tokens, _opening, _locale) do
     nil
+  end
+
+  defp of_the_sky?(%Token{value: fields}) do
+    match?(%{holiday: {_event, {:sky, _zone}}}, fields)
   end
 
   defp to(first, [%Token{} = last | rest]) do

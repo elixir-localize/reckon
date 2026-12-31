@@ -40,7 +40,7 @@ defmodule Reckon.Evaluator do
   }
 
   alias Reckon.Sky.GoldenHour
-  alias Reckon.Temporal.Recurrence.Kept
+  alias Reckon.Temporal.Recurrence.{Kept, SkyRepeats}
 
   alias Reckon.Temporal.{
     CalendarFact,
@@ -71,6 +71,12 @@ defmodule Reckon.Evaluator do
   defguardp is_now(fields)
             when fields == {:deictic, :now} or (is_map(fields) and is_map_key(fields, :of_now))
 
+  # A time of day that is of no day and no place.
+  defguardp is_clock(fields)
+            when is_map_key(fields, :hour) and not is_map_key(fields, :day) and
+                   not is_map_key(fields, :time_zone) and not is_map_key(fields, :day_of_week) and
+                   not is_map_key(fields, :of_now) and not is_map_key(fields, :end_of_day)
+
   defguardp is_zoned(value) when is_struct(value, DateTime) or is_struct(value, Moment)
 
   # What a length of time can be multiplied by.
@@ -87,8 +93,10 @@ defmodule Reckon.Evaluator do
 
   @times ~w(second minute hour day week)
 
+  @half_a_day 43_200
+
   # What counts to a date, or from one, finds its own year for it.
-  @counted [:until, :since, :sky, :workdays_between, :weekdays_between, :repeat]
+  @counted [:until, :since, :sky, :workdays_between, :weekdays_between, :phases_between, :repeat]
 
   @golden GoldenHour.events()
 
@@ -288,6 +296,13 @@ defmodule Reckon.Evaluator do
     {first, last} = Period.ends(from, to, context(options))
 
     {:ok, Occasions.count(weekday, first, last)}
+  end
+
+  defp value_of({:phases_between, phase, from, to}, _environment, options) do
+    context = context(options)
+    {first, last} = Period.ends(from, to, context)
+
+    SkyRepeats.count(phase, {first, last}, context.zone)
   end
 
   defp value_of({:weekday_of, day}, environment, options) do
@@ -653,16 +668,47 @@ defmodule Reckon.Evaluator do
     worked_out(:mul, left, right, environment, options)
   end
 
-  # `finish - start` with names for 8 PM and 6 PM is two hours, where `8pm - 6pm` runs to
-  # the next day.
+  # `finish - start` with names for 8 PM and 6 PM is two hours, and for 6 AM and 10 PM it is
+  # the eight of a night. `start - finish` says the same by its first time.
   defp less({kind, _finish} = left, {:variable, _name} = start, environment, options)
        when kind in [:variable, :fields] do
     with {:ok, finish} <- operand_value(left, environment, options),
          {:ok, start} <- eval(start, environment, options) do
-      if later_time?(finish, start) do
+      ahead = seconds_ahead(finish, start)
+
+      if ahead > 0 or ahead < -@half_a_day do
+        apart(start, finish, options)
+      else
+        apart(finish, start, options)
+      end
+    end
+  end
+
+  # `finish - 9am`, where `finish` is 5:30 PM.
+  defp less({:variable, _name} = left, {:fields, time}, environment, options)
+       when is_clock(time) do
+    with {:ok, finish} <- eval(left, environment, options),
+         {:ok, start} <- Temporal.resolve(time, options) do
+      ahead = seconds_ahead(finish, start)
+
+      if is_nil(day_of(finish)) and (ahead > 0 or ahead < -@half_a_day) do
         combine(:sub, start, finish, options)
       else
-        combine(:sub, finish, start, options)
+        to_end(left, time, environment, options)
+      end
+    end
+  end
+
+  # `5:30pm - 9am` takes one from the other, and `10pm - 6am` is a night. Either could be
+  # the other, and the shorter is what is meant.
+  defp less({:fields, finish} = left, {:fields, start}, environment, options)
+       when is_clock(finish) and is_clock(start) do
+    with {:ok, finish} <- Temporal.resolve(finish, options),
+         {:ok, begins} <- Temporal.resolve(start, options) do
+      if seconds_ahead(finish, begins) in 1..(@half_a_day - 1) do
+        combine(:sub, begins, finish, options)
+      else
+        to_end(left, start, environment, options)
       end
     end
   end
@@ -936,7 +982,7 @@ defmodule Reckon.Evaluator do
   end
 
   defp eval_end(fields, %Tempo{} = value, options) do
-    case Tempo.to_date(value) do
+    case start_of(value) do
       {:ok, start} -> Temporal.resolve_end(fields, start, options)
       {:error, _coarser} -> Temporal.resolve(fields, options)
     end
@@ -948,6 +994,16 @@ defmodule Reckon.Evaluator do
 
   defp eval_end(fields, _value, options) do
     Temporal.resolve(fields, options)
+  end
+
+  # A month or a quarter that is the start of a span, `June to September`, starts on its
+  # first day.
+  defp start_of(%Tempo{} = value) do
+    case Tempo.resolution(value) do
+      :month -> Date.new(Tempo.year(value), Tempo.month(value), 1)
+      :quarter -> Date.new(Tempo.year(value), Tempo.quarter_of_year(value) * 3 - 2, 1)
+      _another -> Tempo.to_date(value)
+    end
   end
 
   defp now_in(%Zones{name: zone}, options) do
@@ -1039,15 +1095,24 @@ defmodule Reckon.Evaluator do
     end
   end
 
-  defp later_time?(%Tempo{} = one, %Tempo{} = other) do
+  # How far one time of day is ahead of another, and nothing where either is no time.
+  defp seconds_ahead(%Tempo{} = one, %Tempo{} = other) do
     case {Temporal.to_time(one), Temporal.to_time(other)} do
-      {{:ok, one}, {:ok, other}} -> Time.after?(one, other)
-      _not_times -> false
+      {{:ok, one}, {:ok, other}} -> Time.diff(one, other)
+      _not_times -> 0
     end
   end
 
-  defp later_time?(_one, _other) do
-    false
+  defp seconds_ahead(_one, _other) do
+    0
+  end
+
+  defp day_of(%Tempo{} = value) do
+    Tempo.day(value)
+  end
+
+  defp day_of(_value) do
+    nil
   end
 
   defp time_after(time, value, options) do
@@ -1695,8 +1760,27 @@ defmodule Reckon.Evaluator do
        when operator in [:add, :sub] and module in [Unit, Localize.Duration] do
     with {:ok, %Unit{value: seconds}} <- in_seconds(left),
          {:ok, %Unit{value: others}} <- in_seconds(right) do
-      {:ok, Localize.Duration.new_from_seconds(round(combined(operator, seconds, others)))}
+      {:ok, of_seconds(round(combined(operator, seconds, others)), left)}
     end
+  end
+
+  # `(June 12 - June 5) * 3`
+  defp apply_operator(operator, %Localize.Duration{} = length, times)
+       when operator in [:mul, :div] and is_number(times) and times != 0 do
+    with {:ok, %Unit{value: seconds}} <- in_seconds(length) do
+      seconds =
+        if operator == :mul do
+          seconds * times
+        else
+          seconds / times
+        end
+
+      {:ok, of_seconds(round(seconds), length)}
+    end
+  end
+
+  defp apply_operator(:mul, times, %Localize.Duration{} = length) when is_number(times) do
+    apply_operator(:mul, length, times)
   end
 
   defp apply_operator(:mul, %Tempo.Duration{} = duration, times) when is_integer(times) do
@@ -1724,6 +1808,18 @@ defmodule Reckon.Evaluator do
 
   defp apply_operator(operator, left, right) do
     {:error, {:unsupported_operation, operator, describe(left), describe(right)}}
+  end
+
+  # In days where the first of the two lengths is in days, `June 12 - June 5 - 2 days`, and
+  # in hours where it is not.
+  defp of_seconds(seconds, %Localize.Duration{day: days}) when days > 0 and seconds >= 86_400 do
+    rest = Localize.Duration.new_from_seconds(rem(seconds, 86_400))
+
+    %{rest | day: div(seconds, 86_400)}
+  end
+
+  defp of_seconds(seconds, _length) do
+    Localize.Duration.new_from_seconds(seconds)
   end
 
   defp combined(:add, left, right) do
@@ -1876,6 +1972,11 @@ defmodule Reckon.Evaluator do
 
   # `June 2026 to June 2026`, whose ends are no moments to measure between.
   defp gap({:error, %Tempo.IntervalEndpointsError{}}) do
+    {:error, {:interval, :not_values}}
+  end
+
+  # `from 9am to Friday`, whose hour is of no day.
+  defp gap({:error, %Tempo.FrameError{}}) do
     {:error, {:interval, :not_values}}
   end
 

@@ -229,6 +229,20 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
     [%{kind: kind, every: first.every, day: first.day ++ links ++ item.day} | found]
   end
 
+  # `jeden 1. und 3. Mittwoch`
+  defp with_item(
+         %{every: nil, day: [%Token{kind: :ordinal, value: next}, weekday]} = item,
+         links,
+         [%{kind: :month, day: [%Token{kind: :ordinal, value: place}]} = first | found],
+         _begins
+       )
+       when place in 1..5 and next in 1..5 and is_map_key(weekday.value, :day_of_week) do
+    [
+      %{kind: {:placed, :weekdays}, every: first.every, day: first.day ++ links ++ item.day}
+      | found
+    ]
+  end
+
   defp with_item(item, _links, found, _begins) do
     [beside(item, found) | found]
   end
@@ -259,6 +273,11 @@ defmodule Reckon.Temporal.Recurrence.Kinds do
   end
 
   defp beside(%{kind: :week, every: nil} = item, [%{kind: {:week, _apart} = kind} | _found]) do
+    %{item | kind: kind}
+  end
+
+  # `jeden 1. und 3. Montag und Mittwoch`
+  defp beside(%{kind: :week, every: nil} = item, [%{kind: {:placed, :weekdays} = kind} | _]) do
     %{item | kind: kind}
   end
 

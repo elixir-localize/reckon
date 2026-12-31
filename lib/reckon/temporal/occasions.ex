@@ -11,6 +11,7 @@ defmodule Reckon.Temporal.Occasions do
   import Reckon.Language, only: [trait?: 2]
 
   alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.Sky.Phases
   alias Reckon.Temporal.Recurrence.WeekdayList
   alias Reckon.Temporal.{Week, Within}
   alias Reckon.Tree.Build
@@ -28,12 +29,20 @@ defmodule Reckon.Temporal.Occasions do
     context = %{language: Locales.language(locale), locale: locale}
 
     with :ok <- of_no_hour(tokens, locale),
-         {:ok, weekday, rest} <- asked(tokens, context),
+         {:ok, day, rest} <- asked(tokens, Map.put(context, :options, options)),
          {:ok, days} <- within(rest, tokens, locale, today) do
       {from, to} = days.said
 
-      {:ok, {:weekdays_between, weekday, Build.moment(from), Build.moment(to)}}
+      {:ok, {between(day), day, Build.moment(from), Build.moment(to)}}
     end
+  end
+
+  defp between(phase) when is_atom(phase) do
+    :phases_between
+  end
+
+  defp between(_weekday) do
+    :weekdays_between
   end
 
   # The day and the hour of `cuántos viernes a las 9:00` are one token.
@@ -85,9 +94,11 @@ defmodule Reckon.Temporal.Occasions do
     text = Enum.map_join(tokens, & &1.source)
 
     if String.contains?(text, Language.fetch!(:occasions_asked, language)) do
-      tokens
-      |> Enum.with_index()
-      |> Enum.find_value(:error, &named_at(&1, tokens, context))
+      with :error <- phase(tokens, context) do
+        tokens
+        |> Enum.with_index()
+        |> Enum.find_value(:error, &named_at(&1, tokens, context))
+      end
     else
       :error
     end
@@ -95,8 +106,24 @@ defmodule Reckon.Temporal.Occasions do
 
   defp asked(tokens, context) do
     with {:ok, rest} <- question(tokens, context.locale),
+         :error <- phase(rest, context),
          {:ok, weekday, taken} <- weekday(rest, context) do
       {:ok, weekday, Enum.drop(rest, taken)}
+    end
+  end
+
+  # `how many full moons in 2027`, `2027年の満月の数`
+  defp phase(tokens, %{language: language, options: options}) do
+    case Phases.name_in(tokens, options) do
+      {before, phase, _plural?, rest} ->
+        if Enum.empty?(before) or trait?(language, :particles) do
+          {:ok, phase, before ++ rest}
+        else
+          :error
+        end
+
+      nil ->
+        :error
     end
   end
 

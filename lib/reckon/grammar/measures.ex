@@ -644,6 +644,20 @@ defmodule Reckon.Grammar.Measures do
         tree: {:div, {:quantity, 8, "gigabyte"}, {:quantity, 100, "megabit-per-second"}}
       },
       %{
+        name: :bytes_in_small_letters,
+        means: "a size of data in another unit, whose letters are small",
+        slots: [],
+        said: %{
+          en: ["500 (kB|kb) in (MB|mb)"],
+          de: ["500 (kB|kb) in (MB|mb)"],
+          fr: ["500 (Ko|ko) en (Mo|mo)"],
+          it: ["500 (kB|kb) in (MB|mb)"],
+          es: ["500 (kB|kb) en (MB|mb)"],
+          ja: ["500(kB|kb)を(MB|mb)で"]
+        },
+        tree: {:convert, {:quantity, 500, "kilobyte"}, {:unit, "megabyte"}}
+      },
+      %{
         name: :time_to_transfer_in_bytes,
         means: "how long a transfer takes at a speed in bytes",
         slots: [],

@@ -92,47 +92,47 @@ msgstr "der Mond geht dort an diesem Tag nicht auf"
 msgid "the moon does not set there that day"
 msgstr "der Mond geht dort an diesem Tag nicht unter"
 
-#: lib/reckon/sky.ex:531
+#: lib/reckon/sky.ex:549
 #, elixir-autogen, icu-format
 msgid "First quarter"
 msgstr "Erstes Viertel"
 
-#: lib/reckon/sky.ex:539
+#: lib/reckon/sky.ex:557
 #, elixir-autogen, icu-format
 msgid "Full moon"
 msgstr "Vollmond"
 
-#: lib/reckon/sky.ex:547
+#: lib/reckon/sky.ex:565
 #, elixir-autogen, icu-format
 msgid "Last quarter"
 msgstr "Letztes Viertel"
 
-#: lib/reckon/sky.ex:523
+#: lib/reckon/sky.ex:541
 #, elixir-autogen, icu-format
 msgid "New moon"
 msgstr "Neumond"
 
-#: lib/reckon/sky.ex:551
+#: lib/reckon/sky.ex:569
 #, elixir-autogen, icu-format
 msgid "Waning crescent"
 msgstr "Abnehmende Sichel"
 
-#: lib/reckon/sky.ex:543
+#: lib/reckon/sky.ex:561
 #, elixir-autogen, icu-format
 msgid "Waning gibbous"
 msgstr "Abnehmender Dreiviertelmond"
 
-#: lib/reckon/sky.ex:527
+#: lib/reckon/sky.ex:545
 #, elixir-autogen, icu-format
 msgid "Waxing crescent"
 msgstr "Zunehmende Sichel"
 
-#: lib/reckon/sky.ex:535
+#: lib/reckon/sky.ex:553
 #, elixir-autogen, icu-format
 msgid "Waxing gibbous"
 msgstr "Zunehmender Dreiviertelmond"
 
-#: lib/reckon/sky.ex:509
+#: lib/reckon/sky.ex:527
 #, elixir-autogen, icu-format
 msgid "{$phase} {$moon} · {$lit} lit"
 msgstr "{$phase} {$moon} · {$lit} beleuchtet"

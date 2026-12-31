@@ -22,6 +22,7 @@ defmodule Reckon.Detection do
 
   """
 
+  alias Almanac.Weekdays
   alias Reckon.{Grammar, Language, Lexicon, Line, Locales, Sheet, Tree}
   alias Reckon.Grammar.Words
   alias Reckon.Language.Tables
@@ -245,12 +246,18 @@ defmodule Reckon.Detection do
 
   defp named?({:ok, tag}, word) do
     match?({:ok, _number}, Lexicon.number(word, tag)) or
-      match?({:ok, _currency}, Lexicon.currency_noun(word, tag)) or
+      match?({:ok, _currency}, Lexicon.currency_noun(word, tag)) or weekday?(word, tag) or
       unit?(word, Locales.language(tag))
   end
 
   defp named?({:error, _reason}, _word) do
     false
+  end
+
+  # The `sáb` of `sáb y dom 10:00`, which CLDR writes with a point in some languages.
+  defp weekday?(word, tag) do
+    match?({:ok, _weekday}, Weekdays.resolve(word, tag)) or
+      match?({:ok, _weekday}, Weekdays.resolve(word <> ".", tag))
   end
 
   defp unit?(word, language) do

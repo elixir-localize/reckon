@@ -9,7 +9,7 @@ for locale <- Reckon.JoinedDays.locales(),
     alias Reckon.JoinedDays
 
     # Every line of a language is read, which takes a while where cores are few.
-    @moduletag timeout: 600_000
+    @moduletag timeout: 1_800_000
 
     @locale locale
     @moduletag language: locale

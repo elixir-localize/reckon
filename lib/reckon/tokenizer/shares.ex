@@ -21,9 +21,19 @@ defmodule Reckon.Tokenizer.Shares do
   def join(tokens, locale) do
     cond do
       trait?(Locales.language(locale), :particles) -> join_reversed(tokens, locale)
-      Enum.any?(tokens, &Lexicon.every?(&1.source, locale)) -> tokens
+      repeats?(tokens, locale) -> tokens
       true -> join(tokens, [], locale)
     end
+  end
+
+  # The `each` of `half of $80 + 2 tickets at $18 each` has nothing after it to repeat.
+  defp repeats?([every, next | rest], locale) do
+    (next.kind != :operator and Lexicon.every?(every.source, locale)) or
+      repeats?([next | rest], locale)
+  end
+
+  defp repeats?(_tokens, _locale) do
+    false
   end
 
   # What has been passed is held last first, for the number before the noun.

@@ -121,6 +121,16 @@ defmodule Reckon.Temporal.Recurrence.Counted do
     end
   end
 
+  # `四半期ごとの第1月曜日`
+  defp arranged([%Token{kind: :unit} = unit, %Token{said: :each} | rest] = tokens, language, _)
+       when trait?(language, :particles) do
+    if amount?(rest, unit) do
+      tokens
+    else
+      [every(language), unit | rest]
+    end
+  end
+
   # `次の3回の月曜日`
   defp arranged(
          [
@@ -135,7 +145,7 @@ defmodule Reckon.Temporal.Recurrence.Counted do
          _locale
        )
        when next in [:next, :from_now] and trait?(language, :particles) do
-    [%{every(language) | said: :every_week}, weekday, count, times | rest]
+    [%{every(language) | said: :every_week}, weekday | rest] ++ [count, times]
   end
 
   # `6月1日から3日ごと`
@@ -158,6 +168,11 @@ defmodule Reckon.Temporal.Recurrence.Counted do
   end
 
   defp amount?([%Token{kind: :number}, %Token{said: :times} | rest], unit) do
+    amount?(rest, unit)
+  end
+
+  # `3か月ごとの第1月曜日`
+  defp amount?([%Token{said: :ordinal}, %Token{kind: :number} | rest], unit) do
     amount?(rest, unit)
   end
 

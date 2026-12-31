@@ -19,6 +19,7 @@ defmodule Reckon.Tokenizer.Spelled do
   alias Almanac.Name
   alias Reckon.{Currency, Language, Lexicon, Locales, Plain, Units}
   alias Reckon.Language.KanjiNumerals
+  alias Reckon.Temporal.Recurrence.Lasting
   alias Reckon.Tokenizer.SpokenSums
 
   @to_hour Language.words(:spelled_to_hour)
@@ -133,12 +134,22 @@ defmodule Reckon.Tokenizer.Spelled do
     end
   end
 
-  defp whole_number([first | _rest] = words, context) do
-    if joined?(first, context) do
+  defp whole_number([first | rest] = words, context) do
+    if joined?(first, context) or ordinal?(first, rest, context) do
       :error
     else
       spelled(words, context)
     end
+  end
+
+  # `twenty first` is one word more often than it is a number and another.
+  defp ordinal?(first, [next | _rest], context) do
+    adjacent?([first, next], context) and
+      match?({:ok, _position}, Lexicon.ordinal(first.name <> "-" <> next.name, context.locale))
+  end
+
+  defp ordinal?(_first, [], _context) do
+    false
   end
 
   defp named_words(names) do
@@ -373,9 +384,10 @@ defmodule Reckon.Tokenizer.Spelled do
   # The `two` of `split €90 between two people`, for a caller that asks whether
   # the line has an answer with it. One that a digit follows would run into it.
   defp number_anywhere(value, taken, rest, %{where: :everywhere} = context)
-       when is_integer(value) and value > 1 do
-    if hd(taken).name in @also_words or Regex.match?(~r/^\s*\d/u, text_after(taken, context)) or
-         match?({:ok, _value, _count}, cardinal(rest, context)) or
+       when is_integer(value) and value > 0 do
+    if (value == 1 and not ends_hours?(taken, context)) or also_word?(taken, context) or
+         Regex.match?(~r/^\s*\d/u, text_after(taken, context)) or
+         number_after?(rest, context) or
          every_other?(lowercased(text_before(taken, context)), context) do
       :error
     else
@@ -385,6 +397,44 @@ defmodule Reckon.Tokenizer.Spelled do
 
   defp number_anywhere(_value, _taken, _rest, _context) do
     :error
+  end
+
+  # The `one` of `Sunday brunch eleven to one`
+  defp ends_hours?(taken, %{locale: locale} = context) do
+    {before, last} =
+      taken
+      |> text_before(context)
+      |> lowercased()
+      |> Enum.split(-1)
+
+    Enum.any?(last, &Language.word?(:times_of_day_to, &1, locale)) and
+      value?(List.last(before), locale)
+  end
+
+  # The `neuf` of `un vélo neuf`, and not that of `de neuf à dix-sept`.
+  defp also_word?([%{name: name} | _more] = taken, context) do
+    before =
+      taken
+      |> text_before(context)
+      |> lowercased()
+      |> List.last()
+
+    name in @also_words and
+      not Language.word?(:spelled_before_also_words, before || "", context.locale)
+  end
+
+  # `nineteen eighty` is a year, and `at nine three times` has two numbers.
+  defp number_after?(rest, context) do
+    case cardinal(rest, context) do
+      {:ok, _value, count} ->
+        rest
+        |> Enum.slice(count, 1)
+        |> Enum.any?(&Lasting.counting?(&1.text, context.locale))
+        |> Kernel.not()
+
+      :error ->
+        false
+    end
   end
 
   # The `deux` of `un lundi sur deux` is read with its day.
@@ -729,8 +779,12 @@ defmodule Reckon.Tokenizer.Spelled do
 
   # The Spanish `cien` takes a scale after it and nothing smaller, which is said
   # with `ciento`: `aumentar cien un 20 %`.
+  # The four of `two million / four` is a number of its own.
   defp more({taken, [next | _more] = rest}, terms, count, context) do
-    if List.last(taken).name in @hundred_alone and not scale?(next, context) do
+    last = List.last(taken)
+
+    if (last.name in @hundred_alone and not scale?(next, context)) or
+         not (adjacent?([last, next], context) or grouped?(last, rest, context)) do
       total(terms, count)
     else
       cardinal(rest, terms, count, context)
@@ -739,6 +793,16 @@ defmodule Reckon.Tokenizer.Spelled do
 
   defp more({_taken, []}, terms, count, _context) do
     total(terms, count)
+  end
+
+  # `one thousand, two hundred`, and not the four of `sum of two million, four`.
+  defp grouped?(last, [next | _more] = rest, %{text: text} = context) do
+    between = binary_part(text, last.finish, next.start - last.finish)
+
+    between =~ ~r/^,\s+$/ and scale?(last, context) and
+      rest
+      |> Enum.take(3)
+      |> Enum.any?(&scale?(&1, context))
   end
 
   defp total([], _count) do

@@ -120,8 +120,10 @@ defmodule Reckon.Temporal.Recurrence do
     MonthDays,
     Occurrences,
     PeriodEnds,
+    PlacedInPeriod,
     Positions,
     SkyRepeats,
+    SkyTimes,
     TimesOfDay,
     Unread,
     WeekdayList,
@@ -240,13 +242,47 @@ defmodule Reckon.Temporal.Recurrence do
     locale = Keyword.fetch!(options, :locale)
 
     with :error <- Hourly.match(tokens, options) do
-      tokens = SkyRepeats.mark(tokens, options)
+      tokens =
+        tokens
+        |> LeftOut.with_weekends(locale)
+        |> SkyRepeats.mark(options)
 
-      tokens
-      |> dates(locale, options)
-      |> without_amount(tokens)
-      |> without_sky(tokens, locale)
+      case SkyTimes.split(tokens, options) do
+        {:ok, days, time} ->
+          days
+          |> dates(locale, options)
+          |> without_amount(tokens)
+          |> at_the_sky(time)
+
+        {:error, _reason} = refused ->
+          refused
+
+        :error ->
+          tokens
+          |> dates(locale, options)
+          |> without_amount(tokens)
+          |> without_sky(tokens, locale)
+      end
     end
+  end
+
+  # A repeat has one time in the day, and the sun and the moon have theirs.
+  defp at_the_sky({:ok, {:recurrence, rule, from, stated}}, time) do
+    hours? = Enum.any?([:at, :during, :part, :zone], &Keyword.has_key?(stated, &1))
+
+    if hours? or match?({:stretch, _rule, _last}, rule) do
+      {:error, :not_a_day}
+    else
+      {:ok, {:recurrence, rule, from, stated ++ time}}
+    end
+  end
+
+  defp at_the_sky({:error, _reason} = refused, _time) do
+    refused
+  end
+
+  defp at_the_sky(_no_repeat, _time) do
+    {:error, :not_a_day}
   end
 
   # The dates of `rent €800 on the 1st of every month` and of `5 km every
@@ -315,7 +351,7 @@ defmodule Reckon.Temporal.Recurrence do
       options = Keyword.put(options, :away, away)
 
       case YearDays.split(tokens, locale) do
-        {:one, tokens} -> each_lasts(dated(tokens, locale, options))
+        {:one, tokens} -> each_lasts(dated(tokens, locale, options), find_year(tokens))
         {:several, lines} -> several(Enum.map(lines, &dated(&1, locale, options)))
         {:kinds, lines} -> several(Enum.flat_map(lines, &kind(&1, locale, options)))
         {:error, _reason} = error -> error
@@ -384,7 +420,7 @@ defmodule Reckon.Temporal.Recurrence do
     if lasts? do
       Enum.map(repeats, fn {rule, from, stated} ->
         {:ok, {:recurrence, rule, from, stated}} =
-          each_lasts({:ok, {:recurrence, rule, from, stated}})
+          each_lasts({:ok, {:recurrence, rule, from, stated}}, nil)
 
         {rule, from, stated}
       end)
@@ -395,28 +431,37 @@ defmodule Reckon.Temporal.Recurrence do
 
   # `every June 5 for 3 days`: a length that is less than what is between one day and
   # the next is how long each lasts.
-  defp each_lasts({:ok, {:recurrence, rule, from, stated}} = repeat) do
+  defp each_lasts({:ok, {:recurrence, rule, from, stated}} = repeat, year) do
     length = stated[:for]
 
     if not is_nil(length) and Occurrences.shorter?(length, rule) do
       stated = Keyword.delete(stated, :for)
       last = {:for, length, Keyword.has_key?(stated, :from)}
 
-      stretch({:ok, {:recurrence, unended(rule, stated), from, stated}}, last)
+      stretch({:ok, {:recurrence, unended(rule, stated, year), from, stated}}, last)
     else
       repeat
     end
   end
 
-  defp each_lasts(refused) do
+  defp each_lasts(refused, _year) do
     refused
   end
 
-  defp unended(rule, stated) do
+  # `every full moon in 2027 for 3 days` ends with the year.
+  defp unended(rule, stated, year) do
     case Keyword.fetch(stated, :until) do
       {:ok, last} -> Occurrences.with_limit(rule, {:until, last})
-      :error -> Occurrences.with_limit(rule, {:count, @default_count})
+      :error -> Occurrences.with_limit(rule, year_or_a_few(year))
     end
+  end
+
+  defp year_or_a_few(year) when year in 1901..@last_year do
+    {:until, %Date{year: year, month: 12, day: 31}}
+  end
+
+  defp year_or_a_few(_no_year) do
+    {:count, @default_count}
   end
 
   # `every June 5 to July 10`, which has no hours and is counted from no other day.
@@ -441,6 +486,7 @@ defmodule Reckon.Temporal.Recurrence do
       |> DayParts.mark(locale)
       |> Habits.arrange(locale)
       |> Counted.arrange(locale)
+      |> PlacedInPeriod.arrange(locale)
       |> PeriodEnds.arrange(locale)
 
     # `last weekend` and `the first week of March` are read already, and their
@@ -488,7 +534,12 @@ defmodule Reckon.Temporal.Recurrence do
 
   # `first Monday of June`
   defp placed(tokens, locale, options) do
-    if Enum.any?(tokens, &no_series?/1) do
+    # `2 weeks before the 15th` is a length from a day.
+    counted? =
+      match?([%Token{kind: :number} | _], tokens) and
+        Enum.any?(tokens, &(&1.value in [:before, :after]))
+
+    if Enum.any?(tokens, &(no_series?(&1) and not (counted? and &1.kind == :unit))) do
       {:error, :not_a_day}
     else
       bounded(tokens, locale, options)
@@ -501,6 +552,15 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   defp no_series?(%Token{value: {:period_day, _period, {:weekday, _position, _day}}}) do
+    true
+  end
+
+  defp no_series?(%Token{value: {:period_day, _period, {:workday, _position, _weekend}}}) do
+    true
+  end
+
+  # `last working days of the year` is nothing that comes round each month.
+  defp no_series?(%Token{kind: :unit, value: unit}) when unit in ["week", "quarter", "year"] do
     true
   end
 
@@ -539,6 +599,10 @@ defmodule Reckon.Temporal.Recurrence do
   end
 
   defp period_read?(%Token{value: {:period_day, _period, {:weekday, _position, _weekday}}}) do
+    true
+  end
+
+  defp period_read?(%Token{value: {:period_day, _period, {:workday, _position, _weekend}}}) do
     true
   end
 
@@ -685,8 +749,32 @@ defmodule Reckon.Temporal.Recurrence do
   # locale's lexicon, so `jeden Montag` is recognised the same way.
   defp recurring?(words, tokens, locale) do
     Enum.any?(words, &Lexicon.every?(&1, locale)) or
-      Positions.ordinal?(words, locale) or
+      Positions.ordinal?(position_words(tokens, words, locale), locale) or
       Enum.any?(tokens, &(&1.kind == :ordinal or match?(%{day_of_week: _, day: _}, &1.value)))
+  end
+
+  # The first word of `primo giugno dalle 9 alle 17` is its day and no position, and that of
+  # `first quarter of 2027 + 1 week` its quarter.
+  defp position_words(tokens, words, locale) do
+    if Enum.any?(tokens, &date?/1) do
+      tokens
+      |> Enum.reject(&date?/1)
+      |> words(locale)
+    else
+      words
+    end
+  end
+
+  defp date?(%Token{value: %{day: _, month: _} = fields}) do
+    not is_map_key(fields, :repeats)
+  end
+
+  defp date?(%Token{value: %{calendar: _} = fields}) do
+    is_map_key(fields, :quarter) or is_map_key(fields, :half)
+  end
+
+  defp date?(_token) do
+    false
   end
 
   # `last Friday before June 1` and `the Monday after June 15` are one day, and
@@ -715,9 +803,19 @@ defmodule Reckon.Temporal.Recurrence do
     with {:ok, rest, side, date} <- Bounds.beside(tokens, locale, reference),
          rest_words = words(rest, locale),
          {:ok, weekday} <- one_weekday(rest_words, locale),
+         :ok <- on_that_side(tokens, side),
          {:ok, ordinals, _index} <- Positions.ordinals(rest_words, rest, locale),
          {:ok, count} <- counted(side, ordinals) do
       {:ok, {:temporal, day_beside(side, date, weekday, count)}}
+    end
+  end
+
+  # `letzten Freitag ab dem 5. Juni` is no Friday after the fifth.
+  defp on_that_side(tokens, side) do
+    if Enum.any?(tokens, &match?({%{relative: :last}, :after}, {&1.value, side})) do
+      {:error, :not_a_day}
+    else
+      :ok
     end
   end
 
@@ -769,6 +867,8 @@ defmodule Reckon.Temporal.Recurrence do
     with :ok <- none_away(tokens, locale),
          {:ok, tokens, time} <- TimesOfDay.split(tokens, locale),
          {:ok, tokens, time} <- Lasting.hours(tokens, time, locale),
+         time = TimesOfDay.until_midnight(time),
+         tokens = TimesOfDay.opened(tokens),
          {:ok, away, time} <- DaysAway.clock(options[:away], time),
          options = Keyword.merge(options, away: away, timed?: match?([_ | _], time)),
          ruled = ruled(tokens, locale, options),
@@ -862,10 +962,13 @@ defmodule Reckon.Temporal.Recurrence do
       |> Enum.flat_map(&WeekdayOnDay.apart/1)
       |> Enum.flat_map(&part_ordinal/1)
       |> MonthDays.mark(locale)
+      |> Enum.map(&in_one_list/1)
 
     {spacing, spent} = find_spacing(tokens, locale)
 
-    case holiday(spend(tokens, spent), locale) do
+    {_months, days} = SkyRepeats.months(spend(tokens, spent))
+
+    case holiday(days, locale) do
       {:ok, nil} -> build(tokens, {spacing, spent}, bounds, locale, reference)
       {:ok, holiday} -> each_year(holiday, tokens, spacing, bounds, reference, locale)
       {:error, _reason} = error -> error
@@ -893,12 +996,24 @@ defmodule Reckon.Temporal.Recurrence do
   defp each_year(holiday, tokens, spacing, bounds, reference, locale) do
     begins = bounds.start || start_date(tokens)
     from = begins || reference
+    {months, _tokens} = SkyRepeats.months(tokens)
 
-    with {:ok, interval} <- years_apart(holiday, spacing, tokens, locale),
-         {:ok, bound} <- bound(%{interval: interval}, bounds, from, tokens) do
-      rule = moved({:holiday, holiday, interval, bound}, days_of(bounds.away))
+    with :ok <- none_left_out(tokens, locale),
+         {:ok, interval} <- years_apart(holiday, spacing, tokens, locale),
+         {:ok, bound} <- bound(%{interval: interval}, bounds, from, tokens),
+         {:ok, rule} <- SkyRepeats.in_months({:holiday, holiday, interval, bound}, months) do
+      rule = moved(rule, days_of(bounds.away))
 
       {:ok, {:recurrence, rule, from, stated(begins, bounds) ++ there(holiday, tokens)}}
+    end
+  end
+
+  # `every Christmas except the first two` would have those as well.
+  defp none_left_out(tokens, locale) do
+    if LeftOut.unread?(tokens, locale) do
+      {:error, :not_a_day}
+    else
+      :ok
     end
   end
 
@@ -1024,8 +1139,26 @@ defmodule Reckon.Temporal.Recurrence do
     [token]
   end
 
+  # `primo giugno` is a day and no position.
+  defp part_ordinal(%Token{value: %{day: day, month: _}} = token, day, _first, _rest) do
+    [token]
+  end
+
   defp part_ordinal(token, position, first, rest) do
     [Token.new(:ordinal, position, first), %{token | source: rest}]
+  end
+
+  # The 5 of `le 5 et le 10 à 9h` is a day by the words around it, and the 10 by the hour.
+  defp in_one_list(%Token{kind: :ordinal, value: day, source: source} = token) do
+    if source == "#{day}" do
+      %{token | source: "#{day}th"}
+    else
+      token
+    end
+  end
+
+  defp in_one_list(token) do
+    token
   end
 
   # The word that says how far apart the occurrences fall is spent on that:
@@ -1862,7 +1995,8 @@ defmodule Reckon.Temporal.Recurrence do
   * `rule` is a `t:rule/0`: a map, or `{:holiday, holiday, interval, bound}`
     for a day with a name, whose date no such rule can give. `{:moved, rule, away}`
     has the days of either, each so many days later, `{:several, rules}` those of
-    more than one, and `{:stretch, rule, last}` all from each to another day.
+    more than one, `{:in_months, rule, months}` those in some months, and
+    `{:stretch, rule, last}` all from each to another day.
 
   * `from` is the date to start searching at.
 
@@ -1887,7 +2021,7 @@ defmodule Reckon.Temporal.Recurrence do
   """
   @spec occurrences(rule() | tuple(), Date.t()) :: {:ok, Tempo.t()} | {:error, term()}
   def occurrences(rule, %Date{} = from)
-      when is_tuple(rule) and elem(rule, 0) in [:moved, :several, :stretch] do
+      when is_tuple(rule) and elem(rule, 0) in [:moved, :several, :stretch, :in_months] do
     Occurrences.set(rule, from)
   end
 

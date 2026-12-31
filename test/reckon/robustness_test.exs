@@ -52,8 +52,8 @@ defmodule Reckon.RobustnessTest do
   test "a count of a thousand or more is written in its message" do
     assert_answers([
       {:en, "every day until 2032",
-       "1,831 dates · \u2068Dec 27, 2026, Dec 28, 2026, Dec 29, 2026, Dec 30, 2026\u2069 …"},
-      {:ja, "2032年まで毎日", "2,197件 · \u20682026/12/27, 2026/12/28, 2026/12/29, 2026/12/30\u2069 …"}
+       "1,831 dates · Dec 27, 2026, Dec 28, 2026, Dec 29, 2026, Dec 30, 2026 …"},
+      {:ja, "2032年まで毎日", "2,197件 · 2026/12/27, 2026/12/28, 2026/12/29, 2026/12/30 …"}
     ])
   end
 

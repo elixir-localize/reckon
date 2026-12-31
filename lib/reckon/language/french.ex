@@ -100,6 +100,10 @@ defmodule Reckon.Language.French do
   table(:left_out_until, ~w(jusqu'au jusqu'à jusqu'en))
   table(:left_out_from, ~w(du de))
   table(:left_out_of, ~w(des du de chaque))
+
+  table(:left_out_edges, %{"premiers" => 1, "premières" => 1, "derniers" => -1, "dernières" => -1})
+
+  none(:left_out_both)
   table(:left_out_several, ~w(deux trois quatre))
   table(:left_out_times, ~w(fois))
   table(:shared_month_links, ~w(et ou au))
@@ -108,8 +112,11 @@ defmodule Reckon.Language.French do
   table(:times_of_day_to, ~w(à jusqu'à jusqu’à))
   table(:times_of_day_at_or_to, ~w(à))
   table(:times_of_day_one_end, ~w(jusqu'à jusqu’à))
-  table(:times_of_day_sides, %{before: ~w(avant), after: ~w(après)})
+  table(:times_of_day_sides, %{before: ~w(avant jusqu'à jusqu’à), after: ~w(après)})
+  table(:sky_times_at, ~w(au à l' la le pendant))
   table(:times_of_day_sides_after, %{before: [], after: []})
+  table(:day_hours_until, ~w(jusqu'à jusqu’à))
+  table(:times_of_day_open, [["à", "partir", "de"], ["dès"], ["depuis"]])
   none(:times_of_day_side_of)
   table(:times_of_day_nearly, ~w(juste peu pas))
   table(:times_of_day_of_place, ~w(heure de))
@@ -395,7 +402,7 @@ defmodule Reckon.Language.French do
     article: ~w(le la)
   })
 
-  table(:ages, ["quel âge", "âge si né", "âge si née", "âge de quelqu'un né"])
+  table(:ages, ["quel âge", "âge si né", "âge si née", "âge né", "âge née", "âge de quelqu'un né"])
 
   table(:how_long, %{
     until: [
@@ -482,7 +489,7 @@ defmodule Reckon.Language.French do
 
   none(:speeds)
 
-  table(:never_zones, ~w(est Est))
+  table(:never_zones, ~w(est Est cet Cet art tête))
 
   table(:weekends, ["week-end", "week-ends", "weekend", "weekends"])
 
@@ -649,7 +656,14 @@ defmodule Reckon.Language.French do
 
   table(:phases_last, ~w(dernier dernière précédent précédente))
 
-  table(:phases_around, ~w(prochaine prochain la le l' d' du quand est était en au après de à ?))
+  table(
+    :phases_around,
+    ~w(prochaine prochain première premier la le l' d' du quand est était en au après de à ?)
+  )
+
+  # `full moon after June 5`, and `last full moon before June 5`.
+  table(:phases_from, ~w(après depuis dès partir))
+  table(:phases_before, ~w(avant))
 
   # Reckon.Sky.Side
 
@@ -756,7 +770,9 @@ defmodule Reckon.Language.French do
 
   table(:clock_words_minutes_past, [
     ~r/(?<![\p{L}\p{N}-])(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) (?<way>moins) (?<count>cinq|dix|vingt|vingt[- ]cinq)(?![\p{L}\p{N}-])(?! (?:minutes?|heures?|jours?)(?!\p{L}))/iu,
-    ~r/(?<=à )(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) (?<count>cinq|dix|vingt|vingt[- ]cinq)(?![\p{L}\p{N}-])(?! (?:minutes?|heures?|jours?)(?!\p{L}))/iu
+    ~r/(?<=à )(?<hour>\d{1,2}|\p{L}+)(?: heures?|(?<=\d) ?h) (?<count>cinq|dix|vingt|vingt[- ]cinq)(?![\p{L}\p{N}-])(?! (?:minutes?|heures?|jours?)(?!\p{L}))/iu,
+    # `à 2 heures trente`
+    ~r/(?<=à )(?<hour>\d{1,2})(?: heures?| ?h) (?<count>quinze|trente|trente[- ]cinq|quarante|quarante[- ]cinq|cinquante|cinquante[- ]cinq)(?=\s*(?:$|[,;.!?)–-])| \p{L}{1,3}(?!\p{L})| (?:chaque|tous|toutes|demain|aujourd|hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|dans|pour|avec|sauf|jusqu))/iu
   ])
 
   # `à dix-neuf heures cinq`
@@ -849,7 +865,7 @@ defmodule Reckon.Language.French do
 
   table(:day_parts_parts, [
     {:morning, :morning1, ~w(matin matins)},
-    {:afternoon, :afternoon1, ~w(après-midi après-midis)},
+    {:afternoon, :afternoon1, ~w(après-midi après-midis l'après-midi l’après-midi)},
     {:evening, :evening1, ~w(soir soirs)},
     {:night, :night1, ~w(nuit nuits)}
   ])
@@ -959,6 +975,7 @@ defmodule Reckon.Language.French do
 
   table(:period_ends_stretches, ~w(milieu mi))
 
+  none(:placed_in_period_opens)
   table(:period_ends_contracted, ~w(du))
   table(:period_ends_of, "de")
 
@@ -1001,6 +1018,7 @@ defmodule Reckon.Language.French do
     "décalage entre",
     "différence d'heure entre",
     "différence horaire entre",
+    "différence entre",
     "heures entre"
   ])
 
@@ -1083,7 +1101,7 @@ defmodule Reckon.Language.French do
 
   table(:bare_days_joins, ~w(au et))
 
-  table(:bare_days_hours, ~w(à de entre jusqu'à jusqu’à))
+  table(:bare_days_hours, ~w(à de entre partir dès jusqu'à jusqu’à))
 
   table(:bare_days_asked, ["un", "est-il"])
 
@@ -1103,7 +1121,13 @@ defmodule Reckon.Language.French do
 
   table(:beside_days_sides, %{before: ["avant"], after: ["après"]})
 
-  table(:beside_days_counted_from, ["à partir de", "à partir du", "à compter de", "à compter du"])
+  table(:beside_days_counted_from, [
+    "dès",
+    "à partir de",
+    "à partir du",
+    "à compter de",
+    "à compter du"
+  ])
 
   table(:beside_days_articles, "le")
 
@@ -1137,7 +1161,7 @@ defmodule Reckon.Language.French do
 
   # Reckon.Tokenizer.EverydayUnits
 
-  table(:every_other, %{ones: ["un", "1", "chaque"], out_of: ["sur"], every: "chaque"})
+  table(:every_other, %{ones: ["un", "une", "1", "chaque"], out_of: ["sur"], every: "chaque"})
   table(:everyday_units_for, ~w(pendant durant))
 
   table(:everyday_units_asking, [["font", "combien", "de"], ["fait", "combien", "de"], ["=", "?"]])
@@ -1149,29 +1173,234 @@ defmodule Reckon.Language.French do
 
   # Reckon.Tokenizer.WeekHours
 
+  table(:week_hours_of, ~w(d'ouverture d’ouverture bureau visite réception))
+
   table(:week_hours, %{
     days:
       ~r/(?<![\p{L}\p{N}])(?:tous les jours |chaque jour |chaque )?(?:du |de )?(\p{L}+)\.?(?: ?[-–—] ?| au | à )(\p{L}+)\.?(?!\p{L})/iu,
     hours:
-      ~r/^,? (?:de |entre |à |avant |après )?\d{1,2}(?::\d\d| ?h(?!\p{L})| ?(?:[-–—]|à|et) ?\d)/iu,
+      ~r/^,? (?:de |entre |à |avant |après )?\d{1,2}(?::\d\d| ?h(?:eures?)?(?!\p{L})| ?(?:[-–—]|à|et) ?\d)/iu,
+    # `Tuesday and Thursday 6-7pm`
+    list:
+      ~r/(?<![\p{L}\p{N}\-–])(?:le )?(?:lun(?:di)?|mar(?:di)?|mer(?:credi)?|jeu(?:di)?|ven(?:dredi)?|sam(?:edi)?|dim(?:anche)?)\.?(?:(?:, ?(?:le )?| et (?:le )?| ?& ?|\/)(?:lun(?:di)?|mar(?:di)?|mer(?:credi)?|jeu(?:di)?|ven(?:dredi)?|sam(?:edi)?|dim(?:anche)?)(?!\p{L})\.?)+(?!(?<=vendredi) 13 à )(?!(?<=ven) 13 à )(?=,? (?:(?:de )?\d{1,2}(?::\d\d| ?h(?: ?\d\d)?)?(?: ?[-–—] ?| à )\d{1,2}(?::\d\d| ?h(?: ?\d\d)?(?!\p{L}))|(?:de )?\d{1,2}(?: ?[-–—] ?| à )\d{1,2}(?=\s*(?:$|[.,;!?]))|entre \d{1,2}(?::\d\d| ?h(?: ?\d\d)?(?!\p{L})) et \d{1,2}(?::\d\d| ?h(?: ?\d\d)?(?!\p{L}))))/iu,
+    name: ~r/\p{L}+/u,
+    also: " et ",
     names: ~w(lundi mardi mercredi jeudi vendredi samedi dimanche),
     every: "chaque ",
     to: " au ",
     until: " à "
   })
 
+  # Reckon.Tokenizer.LeadingWords
+
+  none(:genitive_periods)
+
+  table(:leading_subjects, ~w(réunion rendez-vous magasin))
+
+  # Reckon.Tokenizer.ShortNames
+
+  table(:short_names, [
+    # `between nine & half past five`
+    {~r/(?<!\p{L})entre [\p{L}\d:]+(?: [\p{L}\d:]+){0,3} \K&(?= )/iu, %{"&" => "et"}},
+    # A day at the end, after its hour: `16:30 mar`
+    {~r/\d ?h(?: ?\d\d)? \K(?:lun|mar|mer|jeu|ven|sam|dim)(?=\s*(?:$|[,;!?]))/iu,
+     %{
+       "lun" => "lundi",
+       "mar" => "mardi",
+       "mer" => "mercredi",
+       "jeu" => "jeudi",
+       "ven" => "vendredi",
+       "sam" => "samedi",
+       "dim" => "dimanche"
+     }},
+    # `le lun.`
+    {~r/(?<![\p{L}\p{N}\-–])(?:lun|mar|mer|jeu|ven|sam|dim)\.(?=[ ,\/&-]|$)/iu,
+     %{
+       "lun" => "lundi",
+       "mar" => "mardi",
+       "mer" => "mercredi",
+       "jeu" => "jeudi",
+       "ven" => "vendredi",
+       "sam" => "samedi",
+       "dim" => "dimanche"
+     }},
+    # `lun, mer et ven`, `lun 9h` and `sam et dim 10h`. `Sam 8h` may be a name.
+    {~r/(?<![\p{L}\p{N}\-–])(?:[Ll]un|[Mm]ar|[Mm]er|[Jj]eu|[Vv]en|[Dd]im|sam)(?=(?:, ?| et | ?& ?|\/)(?:lun|mar|mer|jeu|ven|sam|dim)(?!\p{L})| (?:à |de |entre )?\d{1,2}(?: ?h(?!\p{L})|h\d\d|:\d\d)(?!\p{L}))|(?:(?<=(?:lun|mar|mer|jeu|ven|sam|dim) et )|(?<=(?:lun|mar|mer|jeu|ven|sam|dim)\/)|(?<=(?:lun|mar|mer|jeu|ven|sam|dim), ))(?:lun|mar|mer|jeu|ven|sam|dim)(?!\p{L})/u,
+     %{
+       "lun" => "lundi",
+       "mar" => "mardi",
+       "mer" => "mercredi",
+       "jeu" => "jeudi",
+       "ven" => "vendredi",
+       "sam" => "samedi",
+       "dim" => "dimanche"
+     }},
+    # `5 déc.`
+    {~r/(?<![\p{L}\p{N}\-–])(?:(?:janv|févr|avr|juil|oct|nov|déc)(?:\.|(?!\p{L}))|sept(?:\.|(?= \d{4}(?!\d)))|(?<=\d )sept(?!\p{L})(?! (?:fois|heures?|jours?|semaines?|mois|ans?|minutes?)))/iu,
+     %{
+       "janv" => "janvier",
+       "févr" => "février",
+       "avr" => "avril",
+       "juil" => "juillet",
+       "sept" => "septembre",
+       "oct" => "octobre",
+       "nov" => "novembre",
+       "déc" => "décembre"
+     }}
+  ])
+
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    # `les lundis & mercredis`
+    {~r/(?<=dis|manches) ?& ?(?=(?:les )?(?:lun|mar|mercre|jeu|vendre|same)dis?(?!\p{L})|(?:les )?dimanches?(?!\p{L}))/iu,
+     " et "},
+    # `à rendre dans 5 jours`
+    {~r/(?<!\p{L})à (?:rendre|payer|livrer|faire|finir|terminer|remettre) (?=dans (?:\d+|\p{L}+(?:-\p{L}+)*) (?:minute|heure|jour|semaine|mois|ans?(?!\p{L})))/iu,
+     ""},
+    # `5 & 6 juin`
+    {~r/(?<![\d.,])\d{1,2}(?:er)?\K ?& ?(?=\d{1,2} (?:janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc))/iu,
+     " et "},
+    # `vendredi il y a 3 semaines`
+    {~r/(?<!\p{L})(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche),? il y a (\d+|une|deux|trois|quatre) (semaines?)(?!\p{L})/iu,
+     "\\2 \\3 avant \\1"},
+    # `tous les vendredis 13` is each that is both.
+    {~r/(?<!\p{L})(?:tous )?les (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)s (?=\d{1,2}(?![\d:.,]| ?(?:h|heures?|[-–—€%$]|à \d|janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)))/iu,
+     "chaque \\1 "},
+    # `lundis de janvier 2027`, `yoga mardis à 9h`
+    {~r/^\s*(?:(?!(?:les?|tous|toutes|des|aux|ces|mes|nos|sauf|certains|premiers|derniers|deux|trois|quatre|chaque|et|\p{L}+s)(?!\p{L}))\p{L}+ )?\K(lundis|mardis|mercredis|jeudis|vendredis|samedis|dimanches)(?!\p{L}|-)/iu,
+     "les \\1"},
+    # `vers 17h` is about that time, and no 17 hours from now.
+    {~r/(?<!\p{L})vers (?=\d{1,2} ?h(?: ?\d\d)?(?!\p{L}))/iu, "à "},
+    # `yoga quotidien 7h`
+    {~r/(?<!\p{L})quotidien(?:ne)?\K (?=\d{1,2} ?h(?: ?\d\d)?\s*$)/iu, " à "},
+    # `weekend 9-17`
+    {~r/^\s*(?:(?!(?:ce|le|chaque|les|un|du|au|dernier|prochain)(?!\p{L}))\p{L}+ )?\K(?:les? )?(?:week-?ends?)(?= (?:de )?\d{1,2}(?::\d\d|h|h\d\d)?(?: ?[-–—] ?| (?:à) )\d)/iu,
+     "chaque week-end"},
+    {~r/^\s*(?:(?!(?:ce|le|chaque|les|un|du|au|dernier|prochain)(?!\p{L}))\p{L}+ )?\K(?:jours ouvr(?:ables|és))(?= (?:de )?\d{1,2}(?::\d\d|h|h\d\d)?(?: ?[-–—] ?| (?:à) )\d)/iu,
+     "en semaine"},
+    # `à 11h tous les soirs`
+    {~r/^\s*(?:à )?(\d{1,2} ?h(?: ?\d\d)?|\d{1,2}:\d\d) ((?:tous les|toutes les|chaque) (?:matin|après-midi|soir|nuit)s?)(?!\p{L})/iu,
+     "\\2 à \\1"},
+    # `lunch 12-1`, which is no difference
+    {~r/^\s*(?:dîner|déjeuner|brunch|petit-déjeuner|fête|réunion|rendez-vous|cours|apéro) (?:de )?((?:[01]?\d|2[0-4]))(?: ?[-–—] ?| à )((?:[01]?\d|2[0-4]))(?=\s*(?:$|[;!?]|[,.](?!\d))| (?:avec|au|chez|et) )/iu,
+     "de \\1h à \\+2h"},
+    # `2 pills twice a day` is four of them.
+    {~r/^\s*(?:\p{L}+ )?[$€£]?\d[\d.,]*(?: ?(?!et )[\p{L}€$£]+){0,2}\K (\d{1,2}|deux|trois|quatre|cinq|six|une) fois (?=(?:par (?:jour|semaine|mois|an))(?!\p{L}))/iu,
+     " * \\1 "},
+    # `8h ce soir` and `sept heures et demie demain soir`
+    {~r/^\s*(?:(?:dîner|déjeuner|brunch|fête|réunion|apéro|soirée) )?\K(?=(?:\d{1,2} ?h(?: ?\d\d)?|(?:\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze) heures?(?: et (?:demie?|quart)| moins le quart)?) (?:ce (?:matin|soir)|cet après-midi|(?:demain|hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) (?:matin|après-midi|soir))(?!\p{L}))/iu,
+     "à "},
+    # `sept heures et demie demain`
+    {~r/^\s*\K(?=(?:\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze) heures?(?: et (?:demie?|quart)| moins le quart) (?:aujourd['’]hui|demain|hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s*$)/iu,
+     "à "},
+    # `sept heures et demie chaque lundi`
+    {~r/^\s*\K(?=(?:\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|dix-sept|dix-huit|dix-neuf|vingt|vingt et une|vingt-deux|vingt-trois) heures?(?: et (?:demie|quart)| moins le quart| trente| quinze) (?:chaque|tous les|toutes les) )/iu,
+     "à "},
+    # `à partager entre 4 personnes`
+    {~r/(?<!\p{L})(?:à partager|partagés?|à diviser) (?:entre|en|par) (?=\d|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)/iu,
+     "divisé par "},
+    # `300 rpm` and `24 fps`
+    {~r/(?<=\d) ?(?:bpm|rpm)(?![\p{L}\d])/iu, "/min"},
+    {~r/(?<=\d) ?fps(?![\p{L}\d])/iu, "/s"},
+    # `le 5 et 10 à 9h`
+    {~r/(?<!\p{L})le \d{1,2} et \K(?=\d{1,2} à \d)/iu, "le "},
+    # `samedi 9h–12h` and `samedi 9h - 12h`
+    {~r/(?<!\p{L})(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|week-end|(?:lun|mar|mer|jeu|ven|sam|dim)\.?)s?,? \d{1,2} ?h(?:[0-5]\d)?\K ?[-–—] ?(?=\d{1,2} ?h(?!\p{L}))/iu,
+     " à "},
+    # `table pour 2 vendredi`
+    {~r/^\s*(?:\p{L}+ )?(?:dîner|déjeuner|brunch|fête|table|réservation|chambre|soirée|repas|apéro)\K (?:pour|de) (?:\d{1,2}|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|vingt)(?=,? (?:le|à(?! \d{1,2}\s*(?:$|avec|et))|ce|dès|aujourd'hui|demain|après-demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?!\p{L}))/iu,
+     ""},
+    # `entre 9 et 17h`
+    {~r/(?<!\p{L})entre (\d{1,2}) et (?=\d{1,2} ?(?:h|heures)(?!\p{L}))/iu, "de \\1h à "},
+    # `coût annuel de 9,99 €/mois`
+    {~r/^\s*(?:\p{L}+ ){0,2}(?:annuel(?:le)?s?) [^\d\n]*\d[\d.,]*\s*(?:euros?|dollars?|€|[$]|£|[A-Z]{3})?\s*(?:[\/]|par )(?:mois|semaine|jour|trimestre)\K\s*$/iu,
+     " par an"},
+    {~r/^\s*(?:\p{L}+ ){0,2}(?:mensuel(?:le)?s?) [^\d\n]*\d[\d.,]*\s*(?:euros?|dollars?|€|[$]|£|[A-Z]{3})?\s*(?:[\/]|par )(?:an|année|semaine|jour|trimestre)\K\s*$/iu,
+     " par mois"},
+    {~r/^\s*(?:\p{L}+ ){0,2}(?:hebdomadaires?) [^\d\n]*\d[\d.,]*\s*(?:euros?|dollars?|€|[$]|£|[A-Z]{3})?\s*(?:[\/]|par )(?:an|année|mois|jour|trimestre)\K\s*$/iu,
+     " par semaine"},
+    # `heures d'ouverture lun-ven 9h-17h`, which are no length.
+    {~r/(?<!\p{L})(?<!\d )heures (?:d['’]|de )(?=(?:ouverture|bureau|visite|réception)(?!\p{L}))/iu,
+     ""},
+    # `Monday/Wednesday`, with the names in full by now.
+    {~r/(?<=lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\/(?=(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?!\p{L}))/iu,
+     ", "},
+    # `7h30 tous les lundis`, as `9h tous les lundis` is at nine.
+    {~r/(?:^|,)\s*\K(\d{1,2}) ?h ?(\d\d)(?= (?:tous|toutes|chaque|un \p{L}+ sur|les \d|ouvert[es]*|fermé[es]*|pleines lunes|nouvelles lunes|réunion (?:mensuelle|hebdomadaire|quotidienne)|mensuellement|du (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)|(?:le )?(?:premier|dernier|\d{1,2} de chaque))(?!\p{L}))/iu,
+     "\\1:\\2"},
+    # `14h pendant 90 minutes`
+    {~r/^(?:à )?(\d{1,2}) ?h(?= (?:pendant|durant) \d)/iu, "à \\1:00"},
+    # `Noël 7h`
+    {~r/(?<!\p{L})(?:Noël|Pâques|Pentecôte|Toussaint|Ascension|Halloween|jour de l['’]An)\K (?=\d{1,2} ?h(?: ?\d\d)?\s*(?:$|[,;!?]))/iu,
+     " à "},
+    {~r/^\s*\K(?=\d{1,2} ?h(?: ?\d\d)? (?:Noël|Pâques)(?!\p{L}))/iu, "à "},
+    # `7h30 le 5 juin` and `vendredi prochain 7h30`, where `7h30` alone is how long.
+    {~r/(?<![\p{L}\p{N}.,:])(\d{1,2}) ?h ?(\d\d)(?= (?:le )?(?:\d{1,2}|1er) (?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L}))/iu,
+     "\\1:\\2"},
+    {~r/(?<!\p{L})(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) (?:prochain|dernier) \K(\d{1,2}) ?h ?(\d\d)(?!\d)/iu,
+     "\\1:\\2"},
+    {~r/(?<!\p{L})(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) (?:prochain|dernier) \K(\d{1,2}) ?h(?=\s*$)/iu,
+     "\\1:00"},
+    # The hour of `every Monday at nine 3 times`, apart from what ends the repeat.
+    {~r/(?<!\p{L})(?:à|et|avant|après|de) (?:une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|et(?= une)|heures?)(?:[ -](?:une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|et(?= une)|heures?))*(?<! )\K (?=(?:\d{1,3} (?:fois|x)|sauf|excepté|hormis|du|dès|jusqu['’]|pendant|durant|en|au \d|à partir)(?!\p{L}))/iu,
+     ", "},
+    # `à partir du 5 juin`, whose `à` would be one of two times.
+    {~r/(?<!\p{L})à (?:partir|compter) du (?=\d{1,2}(?:er)? \p{L})/iu, "dès "},
+    # `17h quotidien` is at that hour every day.
+    {~r/(?<![\p{L}\p{N}])(\d{1,2} ?h(?:\d\d)?) quotidien(?:nement)?(?!\p{L})/iu,
+     "tous les jours à \\1"},
+    # `lundi à 9h le soir` is nine at night.
+    {~r/(?<![\p{L}\p{N}])(?:\d{1,2} ?h(?:\d\d)?|\d{1,2}:\d\d|\d{1,2} heures?) \K(?:le soir|en soirée|dans la soirée)(?!\p{L})/iu,
+     "du soir"},
+    {~r/(?<![\p{L}\p{N}])(?:\d{1,2} ?h(?:\d\d)?|\d{1,2}:\d\d|\d{1,2} heures?) \K(?:le matin|en matinée|dans la matinée)(?!\p{L})/iu,
+     "du matin"},
+    {~r/(?<![\p{L}\p{N}])(?:\d{1,2} ?h(?:\d\d)?|\d{1,2}:\d\d|\d{1,2} heures?) \K(?:dans )?(?=l['’]après-midi(?!\p{L}))/iu,
+     "de "},
+    # `en fin d'après-midi` is a part of the afternoon.
+    {~r/(?<!\p{L})en (?:fin|début) d['’](?=après-midi(?!\p{L}))/iu, "l'"},
+    {~r/(?<!\p{L})en (?:fin|début) de soirée(?!\p{L})/iu, "le soir"},
+    {~r/(?<!\p{L})en (?:fin|début) de matinée(?!\p{L})/iu, "le matin"},
+    # `lundi dans l'après-midi`, `demain en soirée`
+    {~r/(?<!\p{L})dans (?=l['’]après-midi(?!\p{L}))/iu, ""},
+    {~r/(?<!\p{L})(?:en|dans la) soirée(?!\p{L})/iu, "le soir"},
+    {~r/(?<!\p{L})(?:en|dans la) matinée(?!\p{L})/iu, "le matin"},
+    # `trois heures et quart de l'après-midi`, whose hours are counted as those of the evening.
+    {~r/(?<!\p{L})heures? (?:et (?:demie?|quart)|moins (?:le )?\p{L}+) \Kde l['’]après-midi(?!\p{L})/iu,
+     "du soir"},
+    # `neuf heures et demie du soir` is no nine hours and a half.
+    {~r/(?<!\p{L})(?<!à )(?=(?:\p{L}+|\d{1,2}) heures? et demie (?:du matin|du soir|de l['’]après-midi)(?!\p{L}))/iu,
+     "à "},
+    # `tous les derniers vendredis` is every last one.
+    {~r/(?<!\p{L})tous les derniers (?=(?:lun|mar|mercre|jeu|vendre|same)dis(?!\p{L}))/iu,
+     "chaque dernier "},
+    {~r/(?<!\p{L})tous les derniers (?=dimanches(?!\p{L}))/iu, "chaque dernier "},
+    # `chaque dernier vendredi de l'année`, whose article is in the word for the year.
+    {~r/(?<!\p{L})chaque (\p{L}+ \p{L}+(?: \p{L}+)?) de l['’]année(?!\p{L})/iu,
+     "\\1 de chaque année"},
+    # `6h30 en semaine` is of every working day.
+    {~r/(?:à )?(?<![\p{L}\p{N}])(\d{1,2}h(?:\d\d)?|\d{1,2}:\d\d) en semaine(?=\s*$|,| (?:jusqu|à partir|dès|sauf|pendant|\d+ fois|en \p{L}))/iu,
+     "en semaine à \\1"},
+    # `dernière pleine lune de l'année`
+    {~r/(?:lune|quartier|solstice|équinoxe)s?(?: d['’]\p{L}+)? de \Kl['’]année(?!\p{L})/iu,
+     "cette année"},
+    # `9h tous les lundis`, which is not nine hours.
+    {~r/(?:^|,)\s*\K(?=\d{1,2}h,? (?:tous les|toutes les|chaque|du (?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))(?!\p{L}))/iu,
+     "à "},
+    # `à partir de 9h15`, which is not from so long.
+    {~r/(?<!\p{L})à partir de \K(\d{1,2}) ?h ?(\d\d)(?!\d)/iu, "\\1:\\2"},
+    {~r/(?<!\p{L})à partir de \K(\d{1,2}) ?h et demie?(?!\p{L})/iu, "\\1:30"},
+    {~r/(?<!\p{L})à partir de \K(\d{1,2}) ?h(?! ?\d\d?(?!\d| fois)|\p{L}| (?:et (?:demi|quart)|moins|par|de) ?|\/)/iu,
+     "\\1:00"},
     # `à une heure trente`
     {~r/(?<!\p{L})à \Kune heure(?= (?:\d|dix|quinze|vingt|trente|quarante|cinquante)(?!\p{L}))/iu,
      "1 heure"},
-    {~r/(?<!\p{L})(?:fermée?|ouverte?)s? \Kle week-end(?! ?\d|\p{L}| proch| derni)/iu,
+    {~r/(?<!\p{L})(?:fermée?|ouverte?)s? \Kle week-end(?! ?\d(?!\d* (?:fois|x)(?!\p{L})|\d?(?: ?h(?!\p{L})|:\d| à \d| ?[-–] ?\d))|\p{L}| proch| derni)/iu,
      "les week-ends"},
     # `fermé le lundi` is every Monday.
-    {~r/(?<!\p{L})(?:fermée?|ouverte?)s? \Kle (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) et le (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?! ?\d|\p{L}| proch| derni)/iu,
+    {~r/(?<!\p{L})(?:fermée?|ouverte?)s? \Kle (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) et le (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?! ?\d(?!\d* (?:fois|x)(?!\p{L})|\d?(?: ?h(?!\p{L})|:\d| à \d| ?[-–] ?\d))|\p{L}| proch| derni)/iu,
      "les \\1s et les \\2s"},
-    {~r/(?<!\p{L})(?:fermée?|ouverte?)s? \Kle (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?! ?\d|\p{L}| proch| derni| et le)/iu,
+    {~r/(?<!\p{L})(?:fermée?|ouverte?)s? \Kle (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?! ?\d(?!\d* (?:fois|x)(?!\p{L})|\d?(?: ?h(?!\p{L})|:\d| à \d| ?[-–] ?\d))|\p{L}| proch| derni| et le)/iu,
      "les \\1s"},
     {~r/(?<!\p{L})midi (?:solaire|vrai)(?!\p{L})/iu, "culmination du soleil"},
     # `heure d'Athènes`
@@ -1242,7 +1471,7 @@ defmodule Reckon.Language.French do
     :holiday_names_follows,
     ~w(ou dernier dernière prochain prochaine cet cette est en de et à tombe était pendant chaque tous un sur
         matin après-midi soir nuit au dans
-        jusqu'en jusqu’en jusqu'au jusqu’au jusqu'à jusqu’à durant pour dès depuis entre)
+        jusqu'en jusqu’en jusqu'au jusqu’au jusqu'à jusqu’à durant pour dès depuis entre moins plus dans l'après-midi l’après-midi)
   )
 
   # Reckon.Tokenizer.Moments
@@ -1267,7 +1496,7 @@ defmodule Reckon.Language.French do
 
   table(
     :month_day_spans_spans,
-    ~r/^\s*(?:tous les mois|chaque mois)(?<span> du (?<first>\d{1,2})(?:er)? au (?<last>\d{1,2}))(?=[\s.?!]*$)/iu
+    ~r/(?<!\p{L})(?:tous les mois|chaque mois)(?<span> du (?<first>\d{1,2})(?:er)? au (?<last>\d{1,2}))(?!\d)/iu
   )
 
   # Reckon.Tokenizer.OperatorWords
@@ -1539,6 +1768,21 @@ defmodule Reckon.Language.French do
   table(:written_ordinals_suffixes, ~w(e ème eme nd nde))
   none(:written_ordinals_tens)
 
+  table(:written_ordinals_of_a_date, [
+    # `du premier au trois juillet`
+    {~r/(?<!\p{L})(?:du|le) (?<day>(?<ordinal>premier))(?= (?:au|jusqu['’]au) (?:\p{L}+(?:-\p{L}+)?|\d{1,2}) (?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L}))/iu,
+     "er"},
+    {~r/(?<!\p{L})(?:du|le) (?:premier|1er) (?:au|jusqu['’]au) (?<day>(?<ordinal>\p{L}+(?:-\p{L}+)?))(?= (?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L}))/iu,
+     ""},
+    {~r/(?<!\p{L})(?:chaque|tous les) (?<day>(?<ordinal>premier))s? (?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L})/iu,
+     "er"},
+    # `le quinze de chaque mois` and `chaque cinq juin`
+    {~r/(?<!\p{L})(?<!sauf )(?<!excepté )(?<!hormis )(?:le|les|du|au) (?<day>(?<ordinal>\p{L}+(?:[- ](?:et[- ])?(?:un|une|\p{L}{2,5}))?))(?= (?:de chaque|du) mois(?!\p{L}))/iu,
+     ""},
+    {~r/(?<!\p{L})(?:chaque|tous les) (?<day>(?<ordinal>\p{L}+(?:[- ](?:et[- ])?(?:un|\p{L}{2,5}))?))(?= (?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L}))/iu,
+     ""}
+  ])
+
   # The suffixes of a number that has its own.
   table(:written_ordinals_of_number, %{1 => ~w(er re ère)})
 
@@ -1549,7 +1793,7 @@ defmodule Reckon.Language.French do
   table(:month_day_spans_written, {" le ", %{}, "", " et le "})
 
   # The word before an hour that follows a day, `vendredi 13 à 9h`.
-  table(:weekday_on_day_at, ~w(à))
+  table(:weekday_on_day_at, ~w(à jusqu'à jusqu’à))
   none(:weekday_on_day_articles)
 
   # The units that Reckon has and CLDR has not, as an amount of each is written.
@@ -1580,8 +1824,6 @@ defmodule Reckon.Language.French do
   none(:year_days_until_after)
 
   none(:times_of_day_until_after)
-
-  none(:times_of_day_one_end_after)
 
   none(:unread_ends)
 
@@ -1637,6 +1879,7 @@ defmodule Reckon.Language.French do
 
   none(:times_there_from)
 
+  table(:unread_periods_days, ["jours fériés"])
   none(:unread_periods_every_day)
 
   none(:wages_every)
@@ -1684,6 +1927,11 @@ defmodule Reckon.Language.French do
   none(:asked_units_counters)
 
   none(:asked_units_hours)
+
+  table(
+    :holiday_names_traditions,
+    ~r/^(?:chinois|lunaire|juif|juive|islamique|musulman|hégirien|persan|iranien|hindou|thaï|tibétain|vietnamien|coréen|éthiopien|orthodoxe|grec|grecque|russe|serbe|ukrainien|copte|arménien|julien|américain|canadien|britannique|anglais|belge|suisse|québécois|mexicain|indien|berbère)(?:n?e)?s?$/iu
+  )
 
   none(:holiday_names_no_noun)
 
@@ -1850,6 +2098,29 @@ defmodule Reckon.Language.French do
   none(:kinds_weekday_articles)
 
   table(:left_out_in, ~w(en))
+  none(:ago)
+
+  # Reckon.Tokenizer.ClockDays
+
+  table(:clock_days, %{
+    at: " à ",
+    amounts: %{"quart" => 15, "demi" => 30, "demie" => 30},
+    bare?: false,
+    turned: nil,
+    # `- 1 heure` is an hour less.
+    ends:
+      ~r/(?<!\p{L})(?:à|et|jusqu['’]à|[-–—](?! [\p{L}\d]+ heures?(?!\p{L})))\s+\K(?<hour>\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?: ?h| heures?)?(?![\p{L}\p{N}:.-]| ?[%$€£¥]| ?(?:h |heures? )?(?:du (?:matin|soir)|de l['’]après-midi)(?!\p{L})| (?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L}))/iu,
+    starts:
+      ~r/(?:^\s*|(?<!\p{L})(?:(?:de|entre) |(?:demain|hier|aujourd['’]hui),? |(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche),? (?!\d{1,2} (?!h))))\K(?<hour>\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?: ?h| heures?)?(?= (?:à|et|jusqu['’]à) )/iu,
+    ranges: [
+      ~r/(?<!\p{L})(?:de|entre|à|et|jusqu['’]à|[-–—])\s+\K(?<hour>\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?: ?h| heures?)(?: et (?:un |le )?| (?<way>moins) (?:le )?| )(?<amount>quart|demie?|cinq|dix|vingt(?:-cinq)?)(?![\p{L}\p{N}:.-]| ?%| ?h(?:eures?)?(?!\p{L}))/iu,
+      ~r/(?<![\p{L}\p{N}:.,\/-])(?<hour>\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?: ?h| heures?)(?: et (?:un |le )?| (?<way>moins) (?:le )?| )(?<amount>quart|demie?|cinq|dix|vingt(?:-cinq)?)(?= ?(?:à|et|jusqu['’]à|[-–—])(?!\p{L}))/iu
+    ],
+    patterns: [
+      ~r/(?<![\p{L}\p{N}:.,\/-])(?<!\d |h |heures |heure |demie |quart |midi |à |et |jusqu |[-–—] )(?<!\bde une |\bde deux |\bde trois |\bde quatre |\bde cinq |\bde six |\bde sept |\bde huit |\bde neuf |\bde dix |\bde onze |\bde douze )(?:à )?(?<hour>\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?: ?h| heures?)(?: et (?:un |le )?| (?<way>moins) (?:le )?| )(?<amount>quart|demie?|cinq|dix|vingt(?:-cinq)?|5|10|20|25),? (?:(?<!['’])à (?=Noël|Pâques))?(?<day>Noël|Pâques|(?:le )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?:(?:, | et )(?:le )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))+|(?:le )?(?:(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: prochain| dernier)?(?: (?:matin|midi|après-midi|soir))?|(?:\d{1,2}|1er) (?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?: 20\d\d)?)|(?:aujourd[\'’]hui|demain|après-demain|hier)(?: (?:matin|midi|après-midi|soir))?|ce (?:matin|soir)|cet après-midi)(?=\s*(?:$|[,;.!?)])| (?:pendant|pour|avec|chez)(?!\p{L}))/iu,
+      ~r/(?<![\p{L}\p{N}:.,\/-])(?:(?<!['’])à (?=Noël|Pâques))?(?<day>Noël|Pâques|(?:le )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?:(?:, | et )(?:le )?(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche))+|(?:le )?(?:(?:lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?: prochain| dernier)?(?: (?:matin|midi|après-midi|soir))?|(?:\d{1,2}|1er) (?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?: 20\d\d)?)|(?:aujourd[\'’]hui|demain|après-demain|hier)(?: (?:matin|midi|après-midi|soir))?|ce (?:matin|soir)|cet après-midi),? (?:à )?(?<hour>\d{1,2}|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?: ?h| heures?)(?: et (?:un |le )?| (?<way>moins) (?:le )?| )(?<amount>quart|demie?|cinq|dix|vingt(?:-cinq)?|5|10|20|25)(?![\p{L}\p{N}:.-]| ?%| (?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L}))/iu
+    ]
+  })
 
   table(:times_of_day_from_hour, ~w(de dès depuis))
 
@@ -1895,6 +2166,7 @@ defmodule Reckon.Language.French do
 
   table(:spelled_sign, ~w(moins))
 
+  table(:spelled_before_also_words, ~w(à de le au du les entre et))
   table(:spelled_also_words, ~w(neuf))
 
   table(:spelled_into, ~w(en))

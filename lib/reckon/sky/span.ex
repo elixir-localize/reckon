@@ -10,7 +10,7 @@ defmodule Reckon.Sky.Span do
   import Reckon.Language, only: [trait?: 2]
 
   alias Reckon.{Language, Locales, Token}
-  alias Reckon.Sky.{Beside, GoldenHour, Phases, Side}
+  alias Reckon.Sky.{Beside, GoldenHour, Phases, Place, Side}
   alias Reckon.Tree.Build
 
   @rises_and_sets [:sunrise, :sunset, :moonrise, :moonset, :solar_noon | GoldenHour.events()]
@@ -39,11 +39,25 @@ defmodule Reckon.Sky.Span do
 
   @doc false
   # The line with the clock or the unit its answer is wanted on taken off its end.
-  @spec wanted([Token.t()]) :: {[Token.t()], tuple()} | nil
-  def wanted(tokens) do
+  @spec wanted([Token.t()], Locales.tag()) :: {[Token.t()], tuple()} | nil
+  def wanted(tokens, locale) do
     reversed = Enum.reverse(tokens)
 
-    in_unit(reversed) || on_clock(reversed)
+    if at_its_code?(reversed, locale) do
+      in_unit(reversed)
+    else
+      in_unit(reversed) || on_clock(reversed)
+    end
+  end
+
+  # `sunset in JFK` is at the airport, and `sunset in Berlin in JFK` on its clock.
+  defp at_its_code?([%Token{kind: :zone, source: name} | rest], locale) do
+    name =~ @clock_name and not Enum.any?(rest, &(&1.kind == :zone)) and
+      not match?({:unknown, _name}, Place.named(name, locale, nil))
+  end
+
+  defp at_its_code?(_tokens, _locale) do
+    false
   end
 
   # `東京の昼の長さを分で`, and `day length in Berlin in minutes`

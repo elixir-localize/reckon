@@ -7,12 +7,14 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # day after.
   #
   # Two times with `to` between them are the hours from one to the other, and any
-  # others are times of their own. `before noon` is from midnight until then, and `after
-  # 5pm` is from then until midnight: a day has a beginning and an end of its own. A time
-  # on another clock has its days there too.
+  # others are times of their own. `before noon` and `until noon` are from midnight until
+  # then, and `after 5pm` and `from 5pm` are from then until midnight: a day has a beginning
+  # and an end of its own, and so has a part of it, `every morning before 9am`. A time on
+  # another clock has its days there too.
 
   alias Reckon.{Language, Locales, Token}
-  alias Reckon.Temporal.Recurrence.{DayParts, Lasting}
+  alias Reckon.Temporal.Recurrence.{Bounds, DayParts, Lasting, LeftOut}
+  alias Reckon.Tokenizer.AfternoonHours
 
   @from_hour Language.words(:times_of_day_from_hour)
 
@@ -30,17 +32,20 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # What joins one time to the next.
   @links Language.words(:distance_joining) ++ ~w(, & 、)
 
-  # A time with one of these has one end, `every Monday until 6pm`.
+  # A time with one of these has one end, `every Monday to 6pm`.
   @one_end Language.words(:times_of_day_one_end)
-  @one_end_after Language.words(:times_of_day_one_end_after)
 
   # The first and the last moment of a day, as `midnight` is written on either side.
   @midnight {0, 0, 0}
+  @next_midnight {24, 0, 0}
 
   @morning ~r/a\.?\s?m\.?$/iu
   @afternoon ~r/p\.?\s?m\.?$/iu
 
   @time [:hour, :minute, :second, :end_of_day]
+
+  # What a repeat goes on for.
+  @lengths ~w(day week month year)
 
   # Kept as they are by a day that loses its time.
   @on_its_own [:calendar]
@@ -51,6 +56,9 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # The 9 of `Montag 9 bis 12 und 14 bis 17 Uhr`.
   @day_and_hour ~r/^(.*\p{L})\s(\d{1,2})$/u
 
+  # The 13 of `every Friday 13 until 9:00` is always the day.
+  @friday_the_13th {5, 13}
+
   # Between a time and the place whose clock it is on, `18h heure de Sydney`.
   @of_place Language.words(:times_of_day_of_place)
 
@@ -59,14 +67,18 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
           at: [time()],
           during: [{time(), time()}],
           part: [DayParts.part()],
-          zone: String.t()
+          zone: String.t(),
+          open: time(),
+          sided: true
         ]
 
   @doc false
-  # The line without its times. A time that joins no other is refused, and so is one
-  # with a single end unless `ends` allows it. The end of the day is the other one but where
-  # both are to be `:stated`.
-  @spec split([Token.t()], Locales.tag(), :both_ends | :stated | :one_end) ::
+  # The line without its times. A time that joins no other is refused. One with a single end
+  # has the end of the day for the other, but where a `:one_end` is an end of the repeat. A
+  # line about `:one_day` is told which of its hours are `:sided`.
+  #
+  # `every Monday from 9am` is `:open`, since a length may come after it.
+  @spec split([Token.t()], Locales.tag(), :both_ends | :one_day | :one_end) ::
           {:ok, [Token.t()], said()} | {:error, term()}
   def split(tokens, locale, ends \\ :both_ends) do
     case Enum.find(tokens, &two_numbers?/1) do
@@ -78,6 +90,8 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   defp split_apart(tokens, locale, ends) do
     tokens =
       tokens
+      |> clock_marks(Language.get(:clock_marks, Locales.language(locale)))
+      |> time_first(locale, ends)
       |> day_and_hour(locale)
       |> hours_from()
       |> Enum.flat_map(&parted/1)
@@ -86,25 +100,74 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     context = %{locale: locale, part?: match?([_ | _], parts), ends: ends}
     {before, items, rest} = listed(tokens, [], context)
 
-    with {:ok, items, before, rest} <- one_side(items, before, rest, context),
+    with {:ok, items, before, rest} <- sides(items, before, rest, context),
+         before = without_opening(items, before, locale),
          :ok <- all_read(before, rest),
-         :ok <- both_ends(items, before, rest, ends),
+         :ok <- both_ends(items, before, ends),
+         :ok <- an_hour(items, before),
          {:ok, zone, before, rest} <- zone(items, before, rest),
-         {:ok, said} <- said(items, Enum.map(parts, &DayParts.part/1)) do
-      {:ok, before ++ rest, said ++ zone}
+         {:ok, said} <- said(items, Enum.map(parts, &DayParts.part/1), locale) do
+      {:ok, before ++ rest, one_day(said, items, ends) ++ zone}
     end
   end
 
-  # `every Monday before noon`, `毎週月曜日の正午前`. How long before is not said by `shortly
-  # before noon`, and where a morning begins is not said by `every morning before 9am`.
-  defp one_side([%Token{} = time] = items, before, rest, %{ends: ends} = context)
+  # `every month until 10` may be as far as the tenth.
+  defp an_hour([{side, %Token{kind: :number} = number} | _], before) when is_atom(side) do
+    if Enum.any?(before, &(&1.value in ["month", "year"])) do
+      {:error, {:unexpected, number.source}}
+    else
+      :ok
+    end
+  end
+
+  defp an_hour(_items, _before) do
+    :ok
+  end
+
+  defp one_day(said, [{side, _time} | _others], :one_day) when is_atom(side) do
+    [{:sided, true} | said]
+  end
+
+  defp one_day(said, _items, _ends) do
+    said
+  end
+
+  @doc false
+  # The line without the `から` of `9時から`, which stays until a length has been looked for,
+  # and would say when the repeat begins.
+  @spec opened([Token.t()]) :: [Token.t()]
+  def opened(tokens) do
+    Enum.reject(tokens, &(&1.value == :opens))
+  end
+
+  @doc false
+  # The hours of `every Monday from 9am`, once no length has been found for them.
+  @spec until_midnight(said()) :: said()
+  def until_midnight(said) do
+    case Keyword.pop(said, :open) do
+      {nil, said} ->
+        said
+
+      {finish, said} ->
+        case Keyword.pop(said, :at) do
+          {[from], said} -> [{:during, [{from, finish}]} | said]
+          {nil, said} -> said
+        end
+    end
+  end
+
+  # ── One side of a time ──
+
+  # `every Monday before noon`, `毎週月曜日の正午前`, `before 9am and after 5pm`. How long
+  # before is not said by `shortly before noon`.
+  defp sides([%Token{} = time] = items, before, rest, %{ends: ends} = context)
        when ends != :one_end do
-    case side(before, rest, context.locale) do
+    case side(before, rest, context) do
       {side, before, rest} ->
-        if ends == :stated or context.part? or nearly?(before, context.locale) do
+        if nearly?(before, context.locale) do
           {:error, {:unexpected, time.source}}
         else
-          {:ok, [{side, time}], before, rest}
+          other_side({side, time}, before, rest, context)
         end
 
       nil ->
@@ -112,19 +175,61 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     end
   end
 
-  defp one_side(items, before, rest, _context) do
+  defp sides(items, before, rest, _context) do
     {:ok, items, before, rest}
   end
 
-  defp side(before, rest, locale) do
-    with nil <- side_before(Enum.reverse(before), rest, locale) do
-      side_after(before, rest, locale)
+  defp other_side(one, before, [%Token{} = link | others] = rest, context) do
+    another = links?(link, context.locale) and another_side(others, context)
+
+    case another do
+      {:ok, another, rest} -> {:ok, [one, another], before, rest}
+      _no_other -> {:ok, [one], before, rest}
     end
+  end
+
+  defp other_side(one, before, [], _context) do
+    {:ok, [one], before, []}
+  end
+
+  defp links?(link, locale) do
+    spoken(link) in @links or Language.word?(:link_any, spoken(link), locale)
+  end
+
+  defp another_side(tokens, context) do
+    with {before, [%Token{} = time], rest} <- listed(tokens, [], context),
+         {side, [], rest} <- side(before, rest, context) do
+      {:ok, {side, time}, rest}
+    end
+  end
+
+  defp side(before, rest, %{locale: locale} = context) do
+    if done_by?(before, rest, context) do
+      nil
+    else
+      with nil <- side_before(Enum.reverse(before), rest, locale),
+           nil <- side_after(before, rest, locale) do
+        opened(Enum.reverse(before), rest, locale)
+      end
+    end
+  end
+
+  # `tomorrow until 5pm` is the time that something is over, and does not say when it began.
+  # `this evening until 9` does.
+  defp done_by?(before, rest, %{ends: :one_day, part?: false, locale: locale}) do
+    before = without_opening(before, locale)
+
+    Enum.any?(Enum.take(before, -1), &(spoken(&1) in @one_end)) or
+      Enum.any?(Enum.take(rest, 1), &(spoken(&1) in @until))
+  end
+
+  defp done_by?(_before, _rest, _context) do
+    false
   end
 
   # `antes de las 9:00`, `prima di mezzogiorno`
   defp side_before(reversed, rest, locale) do
-    case Enum.drop_while(reversed, &of?(&1, locale)) do
+    case Enum.drop_while(reversed, &(opening?(&1, locale) or of?(&1, locale))) do
       [word | others] ->
         side = side_of(word, :times_of_day_sides, locale)
 
@@ -138,12 +243,43 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   defp side_after(before, [word | rest], locale) do
     case side_of(word, :times_of_day_sides_after, locale) do
       nil -> nil
-      side -> {side, before, rest}
+      :open -> {:open, without_opening(before, locale), [%{word | value: :opens} | rest]}
+      side -> {side, without_opening(before, locale), rest}
     end
   end
 
   defp side_after(_before, [], _locale) do
     nil
+  end
+
+  defp without_opening([], before, _locale) do
+    before
+  end
+
+  defp without_opening(_items, before, locale) do
+    without_opening(before, locale)
+  end
+
+  # The `at` or the `between` before the first time.
+  defp without_opening(before, locale) do
+    before
+    |> Enum.reverse()
+    |> Enum.drop_while(&opening?(&1, locale))
+    |> Enum.reverse()
+  end
+
+  # `every Monday from 5pm`, `chaque lundi à partir de 17h`
+  defp opened(reversed, rest, locale) do
+    reversed = Enum.drop_while(reversed, &(spoken(&1) in @at or article?(&1, locale)))
+    said = Enum.map(reversed, &spoken/1)
+
+    :times_of_day_open
+    |> Language.fetch!(Locales.language(locale))
+    |> Enum.find_value(fn words ->
+      if List.starts_with?(said, Enum.reverse(words)) do
+        {:open, reversed |> Enum.drop(length(words)) |> Enum.reverse(), rest}
+      end
+    end)
   end
 
   defp side_of(token, table, locale) do
@@ -166,22 +302,17 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   end
 
   # What comes round within a day may have one end, `every hour until 5pm`.
-  defp both_ends(_items, _before, _rest, :one_end) do
-    :ok
-  end
+  defp both_ends([%Token{source: time}], before, ends) when ends != :one_end do
+    last = Enum.map(Enum.take(before, -1), &spoken/1)
 
-  defp both_ends([%Token{source: time}], before, rest, _ends) do
-    leading = before |> Enum.take(-1) |> Enum.map(&spoken/1)
-    trailing = rest |> Enum.take(1) |> Enum.map(&spoken/1)
-
-    if Enum.any?(leading, &(&1 in @one_end)) or Enum.any?(trailing, &(&1 in @one_end_after)) do
+    if Enum.any?(last, &(&1 in @one_end)) do
       {:error, {:unexpected, time}}
     else
       :ok
     end
   end
 
-  defp both_ends(_items, _before, _rest, _ends) do
+  defp both_ends(_items, _before, _ends) do
     :ok
   end
 
@@ -210,6 +341,41 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     token
   end
 
+  # `after 5pm tomorrow`, `until 6pm on June 5`: the day goes before what is said of the time.
+  defp time_first([%Token{} = side, %Token{kind: :temporal} = moment | rest], locale, :one_day) do
+    side? = not is_nil(side_of(side, :times_of_day_sides, locale))
+
+    case side? and parted(moment) do
+      [day, time] -> [day, side, time | rest]
+      _no_side -> [side, moment | rest]
+    end
+  end
+
+  defp time_first(tokens, _locale, _ends) do
+    tokens
+  end
+
+  # The `17時` of `9時から17時3週間`, which was 17 hours for the digit after it.
+  defp clock_marks(tokens, {mark, _minute} = marks) do
+    case tokens do
+      [%Token{kind: :number, value: hour}, %Token{source: ^mark} = unit | rest]
+      when hour in 0..23 ->
+        time = %{unit | kind: :temporal, value: %{hour: hour}, alternatives: []}
+
+        [time | clock_marks(rest, marks)]
+
+      [token | rest] ->
+        [token | clock_marks(rest, marks)]
+
+      [] ->
+        []
+    end
+  end
+
+  defp clock_marks(tokens, _no_marks) do
+    tokens
+  end
+
   # `from today at 9am`
   defp parted(%Token{value: {:at, day, %{hour: _hour} = time}} = token) do
     [%{token | value: day}, %{token | value: time}]
@@ -225,7 +391,9 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # `Montag 9` is a Monday at nine only where a time comes after the 9.
   defp day_and_hour([%Token{value: %{day_of_week: weekday, day: hour}} = token | rest], locale)
        when hour in 0..23 do
-    case leads_to_time?(rest, locale) and Regex.run(@day_and_hour, token.source) do
+    named? = {weekday, hour} == @friday_the_13th
+
+    case not named? and leads_to_time?(rest, locale) and Regex.run(@day_and_hour, token.source) do
       [_all, day, _hour] ->
         fields = %{calendar: Calendar.ISO, day_of_week: weekday}
 
@@ -318,18 +486,32 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # What is before the times, the times, and what is after.
   defp listed(tokens, before, context) do
     case run(tokens, Map.put(context, :side?, side?(before, tokens, context))) do
-      {:ok, items, rest} -> {Enum.reverse(before), items, rest}
+      {:ok, opening, items, rest} -> {Enum.reverse(before, opening), items, rest}
       :error -> next_listed(tokens, before, context)
     end
   end
 
   # `every Monday before 9`, whose 9 is an hour, and that of `before 9 people` is not.
-  defp side?(before, tokens, %{ends: :both_ends, locale: locale}) do
-    not match?([_, %Token{kind: :word} | _], tokens) and
-      not is_nil(side_before(before, [], locale))
+  #
+  # `June 5 until 10` is a day as well as an hour, and `this evening until 10` is not.
+  defp side?(_before, _tokens, %{ends: :one_end}) do
+    false
   end
 
-  defp side?(_before, _tokens, _context) do
+  defp side?(before, tokens, %{ends: ends, locale: locale, part?: part?}) do
+    not counting?(tokens, locale) and
+      not is_nil(side_before(before, [], locale)) and
+      (ends == :both_ends or part? or spoken(hd(before)) not in @one_end)
+  end
+
+  # `before 9 people`, and not `after 7 for 3 days`
+  defp counting?([_number, %Token{kind: :word} = word | rest], locale) do
+    not (Lasting.ahead?(word, locale) or LeftOut.opens?([word | rest], locale) or
+           Bounds.opening([word | rest], locale) != :error or
+           match?([%Token{kind: :temporal} | _], rest))
+  end
+
+  defp counting?(_tokens, _locale) do
     false
   end
 
@@ -352,12 +534,21 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
         (context.part? or hour_follows?(List.last(opening), context.locale))
 
     with {:ok, items, rest} <- items(rest, between?, context.locale) do
-      if at? or context.side? or Enum.any?(clocks(items), &time?/1) do
-        {:ok, items, rest}
+      if at? or pair?(items, rest, context) or context.side? or Enum.any?(clocks(items), &time?/1) do
+        {:ok, opening, items, rest}
       else
         :error
       end
     end
+  end
+
+  # `every evening 7 to 9` and `every evening 7-9`, whose part of the day makes hours of them.
+  defp pair?([{%Token{}, %Token{}}], rest, %{part?: true, locale: locale}) do
+    not counting?([nil | rest], locale)
+  end
+
+  defp pair?(_items, _rest, _context) do
+    false
   end
 
   defp items(tokens, between?, locale) do
@@ -423,6 +614,12 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # A number is an hour unless it counts what is after it.
   defp clock?(token, rest, locale) do
     time?(token) or (hour?(token) and not counts?(rest, locale))
+  end
+
+  # `every evening 7-9 3 times`, `jeden Montag 9 bis 17 3 Wochen lang`
+  defp counts?([%Token{kind: :number}, %Token{} = counted | _rest], locale) do
+    not (Lasting.counting?(counted.source, locale) or
+           (counted.kind == :unit and counted.value in @lengths))
   end
 
   defp counts?([%Token{kind: kind} = next | _rest], locale) do
@@ -541,24 +738,24 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
 
   # ── The times ──
 
-  defp said([], []) do
+  defp said([], [], _locale) do
     {:ok, []}
   end
 
-  defp said([], parts) do
+  defp said([], parts, _locale) do
     {:ok, [part: Enum.uniq(parts)]}
   end
 
-  defp said(items, parts) when length(parts) < 2 do
+  defp said(items, parts, locale) when length(parts) < 2 do
     part = List.first(parts)
 
     case Enum.find(items, &(not fits?(&1, part))) do
-      nil -> resolved(items, part)
+      nil -> resolved(items, part, locale)
       item -> {:error, {:unexpected, hd(clocks([item])).source}}
     end
   end
 
-  defp said(items, _parts) do
+  defp said(items, _parts, _locale) do
     {:error, {:unexpected, hd(clocks(items)).source}}
   end
 
@@ -566,6 +763,15 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
   # at any.
   defp fits?(_item, nil) do
     true
+  end
+
+  # `every evening until 9`, whose far end may be that of the part.
+  defp fits?({:before, _time}, _part) do
+    true
+  end
+
+  defp fits?({side, time}, part) when is_atom(side) do
+    fits?(time, part)
   end
 
   defp fits?({from, _to}, part) do
@@ -578,10 +784,26 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     DayParts.fits?(part, hour)
   end
 
-  defp resolved(items, part) do
+  defp resolved([{side, time} | _others] = items, part, locale) when is_atom(side) do
+    {from, before} = whole_part(part, locale)
+
+    spans =
+      items
+      |> on_the_clock(part, locale)
+      |> from_one_to_another(items)
+      |> Enum.map(&within_part(&1, from, before))
+
+    cond do
+      Enum.any?(spans, &empty?/1) -> {:error, {:unexpected, time.source}}
+      match?([{:open, _time}], items) -> opened_at(hd(spans))
+      true -> {:ok, [during: Enum.sort(spans)]}
+    end
+  end
+
+  defp resolved(items, part, locale) do
     {spans, times} =
       items
-      |> on_the_clock(part)
+      |> on_the_clock(part, locale)
       |> Enum.split_with(&match?({{_, _, _}, {_, _, _}}, &1))
 
     cond do
@@ -591,17 +813,81 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     end
   end
 
+  defp opened_at({from, finish}) do
+    {:ok, [at: [from], open: finish]}
+  end
+
+  # `after 9am and before 5pm` is the hours between them, and `before 9am and after 5pm`
+  # is the two ends of the day.
+  defp from_one_to_another([one, another], items) do
+    [{from, _}, {_, to}] =
+      if match?([{:before, _}, _], items) do
+        [another, one]
+      else
+        [one, another]
+      end
+
+    if from < to and Enum.count(items, &match?({:before, _time}, &1)) == 1 do
+      [{from, to}]
+    else
+      [one, another]
+    end
+  end
+
+  defp from_one_to_another([one], _items) do
+    [one]
+  end
+
+  # Where a part of the day begins and ends, `every evening until 9`.
+  defp whole_part(nil, _locale) do
+    {nil, nil}
+  end
+
+  # A night ends on the next day.
+  defp whole_part(part, locale) do
+    {_part, {:time, from, from_minute, 0}, {:time, before, before_minute, 0}} =
+      DayParts.hours(part, locale)
+
+    if before > from do
+      {{from, from_minute, 0}, {before, before_minute, 0}}
+    else
+      {{from, from_minute, 0}, {before + 24, before_minute, 0}}
+    end
+  end
+
+  defp within_part(span, nil, nil) do
+    span
+  end
+
+  defp within_part({@midnight, to}, from, _before) do
+    {from, max(to, from)}
+  end
+
+  # `every evening after 9`, which an evening until nine has no end for.
+  defp within_part({from, @midnight}, _from, before) when from < before do
+    {from, next_day(before)}
+  end
+
+  defp within_part(span, _from, _before) do
+    span
+  end
+
+  defp next_day({hour, minute, second}) do
+    {rem(hour, 24), minute, second}
+  end
+
   defp empty?({from, to}) do
     from == to
   end
 
   # Each time with its half of the day. The 9 of `at 9 and 5pm` is in the morning, and
   # the 2 of `between 2 and 5pm` is not.
-  defp on_the_clock(items, part) do
+  defp on_the_clock(items, part, locale) do
     hours =
       items
       |> Enum.flat_map(&clocks_of(&1, part))
       |> from_after()
+      |> after_noon(locale)
       |> from_before(nil)
 
     shaped(items, hours)
@@ -628,11 +914,17 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
     {:far_end, part}
   end
 
+  # `before midnight` is the whole of a day.
   defp shaped([{:before, _time} | items], [to | hours]) do
-    [{@midnight, to.time} | shaped(items, hours)]
+    [{@midnight, end_of_day(to.time)} | shaped(items, hours)]
   end
 
-  defp shaped([{:after, _time} | items], [from | hours]) do
+  # So is `from midnight`, until a length is found for it.
+  defp shaped([{:open, _time} | items], [%{time: @midnight} | hours]) do
+    [{@midnight, @next_midnight} | shaped(items, hours)]
+  end
+
+  defp shaped([{side, _time} | items], [from | hours]) when side in [:after, :open] do
     [{from.time, @midnight} | shaped(items, hours)]
   end
 
@@ -646,6 +938,14 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
 
   defp shaped([], []) do
     []
+  end
+
+  defp end_of_day(@midnight) do
+    @next_midnight
+  end
+
+  defp end_of_day(time) do
+    time
   end
 
   defp clock(%Token{kind: :number, value: hour}, part) do
@@ -715,6 +1015,19 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDay do
 
   defp before(clock, _next) do
     clock
+  end
+
+  # The first of them, `every Monday after 5`. The others are after it.
+  defp after_noon([%{settled?: false, time: {hour, minute, second}} = first | others], locale) do
+    if AfternoonHours.said?(hour, locale) do
+      [%{first | time: {hour + 12, minute, second}} | others]
+    else
+      [first | others]
+    end
+  end
+
+  defp after_noon(clocks, _locale) do
+    clocks
   end
 
   # `at 9 and 5`, `at 9am and 5`

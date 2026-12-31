@@ -17,14 +17,14 @@ defmodule Reckon.Temporal.UncertainTest do
 
   test "a year of four digits is one that is not certain" do
     assert_answers([
-      {:en, "circa 1950", "about \u20681950\u2069"},
-      {:ja, "約1955年", "\u20681955年\u2069頃"}
+      {:en, "circa 1950", "about 1950"},
+      {:ja, "約1955年", "1955年頃"}
     ])
   end
 
   test "a year with its era may be shorter" do
     assert_answers([
-      {:en, "c. 44 BC", "about \u206844 BC\u2069"},
+      {:en, "c. 44 BC", "about 44 BC"},
       {:en, "44 BC", "44 BC"}
     ])
   end
@@ -32,10 +32,10 @@ defmodule Reckon.Temporal.UncertainTest do
   # These were answered with an English description in every language (2026-12-29).
   test "is written in the reader's language" do
     assert_answers([
-      {:en, "circa 600 BCE", "about \u2068600 BC\u2069"},
-      {:de, "um 1955", "etwa \u20681955\u2069"},
-      {:fr, "vers 1955", "vers \u20681955\u2069"},
-      {:es, "hacia 1955", "hacia \u20681955\u2069"},
+      {:en, "circa 600 BCE", "about 600 BC"},
+      {:de, "um 1955", "etwa 1955"},
+      {:fr, "vers 1955", "vers 1955"},
+      {:es, "hacia 1955", "hacia 1955"},
       {:de, "die 1990er Jahre", "1990–1999"},
       {:ja, "1990年代", "1990年～1999年"}
     ])
@@ -54,7 +54,7 @@ defmodule Reckon.Temporal.UncertainTest do
       {:en, "days in circa 1955", :refused},
       {:en, "circa 600 BC to 44 BC", :refused},
       {:en, "about 1500 + 200", "1,700"},
-      {:en, "born in circa 1955", "about \u20681955\u2069"},
+      {:en, "born in circa 1955", "about 1955"},
       {:de, "Tage im circa 1955", :refused},
       {:fr, "combien de lundis en circa 1955", :refused},
       {:ja, "約1955年の3日後", :refused},

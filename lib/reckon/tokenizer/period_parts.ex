@@ -15,6 +15,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
 
   alias Almanac.Months
   alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.Temporal.Recurrence.Lasting
   alias Reckon.Temporal.Week
   alias Reckon.Tokenizer.PeriodDays
 
@@ -26,6 +27,8 @@ defmodule Reckon.Tokenizer.PeriodParts do
   @maximum_bridge 2
 
   @years 1000..2999
+
+  @the_year Language.words(:placed_weekdays_year)
 
   @middle ~r/(?<![\p{L}\p{N}-])(#{Language.pattern(:period_parts_middle)})-(\p{L}+|[12]\d{3}(?!\d))/iu
 
@@ -351,9 +354,14 @@ defmodule Reckon.Tokenizer.PeriodParts do
   defp numbered([%Token{} = word, %Token{kind: :number, value: number} = digits | rest], locale)
        when number in 1..53 do
     cond do
-      week?(word, locale) -> numbered_week(number, rest, locale)
-      quarter?(word, digits, rest, locale) -> quarter(number, rest)
-      true -> :error
+      week?(word, locale) ->
+        numbered_week(number, rest, locale)
+
+      quarter?(word, digits, rest, locale) ->
+        number |> quarter(rest, locale) |> quarter_alone(number)
+
+      true ->
+        :error
     end
   end
 
@@ -418,15 +426,28 @@ defmodule Reckon.Tokenizer.PeriodParts do
       dated_next?(rest)
   end
 
-  defp quarter(quarter, [%Token{kind: :number, value: year} | _rest]) do
-    {:ok, %{calendar: Calendar.ISO, year: year, quarter: quarter}, 3}
+  # `every Monday in Q2 last year`, `Q4 of next year`
+  defp quarter(quarter, rest, locale) do
+    with {:ok, bridge, year} <- bridged_year(rest, locale),
+         {:ok, year} <- year(year) do
+      {:ok, part_of(year, :quarter, quarter), bridge + 3}
+    end
   end
 
-  defp quarter(quarter, _rest) do
+  defp quarter_alone(:error, quarter) do
     {:ok, %{calendar: Calendar.ISO, quarter: quarter}, 2}
   end
 
+  defp quarter_alone(dated, _quarter) do
+    dated
+  end
+
   defp dated_next?([%Token{kind: :number, value: year} | _rest]) when year in @years do
+    true
+  end
+
+  # `Q1 last year`
+  defp dated_next?([%Token{value: {:deictic, {:year, _offset}}} | _rest]) do
     true
   end
 
@@ -455,9 +476,10 @@ defmodule Reckon.Tokenizer.PeriodParts do
     end
   end
 
-  # `week 10 budget` is a remark about it.
+  # `week 10 budget` is a remark about it, and `los fines de semana 3 veces` has no week 3.
   defp numbered_alone(week, rest, locale) do
-    if Enum.all?(rest, &(&1.kind in [:word, :keyword, :operator])) do
+    if Enum.all?(rest, &(&1.kind in [:word, :keyword, :operator])) and
+         not Enum.any?(Enum.take(rest, 1), &Lasting.counting?(&1.source, locale)) do
       {:ok, week_of(:year, week, locale), 2}
     else
       :error
@@ -568,7 +590,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
 
   # `the last weekend of June`, whose `last weekend` is one that has been read.
   defp counted([%Token{kind: :temporal, value: {:weekend, -1, days}} | rest], locale) do
-    with {:ok, bridge, period} <- bridged(rest, locale),
+    with {:ok, bridge, period} <- bridged_year(rest, locale),
          {:ok, period} <- period(period) do
       {:ok, {:weekend_of, period, -1, days}, bridge + 2}
     end
@@ -600,7 +622,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
 
   defp in_period(position, rest, count, locale) do
     with {:ok, position} <- position(position, locale),
-         {:ok, bridge, period} <- bridged(rest, locale),
+         {:ok, bridge, period} <- bridged_year(rest, locale),
          {:ok, period} <- period(period) do
       {:ok, {:weekend_of, period, position, Week.weekend(locale)}, count + bridge + 2}
     end
@@ -753,7 +775,7 @@ defmodule Reckon.Tokenizer.PeriodParts do
   end
 
   defp quarter_of(quarter, rest, locale) do
-    with {:ok, bridge, year} <- bridged(rest, locale),
+    with {:ok, bridge, year} <- bridged_year(rest, locale),
          {:ok, year} <- year(year) do
       {:ok, part_of(year, :quarter, quarter), bridge + 3}
     end
@@ -814,6 +836,11 @@ defmodule Reckon.Tokenizer.PeriodParts do
     {:ok, 0, year}
   end
 
+  # `in the second half last year`
+  defp bridged_year([%Token{value: {:deictic, {:year, _offset}}} = year | _rest], _locale) do
+    {:ok, 0, year}
+  end
+
   defp bridged_year(tokens, locale) do
     bridged(tokens, locale)
   end
@@ -848,6 +875,15 @@ defmodule Reckon.Tokenizer.PeriodParts do
 
   defp period(%Token{kind: :number} = year) do
     year(year)
+  end
+
+  # `l'année` is one word.
+  defp period(%Token{kind: :word, source: source}) do
+    if String.downcase(source) in @the_year do
+      {:ok, {:year, 0}}
+    else
+      :error
+    end
   end
 
   defp period(_token) do

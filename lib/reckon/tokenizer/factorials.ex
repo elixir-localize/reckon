@@ -9,6 +9,9 @@ defmodule Reckon.Tokenizer.Factorials do
 
   alias Reckon.{Language, Locales, Token}
 
+  # The sign of `3 x 4`.
+  @letters ["x", "X"]
+
   @articles Language.words(:factorials_articles)
 
   @sums [:number, :operator, :line_ref]
@@ -20,6 +23,10 @@ defmodule Reckon.Tokenizer.Factorials do
     tokens = in_one_word(tokens)
 
     cond do
+      # `5!!` is five and a loud sentence to some, and 15 to others.
+      Enum.any?(tokens, &loud?/1) and Enum.all?(tokens, &sum?(&1, variables)) ->
+        Enum.map(tokens, &twice/1)
+
       Enum.any?(tokens, &(&1.source == "!")) and Enum.all?(tokens, &sum?(&1, variables)) ->
         marked(tokens, nil, variables)
 
@@ -74,7 +81,20 @@ defmodule Reckon.Tokenizer.Factorials do
   end
 
   defp sum?(token, variables) do
-    token.kind in @sums or token.source == "!" or MapSet.member?(variables, token.source)
+    token.kind in @sums or token.source in ["!" | @letters] or loud?(token) or
+      MapSet.member?(variables, token.source)
+  end
+
+  defp twice(token) do
+    if loud?(token) do
+      malformed(token)
+    else
+      token
+    end
+  end
+
+  defp loud?(%Token{source: source}) do
+    source =~ ~r/^!{2,}$/
   end
 
   defp marked([%Token{source: "!"} = mark | rest], before, variables) do

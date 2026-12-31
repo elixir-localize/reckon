@@ -25,13 +25,14 @@ defmodule Reckon.Tokenizer.SeveralDays do
   # `9am on Monday`, and neither `Monday at 9am` nor `5 juin à 9h`.
   @time_first ~r/^(?:(?:#{Language.pattern(:several_days_time_before)})\s+\d|\d{1,2}(?::\d\d|\s*(?:#{Language.pattern(:several_days_time_marks)})))/iu
   @this ~r/^(?:#{Language.pattern(:several_days_this)})\s/iu
-  @days [:today, :tomorrow, :yesterday]
+  @days [:today, :tomorrow, :yesterday, :day_after_tomorrow, :day_before_yesterday]
 
   @doc false
   @spec split([Token.t()], Locales.tag()) :: {:ok, [[Token.t()]]} | :error
   def split(tokens, locale) do
     tokens =
       tokens
+      |> without_on()
       |> weekdays_apart(Locales.language(locale))
       |> on_one_weekday()
 
@@ -60,6 +61,15 @@ defmodule Reckon.Tokenizer.SeveralDays do
       {before, rest} -> {before, rest}
       nil -> counted(tokens, locale)
     end
+  end
+
+  # `on June 5 and June 7`
+  defp without_on([%Token{value: :on}, %Token{kind: :temporal} = day | rest]) do
+    [day | rest]
+  end
+
+  defp without_on(tokens) do
+    tokens
   end
 
   # The 20th of `Friday the 13th and 20th` is a Friday, as in `every Friday the 13th and
@@ -521,7 +531,7 @@ defmodule Reckon.Tokenizer.SeveralDays do
       not is_map_key(fields, :hour)
   end
 
-  def day?(%Token{kind: :temporal, value: {:period_day, _period, {:weekday, _weekday}}}) do
+  def day?(%Token{kind: :temporal, value: {:period_day, _period, _day}}) do
     true
   end
 

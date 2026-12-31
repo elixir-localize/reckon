@@ -15,6 +15,9 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
   #   * `{:stretch, rule, to}` is from each day of a rule to the next one there is
   #     of another: `every June 5 to July 10`.
   #
+  #   * `{:in_months, rule, months}` is the days of a rule that are in one of those months:
+  #     `every full moon in June`.
+  #
   # The number of days there are, or the last of them, is in each rule, and is that
   # of the whole.
 
@@ -30,6 +33,9 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
 
   # Days off work are moved to the working day before them, so that several are one.
   @several_as_one 5
+
+  # The full moons of a year are 13 at the most, and a February may have none.
+  @most_in_a_year 14
 
   # Enough for one of them to be on the day that is wanted or after it.
   @first_few 8
@@ -97,6 +103,21 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
 
   def list({:from, rule, first}, from) do
     list(rule, Enum.max([first, from], Date))
+  end
+
+  def list({:in_months, rule, months}, from) do
+    asked =
+      case limit(rule) do
+        {:count, count} -> {:count, (count + 1) * @most_in_a_year}
+        {:until, last} -> {:until, last}
+      end
+
+    with {:ok, found} <- rule |> with_limit(asked) |> list(from) do
+      {:ok,
+       found
+       |> Enum.filter(fn {_base, first, _last} -> first.month in months end)
+       |> within(limit(rule))}
+    end
   end
 
   # `every June 5 for 3 days`. One that has begun is not over, unless the line says from
@@ -247,7 +268,7 @@ defmodule Reckon.Temporal.Recurrence.Occurrences do
     interval * @days["year"]
   end
 
-  defp apart({:moved, rule, _away}) do
+  defp apart({kind, rule, _how}) when kind in [:moved, :in_months] do
     apart(rule)
   end
 

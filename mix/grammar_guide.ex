@@ -30,6 +30,8 @@ defmodule Reckon.GrammarGuide do
     counts: "How many days of a kind a period has, and what is left of one.",
     repeats: "Days that come round.",
     repeat_times: "When in a day something comes round, and the days it leaves out.",
+    repeat_ends:
+      "Meetings and working weeks that come round, and where they begin or end, said first or last.",
     moments: "A time on a day beside another, and the hours from one.",
     parts_of_day: "A part of one day, an hour in it, and what is counted from it.",
     periods: "Weekends, weeks and halves of a year, decades and years before the common era.",

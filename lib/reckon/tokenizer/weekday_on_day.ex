@@ -177,38 +177,48 @@ defmodule Reckon.Tokenizer.WeekdayOnDay do
     in_its_year(day, [number], rest)
   end
 
-  # `Friday 15th of January`
+  # `Friday 15th of January`, `vendredi 13 en juin`
   defp day(
          [
            %Token{value: %{day_of_week: _, day: _} = fields} = day,
-           %Token{value: :of} = of,
+           %Token{value: joined} = of,
            %Token{kind: :temporal, value: %{month: _} = month} = last | rest
          ],
          locale
        )
-       when not is_map_key(fields, :month) and not is_map_key(month, :day) do
-    if placed?(day, locale) do
-      repeating(day, [of, last | rest])
-    else
-      {:ok,
-       :temporal
-       |> Token.new(Map.merge(month, fields), day.source)
-       |> Token.covering([day, of, last]), rest}
+       when joined in [:of, :to] and not is_map_key(fields, :month) and
+              not is_map_key(month, :day) do
+    cond do
+      joined == :to and not Language.word?(:phases_around, String.downcase(of.source), locale) ->
+        whole(day, [of, last | rest], locale)
+
+      placed?(day, locale) ->
+        repeating(day, [of, last | rest])
+
+      true ->
+        {:ok,
+         :temporal
+         |> Token.new(Map.merge(month, fields), day.source)
+         |> Token.covering([day, of, last]), rest}
     end
   end
 
   # What the scanner has read whole.
   defp day([%Token{value: %{day_of_week: _, day: _} = fields} = day | rest], locale)
        when not is_map_key(fields, :month) do
+    whole(day, rest, locale)
+  end
+
+  defp day([%Token{} | _rest] = tokens, locale) do
+    said(tokens, Locales.language(locale), locale)
+  end
+
+  defp whole(day, rest, locale) do
     if placed?(day, locale) or in_year?(rest) do
       repeating(day, rest)
     else
       {:ok, day, rest}
     end
-  end
-
-  defp day([%Token{} | _rest] = tokens, locale) do
-    said(tokens, Locales.language(locale), locale)
   end
 
   defp in_its_year(%Token{value: fields, source: source} = day, after_it, rest) do

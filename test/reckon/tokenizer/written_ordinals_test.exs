@@ -1,6 +1,8 @@
 defmodule Reckon.Tokenizer.WrittenOrdinalsTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Answers, only: [assert_answers: 1]
+
   # A Sunday.
   @now ~U[2026-12-27 12:00:00Z]
 
@@ -68,5 +70,26 @@ defmodule Reckon.Tokenizer.WrittenOrdinalsTest do
     for {locale, source} <- [{:de, "2. Quartal 2027"}, {:en, "2nd quarter of 2027"}] do
       assert answer(source, locale) == {:ok, "Q2 2027"}, source
     end
+  end
+
+  test "a day in words is that day" do
+    assert_answers([
+      {:en, "the twenty-first of June 2027", "June 21, 2027"},
+      {:en, "every month on the fifteenth",
+       "5 dates · Jan 15, 2027, Feb 15, 2027, Mar 15, 2027, Apr 15, 2027 …"},
+      {:fr, "chaque mois sauf le premier du mois", :refused},
+      {:fr, "le premier juin 2027", "1 juin 2027"},
+      {:de, "am dritten Juni 2027", "3. Juni 2027"},
+      {:es, "el primero de junio de 2027", "1 de junio de 2027"}
+    ])
+  end
+
+  test "two words for one day are both read" do
+    assert_answers([
+      {:en, "the twenty first of June 2027", "June 21, 2027"},
+      {:en, "the thirty-first of December", "December 31, 2026"},
+      {:en, "every month on the twenty first",
+       "5 dates · Jan 21, 2027, Feb 21, 2027, Mar 21, 2027, Apr 21, 2027 …"}
+    ])
   end
 end

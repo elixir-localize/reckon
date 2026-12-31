@@ -612,6 +612,20 @@ defmodule Reckon.Grammar.Amounts do
         tree: {:convert, {:quantity, 5.25, "foot"}, {:unit, "centimeter"}}
       },
       %{
+        name: :money_by_code_in_small_letters,
+        means: "an amount by the code of its currency, however it is written",
+        slots: [],
+        said: %{
+          en: ["20 (EUR|eur)"],
+          de: ["20 (EUR|eur)"],
+          fr: ["20 (EUR|eur)"],
+          it: ["20 (EUR|eur)"],
+          es: ["20 (EUR|eur)"],
+          ja: ["20 (EUR|eur)"]
+        },
+        tree: {:money, :EUR, 20}
+      },
+      %{
         name: :money_in_currency,
         means: "an amount of money in another currency, which needs a rate of exchange",
         slots: [money: {:money, [{:EUR, 20}]}],
@@ -1066,6 +1080,20 @@ defmodule Reckon.Grammar.Amounts do
           ja: {:not_said, "refused, as `週に3回`"}
         },
         tree: {:div, {:number, 3}, {:unit, "week"}}
+      },
+      %{
+        name: :amount_times_a_day,
+        means: "an amount that is taken some times in each day",
+        slots: [],
+        said: %{
+          en: ["500 mg (twice|2 times|two times) a day", "500 mg twice daily"],
+          de: ["500 mg (zweimal|2 Mal) am Tag", "500 mg zweimal täglich"],
+          fr: ["500 mg (deux|2) fois par jour"],
+          it: ["500 mg (due|2) volte al giorno"],
+          es: ["500 mg (dos|2) veces al día"],
+          ja: ["500mgを1日2回", "500mgを毎日2回"]
+        },
+        tree: {:div, {:mul, {:quantity, 500, "milligram"}, {:number, 2}}, {:unit, "day"}}
       },
       %{
         name: :shared_by_people,

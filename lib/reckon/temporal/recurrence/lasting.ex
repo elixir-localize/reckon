@@ -11,6 +11,7 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
   import Reckon.Language, only: [trait?: 2]
 
   alias Reckon.{Language, Lexicon, Locales, Said, Token}
+  alias Reckon.Temporal.Workdays
 
   @units ["day", "week", "month", "quarter", "year"]
 
@@ -308,7 +309,10 @@ defmodule Reckon.Temporal.Recurrence.Lasting do
 
   # Whether the repeat, or its day, is among the tokens before, last first.
   defp begun?(seen, context) do
-    Enum.any?(seen, &(&1.kind == :temporal)) or every?(Enum.reverse(seen), context.locale)
+    before = Enum.reverse(seen)
+
+    Enum.any?(seen, &(&1.kind == :temporal)) or every?(before, context.locale) or
+      Workdays.placed?(before, context.locale)
   end
 
   # The number of tokens in the words before a length.

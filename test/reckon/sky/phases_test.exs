@@ -58,4 +58,13 @@ defmodule Reckon.Sky.PhasesTest do
       {:en, "full moon party at 9am", "9:00 AM"}
     ])
   end
+
+  test "the last of a year or a month is before it ends" do
+    assert_answers([
+      {:en, "last full moon of 2027", "Dec 13, 2027, 4:08 PM"},
+      {:en, "last full moon of the year", "Dec 24, 2026, 1:28 AM"},
+      {:de, "letzter Vollmond des Jahres", "24.12.2026, 01:28"},
+      {:es, "última luna llena del año", "24 dic 2026, 1:28"}
+    ])
+  end
 end

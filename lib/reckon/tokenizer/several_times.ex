@@ -8,12 +8,13 @@ defmodule Reckon.Tokenizer.SeveralTimes do
   # Each has a line of its own with the day in it and what is asked of them all, `hours
   # until tomorrow at 9am and 5pm`.
   #
-  # `Monday at 9am for 2 hours` is the hours from nine to eleven, as in a repeat.
+  # `Monday at 9am for 2 hours` is the hours from nine to eleven, as in a repeat, and
+  # `tomorrow after 5pm` is those from five to midnight.
 
   import Reckon.Language, only: [trait?: 2]
 
   alias Reckon.{Language, Locales, Token}
-  alias Reckon.Temporal.Recurrence.{Lasting, TimesOfDay}
+  alias Reckon.Temporal.Recurrence.{DayParts, Lasting, TimesOfDay}
   alias Reckon.Tokenizer.SeveralDays
 
   @lengths ["hour", "minute"]
@@ -28,7 +29,7 @@ defmodule Reckon.Tokenizer.SeveralTimes do
 
   @doc false
   @spec split([Token.t()], Locales.tag()) ::
-          {:ok, [[Token.t()]]} | {:lasting, [[Token.t()]], pos_integer()} | :error
+          {:ok, [[Token.t()]]} | {:lasting, [{[Token.t()], minutes :: pos_integer()}]} | :error
   def split(tokens, locale) do
     if Enum.any?(tokens, &time?/1) and not SeveralDays.repeats?(tokens, locale) do
       {before, rest} = SeveralDays.lead(tokens, locale)
@@ -46,8 +47,44 @@ defmodule Reckon.Tokenizer.SeveralTimes do
     end
   end
 
+  @doc false
+  # The hours on one side of a time on a day, `tomorrow until 6pm`, before the two are made
+  # one moment, and those in a part of it, `tomorrow morning before 9am`.
+  @spec sides([Token.t()], Locales.tag()) ::
+          {:lasting, [{[Token.t()], minutes :: pos_integer()}]} | :error
+  def sides(tokens, locale) do
+    if Enum.any?(tokens, &(time?(&1) or &1.kind == :number)) and
+         not SeveralDays.repeats?(tokens, locale) do
+      tokens
+      |> Enum.flat_map(&DayParts.apart/1)
+      |> times(locale)
+      |> on_one_side(locale)
+    else
+      :error
+    end
+  end
+
+  defp on_one_side({:ok, others, times}, locale) do
+    day = Keyword.has_key?(times[:said], :sided) and one_day(others, locale)
+
+    case day do
+      {:ok, %Token{} = day} -> lasting_or_error(day, times)
+      _no_side -> :error
+    end
+  end
+
+  defp on_one_side(:error, _locale) do
+    :error
+  end
+
+  defp lasting_or_error(day, times) do
+    with nil <- lasting(day, times, []) do
+      :error
+    end
+  end
+
   defp lasting_or_lines(day, times, before, asked) do
-    with nil <- lasting(day, times, before ++ asked) do
+    with nil <- lasting(day || today(times), times, before ++ asked) do
       lines(day, times, before, asked)
     end
   end
@@ -127,8 +164,10 @@ defmodule Reckon.Tokenizer.SeveralTimes do
   end
 
   defp said_and_lasting(tokens, locale) do
-    with {:ok, others, said} <- TimesOfDay.split(tokens, locale, :stated),
+    with {:ok, others, said} <- TimesOfDay.split(tokens, locale, :one_day),
          {:ok, others, times} <- Lasting.hours(others, said, locale) do
+      times = TimesOfDay.until_midnight(times)
+
       {:ok, others, Keyword.put(times, :said, said)}
     end
   end
@@ -143,17 +182,21 @@ defmodule Reckon.Tokenizer.SeveralTimes do
     {said, times} = Keyword.pop!(times, :said)
     zone = Keyword.get(times, :zone)
 
-    case {said[:at], times[:during]} do
-      {[_ | _] = at, [{from, to} | _]} ->
-        {:lasting, Enum.map(at, &[at(day, &1, zone)]), minutes(from, to)}
-
-      _no_length ->
-        nil
+    if said[:sided] || (said[:at] && times[:during]) do
+      {:lasting,
+       Enum.map(times[:during], fn {from, to} -> {[at(day, from, zone)], minutes(from, to)} end)}
     end
   end
 
   defp lasting(_day, _times, _others) do
     nil
+  end
+
+  # `2pm for 90 minutes` is today, and `9am to 5pm` alone is a length.
+  defp today(times) do
+    if times[:said][:at] && times[:during] do
+      Token.new(:temporal, {:deictic, :today}, "")
+    end
   end
 
   defp minutes({from, start, _}, {to, finish, _}) do

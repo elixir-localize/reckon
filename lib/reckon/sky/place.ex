@@ -32,6 +32,18 @@ defmodule Reckon.Sky.Place do
   # The code of a state, `IL`, or of a country.
   @code ~r/^\p{Lu}{2,3}$/u
 
+  # The most words of `United States of America`.
+  @region_words 4
+
+  # Cities that are written as their letters more than by name, and that no code of an airport
+  # says. `LA` is Louisiana only after a city.
+  @letters %{
+    "LA" => "America/Los_Angeles",
+    "NYC" => "America/New_York",
+    "SF" => {:point, {-122.4194, 37.7749}, "America/Los_Angeles"},
+    "DC" => {:point, {-77.0364, 38.8951}, "America/New_York"}
+  }
+
   @type t ::
           String.t()
           | {:point, {longitude :: float(), latitude :: float()}, String.t()}
@@ -41,6 +53,10 @@ defmodule Reckon.Sky.Place do
   @doc false
   # The place that is written as `name`, of which the time zone is known.
   @spec in_zone(String.t(), String.t(), Locales.tag(), Home.t()) :: t()
+  def in_zone(name, _zone, _locale, _home) when is_map_key(@letters, name) do
+    Map.fetch!(@letters, name)
+  end
+
   def in_zone(name, zone, locale, home) do
     cond do
       name == zone ->
@@ -64,6 +80,10 @@ defmodule Reckon.Sky.Place do
   @doc false
   # The place that is written as `name`, where it is that of one city. `Springfield` is three.
   @spec named(String.t(), Locales.tag(), Home.t()) :: t()
+  def named(name, _locale, _home) when is_map_key(@letters, name) do
+    Map.fetch!(@letters, name)
+  end
+
   def named(name, locale, home) do
     case Cities.resolve(name, locale) do
       {:ok, zone} -> of_zone(namesake(zone, name, locale, home), zone, name, locale)
@@ -120,9 +140,9 @@ defmodule Reckon.Sky.Place do
   # `sin` and `ist` are words.
   @spec without_capital?(String.t(), Locales.tag()) :: boolean()
   def without_capital?(name, locale) do
-    not match?({:unknown, _name}, city(name, locale, nil)) and
-      not Enum.any?(every_city(name, locale), &(&1.kind == :airport)) and
-      not Language.word?(:city_words, Name.fold(name), locale)
+    not Language.word?(:city_words, Name.fold(name), locale) and
+      not match?({:unknown, _name}, city(name, locale, nil)) and
+      not Enum.any?(every_city(name, locale), &(&1.kind == :airport))
   end
 
   # Those of the reader's country alone where it is known, and else those first, since the
@@ -139,6 +159,26 @@ defmodule Reckon.Sky.Place do
     else
       own ++ (cities -- own)
     end
+  end
+
+  @doc false
+  # Whether a text begins with a state or a country, `Texas, Zumba`, by its name or its code.
+  @spec region?(String.t(), Locales.tag()) :: boolean()
+  def region?(text, locale) do
+    words = String.split(text, ~r/[\s,.;!?()]+/u, trim: true)
+
+    Enum.any?(1..@region_words, fn count ->
+      name = words |> Enum.take(count) |> Enum.join(" ")
+
+      name =~ @code or match?([_ | _], regions(name, locale))
+    end)
+  end
+
+  @doc false
+  # Whether a name is that of a state or a country and of nothing else in the text.
+  @spec state_or_country?(String.t(), Locales.tag()) :: boolean()
+  def state_or_country?(name, locale) do
+    match?([_ | _], regions(name, locale))
   end
 
   @doc false

@@ -32,7 +32,7 @@ defmodule Reckon.Temporal.Recurrence.MonthDays do
   # for a day of the month, or in a list with one that is, counts no unit.
   defp numbered([%Token{kind: :number, value: day} = number, next | rest], true, locale)
        when day in 1..31 do
-    if next.kind in [:unit, :operator, :money, :currency] do
+    if next.kind in [:unit, :operator, :money, :currency] and next.value != :comma do
       [number | numbered([next | rest], false, locale)]
     else
       [%{number | kind: :ordinal} | numbered([next | rest], true, locale)]
@@ -46,8 +46,10 @@ defmodule Reckon.Temporal.Recurrence.MonthDays do
   defp numbered([token | rest], day?, locale) do
     word = String.downcase(token.source)
 
+    # The point of `am 5. und 10.`, and the comma of `le 5, le 10 et le 15`.
     day? =
-      word in Lexicon.on_day(locale) or word in @the or token.kind == :ordinal or
+      (day? and (word == "." or token.value == :comma)) or word in Lexicon.on_day(locale) or
+        word in @the or token.kind == :ordinal or
         (day? and Lexicon.link(word, locale) == {:ok, :join})
 
     [token | numbered(rest, day?, locale)]
@@ -58,9 +60,12 @@ defmodule Reckon.Temporal.Recurrence.MonthDays do
   end
 
   @doc false
-  # Whether a line is `every 15th` and no more.
+  # Whether a line is `every 15th` and no more. The `rent` of `rent every 15th` is what it is
+  # for, and `every 15th attempt` counts attempts.
   @spec alone?([Token.t()], Locales.tag()) :: boolean()
   def alone?(tokens, locale) do
+    tokens = without_remark(tokens, locale)
+
     Enum.any?(tokens, &(&1.kind == :ordinal)) and
       Enum.all?(tokens, fn %Token{kind: kind, source: source} ->
         word = String.downcase(source)
@@ -69,6 +74,11 @@ defmodule Reckon.Temporal.Recurrence.MonthDays do
         kind == :ordinal or word == "" or Lexicon.every?(word, locale) or word == "," or
           Lexicon.link(word, locale) == {:ok, :join}
       end)
+  end
+
+  # An amount before it, `$5 every 15th`, is refused with the repeat.
+  defp without_remark(tokens, locale) do
+    Enum.drop_while(tokens, &(not Lexicon.every?(String.downcase(&1.source), locale)))
   end
 
   defp by_particles(

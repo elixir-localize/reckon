@@ -33,4 +33,42 @@ defmodule Reckon.Tokenizer.RephrasedTest do
     assert Reckon.parse("quando a Tokyo sono le 18 che ore sono a Roma", locale: :it) ==
              Reckon.parse("quando sono le 18 a Tokyo che ore sono a Roma", locale: :it)
   end
+
+  test "an amount that is taken so many times" do
+    assert_answers([
+      {:en, "2 pills twice a day", "4 per day"},
+      {:de, "500 mg dreimal täglich", "1.500 Milligramm pro Tag"},
+      {:fr, "500 mg 3 fois par jour", "1 500 milligrammes par jour"},
+      {:es, "2 pastillas 3 veces al día", "6 por día"},
+      {:it, "500 mg due volte al giorno", "1000 milligrammi al giorno"},
+      {:ja, "500mgを1日2回", "1,000 ミリグラム/日"},
+      {:es, "viernes alternos", "5 fechas · 1 ene 2027, 15 ene 2027, 29 ene 2027, 12 feb 2027 …"},
+      {:en, "300 rpm * 2 min", "600"},
+      {:en, "3 for 2 at $4 each", "$8.00"}
+    ])
+  end
+
+  test "two numbers after a meal or a meeting are hours" do
+    assert_answers([
+      {:en, "meeting 9-11", "2 hours"},
+      {:en, "lunch 12-1 with Sam", "1 hour"},
+      {:en, "score 9-5", "4"},
+      {:de, "Mittagessen 12-13", "1 Stunde"},
+      {:fr, "déjeuner de 12 à 13", "1 heure"},
+      {:es, "almuerzo de 12 a 13", "1 hora"},
+      {:it, "pranzo 12-13", "1 ora"},
+      {:fr, "table de 4 à 19h", "19:00"}
+    ])
+  end
+
+  test "what is to be done in so many days is due then" do
+    for {locale, line} <- [
+          fr: "à rendre dans 5 jours",
+          es: "a entregar en 5 días",
+          it: "da pagare entro 5 giorni"
+        ] do
+      assert {line, Reckon.parse(line, locale: locale)} ==
+               {line, {:ok, {:add, {:relative, :day, 0}, {:quantity, 5, "day"}}}}
+    end
+  end
 end

@@ -15,6 +15,7 @@ defmodule Reckon.Tokenizer.NamedDays do
 
   alias Almanac.Weekdays
   alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.Temporal.Recurrence.Habits
   alias Reckon.Tokenizer.PeriodDays
 
   @until Language.words(:spans_until)
@@ -40,13 +41,54 @@ defmodule Reckon.Tokenizer.NamedDays do
   end
 
   defp joined([token | rest] = tokens, before, locale) do
-    case named(tokens, locale) do
+    case named(tokens, before, locale) do
       {:ok, value, covered, rest} ->
         joined(rest, [day(value, covered) | before], locale)
 
       :error ->
         joined(rest, [alone(token, before, rest, locale) | before], locale)
     end
+  end
+
+  defp named(tokens, before, locale) do
+    with {:ok, %{relative: :last}, [_last, _day], rest} = found <- named(tokens, locale) do
+      if of_a_habit?(before, locale) or (ends?(rest) and article?(List.first(before), locale)) do
+        :error
+      else
+        found
+      end
+    end
+  end
+
+  # `the last Friday until December 24` is one of each month, and `last Friday until December
+  # 24` begins with the one that has been.
+  defp ends?([%Token{source: until}, %Token{kind: :temporal} = day | _rest]) do
+    until in @until and not time?(day)
+  end
+
+  defp ends?(_rest) do
+    false
+  end
+
+  defp article?(%Token{} = token, locale) do
+    String.downcase(token.source) in Lexicon.date_articles(locale)
+  end
+
+  defp article?(nil, _locale) do
+    false
+  end
+
+  # `monthly on the last Friday` is the last of each month, and not the one that has been.
+  defp of_a_habit?([%Token{} = article | before], locale) do
+    language = Locales.language(locale)
+    said = String.downcase(article.source)
+
+    (said in Lexicon.date_articles(locale) or said == Language.get(:habits_on_day, language)) and
+      Enum.any?(before, &Habits.word?(&1, locale))
+  end
+
+  defp of_a_habit?([], _locale) do
+    false
   end
 
   defp named(tokens, locale) do
@@ -284,9 +326,9 @@ defmodule Reckon.Tokenizer.NamedDays do
     false
   end
 
-  # `last Wednesday from 9am to 5pm` and `last Wednesday until 5pm`
+  # `last Wednesday from 9am to 5pm`, `last Wednesday before 9am` and `last Wednesday until 5pm`
   defp counted?([%Token{value: from}, %Token{kind: :temporal, value: %{hour: _} = time} | _])
-       when from in [:after, :of] and not is_map_key(time, :day) and
+       when from in [:after, :of, :before] and not is_map_key(time, :day) and
               not is_map_key(time, :day_of_week) do
     false
   end
@@ -297,7 +339,8 @@ defmodule Reckon.Tokenizer.NamedDays do
     false
   end
 
-  defp counted?([%Token{value: value} | _rest]) when value in [:of, :before, :after] do
+  defp counted?([%Token{value: value, source: source} | _rest])
+       when value in [:of, :before, :after] and source not in @until do
     true
   end
 
@@ -344,21 +387,36 @@ defmodule Reckon.Tokenizer.NamedDays do
     token
   end
 
-  # `6 PM on Fri`, `Fri 6 PM`, `Mon to Fri`.
-  defp timed?([%Token{value: :to}, %Token{value: %{day_of_week: _weekday}} | _], _rest, _locale) do
-    true
+  # `Sat and Sun 10am`, `Mon to Fri`
+  defp timed?([link, %Token{value: %{day_of_week: _weekday}} | _] = before, rest, locale) do
+    listing?(link) or beside_time?(before, rest, locale)
   end
 
-  defp timed?(_before, [%Token{value: :to}, %Token{value: %{day_of_week: _weekday}} | _], _locale) do
-    true
+  defp timed?(before, [link, %Token{value: %{day_of_week: _weekday}} | _] = rest, locale) do
+    listing?(link) or beside_time?(before, rest, locale)
   end
 
-  defp timed?([%Token{} = word, %Token{} = time | _before], rest, locale) do
+  defp timed?(before, rest, locale) do
+    beside_time?(before, rest, locale)
+  end
+
+  defp listing?(%Token{value: value, source: source}) do
+    value in [:intersect, :comma, :to] or source == "&"
+  end
+
+  # `6 PM on Fri`, `Fri 6 PM`
+  defp beside_time?([%Token{} = word, %Token{} = time | _before], rest, locale) do
     time?(word) or time?(List.first(rest)) or
       (time?(time) and String.downcase(word.source) in Lexicon.on_day(locale))
   end
 
-  defp timed?(before, rest, _locale) do
+  # `lun alle 9`
+  defp beside_time?(before, [%Token{kind: :word} = at, %Token{} = time | _rest], locale) do
+    time?(List.first(before)) or
+      (time?(time) and Language.word?(:times_of_day_at, String.downcase(at.source), locale))
+  end
+
+  defp beside_time?(before, rest, _locale) do
     time?(List.first(before)) or time?(List.first(rest))
   end
 

@@ -155,8 +155,17 @@ defmodule Reckon.Temporal.Countdown do
 
   defp side_of(line, locale) do
     Enum.find([:until, :since], fn side ->
-      Enum.any?(Lexicon.how_long(side, locale), &String.starts_with?(line, &1 <> " "))
+      Enum.any?(Lexicon.how_long(side, locale), &asks?(line, &1, locale))
     end)
+  end
+
+  # A question is what a line begins with, and what it ends with in Japanese.
+  defp asks?(line, question, locale) do
+    if trait?(Locales.language(locale), :particles) do
+      String.ends_with?(line, " " <> question <> " ")
+    else
+      String.starts_with?(line, question <> " ")
+    end
   end
 
   defp asked_in_unit(tokens, locale) do

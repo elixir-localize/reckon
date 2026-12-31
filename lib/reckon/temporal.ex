@@ -126,7 +126,10 @@ defmodule Reckon.Temporal do
           fields()
           | {:deictic, Reckon.Lexicon.deictic()}
           | {:period_day, period :: tuple() | fields(),
-             integer() | {:weekday, 1..7} | {:weekday, position :: integer(), 1..7}}
+             integer()
+             | {:weekday, 1..7}
+             | {:weekday, position :: integer(), 1..7}
+             | {:workday, position :: integer(), {first_day :: 1..7, days :: pos_integer()}}}
           | {:week, offset :: integer(), first_day :: 1..7}
           | {:week_of, period :: tuple() | fields(), position :: integer(), {1..7, 1..7} | :iso}
           | {:week_with, day :: fields(), first_day :: 1..7}
@@ -197,6 +200,14 @@ defmodule Reckon.Temporal do
   def resolve({:period_day, period, {:weekday, position, weekday}}, options) do
     with {:ok, range} <- period_days(period, options),
          {:ok, day} <- weekday_at(range, position, weekday) do
+      Tempo.from_elixir(day)
+    end
+  end
+
+  # `last working day of the year`, whose weekend is that of the reader.
+  def resolve({:period_day, period, {:workday, position, weekend}}, options) do
+    with {:ok, range} <- period_days(period, options),
+         {:ok, day} <- workday_at(range, position, weekend) do
       Tempo.from_elixir(day)
     end
   end
@@ -618,6 +629,23 @@ defmodule Reckon.Temporal do
     end
   end
 
+  defp workday_at(range, position, {first_day, days}) do
+    workdays = Enum.reject(range, &(Integer.mod(Date.day_of_week(&1) - first_day, 7) < days))
+
+    case Enum.at(workdays, index(position)) do
+      %Date{} = day when position != 0 -> {:ok, day}
+      _no_day -> {:error, :not_a_day}
+    end
+  end
+
+  defp index(position) when position > 0 do
+    position - 1
+  end
+
+  defp index(position) do
+    position
+  end
+
   defp period_days({period, offset}, options) do
     reference = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
 
@@ -825,6 +853,43 @@ defmodule Reckon.Temporal do
     resolve(fields, Keyword.put(options, :reference_date, start))
   end
 
+  # `du 3 au 5` ends on the fifth after that third, on the fourth of a month as well.
+  def resolve_end(%{day: _day} = fields, %Date{} = start, options)
+      when not is_map_key(fields, :month) and not is_map_key(fields, :year) and
+             not is_map_key(fields, :relative) do
+    resolve(fields, Keyword.put(options, :reference_date, start))
+  end
+
+  # `June to September` ends in the September after that June.
+  def resolve_end(%{month: month} = fields, %Date{} = start, options)
+      when not is_map_key(fields, :day) and not is_map_key(fields, :year) and
+             not is_map_key(fields, :relative) and not is_map_key(fields, :day_of_week) do
+    year =
+      if month < start.month do
+        start.year + 1
+      else
+        start.year
+      end
+
+    fields
+    |> Map.put(:year, year)
+    |> resolve(options)
+  end
+
+  def resolve_end(%{quarter: quarter} = fields, %Date{} = start, options)
+      when not is_map_key(fields, :year) and not is_map_key(fields, :relative) do
+    year =
+      if quarter < Date.quarter_of_year(start) do
+        start.year + 1
+      else
+        start.year
+      end
+
+    fields
+    |> Map.put(:year, year)
+    |> resolve(options)
+  end
+
   # An end that states its own year says what it means, and an end that is not
   # a date in the first place has no year to supply.
   def resolve_end(fields, _start, options) do
@@ -869,6 +934,22 @@ defmodule Reckon.Temporal do
       end
 
     Map.put(fields, :year, reference.year + years_away(side, named, asked))
+  end
+
+  # `the first quarter of this year` is over in December, and is still that of this
+  # year.
+  defp supply_year(%{relative: side, quarter: quarter} = fields, reference)
+       when not is_map_key(fields, :year) do
+    asked = Date.quarter_of_year(reference)
+
+    Map.put(fields, :year, reference.year + years_away(side, quarter, asked))
+  end
+
+  defp supply_year(%{relative: side, half: half} = fields, reference)
+       when not is_map_key(fields, :year) do
+    asked = div(reference.month + 5, 6)
+
+    Map.put(fields, :year, reference.year + years_away(side, half, asked))
   end
 
   # A date carrying a month but no year is completed with whichever adjacent

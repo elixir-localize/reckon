@@ -1,6 +1,8 @@
 defmodule Reckon.Tokenizer.SpelledTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Answers, only: [assert_answers: 1]
+
   import Reckon.Tags
 
   alias Reckon.{Highlight, Sheet, Tokenizer}
@@ -176,5 +178,16 @@ defmodule Reckon.Tokenizer.SpelledTest do
              "2 hours and a half + 1"
              |> Highlight.line(locale: :en)
              |> Enum.map_join(fn {_class, text} -> text end)
+  end
+
+  test "a number in words is the whole of it" do
+    assert_answers([
+      {:en, "two bn / four", "500,000,000"},
+      {:en, "one thousand, two hundred", "1,200"},
+      {:en, "eleven to one", :refused},
+      {:en, "seven tonight", "Dec 27, 2026, 7:00 PM"},
+      {:en, "every two weeks",
+       "5 dates · Dec 27, 2026, Jan 10, 2027, Jan 24, 2027, Feb 7, 2027 …"}
+    ])
   end
 end

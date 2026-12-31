@@ -947,12 +947,116 @@ defmodule Reckon.Grammar.Dates do
           ja: ["{year}年第{quarter.number}四半期"]
         },
         tree: {:quarter, {:slot, :year}, {:slot, :quarter}}
+      },
+      %{
+        name: :quarter_of_near_year,
+        means: "a quarter of this year, the last or the next, whether it is over or not",
+        slots: [quarter: {:position, 1..4}, offset: {:choice, -1..1}],
+        said: %{
+          en: [
+            {[offset: -1],
+             ["[the] {quarter} quarter of last year", "Q{quarter.number} last year"]},
+            {[offset: 0],
+             ["[the] {quarter} quarter of (the|this) year", "Q{quarter.number} of this year"]},
+            {[offset: 1],
+             ["[the] {quarter} quarter of next year", "Q{quarter.number} of next year"]}
+          ],
+          de: [
+            {[offset: -1], ["{quarter.es} Quartal letzten Jahres"]},
+            {[offset: 0], ["{quarter.es} Quartal (des|dieses) Jahres"]},
+            {[offset: 1], ["{quarter.es} Quartal nächsten Jahres"]}
+          ],
+          fr: [
+            {[offset: -1], ["{quarter.m} trimestre de l'année dernière"]},
+            {[offset: 0], ["{quarter.m} trimestre de (l'|cette )année"]},
+            {[offset: 1], ["{quarter.m} trimestre de l'année prochaine"]}
+          ],
+          it: [
+            {[offset: -1], ["{quarter.m} trimestre dell'anno scorso"]},
+            {[offset: 0], ["{quarter.m} trimestre (dell'|di quest')anno"]},
+            {[offset: 1], ["{quarter.m} trimestre dell'anno prossimo"]}
+          ],
+          es: [
+            {[offset: -1], ["{quarter.m} trimestre del año pasado"]},
+            {[offset: 0], ["{quarter.m} trimestre (del|de este) año"]},
+            {[offset: 1], ["{quarter.m} trimestre del próximo año"]}
+          ],
+          ja: [
+            {[offset: -1], ["去年の第{quarter.number}四半期"]},
+            {[offset: 0], ["今年の第{quarter.number}四半期"]},
+            {[offset: 1], ["来年の第{quarter.number}四半期"]}
+          ]
+        },
+        tree: {:quarter, {:relative, {:slot, :offset}}, {:slot, :quarter}}
       }
     ]
   end
 
   defp weeks do
     [
+      %{
+        name: :workday_of_period,
+        means: "a working day by its place in a year, a quarter or a week, which is one day",
+        slots: [
+          position: {:position, [1, 2, -1]},
+          period: {:choice, [:year, :this_year, :this_quarter, :next_week]}
+        ],
+        said: %{
+          en: [
+            {[period: :year], ["[the] {position} working day (of|in) 2027"]},
+            {[period: :this_year], ["[the] {position} working day of (the|this) year"]},
+            {[period: :this_quarter], ["[the] {position} working day of (the|this) quarter"]},
+            {[period: :next_week], ["[the] {position} working day of next week"]}
+          ],
+          de: [
+            {[period: :year], ["[der] {position.er} (Arbeitstag|Werktag) im Jahr 2027"]},
+            {[period: :this_year], ["{position.er} Arbeitstag (des|dieses) Jahres"]},
+            {[period: :this_quarter], ["{position.er} Arbeitstag (des|dieses) Quartals"]},
+            {[period: :next_week], ["{position.er} Arbeitstag nächster Woche"]}
+          ],
+          fr: [
+            {[period: :year], ["[le] {position.m} jour ouvrable de 2027"]},
+            {[period: :this_year], ["[le] {position.m} jour ouvrable de (l'|cette )année"]},
+            {[period: :this_quarter], ["[le] {position.m} jour ouvrable (du|de ce) trimestre"]},
+            {[period: :next_week], ["[le] {position.m} jour ouvrable de la semaine prochaine"]}
+          ],
+          it: [
+            {[period: :year], ["[il] {position.m} giorno lavorativo del 2027"]},
+            {[period: :this_year], ["{position.m} giorno lavorativo (dell'|di quest')anno"]},
+            {[period: :this_quarter],
+             ["{position.m} giorno lavorativo (del|di questo) trimestre"]},
+            {[period: :next_week], ["{position.m} giorno lavorativo della prossima settimana"]}
+          ],
+          es: [
+            {[period: :year], ["[el] {position.m} día laborable de 2027"]},
+            {[period: :this_year], ["[el] {position.m} día laborable (del|de este) año"]},
+            {[period: :this_quarter],
+             ["[el] {position.m} día laborable (del|de este) trimestre"]},
+            {[period: :next_week], ["[el] {position.m} día laborable de la próxima semana"]}
+          ],
+          ja: [
+            {[period: :year, position: 1], ["2027年の最初の営業日"]},
+            {[period: :year, position: 2], ["2027年の第2営業日"]},
+            {[period: :year, position: -1], ["2027年の最終営業日"]},
+            {[period: :this_year, position: 1], ["今年の最初の営業日"]},
+            {[period: :this_year, position: 2], ["今年の第2営業日"]},
+            {[period: :this_year, position: -1], ["今年の最後の営業日"]},
+            {[period: :this_quarter, position: 1], ["今四半期の最初の営業日"]},
+            {[period: :this_quarter, position: 2], ["今四半期の第2営業日"]},
+            {[period: :this_quarter, position: -1], ["今四半期の最後の営業日"]},
+            {[period: :next_week, position: 1], ["来週の最初の営業日"]},
+            {[period: :next_week, position: 2], ["来週の第2営業日"]},
+            {[period: :next_week, position: -1], ["来週の最後の営業日"]}
+          ]
+        },
+        tree: [
+          {[period: :year], {:nth, {:slot, :position}, :workday, {:year, 2027}}},
+          {[period: :this_year], {:nth, {:slot, :position}, :workday, {:relative, :year, 0}}},
+          {[period: :this_quarter],
+           {:nth, {:slot, :position}, :workday, {:relative, :quarter, 0}}},
+          {[period: :next_week], {:nth, {:slot, :position}, :workday, {:relative, :week, 1}}}
+        ]
+      },
       %{
         name: :weekday_of_period,
         means: "a weekday by its place in a year, half or quarter",

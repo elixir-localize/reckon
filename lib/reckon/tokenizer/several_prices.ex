@@ -31,12 +31,36 @@ defmodule Reckon.Tokenizer.SeveralPrices do
     context = %{variables: variables, language: language, locale: locale}
 
     if Enum.any?(tokens, &(&1.kind == :money)) do
-      {sum, portion} = portion_apart(tokens, context)
+      {bill, shared} = Enum.split_while(tokens, &(&1.value != :divide))
 
-      prices(sum, context) ++ portion
+      shared(portion_apart(bill, context), shared, tokens, context)
     else
       tokens
     end
+  end
+
+  # `$87.40 plus 18% tip divided by 4` is a share of the whole bill, and not of the tip.
+  defp shared({_sum, []}, [_ | _], tokens, context) do
+    {sum, portion} = portion_apart(tokens, context)
+
+    prices(sum, context) ++ portion
+  end
+
+  defp shared({sum, portion}, [], _tokens, context) do
+    prices(sum, context) ++ portion
+  end
+
+  defp shared({sum, portion}, [divide | _] = shared, tokens, context) do
+    if Enum.any?(tokens, &(&1.value in [:lparen, :rparen])) do
+      tokens
+    else
+      [unwritten(hd(sum), :lparen) | prices(sum, context)] ++
+        portion ++ [unwritten(divide, :rparen) | shared]
+    end
+  end
+
+  defp unwritten(token, value) do
+    %{operator(token, value) | source: "", length: 0, said: nil}
   end
 
   # ── A tip or a discount at the end ──────────────────────────────────────
@@ -50,7 +74,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
       {sum, [joiner | rest]} = Enum.split(tokens, index)
 
       case portion(rest, context) do
-        {:ok, operator, portion} ->
+        {:ok, operator, portion} when joiner.value != :minus or operator == :minus ->
           with_portion(sum, joiner, operator, portion, tokens)
 
         _no_portion ->
@@ -68,7 +92,7 @@ defmodule Reckon.Tokenizer.SeveralPrices do
   end
 
   defp before_portion?(%Token{value: value} = token, context) do
-    value in [:comma, :plus, :intersect] or token.source in @commas or
+    value in [:comma, :plus, :minus, :intersect] or token.source in @commas or
       lower(token) in Language.fetch!(:several_prices_with, context.language)
   end
 

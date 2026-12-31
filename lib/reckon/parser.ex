@@ -68,6 +68,7 @@ defmodule Reckon.Parser do
     Brackets,
     CityNames,
     DatedRates,
+    EndsFirst,
     EveryOther,
     Factorials,
     FromUntil,
@@ -89,6 +90,7 @@ defmodule Reckon.Parser do
     SharedCurrencies,
     SpanYears,
     SpokenSums,
+    TimeRanges,
     TimesEach,
     TimesThere,
     ToldSums,
@@ -126,15 +128,15 @@ defmodule Reckon.Parser do
     # on either side is the operand: `3 weeks + 2 days after March 14`.
     after: {3, 4},
     before: {3, 4},
-    # `10% of 200` and its siblings. Loose, so the whole expression on either
-    # side is the operand.
-    of: {3, 4},
-    off: {3, 4},
-    on: {3, 4},
+    # `10% of 200` and its siblings, between a sum and a product: `10% of 250 + 5` is
+    # thirty, and `1/2 of 90` and `20% off 3 * $15` have the whole of each side.
+    of: {6, 7},
+    off: {6, 7},
+    on: {6, 7},
     # Same binding as the roles they mirror; only the operand order differs.
-    of_reversed: {3, 4},
-    off_reversed: {3, 4},
-    on_reversed: {3, 4},
+    of_reversed: {6, 7},
+    off_reversed: {6, 7},
+    on_reversed: {6, 7},
     per_reversed: {7, 8}
   }
 
@@ -270,6 +272,7 @@ defmodule Reckon.Parser do
         |> parse_sound(options)
         |> or_events(tokens, options)
         |> or_hours(tokens, options)
+        |> or_ends_first(tokens, options)
         |> not_negated(tokens, options)
     end
   end
@@ -287,8 +290,28 @@ defmodule Reckon.Parser do
     events(refused, tokens, options)
   end
 
+  # `riunione alle 14 per 90 minuti`, whose word is also the one of a rate.
+  defp or_events({:ok, {:div, moment, {:quantity, _count, unit}}} = answer, tokens, options)
+       when unit in ["hour", "minute"] do
+    if time?(moment) do
+      events(answer, tokens, options)
+    else
+      answer
+    end
+  end
+
+  # `riunione dalle 14 per 90 minuti`
+  defp or_events(
+         {:error, {:unsupported_operation, :div, :temporal, unit}} = refused,
+         tokens,
+         options
+       )
+       when unit in ["hour", "minute"] do
+    events(refused, tokens, options)
+  end
+
   defp or_events({:ok, {:both, _one, _another} = tree} = answer, tokens, options) do
-    if Enum.all?(joined(tree), &time?/1) do
+    if Enum.any?(joined(tree), &time?/1) do
       events(answer, tokens, options)
     else
       answer
@@ -322,11 +345,107 @@ defmodule Reckon.Parser do
     end
   end
 
+  # `at 9am, closed Mondays` is `closed Mondays at 9am`.
+  defp or_ends_first(answer, tokens, options) do
+    case EndsFirst.split(tokens, Keyword.fetch!(options, :locale)) do
+      {first, rest} -> ends_first(answer, parse_sound(rest, options), first, rest, options)
+      :error -> answer
+    end
+  end
+
+  # `in June, Friday the 13th` is the one of June.
+  defp ends_first(answer, {:ok, {:named_day, _weekday, _day} = day}, first, rest, options) do
+    if match?({:ok, {:repeat, _every, _which, _bounds}}, answer) or answer == {:ok, day} do
+      first
+      |> EndsFirst.of_the_month(rest)
+      |> parse_sound(options)
+      |> or_refused(without_any(answer, first))
+    else
+      answer
+    end
+  end
+
+  # `6月5日からローマの日没` is on no day from then.
+  defp ends_first(
+         {:ok, {:sky, event, day, _place}} = answer,
+         _alone,
+         [first | _] = said,
+         _,
+         options
+       )
+       when not is_nil(day) do
+    locale = Keyword.fetch!(options, :locale)
+
+    if EndsFirst.bound?(said, locale) and not String.starts_with?("#{event}", ["next_", "last_"]) do
+      {:error, {:unexpected, first.source}}
+    else
+      answer
+    end
+  end
+
+  # `9:00, June 5`, whose hour is lost.
+  defp ends_first({:ok, {_, _, _} = tree} = answer, {:ok, tree}, [lost | _first], _rest, _options) do
+    # `今日から2日後` is two days from now, said or not.
+    if amount?(tree) or match?({:add, {:relative, :day, 0}, _length}, tree) do
+      answer
+    else
+      {:error, {:unexpected, lost.source}}
+    end
+  end
+
+  defp ends_first(answer, {:ok, repeat}, first, rest, options) do
+    if EndsFirst.more_than_a_period?(repeat) and not whole?(answer, repeat) do
+      case parse_sound(rest ++ first, options) do
+        {:ok, tree} -> only_of(tree, repeat, answer, rest)
+        {:error, _reason} -> without_any(answer, rest)
+      end
+    else
+      answer
+    end
+  end
+
+  defp ends_first(answer, _no_repeat, _first, _rest, _options) do
+    answer
+  end
+
+  defp whole?({:ok, tree}, repeat) do
+    EndsFirst.of?(tree, repeat) or amount?(tree)
+  end
+
+  defp whole?(_refused, _repeat) do
+    false
+  end
+
+  # `9am for 8 hours at $20/hour`, whose hour says when.
+  defp amount?(tree) do
+    Enum.any?(Tree.nodes(tree), &(is_tuple(&1) and elem(&1, 0) in [:money, :percent]))
+  end
+
+  defp only_of(tree, repeat, answer, rest) do
+    if EndsFirst.of?(tree, repeat) do
+      {:ok, tree}
+    else
+      without_any(answer, rest)
+    end
+  end
+
+  defp without_any({:ok, _tree}, [%Token{source: source} | _rest]) do
+    {:error, {:unexpected, source}}
+  end
+
+  defp without_any(refused, _rest) do
+    refused
+  end
+
   # `not at 9am` is not nine o'clock, and neither is `how many meetings at 9am`.
   defp not_negated({:ok, tree} = answer, tokens, options) do
     locale = Keyword.fetch!(options, :locale)
 
-    case Negated.word(tokens, tree, locale) || Unanswered.word(tokens, tree, locale) do
+    left_out =
+      Negated.word(tokens, tree, locale) || Unanswered.word(tokens, tree, locale) ||
+        without_an_end(answer, tokens, options)
+
+    case left_out do
       nil -> answer
       word -> {:error, {:unexpected, word}}
     end
@@ -336,10 +455,27 @@ defmodule Reckon.Parser do
     refused
   end
 
+  # What the line says as well without.
+  defp without_an_end({:ok, tree} = answer, tokens, options) do
+    tokens
+    |> Unanswered.at_the_ends(tree, Keyword.fetch!(options, :locale))
+    |> Enum.find_value(fn {source, rest} ->
+      if parse_sound(rest, options) == answer do
+        source
+      end
+    end)
+  end
+
   defp events(answer, tokens, options) do
-    case SeveralEvents.without_words(tokens, Keyword.fetch!(options, :locale)) do
+    case without_remarks(tokens, Keyword.fetch!(options, :locale)) do
       {:ok, times} -> times |> parse_sound(options) |> or_refused(answer)
       :error -> answer
+    end
+  end
+
+  defp without_remarks(tokens, locale) do
+    with :error <- SeveralEvents.without_words(tokens, locale) do
+      SeveralEvents.without_first_words(tokens, locale)
     end
   end
 
@@ -439,6 +575,15 @@ defmodule Reckon.Parser do
   defp parse_line(tokens, options) do
     locale = Keyword.fetch!(options, :locale)
 
+    case SeveralTimes.sides(tokens, locale) do
+      {:lasting, lines} -> lasting(lines, options)
+      :error -> parse_moments(tokens, options)
+    end
+  end
+
+  defp parse_moments(tokens, options) do
+    locale = Keyword.fetch!(options, :locale)
+
     tokens =
       tokens
       |> EveryOther.arrange(locale)
@@ -457,7 +602,7 @@ defmodule Reckon.Parser do
 
     case several(tokens, locale) do
       {:ok, lines} -> together(lines, options)
-      {:lasting, lines, minutes} -> lasting(lines, minutes, options)
+      {:lasting, lines} -> lasting(lines, options)
       :error -> parse_sum(tokens, options)
     end
   end
@@ -481,14 +626,14 @@ defmodule Reckon.Parser do
   end
 
   # `Monday at 9am and 5pm for 2 hours`
-  defp lasting([line | rest], minutes, options) do
+  defp lasting([{line, minutes} | rest], options) do
     with {:ok, moment} <- parse_sum(line, options),
-         {:ok, others} <- lasting(rest, minutes, options) do
+         {:ok, others} <- lasting(rest, options) do
       {:ok, with_others(Build.lasting(moment, minutes), others)}
     end
   end
 
-  defp lasting([], _minutes, _options) do
+  defp lasting([], _options) do
     {:ok, nil}
   end
 
@@ -559,6 +704,8 @@ defmodule Reckon.Parser do
       |> LetterTimes.mark(variables)
       |> AtRate.mark(variables, locale)
       |> SpokenSums.apart(locale)
+      |> TimeRanges.group(locale)
+      |> portions_named(variables)
       |> recognise(variables, options)
     end
   end
@@ -571,6 +718,41 @@ defmodule Reckon.Parser do
     tokens
     |> SeveralPrices.arrange(variables, locale)
     |> TimesEach.arrange(locale)
+  end
+
+  # `90 € plus 20 % de pourboire plus 5 €`, whose percentage is named and is of nothing.
+  defp portions_named(
+         [
+           %Token{kind: :operator, value: sign} = operator,
+           %Token{kind: :percentage} = share,
+           %Token{value: :of} = of,
+           %Token{kind: :word} = name | rest
+         ],
+         variables
+       )
+       when sign in [:plus, :minus] do
+    if a_name?([name | rest], variables) do
+      named = %{of | kind: :word, value: of.source}
+
+      [operator, share, named, name | portions_named(rest, variables)]
+    else
+      [operator, share, of, name | portions_named(rest, variables)]
+    end
+  end
+
+  defp portions_named([token | rest], variables) do
+    [token | portions_named(rest, variables)]
+  end
+
+  defp portions_named([], _variables) do
+    []
+  end
+
+  defp a_name?(tokens, variables) do
+    {words, rest} = Enum.split_while(tokens, &(&1.kind == :word))
+
+    match?([%Token{kind: :operator} | _more], rest) and
+      not Enum.any?(words, &MapSet.member?(variables, &1.source))
   end
 
   # `3 hours` is a length on a sheet with `hours = 6.5`. Shorter names multiply,
@@ -727,8 +909,15 @@ defmodule Reckon.Parser do
   end
 
   # `3 hours before every Monday at midnight` is from where the day begins without it.
-  defp placed?(%Token{value: %{hour: 0}}, {:repeat, _every, _which, bounds}) do
-    Keyword.has_key?(bounds, :at)
+  # `every Monday evening from 7 to 9` is until nine as the evening is, and `every Monday from
+  # 5pm to midnight` as the day is.
+  defp placed?(%Token{} = value, {:repeat, _every, _which, bounds}) do
+    case value do
+      %Token{value: %{hour: 0}} -> Keyword.has_key?(bounds, :at) or until?(bounds[:during], 0)
+      %Token{value: %{hour: hour}} -> until?(bounds[:during], hour)
+      %Token{kind: :number, value: hour} when is_integer(hour) -> until?(bounds[:during], hour)
+      _no_hour -> false
+    end
   end
 
   # `sunset in Berlin tomorrow - sunrise in Berlin tomorrow` says its day twice.
@@ -742,6 +931,20 @@ defmodule Reckon.Parser do
 
   defp placed?(_value, _node) do
     false
+  end
+
+  # The golden hour of a repeat has no hour that is said.
+  defp until?(during, hour) do
+    during
+    |> List.wrap()
+    |> Enum.any?(fn span ->
+      match?({_from, {:time, _hour, _minute, _second}}, span) and
+        same_hour?(elem(span, 1), hour)
+    end)
+  end
+
+  defp same_hour?({:time, one, _minute, _second}, another) do
+    is_integer(another) and rem(one, 12) == rem(another, 12)
   end
 
   defp day_of_both?(%Token{kind: :number, value: count}, day) do
@@ -780,7 +983,9 @@ defmodule Reckon.Parser do
   defp all_read(node, tokens, locale, read) do
     case Unread.last_value(tokens, locale) do
       {:ok, value, before} ->
-        if not placed?(value, node) and Enum.any?(before, &Unread.same?(read.(&1), node)) do
+        placed? = placed?(value, node) and not summed?(value, tokens, node)
+
+        if not placed? and Enum.any?(before, &Unread.same?(read.(&1), node)) do
           {:error, {:unexpected, value.source}}
         else
           {:ok, node}
@@ -789,6 +994,37 @@ defmodule Reckon.Parser do
       :error ->
         {:ok, node}
     end
+  end
+
+  # The 5 of `every Monday from 9am to 5pm plus 5` is not the hour that they end at. A dash is
+  # between two hours only where the first of them is before it.
+  defp summed?(value, tokens, {:repeat, _every, _which, bounds}) do
+    before = Enum.take_while(tokens, &(&1.start < value.start))
+
+    case Enum.take(before, -2) do
+      [from, %Token{kind: :operator, value: :minus}] -> not from?(bounds[:during], from)
+      [_from, %Token{kind: :operator}] -> true
+      _no_sum -> false
+    end
+  end
+
+  defp summed?(_value, _tokens, _node) do
+    false
+  end
+
+  defp from?(during, %Token{value: value}) do
+    hour =
+      case value do
+        %{hour: hour} -> hour
+        {:at, _day, %{hour: hour}} -> hour
+        hour -> hour
+      end
+
+    during
+    |> List.wrap()
+    |> Enum.any?(fn span ->
+      match?({{:time, _hour, _minute, _second}, _to}, span) and same_hour?(elem(span, 0), hour)
+    end)
   end
 
   # A question about two places and a repeat read their own, so they have the line before a
@@ -1052,8 +1288,8 @@ defmodule Reckon.Parser do
     {:ok, Build.percent(value), rest}
   end
 
-  # `half of 50`. A share takes all that a percentage would, `half of 50 + 10`
-  # as `50% of 50 + 10` does, and nothing before it: `10 + half of 50`.
+  # `half of 50`. A share takes what a percentage would: `half of 50 + 10` is
+  # `50% of 50 + 10`.
   defp parse_prefix(
          [%Token{kind: :share, value: {part, parts}}, %Token{kind: :keyword, value: :of} | rest],
          variables,

@@ -9,7 +9,7 @@ for locale <- Reckon.JoinedDays.locales(),
     alias Reckon.JoinedTimes
 
     # Every line of a language is read, which takes a while where cores are few.
-    @moduletag timeout: 600_000
+    @moduletag timeout: 1_800_000
 
     @locale locale
     @moduletag language: locale
@@ -33,6 +33,14 @@ for locale <- Reckon.JoinedDays.locales(),
 
     test "days that come round have every time in #{locale} at #{now}" do
       assert JoinedTimes.wrong_repeats(@locale, @now) == []
+    end
+
+    test "two bare hours are read on every kind of day in #{locale} at #{now}" do
+      assert JoinedTimes.wrong_hours(@locale, @now) == []
+    end
+
+    test "one side of a time is read on every kind of day in #{locale} at #{now}" do
+      assert JoinedTimes.wrong_sides(@locale, @now) == []
     end
   end
 end

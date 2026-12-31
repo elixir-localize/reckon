@@ -55,8 +55,34 @@ defmodule Reckon.Tokenizer.CityCapitals do
   defp capitals([word | rest] = parts, before, reader) do
     case Enum.split(parts, named(parts, before, reader)) do
       {[], _parts} -> [word | after_space(rest, [word | before], reader)]
-      {name, rest} -> Enum.map(name, &String.capitalize/1) ++ after_space(rest, [], reader)
+      {name, rest} -> Enum.map(name, &String.capitalize/1) ++ region(rest, reader)
     end
+  end
+
+  # `athens, georgia` is no other city, and `Athens` of Greece is.
+  defp region([comma | rest], {locale, _names} = reader) do
+    count =
+      if comma =~ ~r/^,\s*$/ do
+        Enum.find(@lengths, 0, &region?(Enum.take(rest, &1), locale))
+      else
+        0
+      end
+
+    {name, others} = Enum.split(rest, count)
+
+    after_space([comma | Enum.map(name, &String.capitalize/1) ++ others], [], reader)
+  end
+
+  defp region([], _reader) do
+    []
+  end
+
+  defp region?([], _locale) do
+    false
+  end
+
+  defp region?(parts, locale) do
+    parts |> IO.iodata_to_binary() |> Place.state_or_country?(locale)
   end
 
   defp after_space([], _before, _reader) do
@@ -96,6 +122,7 @@ defmodule Reckon.Tokenizer.CityCapitals do
   defp city?(parts, locale, names) do
     name = IO.iodata_to_binary(parts)
 
-    name not in names and Place.without_capital?(name, locale)
+    # `6th of october` in small letters is the day, and not the city in Egypt.
+    name not in names and not (name =~ ~r/\d/) and Place.without_capital?(name, locale)
   end
 end

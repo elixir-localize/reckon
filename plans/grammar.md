@@ -1,6 +1,6 @@
 # A grammar that proves the engine
 
-**Status:** in progress, 2026-12-30
+**Status:** in progress, 2026-12-31
 
 Reckon was tested line by line, and each line tested was one that somebody had thought of. The grammar turns that round: what the engine reads is written down as rules, every rule is said in every language, and the tests are made from the rules. A phrase nobody has written a rule for is not claimed to work.
 
@@ -106,7 +106,7 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **How often in each** — `twice every Monday` and `every day 3 times` do not say when, and are refused. `every Monday twice` is two Mondays, and `once every Monday` every one.
 
-* **A place left out of a repeat** — `every Monday except the first` leaves out the first of each month, and `every Monday until June except the first` the first of them all. `except the first two` is refused.
+* **A place left out of a repeat** — `every Monday except the first` leaves out the first of each month, and `every Monday until June except the first` the first of them all. `except the first two` leaves out both, and `sauf les 2 premiers` too.
 
 * **Several times in a repeat** — each time is one of it, so `every Monday at 9am and 5pm 3 times` is a Monday and a half.
 
@@ -130,7 +130,7 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **Midnight as hour 24** — `Friday at 24:00` is the end of the Friday, and 0:00 on the Saturday.
 
-* **A time with one end in a repeat** — `every Monday until 6pm` does not say when it begins, and is refused. `every Monday from 6pm` begins at 6 PM.
+* **A time with one end in a repeat** — `every Monday until 6pm` is from midnight, and `every Monday from 6pm` until midnight. `every morning before 9am` is from where the morning begins.
 
 * **Hours in another place** — `9am to 5pm in Berlin` is 8 hours, and `9am to 5pm in Berlin in New York` its two times there.
 
@@ -170,7 +170,7 @@ Each of these may mean two things, and is refused unless the reading it has is g
 
 * **Several days on one line** — `Christmas and Easter` and `June 5, 10 and 15` have an answer for each, under `:together`, and `3 days before Christmas and Easter` counts from both. Each is the next there is, so that the days of one line are never on both sides of today. `or` gives both as well. A month, a year or a week that is said once is that of all.
 
-* **A repeat at the time of the sun** — `every Monday at sunset` is refused, since each sunset is at another time and the days alone would leave it out. `sunrise yoga every Monday` names something else, and is every Monday.
+* **A repeat at the time of the sun** — `every Monday at sunset in Tokyo` has the sunset of each day, with `at: {:sky, :sunset, nil, place}` in the tree. With no place it is that of the reader's zone, or is refused. `sunrise yoga every Monday` names something else, and is every Monday.
 
 * **What comes round within a day** — `every hour` begins now, and `every hour from 9am` keeps to the hours from 9 and leaves out those that are over. `every hour on Monday` and `every hour 3 times` are refused.
 
@@ -181,6 +181,56 @@ Each of these may mean two things, and is refused unless the reading it has is g
 * **A letter that is a unit** — `4K TV` is 4 kelvins, `5G` 5 grams and `3D` 3 days. Nothing on the line says otherwise.
 
 * **`10h30 + 45 min` in French** — a length, 11.25 hours, since both parts can be one.
+
+### Not read
+
+Each of these is clear to a person and is refused, since no rule says it yet. A refusal is no wrong answer, so none of them holds up a release.
+
+* **Holidays of another tradition** — `Chinese New Year`, `Orthodox Easter`, and `every day except holidays`.
+
+* **One weekend and its hours** — `the weekend at 9am`, `next weekend in the evening`, `first weekend after June 5` and `weekend before Christmas`.
+
+* **The moon beside another day** — `every other full moon in June`, `every full moon except the first`, `first Monday after the full moon`, `the day after the full moon` and `full moon on Friday`.
+
+* **A length from the sun in a repeat** — `every Monday 1 hour before sunset`, `every Monday at sunrise and sunset`, and `sunset on the first Monday of June`.
+
+* **Within a day** — `every hour from 9 to 5 on weekdays`, `every 5 minutes for an hour`, `every morning and evening 7-9` and `every 8 hours` beside an amount.
+
+* **How often in a period** — `once a week`, `twice daily` and `3 times a day every Monday` say no days. `2 pills twice a day` is an amount, and is read.
+
+* **Two repeats** — `every June and every July`, `every Monday and every 2 weeks`, `Monday to Friday 9 to 5, Saturday 10 to 4`, and `overlap of 9 to 5 in London and New York`.
+
+* **An hour and its days in two places on the line** — `9 to 5 Monday morning`, `dentist Tuesday and gym Thursday at 7am` and `Monday evenings and Friday mornings`.
+
+* **Counting in a year** — `100th day of 2027`, `Monday of week 10`, `end of the decade`, `next leap year` and `what quarter is June 5 in`.
+
+* **Sums of another kind** — `sin`, `log`, `255 in hex`, `0.375 as a fraction`, `cube root of 27`, `round 3.14159 to 2 places`, `buy 2 get 1 free`, `2 GB at 50 Mbit/s`, and `120 kWh at $0.30` with no unit in the price.
+
+* **The difference of two clocks** — `time zone difference New York London`. `time difference between New York and London` is read.
+
+### What is chosen
+
+* **An hour from 1 to 6** — is after noon in English where a day is beside it. `05:00` and `5am` are in the morning.
+
+* **An hour straight before a part of a day** — `7 tonight`, `ocho esta noche` and `8h ce soir` are hours, and `3 Monday evenings` is refused.
+
+* **`lunch 12-1`** — two numbers after a meal, a meeting or a shift are hours. After any other word, `score 3-2`, they are a difference.
+
+* **Two times less each other** — `5pm - 9am` is the nearer way round, and by names it is the later less the earlier.
+
+* **A percentage in a sum** — `10% of 250 + 5` is 30: `of`, `on` and `off` bind tighter than a plus and looser than a product, so `20% off 3 * $15` is off the $45.
+
+* **A tip and a share of the bill** — `$80 + 20% tip / 4` is a quarter of the bill with its tip. With no word for what the percentage is, `$80 plus 20% / 4`, it is arithmetic.
+
+* **The hours between two times, in a sum** — are one amount after a sign, `2 hours + 9am to 5pm`. A length after them moves the later time, `9am to 5pm - 30 min`.
+
+* **An amount so many times a day** — `500 mg twice a day` is 1,000 milligrams per day.
+
+* **A word that is also a time zone** — `cet après-midi`, `9am met Tom` and `alle 9 mia` have no zone. Each language lists such words in `:never_zones`, and in capitals, `9am MET`, they are the zone.
+
+* **Codes and units in small letters** — `20 usd` is money, and `5 gb` is gigabytes, not gigabits.
+
+* **What stands before or after a phrase** — words that nothing knows are a remark, `9am with Tom`. A place that is not known, `5pm in Gotham`, has the line refused, since the answer would be another place's.
 
 ## Next
 

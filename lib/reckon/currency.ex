@@ -36,13 +36,16 @@ defmodule Reckon.Currency do
   `pounds` after an amount is the weight, unless the line is a sum of money or
   is converted to a currency: `2 pounds + £3`, `2 pounds in euros`.
 
-  ## Codes must be written in capitals
+  ## Most codes must be written in capitals
 
   Several ISO codes are also ordinary English words — `ALL` (Albanian lek),
   `TRY` (Turkish lira), `CUP` (Cuban peso, and also a unit of volume). Requiring
   the code to appear in capitals is what keeps `2 cup of flour` from becoming
   Cuban pesos. It is a heuristic, but the failure mode is a missed currency
   rather than an invented one.
+
+  The codes most often written that are a word in no language Reckon reads,
+  such as `usd`, `eur` and `gbp`, are read in small letters too.
 
   `KGS`, the Kyrgyz som, is the exception. Freight writes kilograms that way, so
   `25 KGS` is a weight, and the som is read before its amount, `KGS 25`, or
@@ -65,6 +68,11 @@ defmodule Reckon.Currency do
 
   # The codes that are read as a unit after an amount.
   @also_units [:KGS]
+
+  # Codes that are read in small letters too, since none of them is a word or a unit in any
+  # language that is read. `sek` is a second in German, and `ils` is `they` in French.
+  @in_small_letters ~w(usd eur gbp jpy chf cad aud nzd cny inr krw sgd hkd nok dkk czk pln huf
+                       brl mxn zar thb twd idr myr vnd aed)
 
   # Codes that nothing is priced in: the metals, whose names are ordinary words
   # (`gold`, `or`, `plata`), and the one kept for testing.
@@ -95,7 +103,7 @@ defmodule Reckon.Currency do
   ### Arguments
 
   * `marker` is a symbol such as `€`, one with letters such as `A$` or `$US`,
-    or an ISO code in capitals such as `USD`.
+    or an ISO code such as `USD`.
 
   * `locale` is the locale whose symbols apply, and which decides what a bare
     `$` means.
@@ -127,6 +135,10 @@ defmodule Reckon.Currency do
       iex> {:ok, english} = Reckon.Locales.resolve("en")
       iex> Reckon.Currency.resolve("cup", english)
       :error
+
+      iex> {:ok, english} = Reckon.Locales.resolve("en")
+      iex> Reckon.Currency.resolve("usd", english)
+      {:ok, :USD}
 
   """
   @spec resolve(String.t(), Locales.tag()) :: {:ok, atom()} | :error
@@ -529,12 +541,15 @@ defmodule Reckon.Currency do
     end
   end
 
-  # Capitals only — see the moduledoc on why `cup` must not become `CUP`.
+  # Capitals, but for a few — see the moduledoc on why `cup` must not become `CUP`.
   defp code(marker) do
-    if marker == String.upcase(marker) and String.length(marker) == @code_length do
-      validate(marker)
-    else
-      :error
+    capitals = String.upcase(marker)
+
+    cond do
+      String.length(marker) != @code_length -> :error
+      marker == capitals -> validate(marker)
+      marker in @in_small_letters -> validate(capitals)
+      true -> :error
     end
   end
 

@@ -8,9 +8,10 @@ defmodule Reckon.EvaluatorTest do
   doctest Reckon.Evaluator
 
   defp eval(input, environment \\ %{}) do
-    {:ok, tokens} = Tokenizer.tokenize(input, locale: tag(:en))
+    names = Map.keys(environment)
+    {:ok, tokens} = Tokenizer.tokenize(input, variables: names, locale: tag(:en))
 
-    with {:ok, ast} <- Parser.parse(tokens, variables: Map.keys(environment), locale: tag(:en)) do
+    with {:ok, ast} <- Parser.parse(tokens, variables: names, locale: tag(:en)) do
       Evaluator.eval(ast, environment, locale: tag(:en))
     end
   end

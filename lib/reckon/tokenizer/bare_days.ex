@@ -11,7 +11,7 @@ defmodule Reckon.Tokenizer.BareDays do
   import Reckon.Language, only: [trait?: 2]
 
   alias Reckon.{Language, Lexicon, Locales, Token}
-  alias Reckon.Temporal.Recurrence.Habits
+  alias Reckon.Temporal.Recurrence.{DayParts, Habits}
 
   @to_the Language.words(:bare_days_to)
 
@@ -21,6 +21,8 @@ defmodule Reckon.Tokenizer.BareDays do
   @links Language.words(:link_and_or) ++ ~w(&)
   @links_by_particles Language.words(:bare_days_links)
   @another_article Language.words(:bare_days_another_article)
+
+  @before_article Language.words(:day_parts_every_before_article)
 
   @before [:word, :keyword, :operator, :unit]
   @days 1..31
@@ -32,7 +34,7 @@ defmodule Reckon.Tokenizer.BareDays do
 
     cond do
       trait?(language, :particles) and not repeats?(tokens, locale) ->
-        days(linked(tokens, nil), nil, language)
+        days(linked(in_parts(tokens, nil, locale), nil), nil, language)
 
       trait?(language, :particles) ->
         tokens
@@ -43,8 +45,116 @@ defmodule Reckon.Tokenizer.BareDays do
         |> before_time(day_words(language, locale), locale)
 
       true ->
-        days(coming(on_a_side(tokens, locale)), nil, language)
+        tokens
+        |> on_a_side(locale)
+        |> coming()
+        |> in_parts(nil, locale)
+        |> days(nil, language)
     end
+  end
+
+  # `le 5 au soir`, `5th in the evening`, `the evening of the 5th`, `5日の夜`
+  defp in_parts([%Token{} = token | rest] = tokens, before, locale) do
+    case day_in_part(tokens, before, locale) do
+      {:ok, day, rest} -> [day | in_parts(rest, day, locale)]
+      :error -> [token | in_parts(rest, part_or_word(token, before, locale), locale)]
+    end
+  end
+
+  defp in_parts([], _before, _locale) do
+    []
+  end
+
+  # What stands before a day that is said with its part: the part itself, for as long as
+  # only `of the` comes after it.
+  defp part_or_word(token, before, locale) do
+    language = Locales.language(locale)
+    part = DayParts.named_by(token, locale)
+
+    cond do
+      not is_nil(part) -> :part
+      before == :part and joins_part?(token, language) -> :part
+      true -> token
+    end
+  end
+
+  defp joins_part?(_token, language) when trait?(language, :particles) do
+    false
+  end
+
+  defp joins_part?(token, language) do
+    word(token) in (Language.fetch!(:parts_of_day_of, language) ++
+                      Language.fetch!(:parts_of_day_articles, language) ++
+                      Language.fetch!(:bare_days_articles, language).opens)
+  end
+
+  defp day_in_part(
+         [
+           %Token{kind: :number, value: day} = number,
+           %Token{said: :day} = unit,
+           %Token{said: :of} = of,
+           %Token{} = part | rest
+         ],
+         _before,
+         locale
+       )
+       when day in @days do
+    if is_nil(DayParts.named_by(part, locale)) do
+      :error
+    else
+      {:ok, on_day(day, [number, unit]), [of, part | rest]}
+    end
+  end
+
+  defp day_in_part(tokens, before, locale) do
+    language = Locales.language(locale)
+
+    with {:ok, day, taken, rest} <- day(tokens, language),
+         :ok <- beside_part(taken, before, rest, locale) do
+      {:ok, on_day(day, taken), rest}
+    end
+  end
+
+  # `the evening of the 5th at 8`
+  defp beside_part(_taken, :part, rest, locale) do
+    if Enum.any?(
+         Lexicon.at(locale),
+         &(Enum.map(Enum.take(rest, length(&1)), fn token -> word(token) end) == &1)
+       ) do
+      :ok
+    else
+      ends(rest, Locales.language(locale))
+    end
+  end
+
+  defp beside_part(taken, before, rest, locale) do
+    case DayParts.beside_day(rest, locale) do
+      {_part, count} -> if_day(said_as_day?(taken, count, before, locale))
+      nil -> :error
+    end
+  end
+
+  defp if_day(true) do
+    :ok
+  end
+
+  defp if_day(false) do
+    :error
+  end
+
+  # `5th in the evening` needs no article, and `the 5th evening` is the fifth of them.
+  defp said_as_day?([%Token{kind: :ordinal} | _point], count, _before, _locale) do
+    count > 1
+  end
+
+  defp said_as_day?(_number, _count, %Token{} = before, locale) do
+    articles = Language.fetch!(:bare_days_articles, Locales.language(locale))
+
+    word(before) in (articles.after ++ articles.opens)
+  end
+
+  defp said_as_day?(_number, _count, _before, _locale) do
+    false
   end
 
   # `on the 5`, `el día 5`, `am 5`
@@ -53,11 +163,10 @@ defmodule Reckon.Tokenizer.BareDays do
   end
 
   # `ogni mese il 5 alle 9` and `chaque mois le 5 à 9h`, whose numbers are a day and an hour
-  # and not two hours, nor five who come at nine.
+  # and not two hours, nor five who come at nine. `cada 15 antes de las 9:00` is a day of it too.
   defp before_time([%Token{} = on, %Token{kind: :number} = number | rest], words, locale) do
-    if String.downcase(on.source) in words and number.value in @days and
-         time_next?(rest, locale) do
-      [on, %{number | kind: :ordinal, alternatives: []} | rest]
+    if number.value in @days and timed?(on, rest, words, locale) do
+      [on, %{number | kind: :ordinal, alternatives: []} | without_point(rest, locale)]
     else
       [on | before_time([number | rest], words, locale)]
     end
@@ -69,6 +178,66 @@ defmodule Reckon.Tokenizer.BareDays do
 
   defp before_time([], _words, _locale) do
     []
+  end
+
+  defp timed?(on, rest, words, locale) do
+    on_day? = String.downcase(on.source) in words
+
+    (on_day? and (time_next?(rest, locale) or part_next?(rest, locale))) or
+      pointed_before_part?(rest, locale) or
+      (every?(on, locale) and side_next?(rest, locale)) or
+      (each?(on, locale) and part_after_words?(rest, locale))
+  end
+
+  # `chaque 15 au soir`, `tous les 15 au soir`
+  defp each?(token, locale) do
+    every?(token, locale) or
+      Enum.any?(@before_article, &Lexicon.every?("#{&1} #{word(token)}", locale))
+  end
+
+  defp part_after_words?(tokens, locale) do
+    match?({_part, count} when count > 1, DayParts.beside_day(tokens, locale))
+  end
+
+  # `jeden Monat am 5. abends`
+  defp pointed_before_part?(tokens, locale) do
+    match?([%Token{source: "."} | _], tokens) and part_next?(tl(tokens), locale)
+  end
+
+  defp without_point(tokens, locale) do
+    if pointed_before_part?(tokens, locale) do
+      tl(tokens)
+    else
+      tokens
+    end
+  end
+
+  # `chaque mois le 5 au soir`
+  defp part_next?(tokens, locale) do
+    not is_nil(DayParts.beside_day(tokens, locale))
+  end
+
+  defp side_next?([%Token{value: side} | rest], _locale) when side in [:before, :after] do
+    rest
+    |> Enum.drop_while(&(&1.kind == :word or &1.value == :of))
+    |> hour_next?()
+  end
+
+  # `chaque 15 à partir de 9h`
+  defp side_next?(tokens, locale) do
+    opening =
+      :times_of_day_open
+      |> Language.fetch!(Locales.language(locale))
+      |> Enum.find(
+        [],
+        &(Enum.map(Enum.take(tokens, length(&1)), fn token -> word(token) end) == &1)
+      )
+
+    hour_next?(Enum.drop(tokens, length(opening)))
+  end
+
+  defp hour_next?(tokens) do
+    match?([%Token{kind: :temporal, value: %{hour: _hour}} | _rest], tokens)
   end
 
   defp time_next?(tokens, locale) do
@@ -503,6 +672,17 @@ defmodule Reckon.Tokenizer.BareDays do
 
   defp ends([%Token{value: role} | _rest], _language) when role in @going_on do
     :ok
+  end
+
+  # `the 13th after 9am`, `el 13 después de las 9`
+  defp ends([%Token{value: side} | rest], _language) when side in [:after, :before] do
+    {_articles, rest} = Enum.split_while(rest, &(&1.kind == :word or &1.value == :of))
+
+    if match?([%Token{kind: :temporal, value: %{hour: _hour}} | _], rest) do
+      :ok
+    else
+      :error
+    end
   end
 
   defp ends([%Token{source: mark} | _rest], _language)

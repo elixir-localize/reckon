@@ -87,6 +87,12 @@ defmodule Reckon.Tree.Repeats do
     {{:holiday, {event, {:sky, context.zone}}, interval, limit}, first}
   end
 
+  defp limited(every, [phase: event, months: months], limit, context) do
+    {rule, first} = limited(every, [phase: event], limit, context)
+
+    {{:in_months, rule, months}, first}
+  end
+
   defp limited({interval, unit}, which, {kind, limit}, {first, away, _context}) do
     parts = for {name, key} <- @parts, value = which[name], into: %{}, do: {key, value}
     frequency = Map.fetch!(@frequencies, unit)
@@ -160,7 +166,7 @@ defmodule Reckon.Tree.Repeats do
   end
 
   defp bound({:during, spans}, _context) do
-    {:during, for({from, to} <- List.wrap(spans), do: {clock(from), clock(to)})}
+    {:during, Enum.map(List.wrap(spans), &hours/1)}
   end
 
   defp bound({:at, times}, _context) do
@@ -181,6 +187,18 @@ defmodule Reckon.Tree.Repeats do
 
   defp bound(bound, _context) do
     bound
+  end
+
+  defp hours({:sky, _event, _day, _place} = time) do
+    time
+  end
+
+  defp hours({from, to}) do
+    {clock(from), clock(to)}
+  end
+
+  defp clock({:sky, _event, _day, _place} = time) do
+    time
   end
 
   defp clock({:time, hour, minute, second}) do

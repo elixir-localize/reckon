@@ -105,13 +105,36 @@ defmodule Reckon.Lexicon do
     "tib" => "tebibyte"
   }
 
-  # `MBps` is eight times `Mbps`, so only the capital says which is meant.
-  @bytes_a_second %{
+  # `MB` is eight times `Mb`, so only the capital says which is meant. In small letters a
+  # size is in bytes, as that of a file is, and a speed is in bits.
+  @bytes %{
+    "kb" => "kilobyte",
+    "mb" => "megabyte",
+    "gb" => "gigabyte",
+    "tb" => "terabyte",
+    "pb" => "petabyte",
     "kBps" => "kilobyte-per-second",
     "KBps" => "kilobyte-per-second",
     "MBps" => "megabyte-per-second",
     "GBps" => "gigabyte-per-second",
     "TBps" => "terabyte-per-second"
+  }
+
+  # Units written without their capitals, `120 kwh`. A `mw` is left out: it is a thousandth of
+  # a watt as well as a million.
+  @without_capitals %{
+    "hz" => "hertz",
+    "khz" => "kilohertz",
+    "mhz" => "megahertz",
+    "ghz" => "gigahertz",
+    "hpa" => "hectopascal",
+    "kpa" => "kilopascal",
+    "kj" => "kilojoule",
+    "kv" => "kilovolt",
+    "kw" => "kilowatt",
+    "wh" => "watt-hour",
+    "kwh" => "kilowatt-hour",
+    "mwh" => "megawatt-hour"
   }
 
   # What everyone calls a kilogram, in each language written in Latin letters.
@@ -1870,7 +1893,8 @@ defmodule Reckon.Lexicon do
   """
   @spec unit_word(String.t(), Locales.tag()) :: {:ok, String.t()} | :error
   def unit_word(word, locale) when is_binary(word) do
-    with :error <- Map.fetch(@bytes_a_second, word) do
+    with :error <- Map.fetch(@bytes, word),
+         :error <- Map.fetch(@without_capitals, word) do
       word
       |> String.downcase()
       |> lowercase_unit(locale)

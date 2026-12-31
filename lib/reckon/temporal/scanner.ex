@@ -113,6 +113,8 @@ defmodule Reckon.Temporal.Scanner do
   @era_year ~r/\p{Han}+\s*\d+\s*(?:#{@year_mark})/u
 
   # `15th at 3pm` is a day of no month, which `Reckon.Tokenizer.BareDays` reads.
+  # The `9-17` of `5 juin 9-17` is no nine o'clock of a clock 17 hours back.
+  @two_hours ~r/(?<![\d:.])\d{1,2}[-–]\d{1,2}$/u
   @bare_day ~r/^\d{1,2}(?:#{Language.pattern(:ordinal_suffixes)})(?:(?:,|\s+(?:#{Language.pattern(:scanner_at)})\b).*)?$/iu
 
   # A digit, a quarter marker, or Han — the last because a CJK date may open
@@ -155,6 +157,9 @@ defmodule Reckon.Temporal.Scanner do
   # A bracket, or the comma of `9:00,17:00`. One with a space after it may be
   # part of a date, `June 15, 2026`.
   @breaks ~r/[()（）]|(?<=:\d\d),(?=\d{1,2}:\d)/u
+
+  # The count of `every Monday until June 3 times`, which is no day of June.
+  @counts ~r/(?<=[\s,])\d{1,3}\s(?:#{Language.pattern(:lasting_times)})(?!\p{L})/iu
 
   # What joins two dates in full that have no space between them, whose own
   # hyphens are why the words of the line do not part them.
@@ -276,7 +281,7 @@ defmodule Reckon.Temporal.Scanner do
       end)
 
     breaks =
-      Enum.flat_map([@breaks, @joined_dates, @operators], fn pattern ->
+      Enum.flat_map([@breaks, @counts, @joined_dates, @operators], fn pattern ->
         pattern
         |> Regex.scan(text, return: :index)
         |> Enum.map(fn [span] -> span end)
@@ -677,6 +682,16 @@ defmodule Reckon.Temporal.Scanner do
     :error
   end
 
+  # `Samstag 10-14` is from ten to two, and no Saturday in October 2014.
+  defp of_a_day({:ok, %{day_of_week: _weekday, month: _month} = fields} = parsed, source)
+       when not is_map_key(fields, :day) do
+    if Regex.match?(@two_hours, source) do
+      :error
+    else
+      parsed
+    end
+  end
+
   # `7.5 at 19:45` has a seven and a half in it. Only German writes a day and a
   # month so, and with a full stop after each.
   defp of_a_day({:ok, %{hour: _hour, month: _month} = fields} = parsed, source)
@@ -751,7 +766,9 @@ defmodule Reckon.Temporal.Scanner do
   defp without_city({:ok, %{time_zone: _zone}} = parsed, source, locale) do
     names = closing_names(source)
 
-    if Enum.any?(names, &(shared_city?(&1, locale) or word?(&1, locale))) do
+    if Regex.match?(@two_hours, source) or
+         Enum.any?(names, &(shared_city?(&1, locale) or word?(&1, locale))) or
+         Enum.any?(names, &Lexicon.never_zone?([&1], locale)) do
       :error
     else
       parsed

@@ -40,6 +40,8 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
 
   # `except the first two`
   @several Language.words(:left_out_several)
+  @at Language.words(:times_of_day_at)
+  @both Language.words(:left_out_both)
   @times Language.words(:left_out_times)
 
   @every_day 1..7
@@ -76,6 +78,75 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   end
 
   @doc false
+  # `sauf le week-end`, which is every one and not the one that is coming. Its two days are
+  # written in its place. `except this weekend` is refused.
+  @spec with_weekends([Token.t()], Locales.tag()) :: [Token.t()]
+  def with_weekends(tokens, locale) do
+    days_of_weekend(tokens, Lexicon.exceptions(locale), locale)
+  end
+
+  defp days_of_weekend([], _phrases, _locale) do
+    []
+  end
+
+  defp days_of_weekend([token | rest] = tokens, phrases, locale) do
+    case phrase(tokens, phrases) do
+      {before, count} when before != :after ->
+        {words, rest} = Enum.split(tokens, count)
+        {opening, following} = Enum.split_while(rest, &(&1.kind in [:word, :keyword]))
+
+        case each_day(following, locale) do
+          ^following -> tokens
+          days -> words ++ without_openings(opening, locale) ++ days
+        end
+
+      _no_exception ->
+        [token | days_of_weekend(rest, phrases, locale)]
+    end
+  end
+
+  defp each_day([%Token{kind: :temporal, value: value} = weekend | rest] = tokens, locale)
+       when elem(value, 0) in [:weekend, :stretch] do
+    language = Locales.language(locale)
+
+    if without_article(spoken(weekend), locale) in Language.fetch!(:weekends, language) do
+      names = Language.fetch!(:week_hours, language).names
+      [saturday, sunday] = Enum.map([6, 7], &a_weekday(&1, Enum.at(names, &1 - 1), weekend))
+
+      [saturday, %{weekend | kind: :operator, value: :comma, source: ","}, sunday | rest]
+    else
+      tokens
+    end
+  end
+
+  defp each_day(tokens, _locale) do
+    tokens
+  end
+
+  # `tranne nel fine settimana`
+  defp without_openings(opening, locale) do
+    Enum.reject(opening, &Language.word?(:left_out_opening, spoken(&1), locale))
+  end
+
+  defp a_weekday(day, name, weekend) do
+    %{weekend | value: %{calendar: Calendar.ISO, day_of_week: day}, source: name}
+  end
+
+  defp without_article(source, locale) do
+    case String.split(source, " ", parts: 2) do
+      [article, rest] ->
+        if Language.word?(:left_out_opening, article, locale) do
+          rest
+        else
+          source
+        end
+
+      [_word] ->
+        source
+    end
+  end
+
+  @doc false
   # Whether a line still says that something is left out, `except the first two`, which
   # `split/2` has not read.
   @spec unread?([Token.t()], Locales.tag()) :: boolean()
@@ -85,6 +156,13 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
     Enum.any?(0..(length(tokens) - 1)//1, fn index ->
       not is_nil(phrase(Enum.drop(tokens, index), phrases))
     end)
+  end
+
+  @doc false
+  # Whether a line begins with a word for what is left out, `except in August`.
+  @spec opens?([Token.t()], Locales.tag()) :: boolean()
+  def opens?(tokens, locale) do
+    not is_nil(phrase(tokens, Lexicon.exceptions(locale)))
   end
 
   defp phrase(tokens, phrases) do
@@ -105,7 +183,7 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
       {:ok, days, spent, rest} ->
         rest = without_link(rest, locale)
 
-        if dated?(days) and not linked?(rest) and not several_places?(rest, locale) do
+        if dated?(days) and not linked?(rest, days) and not several_places?(rest, locale) do
           {before, rest} = out_of_brackets(before, rest)
 
           {before ++ time_of(spent) ++ rest, days}
@@ -141,7 +219,8 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
 
   # The day of `3日前クリスマス` is one that another is counted from.
   defp ending_in(rest, {:ok, days, _spent, []}) do
-    if dated?(days) and not linked?(Enum.reverse(rest)) and not counted_from?(List.last(rest)) do
+    if dated?(days) and not linked?(Enum.reverse(rest), days) and
+         not counted_from?(List.last(rest)) do
       {rest, days}
     end
   end
@@ -198,12 +277,30 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
     Enum.any?(days, &(not match?({:weekday, _weekday}, &1)))
   end
 
-  defp linked?([%Token{} = link | _rest]) do
-    spoken(link) in (@links ++ @to) and spoken(link) not in [",", "、"]
+  # The `à` of `sauf le premier à 9h` is no end.
+  defp linked?([%Token{} = link | rest], days) do
+    time = Enum.find(rest, &(&1.kind != :word))
+    at? = spoken(link) in @at and is_struct(time, Token) and timed?(time)
+
+    # `außer den ersten zwei bis 24. Dezember`
+    ends? =
+      (spoken(link) in @until or (spoken(link) in @to and not Enum.any?(days, &date?/1))) and
+        match?(%Token{value: %{month: _, day: _}}, time)
+
+    not at? and not ends? and spoken(link) in (@links ++ @to) and
+      spoken(link) not in [",", "、"]
   end
 
-  defp linked?([]) do
+  defp linked?([], _days) do
     false
+  end
+
+  defp date?(%Date{}) do
+    true
+  end
+
+  defp date?(day) do
+    elem(day, 0) in [:date, :through]
   end
 
   defp out_of_brackets(before, [%Token{value: :rparen} | rest] = after_it) do
@@ -221,6 +318,93 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
   # A run of days, with the words between them: the days, the tokens they were read
   # from, and what is left.
   defp taken(tokens, locale) do
+    with :error <- several_places(tokens, locale) do
+      run(tokens, locale)
+    end
+  end
+
+  # `the first two`, `les 2 premiers`, `最初の2回`
+  defp several_places(tokens, locale) do
+    tokens
+    |> Enum.drop_while(&opening?(&1, locale))
+    |> Enum.split_while(&(&1.value != :to and not timed?(&1)))
+    |> places(tokens, locale)
+  end
+
+  defp places({[%Token{} = one, %Token{} = another | _] = said, _rest}, tokens, locale) do
+    another =
+      if another.value == :of_reversed do
+        Enum.at(said, 2, another)
+      else
+        another
+      end
+
+    with {:ok, place, count} <- place_and_count(one, another, locale) do
+      last = Enum.find_index(tokens, &(&1 in [one, another]))
+      after_it = Enum.drop(tokens, last + Enum.find_index(said, &(&1 == another)) + 1)
+      rest = Enum.drop_while(after_it, &Lasting.counting?(&1.source, locale))
+
+      {:ok, Enum.map(1..count, &{:placed, place * &1}),
+       Enum.take(tokens, length(tokens) - length(rest)), rest}
+    end
+  end
+
+  defp places(_no_places, _tokens, _locale) do
+    :error
+  end
+
+  defp place_and_count(one, another, locale) do
+    case {edge(one, locale), several(another, locale)} do
+      {{:ok, place}, {:ok, count}} ->
+        {:ok, place, count}
+
+      _the_count_first ->
+        with {:ok, count} <- several(one, locale),
+             {:ok, place} <- edge(another, locale) do
+          {:ok, place, count}
+        end
+    end
+  end
+
+  defp edge(token, locale) do
+    word = spoken(token)
+    edges = Language.get(:left_out_edges, Locales.language(locale), %{})
+
+    case {edges, Lexicon.ordinal(word, locale)} do
+      {%{^word => place}, _ordinal} -> {:ok, place}
+      {_edges, {:ok, place}} when place in [1, -1] -> {:ok, place}
+      _no_edge -> :error
+    end
+  end
+
+  defp several(%Token{kind: :number, value: count}, _locale) when count in 2..30 do
+    {:ok, count}
+  end
+
+  defp several(token, locale) do
+    word = spoken(token)
+
+    case {Integer.parse(word), Lexicon.number(word, locale)} do
+      {{count, ""}, _number} when count in 2..30 -> {:ok, count}
+      {_word, {:ok, count}} when count in 2..30 -> {:ok, count}
+      _no_count -> both(word)
+    end
+  end
+
+  # `den ersten beiden`
+  defp both(word) do
+    if word in @both do
+      {:ok, 2}
+    else
+      :error
+    end
+  end
+
+  defp timed?(token) do
+    match?(%{hour: _hour}, token.value)
+  end
+
+  defp run(tokens, locale) do
     with {:ok, day, rest} <- item(tokens, locale) do
       {days, rest} = more(rest, [day], locale)
 
@@ -407,6 +591,11 @@ defmodule Reckon.Temporal.Recurrence.LeftOut do
 
   defp from_to({:date, :every, :every, first}, {:date, :every, :every, last}) when first < last do
     {:ok, {:through, {:date, :every, :every, first}, {:date, :every, :every, last}}}
+  end
+
+  # `außer im August bis 24. Dezember` ends then.
+  defp from_to({:month, :every, _month}, {:date, :every, _other, _day}) do
+    :error
   end
 
   defp from_to(first, last) do

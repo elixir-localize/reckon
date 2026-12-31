@@ -943,6 +943,114 @@ defmodule Reckon.Grammar.World do
            [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
       },
       %{
+        name: :full_moons_of_a_month,
+        means: "the days of one month of every year that the moon is full on",
+        slots: [],
+        said: %{
+          en: ["every full moon in June", "full moons in June"],
+          de: ["(jeden|jeder) Vollmond im Juni"],
+          fr: ["chaque pleine lune (de|en) juin"],
+          it: ["ogni luna piena di giugno"],
+          es: ["cada luna llena de junio"],
+          ja: ["毎年6月の満月"]
+        },
+        tree: {:repeat, {1, "month"}, [phase: :full_moon, months: [6]], []}
+      },
+      %{
+        name: :two_phases,
+        means: "the days of two phases of the moon, whenever they are",
+        slots: [],
+        said: %{
+          en: ["every full moon and new moon"],
+          de: ["jeden Vollmond und Neumond"],
+          fr: ["chaque pleine lune et nouvelle lune"],
+          it: ["ogni luna piena e luna nuova"],
+          es: ["cada luna llena y luna nueva"],
+          ja: ["満月と新月ごと", "毎月の満月と新月"]
+        },
+        tree: {:repeat, {1, "month"}, [any: [[phase: :full_moon], [phase: :new_moon]]], []}
+      },
+      %{
+        name: :every_monday_at_sunset,
+        means: "a day of every week at the time that the sun sets on it in a place",
+        slots: [],
+        said: %{
+          en: [
+            "every Monday at sunset in Tokyo",
+            "sunset every Monday in Tokyo",
+            "sunset on Mondays in Tokyo"
+          ],
+          de: ["jeden Montag bei Sonnenuntergang in Tokio"],
+          fr: ["chaque lundi au coucher du soleil à Tokyo"],
+          it: ["ogni lunedì al tramonto a Tokyo"],
+          es: ["cada lunes al atardecer en Tokio"],
+          ja: ["毎週月曜日の東京の日の入り"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [nil: 1]],
+           [at: {:sky, :sunset, nil, "Asia/Tokyo"}, zone: "Asia/Tokyo"]}
+      },
+      %{
+        name: :golden_hour_every_saturday,
+        means: "the hours of low sun on a day of every week",
+        slots: [],
+        said: %{
+          en: ["golden hour in Tokyo every Saturday"],
+          de: ["goldene Stunde in Tokio jeden Samstag"],
+          fr: ["heure dorée à Tokyo chaque samedi"],
+          it: ["ora dorata a Tokyo ogni sabato"],
+          es: ["hora dorada en Tokio cada sábado"],
+          ja: ["毎週土曜日の東京のゴールデンアワー"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [nil: 6]],
+           [during: {:sky, :golden_hour, nil, "Asia/Tokyo"}, zone: "Asia/Tokyo"]}
+      },
+      %{
+        name: :sunset_every_full_moon,
+        means: "when the sun sets in a place on the day of every full moon",
+        slots: [],
+        said: %{
+          en: ["sunset in Tokyo every full moon"],
+          de: ["Sonnenuntergang in Tokio bei jedem Vollmond"],
+          fr: ["coucher du soleil à Tokyo chaque pleine lune"],
+          it: ["tramonto a Tokyo ogni luna piena"],
+          es: ["puesta de sol en Tokio cada luna llena"],
+          ja: ["満月ごとの東京の日の入り"]
+        },
+        tree:
+          {:repeat, {1, "month"}, [phase: :full_moon],
+           [at: {:sky, :sunset, nil, "Asia/Tokyo"}, zone: "Asia/Tokyo"]}
+      },
+      %{
+        name: :how_many_full_moons,
+        means: "how many full moons a year has",
+        slots: [],
+        said: %{
+          en: ["how many full moons in 2028"],
+          de: ["wie viele Vollmonde [im Jahr ]2028"],
+          fr: ["combien de pleines lunes en 2028"],
+          it: ["quante lune piene nel 2028"],
+          es: ["cuántas lunas llenas en 2028"],
+          ja: ["2028年の満月は何回"]
+        },
+        tree: {:phases_between, :full_moon, {:year, 2028}, {:year, 2028}}
+      },
+      %{
+        name: :last_full_moon_of_year,
+        means: "the last time in a year that the moon is full",
+        slots: [],
+        said: %{
+          en: ["last full moon (of|in) 2028"],
+          de: ["letzter Vollmond [des Jahres ]2028"],
+          fr: ["dernière pleine lune de 2028"],
+          it: ["ultima luna piena del 2028"],
+          es: ["última luna llena de 2028"],
+          ja: ["2028年の最後の満月"]
+        },
+        tree: {:sky, :last_full_moon, {:year, 2028}, nil}
+      },
+      %{
         name: :every_solstice,
         means: "the day of a solstice in every year",
         slots: [],

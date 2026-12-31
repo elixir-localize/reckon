@@ -321,10 +321,16 @@ defmodule Reckon.Connectives do
   # from twenty to thirty, and `5. Juni 2027 zu 19 Uhr` is nothing.
   @unjoined %{
     {:de, :at} => [:"date-clock"],
+    # A number that a speed has nothing to do with is refused.
+    {:en, :for} => [:"speed-number"],
+    {:de, :for} => [:"speed-number"],
+    {:fr, :for} => [:"speed-number"],
     {:de, :convert} => ~w(number-clock clock-clock date-clock date-date)a,
     {:es, :convert} => ~w(number-money)a,
     {:it, :convert} => ~w(number-money)a,
-    {:fr, :convert} => ~w(number-money)a
+    {:fr, :convert} => ~w(number-money)a,
+    {:ja, :for} => ~w(clock-number date-number speed-number)a,
+    {:ja, :beside} => ~w(clock-number date-number)a
   }
 
   @operations %{
@@ -431,6 +437,48 @@ defmodule Reckon.Connectives do
     :one_month
   end
 
+  # `5. Juni 2027 von 19 Uhr`, `5 juin 2027 depuis 19:00`
+  defp role(_role, word, {:date, :clock}) when word in ["von", "seit", "depuis", "dès"] do
+    :after
+  end
+
+  # `18 Uhr bei 30` has a remark, which `um 30` is not.
+  defp role(:at, "bei", {kind, :number}) when kind in [:clock, :date] do
+    :beside
+  end
+
+  # `18:00 depuis 30` is no remark either.
+  defp role(:beside, word, {kind, :number})
+       when word in ["seit", "depuis", "dès"] and kind in [:clock, :date] do
+    :starting
+  end
+
+  # `6:30 PM over 90 minutes` is as long as `for 90 minutes`.
+  defp role(_role, word, {:clock, :time}) when word in ["over", "sur"] do
+    :for
+  end
+
+  # `20 km without June 5, 2028` leaves out a day that it has not.
+  defp role(:beside, word, {kind, left_out})
+       when word in ["without", "ohne"] and kind in [:length, :speed] and
+              left_out in [:clock, :date] do
+    :without
+  end
+
+  # `45 minutes dès 19:45`
+  defp role(:beside, "dès", {:time, kind}) when kind in [:clock, :date] do
+    :after
+  end
+
+  # `18時後2028年6月5日`
+  defp role(:nothing, "後", {:clock, :date}) do
+    :after_on
+  end
+
+  defp role(:nothing, "前", {:clock, :date}) do
+    :before_on
+  end
+
   defp role(role, _word, _kinds) do
     role
   end
@@ -535,6 +583,17 @@ defmodule Reckon.Connectives do
     {:at, right, left}
   end
 
+  # `18時30分、90分間` is a time and how long it lasts, whichever comes first, where that is
+  # no more than a day.
+  defp in_language(:ja, :pause, :"clock-time", {clock, {:quantity, _, "minute"} = length}) do
+    today(clock, length)
+  end
+
+  defp in_language(:ja, role, :"time-clock", {length, clock})
+       when role in [:pause, :of_reversed] do
+    today(clock, length)
+  end
+
   # `20 € e 30`
   defp in_language(:it, :listed, :"money-number", {{:money, code, amount}, {:number, cents}})
        when cents in 0..99 do
@@ -563,9 +622,19 @@ defmodule Reckon.Connectives do
     end
   end
 
+  defp today(clock, length) do
+    {:lasting, {:at, {:relative, :day, 0}, clock}, length}
+  end
+
   # `20時間で30km` is a speed with its time first.
   defp for_so_many(:ja, :"time-length", left, right) do
     {:div, right, left}
+  end
+
+  # `18:30 für 90 Minuten`
+  defp for_so_many(locale, :"clock-time", clock, {:quantity, _, "minute"} = length)
+       when locale != :ja do
+    today(clock, length)
   end
 
   defp for_so_many(locale, pair, _left, right) when locale != :ja and pair in @together do
@@ -712,6 +781,13 @@ defmodule Reckon.Connectives do
     {:of, right, left}
   end
 
+  # `6pm at 30` is no hour and no remark.
+  defp other(role, pair, _left, _right)
+       when role in [:at, :starting, :starting_or_each] and
+              pair in [:"clock-number", :"date-number"] do
+    :refused
+  end
+
   defp other(role, pair, left, _right)
        when role in [:at, :for, :by, :surface, :starting, :starting_or_each, :beside, :pause] and
               pair in @first do
@@ -724,9 +800,28 @@ defmodule Reckon.Connectives do
     right
   end
 
-  # `June 5, 2027 until 7pm` is that day at seven.
-  defp other(:until, :"date-clock", left, right) do
+  # `June 5, 2027 until 7pm` and `by 7pm` are that day at seven.
+  defp other(role, :"date-clock", left, right) when role in [:until, :by] do
     {:at, left, right}
+  end
+
+  # `June 5, 2027 before 7pm` is the hours of that day until then, and `after 7pm` those
+  # that are left of it.
+  defp other(:before, :"date-clock", date, clock) do
+    hours_of(date, {:time, 0, 0, 0}, clock)
+  end
+
+  defp other(role, :"date-clock", date, clock)
+       when role in [:after, :starting, :starting_or_each] do
+    hours_of(date, clock, {:time, 24, 0, 0})
+  end
+
+  defp other(:after_on, :"clock-date", clock, date) do
+    hours_of(date, clock, {:time, 24, 0, 0})
+  end
+
+  defp other(:before_on, :"clock-date", clock, date) do
+    hours_of(date, {:time, 0, 0, 0}, clock)
   end
 
   # `€20/hour until 7pm`, for as many hours as that is from now.
@@ -767,6 +862,19 @@ defmodule Reckon.Connectives do
 
   defp other(_role, _pair, _left, _right) do
     :refused
+  end
+
+  defp hours_of(date, {:time, from, from_minute, 0} = time, {:time, to, to_minute, 0}) do
+    minutes = (to - from) * 60 + to_minute - from_minute
+
+    length =
+      if rem(minutes, 60) == 0 do
+        {:quantity, div(minutes, 60), "hour"}
+      else
+        {:quantity, minutes, "minute"}
+      end
+
+    {:lasting, {:at, date, time}, length}
   end
 
   defp value(:also, kind, side) do

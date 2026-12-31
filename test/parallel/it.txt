@@ -1347,7 +1347,7 @@ from 9am until 5pm
 9 to 5pm
   it dalle 9 alle 17 ; 9-17:00
 
-! from 9am for 2 hours
+from 9am for 2 hours
   it dalle 9 per 2 ore ; alle 9 per 2 ore
 
 2 hours from 9am

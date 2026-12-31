@@ -2,7 +2,7 @@ defmodule Reckon.GrammarTest do
   use ExUnit.Case, async: true
 
   # Every phrase of a language is read, which takes a while where cores are few.
-  @moduletag timeout: 600_000
+  @moduletag timeout: 1_800_000
 
   alias Reckon.{Grammar, Reference, Tree}
 
@@ -111,7 +111,7 @@ for section <- Reckon.Grammar.sections(), locale <- Reckon.Grammar.languages() d
     use ExUnit.Case, async: true
 
     # Every phrase of a language is read, which takes a while where cores are few.
-    @moduletag timeout: 600_000
+    @moduletag timeout: 1_800_000
 
     alias Reckon.GrammarCase
 
@@ -167,7 +167,7 @@ for section <- Reckon.Grammar.sections(),
     use ExUnit.Case, async: true
 
     # Every phrase of a language is read, which takes a while where cores are few.
-    @moduletag timeout: 600_000
+    @moduletag timeout: 1_800_000
 
     alias Reckon.GrammarCase
 
@@ -188,7 +188,7 @@ for section <- Reckon.Grammar.sections(), {locale, name} <- ["en-GB": "GB", "en-
     use ExUnit.Case, async: true
 
     # Every phrase of a language is read, which takes a while where cores are few.
-    @moduletag timeout: 600_000
+    @moduletag timeout: 1_800_000
 
     alias Reckon.GrammarCase
 

@@ -69,6 +69,10 @@ defmodule Reckon.Temporal.TimeRange do
   # before it could be an offset from UTC, `6:00-0800`.
   @compact ~r/(?<![\p{N}:.])(\d{1,2}):[0-5]\d(\s*[-–—−~]\s*)((1\d|2[0-3])([0-5]\d))(?![\p{L}\p{N}:]|[.,]\d|\s*[%°*\/×÷^\p{Sc}]|\s+\p{L})/u
 
+  # What is written against a time as the other end of its range.
+  @to_a_time ~r/[\dm][-–—]$/u
+  @from_a_time ~r/^[-–—]\d/u
+
   @halves Map.merge(%{"am" => :am, "pm" => :pm}, Language.entries(:time_range_halves))
 
   # A dash that is not also a minus sign.
@@ -259,7 +263,14 @@ defmodule Reckon.Temporal.TimeRange do
       joined?({from.kind, to.kind}, range, between) and
       opens?(from, text, locale) and
       closes?(to, text, locale) and
+      not (spaced_minus?(between) and beside_another?(range, text)) and
       not offset?(range, between, text)
+  end
+
+  # `9:00-12:30 - 9am to 5pm` takes one range from another, and `12:30 - 9am` is none.
+  defp beside_another?(%{from: from, to: to}, text) do
+    Regex.match?(@to_a_time, binary_part(text, 0, from.start)) or
+      Regex.match?(@from_a_time, after_byte(text, to.finish))
   end
 
   defp between?(between, locale) do

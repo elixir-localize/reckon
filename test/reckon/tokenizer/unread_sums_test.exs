@@ -19,4 +19,11 @@ defmodule Reckon.Tokenizer.UnreadSumsTest do
       {:en, "first half $500", "$500.00"}
     ])
   end
+
+  test "a price without its tax needs the rate" do
+    assert_answers([
+      {:ja, "1100円の税抜き", :refused},
+      {:ja, "1000円 税込", "￥1,000"}
+    ])
+  end
 end

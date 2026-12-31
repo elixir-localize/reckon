@@ -11,7 +11,7 @@ defmodule Reckon.Temporal.NestedWeekday do
 
   alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Temporal.Recurrence
-  alias Reckon.Temporal.Recurrence.WeekdayList
+  alias Reckon.Temporal.Recurrence.{Habits, WeekdayList}
   alias Reckon.Tokenizer.PeriodParts
 
   # `the first Monday after the 2nd of June 2027`
@@ -50,7 +50,7 @@ defmodule Reckon.Temporal.NestedWeekday do
     |> Enum.any?(fn index ->
       {before, rest} = Enum.split(tokens, index)
 
-      not repeated?(before, locale) and
+      not repeated?(before, rest, locale) and
         beside_a_date?(rest, before, Locales.language(locale), locale)
     end) or (Lexicon.day_of_week?(said, locale) and beside_each_other?(tokens))
   end
@@ -73,7 +73,7 @@ defmodule Reckon.Temporal.NestedWeekday do
       {run, rest} = Enum.split(rest, length)
       day = one_day(run, options)
 
-      if not is_nil(day) and not repeated?(before, options[:locale]) do
+      if not is_nil(day) and not repeated?(before, run, options[:locale]) do
         {:ok, PeriodParts.weeks(at_its_time(before, day, rest), options[:locale])}
       end
     end)
@@ -82,11 +82,27 @@ defmodule Reckon.Temporal.NestedWeekday do
   # The Monday of `every other Monday from June 1 until December 25` is the one that
   # comes round, and that of `every Friday until the first Monday after June 2` is
   # where it ends.
-  defp repeated?(before, locale) do
+  defp repeated?(before, [day | _rest], locale) do
     before
     |> Enum.reverse()
+    |> without_first_day(day)
     |> Enum.take_while(&(not bound?(&1, locale) and &1.value not in [:to | @sides]))
-    |> Enum.any?(&Lexicon.every?(String.downcase(&1.source), locale))
+    |> Enum.any?(
+      &(Lexicon.every?(String.downcase(&1.source), locale) or Habits.word?(&1, locale))
+    )
+  end
+
+  # `every Monday to Friday from June 5`, and not `jeden Montag bis erster Freitag nach` it.
+  defp without_first_day(
+         [%Token{value: :to}, %Token{value: %{day_of_week: first}} | before],
+         %Token{value: %{day_of_week: last}}
+       )
+       when first != last do
+    before
+  end
+
+  defp without_first_day(tokens, _day) do
+    tokens
   end
 
   # `9am on` the day and the day `at 9am` are one moment, as they are beside a date.

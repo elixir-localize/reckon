@@ -15,7 +15,7 @@ defmodule Reckon.Tokenizer.BareDaysTest do
 
   test "an ordinal of anything else is no day" do
     assert_answers([
-      {:en, "the 2nd attempt", "2"},
+      {:en, "the 2nd attempt", :refused},
       {:en, "Henry the 8th", :refused}
     ])
   end
@@ -61,7 +61,7 @@ defmodule Reckon.Tokenizer.BareDaysTest do
       {:en, "every Monday last 13th", :refused},
       {:en, "the last 13th and 15th", "December 13, 2026 and December 15, 2026"},
       {:en, "the last 13th and the 15th", "December 13, 2026 and January 15, 2027"},
-      {:en, "next 3rd attempt", "3"}
+      {:en, "next 3rd attempt", :refused}
     ])
   end
 
@@ -82,6 +82,14 @@ defmodule Reckon.Tokenizer.BareDaysTest do
       {:en, "the 13th until 9am", "Jan 13, 2027, 9:00 AM"},
       {:fr, "le 13 jusqu'à 9h", "13 janv. 2027, 09:00"},
       {:es, "el 13 hasta las 9:00", "13 ene 2027, 9:00"}
+    ])
+  end
+
+  test "a day with the hours on one side of a time" do
+    assert_answers([
+      {:en, "the 13th after 9am", "Jan 13, 2027, 9:00 AM – 12:00 AM"},
+      {:de, "am 13. nach 9 Uhr", "13.01.2027, 09:00 – 00:00"},
+      {:en, "the 13th before noon", "Jan 13, 2027, 12:00 AM – 12:00 PM"}
     ])
   end
 end

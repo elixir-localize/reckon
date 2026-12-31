@@ -91,7 +91,8 @@ defmodule Reckon.Finance do
     words = Enum.flat_map(tokens, &String.split(String.downcase(&1.source)))
     vocabulary = Lexicon.finance(locale)
 
-    with {:ok, kind} <- kind(asked(tokens, words, vocabulary), vocabulary),
+    with :ok <- one_amount(tokens),
+         {:ok, kind} <- kind(asked(tokens, words, vocabulary), vocabulary),
          {:ok, principal} <- take_money(tokens),
          {:ok, rate} <- take_percentage(tokens),
          {:ok, years} <- take_years(tokens) do
@@ -104,6 +105,16 @@ defmodule Reckon.Finance do
       }
 
       {:ok, Build.finance(kind, slots)}
+    end
+  end
+
+  # The rate of `15% of $240 + $10 a day for 5 days` is of another amount than the one that
+  # is paid by the day.
+  defp one_amount(tokens) do
+    if Enum.count(tokens, &(&1.kind == :money)) > 1 do
+      :error
+    else
+      :ok
     end
   end
 
@@ -352,7 +363,17 @@ defmodule Reckon.Finance do
     cond do
       periods <= 0 -> {:error, :term_must_be_positive}
       rate <= 0 -> {:error, :rate_must_be_positive}
-      true -> {:ok, periods, rate}
+      true -> {:ok, whole(periods), rate}
+    end
+  end
+
+  # The one payment of a term of a month is 1, and not the 1.0 that a twelfth of a year makes
+  # of it.
+  defp whole(periods) do
+    if round(periods) == periods do
+      round(periods)
+    else
+      periods
     end
   end
 end

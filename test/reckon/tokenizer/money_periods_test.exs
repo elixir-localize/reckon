@@ -11,4 +11,12 @@ defmodule Reckon.Tokenizer.MoneyPeriodsTest do
       {:es, "1.000 € al mes durante un año", "12.000,00 €"}
     ])
   end
+
+  test "an amount of one period is said for another" do
+    assert_answers([
+      {:en, "60k a year per month", "5,000 per month"},
+      {:en, "$60k a year per month", "$5,000.00/month"},
+      {:en, "yearly cost of $9.99/month", "$119.88/year"}
+    ])
+  end
 end

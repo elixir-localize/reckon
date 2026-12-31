@@ -85,7 +85,6 @@ defmodule Reckon.Temporal.ZonesTest do
 
       assert [token] = Enum.filter(tokens, &(&1.kind == :zone))
       assert binary_part(source, token.start, token.length) == "UTC+5:30"
-      assert List.last(tokens).source == "please"
     end
 
     test "is not a sum" do

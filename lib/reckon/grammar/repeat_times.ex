@@ -405,6 +405,20 @@ defmodule Reckon.Grammar.RepeatTimes do
         tree: monday(except: [{:weekday, 1, 1}, {:weekday, 3, 1}])
       },
       %{
+        name: :every_weekday_but_the_first_two,
+        means: "a weekday of every week without the first two of each month",
+        slots: [],
+        said: %{
+          en: ["every Monday except the first (two|2)"],
+          de: ["jeden Montag außer den ersten zwei"],
+          fr: ["chaque lundi sauf les deux premiers"],
+          it: ["ogni lunedì tranne i primi due"],
+          es: ["cada lunes excepto los dos primeros"],
+          ja: ["最初の2回を除く毎週月曜日"]
+        },
+        tree: monday(except: [{:weekday, 1, 1}, {:weekday, 2, 1}])
+      },
+      %{
         name: :bounded_weekday_but_a_place,
         means: "a weekday until a date without the first or the last of them all",
         slots: [place: {:choice, [1, -1]}],

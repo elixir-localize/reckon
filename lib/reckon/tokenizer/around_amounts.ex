@@ -140,6 +140,11 @@ defmodule Reckon.Tokenizer.AroundAmounts do
     tokens
   end
 
+  # `tip 20% on $50 split 4 ways`, whose sum has its brackets by now.
+  defp portion([%Token{value: :lparen, source: ""} = bracket | rest], names) do
+    [bracket | portion(rest, names)]
+  end
+
   # `a tip of 20% on $50`
   defp portion(
          [%Token{source: name} = word, %Token{source: linking} = of, share, on | rest],

@@ -77,8 +77,11 @@ defmodule Reckon.Temporal.ScannerTest do
     end
 
     test "is of the time zone where it is an offset" do
+      # Chicago is six hours behind in winter.
+      options = [locale: :en, reference_datetime: ~U[2027-01-15 12:00:00Z]]
+
       for source <- ["6pm +02:00 in Chicago", "6pm +0200 in Chicago"] do
-        assert Reckon.calculate(source, locale: :en) == {:ok, "10:00 AM"}, source
+        assert Reckon.calculate(source, options) == {:ok, "10:00 AM"}, source
       end
     end
   end
@@ -122,5 +125,14 @@ defmodule Reckon.Temporal.ScannerTest do
         {:ja, "紀元前44年3月15日", "紀元前44年3月15日"}
       ])
     end
+  end
+
+  test "a word in small letters is no time zone" do
+    assert_answers([
+      {:en, "9am met Tom", "9:00 AM"},
+      {:en, "9am MET", "9:00 AM"},
+      {:en, "9am wake up", "9:00 AM"},
+      {:it, "alle 9 mia sorella", "09:00"}
+    ])
   end
 end

@@ -300,30 +300,16 @@ defmodule Reckon.Grammar.Refused do
         tree: :refused
       },
       %{
-        name: :days_with_one_end,
-        means: "days that come round until a time, with no beginning",
+        name: :month_until_a_number,
+        means: "every month until a number, which is a day of it or an hour",
         slots: [],
         said: %{
-          en: ["every Monday until 6pm"],
-          de: ["jeden Montag bis 18 Uhr"],
-          fr: ["chaque lundi jusqu'à 18h"],
-          it: ["ogni lunedì fino alle 18:00"],
-          es: ["cada lunes hasta las 18:00"],
-          ja: ["毎週月曜日18時まで"]
-        },
-        tree: :refused
-      },
-      %{
-        name: :several_places_left_out,
-        means: "so many of the first of a repeat left out, which names no place",
-        slots: [],
-        said: %{
-          en: ["every Monday except the first (two|2)"],
-          de: ["jeden Montag außer den ersten zwei"],
-          fr: ["chaque lundi sauf les deux premiers"],
-          it: ["ogni lunedì tranne i primi due"],
-          es: ["cada lunes excepto los dos primeros"],
-          ja: ["最初の2回を除く毎週月曜日"]
+          en: ["every month until 6"],
+          de: {:not_said, "writes the sixth as `6.`, which ends a sentence as well"},
+          fr: ["chaque mois jusqu'à 6"],
+          it: ["ogni mese fino a 6"],
+          es: ["cada mes hasta 6"],
+          ja: {:not_said, "counts it as a day or an hour"}
         },
         tree: :refused
       },

@@ -131,6 +131,14 @@ defmodule Reckon.NamedValuesTest do
 
   test "the difference of two names for times is the later less the earlier" do
     assert said("start = 6pm\nfinish = 8pm\nfinish - start") == "2 hours"
+    clock = "start = 9am\nfinish = 5:30pm\nlunch = 30 minutes\n"
+
+    assert said(clock <> "finish - start - lunch") == "8 hours"
+    assert said(clock <> "(finish - start) - lunch in minutes") == "480 minutes"
+    assert said(clock <> "finish - 9am") == "8 hours, 30 minutes"
+    assert said(clock <> "5:30pm - start - lunch") == "8 hours"
+    assert said("a = June 5, 2027\nb = June 12, 2027\nb - a") == "7 days"
+    assert said("a = June 5, 2027\nb = June 12, 2027\nrest = 2 days\nb - a - rest") == "5 days"
     assert said("start = 9am\nfinish = 5pm\nfinish - start + 1 hour") == "9 hours"
     assert said("start = 6pm\n9pm - start") == "3 hours"
     assert said("start = 10pm\nfinish = 6am\nstart to finish") == "8 hours"

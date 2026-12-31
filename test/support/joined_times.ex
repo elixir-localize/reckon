@@ -366,6 +366,39 @@ defmodule Reckon.JoinedTimes do
     ]
   }
 
+  # The hours from nine until five, however they are written.
+  @hours %{
+    en: ["9 to 5", "from 9 to 5", "9-5", "9am-5pm", "9am to 5pm", "9:00-17:00", "9 to 17"],
+    de: ["9 bis 17", "von 9 bis 17", "9-17", "9-17 Uhr", "9 bis 17 Uhr", "9:00-17:00"],
+    fr: ["de 9 à 17", "9-17", "9h-17h", "de 9h à 17h", "9:00-17:00"],
+    es: ["de 9 a 17", "9-17", "de 9:00 a 17:00", "de las 9 a las 17", "9:00-17:00"],
+    it: ["dalle 9 alle 17", "9-17", "dalle 9:00 alle 17:00", "9:00-17:00"],
+    ja: ["9時から17時", "9時から17時まで", "9時〜17時", "9:00〜17:00", "9:00-17:00"]
+  }
+
+  # The hours on one side of a time, `$`.
+  @sides %{
+    en: [before: "before $", before: "until $", after: "after $", after: "from $"],
+    de: [before: "vor $", before: "bis $", after: "nach $", after: "ab $"],
+    fr: [
+      before: "avant $",
+      before: "jusqu'à $",
+      after: "après $",
+      after: "à partir de $"
+    ],
+    es: [
+      before: "antes de $",
+      before: "hasta $",
+      after: "después de $",
+      after: "desde $"
+    ],
+    it: [before: "prima di $", before: "fino a $", after: "dopo $", after: "da $"],
+    ja: [before: "$前", before: "$まで", after: "$以降", after: "$から"]
+  }
+
+  # Both ends of a day, `before 9am and after 6 in the evening`.
+  @both_sides %{en: " and ", de: " und ", fr: " et ", es: " y ", it: " e ", ja: "と"}
+
   @workdays Enum.map(1..5, &{nil, &1})
 
   @repeats %{
@@ -551,7 +584,127 @@ defmodule Reckon.JoinedTimes do
   def wrong_repeats(locale, now) do
     context = context(now, locale)
 
-    for {phrase, expected} <- repeats_at(locale, context) ++ repeats_twice(locale, context),
+    wrong_values(repeats_at(locale, context) ++ repeats_twice(locale, context), locale, now)
+  end
+
+  @doc """
+  What is wrong with the days that have hours, from one to another, with whatever bounds
+  a repeat after them.
+
+  """
+  @spec wrong_hours(atom(), DateTime.t()) :: [tuple()]
+  def wrong_hours(locale, now) do
+    context = context(now, locale)
+    span = {{:time, 9, 0, 0}, {:time, 17, 0, 0}}
+
+    repeats =
+      for {kind, said} <- JoinedDays.repeating_days(locale),
+          hours <- @hours[locale],
+          {frame, words} <- bounding(locale),
+          frame != :for or kind in @every_two_weeks do
+        {put(words, [{"*", said}, {"@", hours}]),
+         repeated(frame, @repeats[kind], [during: span], context)}
+      end
+
+    days =
+      for {_day, said, tree} <- JoinedDays.single_days(locale),
+          hours <- @hours[locale] do
+        {put(hd(@on_a_day[locale]), [{"*", said}, {"@", hours}]),
+         {:span, {:at, tree, elem(span, 0)}, elem(span, 1)}}
+      end
+
+    wrong_values(repeats, locale, now) ++ wrong(days, locale, now)
+  end
+
+  @doc """
+  What is wrong with the days that have the hours on one side of a time, or on both.
+
+  """
+  @spec wrong_sides(atom(), DateTime.t()) :: [tuple()]
+  def wrong_sides(locale, now) do
+    context = context(now, locale)
+
+    repeats =
+      for {kind, said} <- JoinedDays.repeating_days(locale),
+          {time, {alone, _at}} <- @said[locale],
+          time != :midnight,
+          {side, words} <- @sides[locale],
+          not quarter_to?(locale, time, side),
+          {frame, frame_words} <- bounding(locale),
+          frame != :for or kind in @every_two_weeks,
+          # `until 6pm until March` and `from 9am until March`
+          frame != :until do
+        hours = put(words, [{"$", alone}])
+
+        {put(frame_words, [{"*", said}, {"@", hours}]),
+         repeated(frame, @repeats[kind], [during: side(side, @times[time])], context)}
+      end
+
+    both =
+      for {kind, said} <- JoinedDays.repeating_days(locale) do
+        [{:before, before}, _until, {:after, later}, _from] = @sides[locale]
+
+        hours =
+          put(before, [{"$", elem(@said[locale][:hour], 0)}]) <>
+            @both_sides[locale] <> put(later, [{"$", elem(@said[locale][:evening], 0)}])
+
+        {put(hd(@on_a_day[locale]), [{"*", said}, {"@", hours}]),
+         repeat(
+           @repeats[kind],
+           [during: [side(:before, @times[:hour]), side(:after, @times[:evening])]],
+           context
+         )}
+      end
+
+    wrong_values(repeats ++ both, locale, now) ++ wrong(day_sides(locale), locale, now)
+  end
+
+  # `9時15分前` is a quarter to nine.
+  defp quarter_to?(locale, time, side) do
+    locale == :ja and time == :quarter and side == :before
+  end
+
+  # `June 5 until 6pm` is that day at six, and is among the moments.
+  defp day_sides(locale) do
+    for {_day, said, tree} <- JoinedDays.single_days(locale),
+        {time, {alone, _at}} <- @said[locale],
+        time != :midnight,
+        {{side, words}, index} <- Enum.with_index(@sides[locale]),
+        not quarter_to?(locale, time, side),
+        index != 1 do
+      {put(hd(@on_a_day[locale]), [{"*", said}, {"@", put(words, [{"$", alone}])}]),
+       lasting(tree, side(side, @times[time]))}
+    end
+  end
+
+  defp lasting(day, {{:time, from, from_minute, 0} = time, {:time, to, to_minute, 0}}) do
+    minutes = (to - from) * 60 + to_minute - from_minute
+
+    if rem(minutes, 60) == 0 do
+      {:lasting, {:at, day, time}, {:quantity, div(minutes, 60), "hour"}}
+    else
+      {:lasting, {:at, day, time}, {:quantity, minutes, "minute"}}
+    end
+  end
+
+  defp side(:before, time) do
+    {{:time, 0, 0, 0}, time}
+  end
+
+  defp side(:after, time) do
+    {time, {:time, 24, 0, 0}}
+  end
+
+  # The phrases that a repeat and its hours are put in, with the hours after the days and
+  # before them.
+  defp bounding(locale) do
+    Enum.filter(@of_a_repeat[locale], fn {frame, _words} ->
+      frame in [:at, :times, :until, :for, :place]
+    end)
+  end
+
+  defp wrong_values(lines, locale, now) do
+    for {phrase, expected} <- lines,
         line = line(phrase, locale, now),
         is_nil(line.formatted) or
           not Reference.same?(expected, Reference.canonical(line.value, locale)) do
@@ -565,8 +718,17 @@ defmodule Reckon.JoinedTimes do
         {frame, words} <- @of_a_repeat[locale],
         frame != :for or kind in @every_two_weeks do
       {put(words, [{"*", said}, {"@", at}]),
-       repeated(frame, @repeats[kind], @times[time], context)}
+       repeated(frame, @repeats[kind], stated(frame, @times[time]), context)}
     end
+  end
+
+  # Those that are so long before or after take the time alone.
+  defp stated(frame, time) when frame in [:lasting, :before, :after] do
+    time
+  end
+
+  defp stated(_frame, time) do
+    [at: time]
   end
 
   defp repeats_twice(locale, context) do
@@ -676,11 +838,11 @@ defmodule Reckon.JoinedTimes do
 
   defp repeated(frame, repeat, time, context) do
     case frame do
-      :at -> repeat(repeat, [at: time], context)
-      :times -> repeat(repeat, [times: 3, at: time], context)
-      :until -> repeat(repeat, [until: @until, at: time], context)
-      :for -> repeat(repeat, [for: {2, "week"}, at: time], context)
-      :place -> repeat(repeat, [at: time, zone: @place], context)
+      :at -> repeat(repeat, time, context)
+      :times -> repeat(repeat, [{:times, 3} | time], context)
+      :until -> repeat(repeat, [{:until, @until} | time], context)
+      :for -> repeat(repeat, [{:for, {2, "week"}} | time], context)
+      :place -> repeat(repeat, time ++ [zone: @place], context)
       :lasting -> repeat(repeat, [during: {time, later(time, 2)}], context)
       :before -> moved(repeat, time, -3, context)
       :after -> moved(repeat, time, 3, context)

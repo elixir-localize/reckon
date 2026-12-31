@@ -87,6 +87,8 @@ defmodule Reckon.Language.Tables do
     :spelled_into,
     # What is as often no number: `un vélo neuf`.
     :spelled_also_words,
+    # What makes a number of one of them, the `à` of `à neuf heures`.
+    :spelled_before_also_words,
     # A sign in words before a number in words.
     :spelled_sign,
     # Before a day of this week.
@@ -133,6 +135,10 @@ defmodule Reckon.Language.Tables do
     :times_of_day_from_hour,
     # Before a period that a day is left out in.
     :left_out_in,
+    # The word of a length that is over, `3 weeks ago`, where it is not that of `before`.
+    :ago,
+    # A time in words beside its day, `halb 8 morgen Abend`. Reckon.Tokenizer.ClockDays
+    :clock_days,
     # The articles of a weekday among other days.
     :kinds_weekday_articles,
     # Half a unit in one word.
@@ -289,6 +295,8 @@ defmodule Reckon.Language.Tables do
     :kilo_word,
     # What is written after a noun and is none, `クリスマスまであと何日`.
     :holiday_names_no_noun,
+    # Whose holiday it is, where that is another day: `Chinese New Year`.
+    :holiday_names_traditions,
     :asked_units_hours,
     :asked_units_counters,
     # Where the dictionary cuts words in the wrong place.
@@ -323,6 +331,7 @@ defmodule Reckon.Language.Tables do
     :told_sums_verbs,
     :left_out_until_after,
     :wages_every,
+    :unread_periods_days,
     :unread_periods_every_day,
     :times_there_from,
     :times_there_joiners,
@@ -351,7 +360,6 @@ defmodule Reckon.Language.Tables do
     :beside_days_in_one_word,
     :unread_period_ends,
     :unread_ends,
-    :times_of_day_one_end_after,
     :times_of_day_until_after,
     :year_days_until_after,
     :lasting_apart,
@@ -416,6 +424,10 @@ defmodule Reckon.Language.Tables do
     :left_out_of,
     :left_out_times,
     # `except the first two`
+    # The first and the last where there are several, `les deux premiers`.
+    :left_out_edges,
+    # `except the first two` with a word for the count.
+    :left_out_both,
     :left_out_several,
     :shared_month_links,
     :times_of_day_at,
@@ -423,8 +435,12 @@ defmodule Reckon.Language.Tables do
     :times_of_day_to,
     :times_of_day_at_or_to,
     :times_of_day_one_end,
+    :times_of_day_open,
+    # What says the end of the hours of a day and is no part of `from … to`.
+    :day_hours_until,
     # The two sides of a time, before it and after it, and what is between.
     :times_of_day_sides,
+    :sky_times_at,
     :times_of_day_sides_after,
     :times_of_day_side_of,
     # `shortly before noon`, which is not from midnight, and `not before noon`.
@@ -770,6 +786,8 @@ defmodule Reckon.Language.Tables do
     :phases_plurals,
     :phases_every,
     :phases_around,
+    :phases_before,
+    :phases_from,
 
     # Reckon.Sky.Side
     :side_sides,
@@ -946,6 +964,8 @@ defmodule Reckon.Language.Tables do
     :period_ends_stretches,
     # The words for the first and the last day of a period that is named.
     :period_ends_of,
+    # `in the` in one word, `jeden ersten Montag im Quartal`.
+    :placed_in_period_opens,
     # `of the` in one word, `fin du mois`.
     :period_ends_contracted,
     :period_ends_bridges,
@@ -1052,10 +1072,14 @@ defmodule Reckon.Language.Tables do
     # Reckon.Tokenizer.Rephrased
     # A way of saying something, and what is read in its place.
     :rephrased,
+    :leading_subjects,
+    :genitive_periods,
+    :short_names,
 
     # Reckon.Tokenizer.WeekHours
     # Two weekdays, the hours that make a repeat of them, and how that is written.
     :week_hours,
+    :week_hours_of,
 
     # Reckon.Detection
     # Words that say which language a line is in and are read as no part of a calculation.
@@ -1344,6 +1368,9 @@ defmodule Reckon.Language.Tables do
     :written_ordinals_suffixes,
     # An ordinal in two words, `vigésimo primero`.
     :written_ordinals_tens,
+    # The day of a date in a word where the scanner reads digits alone, `June first`: what
+    # it stands in, with the names `day` and `ordinal`, and what ends its number.
+    :written_ordinals_of_a_date,
     # The suffixes of a number that has its own.
     :written_ordinals_of_number,
     # The ending of a weekday in the plural, `Montage` and `Montagen`.

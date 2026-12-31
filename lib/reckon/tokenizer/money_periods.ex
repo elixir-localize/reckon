@@ -65,6 +65,22 @@ defmodule Reckon.Tokenizer.MoneyPeriods do
     [money, per, unit | after_rate(rest, money, context)]
   end
 
+  # `60k a year per month`
+  defp joined(
+         [
+           %Token{kind: :number} = number,
+           %Token{value: per_first} = per,
+           %Token{kind: :unit, value: first} = unit,
+           %Token{value: per_second} = to,
+           %Token{kind: :unit, value: second} = other | rest
+         ],
+         context
+       )
+       when per_first in @dividing and per_second in [:to | @dividing] and first in @longer and
+              second in @longer do
+    [number, per, unit | target(to, other, number)] ++ joined(rest, context)
+  end
+
   # `8 hours a day for a week`
   defp joined(
          [
@@ -159,13 +175,21 @@ defmodule Reckon.Tokenizer.MoneyPeriods do
   end
 
   # In the same currency, for the other length of time.
-  defp target(to, unit, money) do
+  defp target(to, unit, amount) do
     [
       %{to | kind: :keyword, value: :to, alternatives: []},
-      Token.new(:currency, money.value.currency, ""),
+      one_of(amount),
       Token.new(:operator, :divide, ""),
       unit
     ]
+  end
+
+  defp one_of(%Token{kind: :money, value: money}) do
+    Token.new(:currency, money.currency, "")
+  end
+
+  defp one_of(_number) do
+    Token.new(:number, 1, "")
   end
 
   # `for a year` is for one of them, and no rate by the year.

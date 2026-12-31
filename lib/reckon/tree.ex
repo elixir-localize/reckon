@@ -49,7 +49,8 @@ defmodule Reckon.Tree do
     or a year, counted from the one it is now. Today is `{:relative, :day, 0}`.
 
   * `{:nth, position, part, period}` is a part of a period by its place in it. The
-    part is `:day`, `:week`, `:weekend` or `{:weekday, day}`, and the last is -1. An
+    part is `:day`, `:workday`, `:week`, `:weekend` or `{:weekday, day}`, and the last
+    is -1. A working day is one that is in no weekend where the reader is. An
     `:iso_week` is one of `2027-W10`, which begins on a Monday in every language.
 
   * `{:stretch, part, period}` is the `:early`, `:middle` or `:late` part of a
@@ -114,6 +115,8 @@ defmodule Reckon.Tree do
     `{:workdays_between, from, to}` is how many there are, from the first day of
     `from` to the last of `to`. `{:weekdays_between, weekday, from, to}` is how
     many of one weekday there are, and a weekend is counted by its first day.
+    `{:phases_between, phase, from, to}` is how many full moons, solstices or others
+    there are, such as `:full_moon`.
 
   * `{:workday?, day}` is whether a day is a working day, and `{:weekday_of, day}`
     which weekday it is. `{:place_in_year, part, day}` is the number, in its year, of
@@ -123,10 +126,11 @@ defmodule Reckon.Tree do
   * `{:repeat, {interval, unit}, which, bounds}` is a day that comes round. `which`
     has the `:weekdays`, as pairs of a position or `nil` and a day, the `:days` of
     the month, the `:months` and the `:position` among them, or the `:holiday` by
-    its name, or the `:phase` of the moon. Where the days are so many before or after those, `:away` is how many,
-    -3 for three before and `{-2, "month"}` or `{-2, "workday"}` for other units, and
-    `:except` leaves out some of those. Several days of a year are a list, `:any`, of
-    such a `which` for each, and `:through` is the last day of each stretch of them.
+    its name, or the `:phase` of the moon, which may have `:months` too. Where the
+    days are so many before or after those, `:away` is how many, -3 for three before
+    and `{-2, "month"}` or `{-2, "workday"}` for other units, and `:except`
+    leaves out some of those. Several days of a year are a list, `:any`, of such a
+    `which` for each, and `:through` is the last day of each stretch of them.
     `:lasts` is how long each lasts, `{3, "day"}`. Where the days are of a week and of a
     year, or of a month, the pair is `:several`, and each of `:any` a pair of its own
     interval and unit and its `which`.
@@ -135,8 +139,9 @@ defmodule Reckon.Tree do
     as a number and a unit, and how many `:times` it comes.
 
     It has the time it is `:at`, the pair it lasts `:during`, or the `:part` of the
-    day, with its hours, and a list where there are several. The `:zone` is that of the
-    clock they are on. A repeat of a unit shorter than a day has times for the days
+    day, with its hours, and a list where there are several. `:at` may be an event of
+    the sky with no day, `{:sky, :sunset, nil, place}`, and `:during` a golden hour, and
+    each day has its own. The `:zone` is that of the clock they are on. A repeat of a unit shorter than a day has times for the days
     it runs `:from` and `:until`.
 
     The days it leaves out, `:except`, are each a day as above, which may be of
@@ -179,7 +184,7 @@ defmodule Reckon.Tree do
 
   """
 
-  alias Reckon.Sky.Phases
+  alias Reckon.Sky.{GoldenHour, Phases}
   alias Reckon.Temporal.Recurrence.DayParts
 
   @arithmetic [:add, :sub, :mul, :div, :mod, :pow]
@@ -197,6 +202,10 @@ defmodule Reckon.Tree do
     :morning_golden_hour,
     :daylight | Phases.events()
   ]
+  # What gives a repeat its time in each day, and what gives it two.
+  @sky_times [:sunrise, :sunset, :moonrise, :moonset, :solar_noon]
+  @sky_hours GoldenHour.events()
+
   @aggregates [:sum, :average, :median, :minimum, :maximum]
   @sides [:coming, :next, :last]
   @moments [
@@ -253,6 +262,7 @@ defmodule Reckon.Tree do
            :workdays,
            :workdays_between,
            :weekdays_between,
+           :phases_between,
            :workday?,
            :weekday_of,
            :place_in_year,
@@ -288,7 +298,8 @@ defmodule Reckon.Tree do
           | {:weekday, :coming | :next | :last, 1..7}
           | {:named_day, 1..7, t()}
           | {:relative, :day | :week | :weekend | :month | :quarter | :year, integer()}
-          | {:nth, integer(), :day | :week | :iso_week | :weekend | {:weekday, 1..7}, t()}
+          | {:nth, integer(), :day | :workday | :week | :iso_week | :weekend | {:weekday, 1..7},
+             t()}
           | {:weekday_in, 1..7, t()}
           | {:stretch, :early | :middle | :late, t()}
           | {:day_part, day_part(), t()}
@@ -349,6 +360,9 @@ defmodule Reckon.Tree do
   @typedoc "A time of day, whose hour is over 23 in a night that runs on."
   @type clock :: {:time, 0..29, 0..59, 0..59}
 
+  @typedoc "When the sun or the moon does something in a place, on each day of a repeat."
+  @type sky_time :: {:sky, atom(), nil, Reckon.Sky.place()}
+
   @typedoc "A day or days that a repeat leaves out."
   @type left_out ::
           {:date, integer() | :every, 1..12 | :every, integer()}
@@ -379,8 +393,8 @@ defmodule Reckon.Tree do
           {:from | :until, Date.t() | clock()}
           | {:for, every()}
           | {:times, pos_integer()}
-          | {:at, clock() | [clock()]}
-          | {:during, {clock(), clock()} | [{clock(), clock()}]}
+          | {:at, clock() | [clock()] | sky_time()}
+          | {:during, {clock(), clock()} | [{clock(), clock()}] | sky_time()}
           | {:part, day_part() | [day_part()]}
           | {:zone, String.t()}
           | {:except, [left_out()]}
@@ -422,6 +436,7 @@ defmodule Reckon.Tree do
           | {:workdays, integer(), t()}
           | {:workdays_between, t(), t()}
           | {:weekdays_between, 1..7, t(), t()}
+          | {:phases_between, atom(), t(), t()}
           | {:workday?, t()}
           | {:weekday_of, t()}
           | {:place_in_year, :week | :iso_week | :day, t()}
@@ -588,7 +603,8 @@ defmodule Reckon.Tree do
     {[left, right], fn [left, right] -> {kind, left, right} end}
   end
 
-  defp apart({kind, name, from, to}) when kind in [:weekdays_between, :what_percent] do
+  defp apart({kind, name, from, to})
+       when kind in [:weekdays_between, :phases_between, :what_percent] do
     {[from, to], fn [from, to] -> {kind, name, from, to} end}
   end
 
@@ -812,6 +828,10 @@ defmodule Reckon.Tree do
     weekday in 1..7 and valid?(from) and valid?(to)
   end
 
+  def valid?({:phases_between, phase, from, to}) do
+    phase in Phases.names() and valid?(from) and valid?(to)
+  end
+
   def valid?({:workdays_between, from, to}) do
     valid?(from) and valid?(to)
   end
@@ -898,11 +918,11 @@ defmodule Reckon.Tree do
   end
 
   defp bound?({:at, times}) do
-    Enum.all?(List.wrap(times), &time?/1)
+    Enum.all?(List.wrap(times), &(time?(&1) or sky?(&1, @sky_times)))
   end
 
   defp bound?({:during, spans}) do
-    Enum.all?(List.wrap(spans), &hours?/1)
+    Enum.all?(List.wrap(spans), &(hours?(&1) or sky?(&1, @sky_hours)))
   end
 
   defp bound?({:part, parts}) do
@@ -926,6 +946,15 @@ defmodule Reckon.Tree do
   end
 
   defp time?(_other) do
+    false
+  end
+
+  # When the sun or the moon does something on each of the days, in one place.
+  defp sky?({:sky, event, nil, place}, events) do
+    event in events and place?(place)
+  end
+
+  defp sky?(_other, _events) do
     false
   end
 
@@ -963,7 +992,7 @@ defmodule Reckon.Tree do
   end
 
   defp left_out?({:weekday, position, weekday}) do
-    position in [-1, 1, 2, 3, 4, 5] and weekday in 1..7
+    position != 0 and position in -5..5 and weekday in 1..7
   end
 
   defp left_out?({:place, position, which}) do
@@ -987,7 +1016,7 @@ defmodule Reckon.Tree do
   end
 
   defp part?(part) do
-    part in [:day, :week, :iso_week, :weekend]
+    part in [:day, :workday, :week, :iso_week, :weekend]
   end
 
   defp target?({kind, name}) when kind in [:currency, :calendar, :preferred] do

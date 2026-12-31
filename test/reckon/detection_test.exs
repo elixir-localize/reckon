@@ -14,6 +14,9 @@ defmodule Reckon.DetectionTest do
     {:en, "triple 50"},
     {:en, "9:30 to 5"},
     {:en, "€20 per kilo"},
+    {:en, "Mon 9:00"},
+    {:de, "Mo 9:00"},
+    {:it, "sab e dom 10:00"},
     {:fr, "à 8h30"},
     {:it, "le 18"},
     {:it, "90 € in due"},
@@ -21,6 +24,7 @@ defmodule Reckon.DetectionTest do
     {:it, "12 per 4"},
     {:it, "alle 18"},
     {:es, "9 a 5"},
+    {:es, "500 kb en mb"},
     {:fr, "lun-ven 9h-17h"}
   ]
 

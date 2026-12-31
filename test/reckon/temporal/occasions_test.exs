@@ -11,4 +11,11 @@ defmodule Reckon.Temporal.OccasionsTest do
       {:es, "cuántos lunes en junio de 2027", "4"}
     ])
   end
+
+  test "how many times the moon is full in a period" do
+    assert_answers([
+      {:en, "how many full moons in 2027", "12"},
+      {:it, "quante lune piene nel 2028", "13"}
+    ])
+  end
 end

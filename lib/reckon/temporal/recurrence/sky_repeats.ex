@@ -10,7 +10,9 @@ defmodule Reckon.Temporal.Recurrence.SkyRepeats do
 
   alias Reckon.{Language, Lexicon, Locales, Token}
   alias Reckon.Sky.Phases
+  alias Reckon.Temporal.Recurrence.{DayParts, Lasting}
   alias Reckon.Temporal.Window
+  alias Reckon.Tokenizer.EveryOther
 
   @type day :: {atom(), {:sky, String.t()}}
   @type limit :: {:count, pos_integer()} | {:until, Date.t()}
@@ -19,31 +21,112 @@ defmodule Reckon.Temporal.Recurrence.SkyRepeats do
   @most 1_000
 
   @doc false
-  # The line with the phase that comes round as a day. One beside another kind of day, `every
-  # Monday until the full moon`, is left as it is.
+  # The line with the phase that comes round as a day, or with each of several, `every full
+  # moon and new moon`. One that a repeat of other days begins or ends with, `every Monday
+  # until the full moon`, is the date it is on, and any other is left as it is.
   @spec mark([Token.t()], Keyword.t()) :: [Token.t()]
   def mark(tokens, options) do
     locale = Keyword.fetch!(options, :locale)
 
     case Phases.name_in(tokens, options) do
       {before, event, plural?, rest} ->
-        marked(coming_round({before, rest}, event, plural?, locale), event, tokens, locale)
+        {before, days, rest} =
+          before
+          |> all_named([day(event) | rest], options)
+          |> in_a_row(locale)
+
+        marked({before, days, rest}, plural?, tokens, options)
 
       nil ->
         tokens
     end
   end
 
-  defp marked({:ok, before, rest}, event, tokens, locale) do
-    if Phases.named?(sources(before ++ rest), locale) do
+  defp marked({before, [first | _more] = days, rest}, plural?, tokens, options) do
+    locale = Keyword.fetch!(options, :locale)
+
+    rest = Enum.map(rest, &year/1)
+
+    if Enum.any?(rest, &phase?/1) do
       tokens
     else
-      before ++ [day(event) | rest]
+      with nil <- one_out_of(before, days ++ rest, locale),
+           nil <- coming_round({before, days, rest}, event(first), plural?, locale),
+           nil <- dated(before, days, rest, options) do
+        tokens
+      end
     end
   end
 
-  defp marked(:error, _event, tokens, _locale) do
-    tokens
+  # The year of `full moons 2027 at 9pm`, which is a word before a time.
+  defp year(%Token{kind: :word, source: source} = token) do
+    if source =~ ~r/^(?:19|20)\d\d$/ do
+      %{token | kind: :number, value: String.to_integer(source)}
+    else
+      token
+    end
+  end
+
+  defp year(token) do
+    token
+  end
+
+  # The line with every other phase as a day too, before the first that was found and after it.
+  defp all_named(before, after_it, options) do
+    named(before, options) ++ named(after_it, options)
+  end
+
+  defp named(tokens, options) do
+    case Phases.name_in(tokens, options) do
+      {before, event, _plural?, rest} -> all_named(before, [day(event) | rest], options)
+      nil -> tokens
+    end
+  end
+
+  # What is before the first of them, those that a link or a comma joins, and the rest.
+  defp in_a_row(tokens, locale) do
+    {before, [first | rest]} = Enum.split_while(tokens, &(not phase?(&1)))
+    {days, rest} = joined(rest, [first], locale)
+
+    {before, days, rest}
+  end
+
+  defp joined(tokens, days, locale) do
+    {between, rest} = Enum.split_while(tokens, &(link?(&1) or before_a_day?(&1, locale)))
+
+    case rest do
+      [%Token{} = next | rest] ->
+        if phase?(next) and Enum.any?(between, &link?/1) do
+          joined(rest, days ++ between ++ [next], locale)
+        else
+          {days, tokens}
+        end
+
+      [] ->
+        {days, tokens}
+    end
+  end
+
+  defp link?(%Token{value: value, source: source}) do
+    value in [:intersect, :comma] or source in [",", "、"]
+  end
+
+  # `every full moon and every new moon`, `la pleine lune et la nouvelle lune`
+  defp before_a_day?(%Token{source: source} = token, locale) do
+    every?(token, locale) or
+      Language.word?(:phases_around, String.downcase(source), locale)
+  end
+
+  defp phase?(%Token{value: %{holiday: {_event, {:sky, _zone}}}}) do
+    true
+  end
+
+  defp phase?(_token) do
+    false
+  end
+
+  defp event(%Token{value: %{holiday: {event, _sky}}}) do
+    event
   end
 
   defp day(event) do
@@ -55,29 +138,234 @@ defmodule Reckon.Temporal.Recurrence.SkyRepeats do
     )
   end
 
-  defp coming_round({before, rest}, event, plural?, locale) do
+  # `une pleine lune sur deux`, `満月1回おき`, `満月2回に1回`
+  defp one_out_of(before, [day | rest], locale) do
+    said = before ++ [day | rest]
+
+    case {EveryOther.arrange(said, locale), counted(rest)} do
+      {^said, nil} -> nil
+      {^said, {count, rest}} -> before ++ [every(event(day), locale), count, day | rest]
+      {arranged, _counted} -> arranged
+    end
+  end
+
+  defp counted([%Token{kind: :number, value: count} = number, times, apart | rest])
+       when is_integer(count) and times.said == :times do
     cond do
+      apart.said == :apart -> {%{number | value: count + 1}, without_at(rest)}
+      apart.said == :at and count > 1 -> once(number, rest)
+      true -> nil
+    end
+  end
+
+  defp counted(_tokens) do
+    nil
+  end
+
+  defp once(number, [%Token{kind: :number, value: 1}, times | rest]) when times.said == :times do
+    {number, rest}
+  end
+
+  defp once(_number, _rest) do
+    nil
+  end
+
+  defp without_at([%Token{said: :at} | rest]) do
+    rest
+  end
+
+  defp without_at(tokens) do
+    tokens
+  end
+
+  defp coming_round({before, days, rest}, event, plural?, locale) do
+    {months, begins} = months_last(without_of(before))
+
+    cond do
+      match?([_ | _], months) and after_every?(begins, locale) ->
+        begins ++ days ++ months ++ rest
+
       after_every?(without_of(before), locale) ->
-        {:ok, without_of(before), rest}
-
-      match?([%Token{said: :each} | _], rest) ->
-        {:ok, before ++ [every(event, locale)], tl(rest)}
-
-      Enum.empty?(before) and every?(List.first(rest), locale) ->
-        {:ok, before, rest}
-
-      plural? and Enum.empty?(before) and Enum.all?(rest, &around?(&1, locale)) ->
-        {:ok, [every(event, locale)], rest}
+        without_of(before) ++ days ++ rest
 
       true ->
-        :error
+        said_by_the_event(before, days, rest, {event, plural?}, locale)
     end
+  end
+
+  # `full moon every month`, `every` before the phase alone, and `full moons in 2027`
+  defp said_by_the_event(before, days, rest, {event, plural?}, locale) do
+    cond do
+      match?([%Token{said: :each} | _], rest) ->
+        before ++ [every(event, locale)] ++ days ++ tl(rest)
+
+      Enum.empty?(before) and every?(List.first(rest), locale) ->
+        before ++ days ++ rest
+
+      plural? and Enum.empty?(before) and
+          Enum.all?(without_sides(rest, every(event, locale), locale), &around?(&1, locale)) ->
+        [every(event, locale)] ++ days ++ rest
+
+      true ->
+        nil
+    end
+  end
+
+  # The evening of `full moons in 2027 in the evening` and the length of `full moons in 2027
+  # for 3 weeks`, which are read later.
+  defp without_sides(tokens, every, locale) do
+    tokens
+    |> without_length(every, locale)
+    |> DayParts.mark(locale)
+    |> Enum.filter(&is_nil(DayParts.part(&1)))
+  end
+
+  # A length is one of a repeat, which has its `every`.
+  defp without_length(tokens, every, locale) do
+    case Lasting.split([every | tokens], locale) do
+      {:ok, [_every | rest], [_ | _]} -> Enum.reject(rest, &(&1.source == ""))
+      _no_length -> tokens
+    end
+  end
+
+  # `毎年6月の満月`
+  defp months_last(tokens) do
+    {months, before} =
+      tokens
+      |> Enum.reverse()
+      |> Enum.split_while(&(is_map(&1.value) and month?(&1.value)))
+
+    {Enum.reverse(months), Enum.reverse(before)}
+  end
+
+  # `every Monday until the full moon` ends on the day that is, as it does with a date.
+  defp dated(before, [day], rest, options) do
+    locale = Keyword.fetch!(options, :locale)
+    others = before ++ rest
+
+    if Enum.any?(others, &every?(&1, locale)) and bound?(before, rest, locale) do
+      case next(event(day), options) do
+        {:ok, date} -> without_around(before, locale) ++ [date(date)] ++ rest
+        {:error, _reason} -> nil
+      end
+    end
+  end
+
+  defp dated(_before, _several, _rest, _options) do
+    nil
+  end
+
+  defp bound?(before, rest, locale) do
+    %{words: phrases, side: side} = Lexicon.bounds(locale)
+
+    said =
+      if side == :before do
+        before
+        |> without_around(locale)
+        |> sources()
+      else
+        sources(rest)
+      end
+
+    Enum.any?(phrases, fn {phrase, kind} ->
+      kind in [:until, :through, :from, :to] and beside?(said, phrase, side)
+    end)
+  end
+
+  defp beside?(said, phrase, :before) do
+    Enum.take(said, -length(phrase)) == phrase
+  end
+
+  defp beside?(said, phrase, :after) do
+    Enum.take(said, length(phrase)) == phrase
+  end
+
+  # The `the next` of `until the next full moon`. The `au` of `jusqu'au` stays.
+  defp without_around(tokens, locale) do
+    %{words: phrases} = Lexicon.bounds(locale)
+    last = List.last(tokens)
+    said = sources(tokens)
+
+    if not is_nil(last) and not Enum.any?(phrases, &beside?(said, elem(&1, 0), :before)) and
+         Language.word?(:phases_around, String.downcase(last.source), locale) do
+      without_around(Enum.drop(tokens, -1), locale)
+    else
+      tokens
+    end
+  end
+
+  # The first there is from the day of the reader.
+  defp next(event, options) do
+    zone = Keyword.get(options, :zone) || "Etc/UTC"
+    today = Keyword.get_lazy(options, :reference_date, &Date.utc_today/0)
+
+    with {:ok, start} <- Window.at(today, ~T[00:00:00], zone),
+         {:ok, at} <- Phases.next(event, start),
+         {:ok, there} <- DateTime.shift_zone(at, zone) do
+      {:ok, DateTime.to_date(there)}
+    end
+  end
+
+  defp date(%Date{} = date) do
+    value = %{calendar: Calendar.ISO, year: date.year, month: date.month, day: date.day}
+
+    Token.new(:temporal, value, Date.to_iso8601(date))
+  end
+
+  @doc false
+  # The months that a line keeps to, `every full moon in June and July`, and the line without
+  # them. Their year is that of the line.
+  @spec months([Token.t()]) :: {[1..12], [Token.t()]}
+  def months(tokens) do
+    if Enum.any?(tokens, &phase?/1) do
+      months = for %Token{value: %{month: month} = fields} <- tokens, month?(fields), do: month
+
+      {Enum.uniq(months), Enum.map(tokens, &without_month/1)}
+    else
+      {[], tokens}
+    end
+  end
+
+  defp month?(fields) do
+    is_map_key(fields, :month) and Enum.empty?(Map.drop(fields, [:calendar, :month, :year]))
+  end
+
+  defp without_month(%Token{value: %{month: _month} = fields} = token) do
+    cond do
+      not month?(fields) -> token
+      is_map_key(fields, :year) -> %{token | value: Map.delete(fields, :month), source: ""}
+      true -> %{token | kind: :word, value: "", source: "", said: nil}
+    end
+  end
+
+  defp without_month(token) do
+    token
+  end
+
+  @doc false
+  # The rule with the months that it keeps to, which one that leaves some out has not.
+  @spec in_months(tuple(), [1..12]) :: {:ok, tuple()} | {:error, :not_a_day}
+  def in_months(rule, []) do
+    {:ok, rule}
+  end
+
+  def in_months({:holiday, _day, 1, _limit} = rule, months) do
+    {:ok, {:in_months, rule, months}}
+  end
+
+  def in_months(_rule, _months) do
+    {:error, :not_a_day}
   end
 
   # `full moons in 2027`, and not `full moons and tides`.
   defp around?(%Token{kind: kind, source: source}, locale) do
+    word = String.downcase(source)
+
     kind != :word or
-      String.downcase(source) in Language.fetch!(:phases_around, Locales.language(locale))
+      word in Language.fetch!(:phases_around, Locales.language(locale)) or
+      Language.word?(:times_of_day_at, word, locale) or
+      Language.word?(:times_of_day_from, word, locale) or
+      Language.word?(:day_numbers_articles, word, locale)
   end
 
   # `毎年の夏至`
@@ -166,10 +454,13 @@ defmodule Reckon.Temporal.Recurrence.SkyRepeats do
   end
 
   def apart(event, {unit, count}, tokens, locale) do
+    {months, _others} = months(tokens)
     said? = Enum.any?(tokens, &(period?(&1, locale) or &1.said in [:every_month, :every_year]))
 
     cond do
       not said? -> {:ok, count}
+      # `毎年6月の満月`
+      match?([_ | _], months) and {unit, count} == {:year, 1} -> {:ok, 1}
       unit == Phases.body_unit(event) and (count == 1 or Phases.once?(event)) -> {:ok, count}
       true -> {:error, :not_a_day}
     end
@@ -192,6 +483,16 @@ defmodule Reckon.Temporal.Recurrence.SkyRepeats do
 
     with {:ok, found} <- found(event, zone, from, limit, wanted, []) do
       {:ok, Enum.take_every(found, interval)}
+    end
+  end
+
+  @doc false
+  # How many there are from one day to another.
+  @spec count(atom(), {Date.t(), Date.t()}, String.t()) ::
+          {:ok, non_neg_integer()} | {:error, term()}
+  def count(event, {first, last}, zone) do
+    with {:ok, days} <- days({:holiday, {event, {:sky, zone}}, 1, {:until, last}}, first) do
+      {:ok, length(days)}
     end
   end
 

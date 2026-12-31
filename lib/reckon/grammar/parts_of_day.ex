@@ -408,6 +408,20 @@ defmodule Reckon.Grammar.PartsOfDay do
         tree: {:at, {:relative, :day, 0}, {:time, 24, 0, 0}}
       },
       %{
+        name: :hour_alone_this_afternoon,
+        means: "an hour of this afternoon with nothing before it",
+        slots: [],
+        said: %{
+          en: ["(3|three) this afternoon", "3pm this afternoon"],
+          de: ["(3|drei) heute Nachmittag", "(um |)15 Uhr heute Nachmittag"],
+          fr: ["(à |)3h cet après-midi", "(à |)15h cet après-midi", "trois heures cet après-midi"],
+          it: ["(3|tre) questo pomeriggio", "alle 15 questo pomeriggio"],
+          es: ["(3|tres) esta tarde", "(a |)las tres esta tarde"],
+          ja: ["今日の午後3時"]
+        },
+        tree: {:at, {:relative, :day, 0}, {:time, 15, 0, 0}}
+      },
+      %{
         name: :hour_tonight,
         means: "an hour said before the part of today it is in",
         slots: [],

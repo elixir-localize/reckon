@@ -125,10 +125,25 @@ defmodule Reckon.Temporal.Within do
           do: word
 
     if Enum.all?(tokens, &(moment?(&1) or word(&1) in joining or word(&1) in context.around)) do
-      bounded(tokens, context)
+      ends(Enum.filter(tokens, &moment?/1), tokens, context)
     else
       :error
     end
+  end
+
+  # `from the 3rd to the 5th` is the days of each month in a repeat, and once here.
+  defp ends(
+         [%Token{value: %{day: _} = from}, %Token{value: %{day: _} = to}] = days,
+         _tokens,
+         context
+       )
+       when not is_map_key(from, :month) and not is_map_key(to, :month) and
+              not is_map_key(from, :day_of_week) and not is_map_key(to, :day_of_week) do
+    pair(days, context)
+  end
+
+  defp ends(_moments, tokens, context) do
+    bounded(tokens, context)
   end
 
   defp bounded(tokens, context) do

@@ -72,9 +72,49 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDayTest do
       {:en, "every Monday after 5pm 1 time", "Dec 28, 2026, 5:00 PM – 12:00 AM"},
       {:it, "ogni lunedì prima di mezzogiorno 1 volta", "28 dic 2026, 00:00 – 12:00"},
       {:en, "every Monday shortly before noon", :refused},
-      {:en, "every Monday before midnight", :refused},
-      {:en, "every Monday until 6pm", :refused},
-      {:en, "every evening after 7", :refused}
+      {:en, "every Monday before midnight 1 time", "Dec 28, 2026, 12:00 AM – 12:00 AM"},
+      {:en, "every Monday 1 time until 6pm", "Dec 28, 2026, 12:00 AM – 6:00 PM"},
+      {:en, "every Monday 1 time from 9am", "Dec 28, 2026, 9:00 AM – 12:00 AM"},
+      {:en, "every evening after 7 for 1 day", "Dec 27, 2026, 7:00 PM – 9:00 PM"},
+      {:de, "jeden Morgen vor 9 Uhr für 2 Tage", "28.12.2026, 05:00 – 09:00"},
+      {:en, "every Monday after midnight", :refused},
+      {:en, "every morning after 5pm", :refused},
+      {:en, "every month until 6", :refused}
+    ])
+  end
+
+  test "two sides are the hours between them, or the two ends of the day" do
+    assert_answers([
+      {:en, "every Monday 1 time after 9am and before 5pm", "Dec 28, 2026, 9:00 AM – 5:00 PM"},
+      {:en, "every Monday before 9am and after 5pm for 2 weeks",
+       "Dec 28, 2026, 12:00 AM – 9:00 AM; Dec 28, 2026, 5:00 PM – 12:00 AM; " <>
+         "Jan 4, 2027, 12:00 AM – 9:00 AM; Jan 4, 2027, 5:00 PM – 12:00 AM"}
+    ])
+  end
+
+  test "a part of the day makes hours of two numbers" do
+    assert_answers([
+      {:en, "every Monday evening 7 to 9 for 1 week", "Dec 28, 2026, 7:00 PM – 9:00 PM"},
+      {:en, "every Monday evening 7-9 for 1 week", "Dec 28, 2026, 7:00 PM – 9:00 PM"},
+      {:de, "jeden Montagabend 19-21 für 1 Woche", "28.12.2026, 19:00 – 21:00"},
+      {:en, "every Monday evening 7 to 9 people", :refused}
+    ])
+  end
+
+  test "a number that is added to the hours is not left out" do
+    assert_answers([
+      {:en, "every Monday from 9am to 5pm plus 5", :refused},
+      {:en, "every Monday 9am-5pm - 5", :refused},
+      {:es, "cada lunes de 22:00 a 2:00 * 2", :refused}
+    ])
+  end
+
+  test "a bare five is after noon where hours have AM and PM" do
+    assert_answers([
+      {:en, "every Monday 1 time after 5", "Dec 28, 2026, 5:00 PM – 12:00 AM"},
+      {:en, "every Monday 2 times at 9 and 5", "Dec 28, 2026, 9:00 AM; Dec 28, 2026, 5:00 PM"},
+      {:en, "every morning at 5 for 2 days", "Dec 28, 2026, 5:00 AM"},
+      {:fr, "chaque lundi 1 fois à 5h", "28 déc. 2026, 05:00"}
     ])
   end
 
@@ -85,5 +125,24 @@ defmodule Reckon.Temporal.Recurrence.TimesOfDayTest do
       {:en, "every Monday from 9am to 9am", :refused},
       {:en, "every day until June 1, 2027 4 times", :refused}
     ])
+  end
+
+  # A day from midnight until midnight has no end before a length is found, and was refused.
+  test "a repeat may begin at midnight" do
+    for {source, locale} <- [
+          {"every Monday from midnight for 2 hours", :en},
+          {"every Monday from 12am for 2 hours", :en},
+          {"jeden Montag ab Mitternacht für 2 Stunden", :de},
+          {"chaque lundi à partir de minuit pendant 2 heures", :fr},
+          {"cada lunes desde medianoche durante 2 horas", :es},
+          {"ogni lunedì da mezzanotte per 2 ore", :it},
+          {"毎週月曜日の午前0時から2時間", :ja}
+        ] do
+      assert {source, Reckon.parse(source, locale: locale)} ==
+               {source,
+                {:ok,
+                 {:repeat, {1, "week"}, [weekdays: [nil: 1]],
+                  [during: {{:time, 0, 0, 0}, {:time, 2, 0, 0}}]}}}
+    end
   end
 end

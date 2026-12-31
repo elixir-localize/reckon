@@ -6,6 +6,7 @@ defmodule Reckon.Temporal.Recurrence.Kept do
   # A rule that lists so many dates lists as many without the ones left out, so it
   # is asked for more until there are enough. A date with two times is two of them.
 
+  alias Reckon.Sky
   alias Reckon.Temporal.Recurrence
   alias Reckon.Temporal.Recurrence.{Hourly, LeftOut, Occurrences, TimesOfDay}
   alias Reckon.Temporal.Window
@@ -123,7 +124,7 @@ defmodule Reckon.Temporal.Recurrence.Kept do
         found
         |> without(context.except)
         |> Enum.flat_map(fn occurrence ->
-          Enum.map(context.slots, &interval(occurrence, &1, context.zone))
+          Enum.flat_map(context.slots, &on_day(occurrence, &1, context.zone))
         end)
         |> Enum.reject(&over?(&1, context))
 
@@ -181,6 +182,30 @@ defmodule Reckon.Temporal.Recurrence.Kept do
 
   defp placed(occurrences) do
     Tempo.IntervalSet.new(occurrences)
+  end
+
+  # The sun does not set on every day in Tromsø, and the moon misses one each month.
+  defp on_day({_base, date, _last}, {_kind, {:sky, event, nil, place}}, zone) do
+    case Sky.on(event, date, place) do
+      {:ok, {from, to}} -> [between({clock_of(from, zone), clock_of(to, zone)}, nil, %{})]
+      {:ok, at} -> [whole(clock_of(at, zone))]
+      {:error, _reason} -> []
+    end
+  end
+
+  defp on_day(occurrence, slot, zone) do
+    [interval(occurrence, slot, zone)]
+  end
+
+  # To the minute, as a sunset is written. The reader's own clock is not said.
+  defp clock_of(at, zone) do
+    at = %{at | second: 0, microsecond: {0, 0}}
+
+    if is_nil(zone) do
+      DateTime.to_naive(at)
+    else
+      at
+    end
   end
 
   defp interval(occurrence, :day, _zone) do

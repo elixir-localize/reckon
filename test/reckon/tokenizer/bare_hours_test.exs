@@ -1,6 +1,8 @@
 defmodule Reckon.Tokenizer.BareHoursTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Answers
+
   @nine_to_five [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]
 
   test "two numbers after a day that is repeated are hours" do
@@ -48,8 +50,12 @@ defmodule Reckon.Tokenizer.BareHoursTest do
   end
 
   test "days of a month, and other numbers, are no hours" do
+    # The 9th of June was a Monday in 2025.
     assert {:ok, {:span, {:named_day, 1, _}, {:date, :nearest, 6, 17}}} =
-             parse("Monday 9 to 17 June")
+             Reckon.parse("Monday 9 to 17 June",
+               locale: :en,
+               reference_datetime: ~U[2025-06-02 12:00:00Z]
+             )
 
     for {locale, line} <- [en: "every month from 5 to 10", es: "cada mes de 5 a 10"] do
       assert {:ok, {:repeat, {1, "month"}, [days: [5, 6, 7, 8, 9, 10]], []}} =
@@ -81,5 +87,62 @@ defmodule Reckon.Tokenizer.BareHoursTest do
       assert {line, Reckon.parse(line, locale: locale)} ==
                {line, {:ok, {:span, {:time, from, half, 0}, {:time, to, minute, 0}}}}
     end
+  end
+
+  test "the hours of every kind of day may have a dash between them" do
+    for {source, locale} <- [
+          {"every weekday 9-5", :en},
+          {"every working day 9-5", :en},
+          {"every weekend 9-5", :en},
+          {"every day 9-5", :en},
+          {"every first Monday of the month 9-5", :en},
+          {"weekdays 9-5", :en},
+          {"Mondays 9-5", :en},
+          {"daily 9-5", :en},
+          {"daily 9am-5pm", :en},
+          {"jedes Wochenende 9-17", :de},
+          {"chaque week-end 9-17", :fr},
+          {"cada fin de semana 9-17", :es},
+          {"ogni weekend 9-17", :it}
+        ] do
+      assert {^source, {:ok, {:repeat, _step, _days, bounds}}} =
+               {source, Reckon.parse(source, locale: locale)}
+
+      assert {source, bounds} ==
+               {source, [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+    end
+  end
+
+  # The 9 of `Monday 9` was the ninth of a month, and other days lost their hours.
+  test "what bounds a repeat may follow its hours" do
+    for day <- ["Monday", "day", "weekday", "weekend"],
+        hours <- ["9 to 5", "9-5", "from 9 to 5"],
+        {bound, name} <- [
+          {"until June", :until},
+          {"starting June 1", :from},
+          {"for 3 weeks", :for},
+          {"3 times", :times},
+          {"except in August", :except}
+        ],
+        source = "every #{day} #{hours} #{bound}",
+        {day, bound} not in [{"day", "3 times"}] do
+      assert {^source, {:ok, {:repeat, {1, _unit}, _days, bounds}}} =
+               {source,
+                Reckon.parse(source, locale: :en, reference_datetime: ~U[2027-01-15 12:00:00Z])}
+
+      assert {source, bounds[:during], bounds[:at]} ==
+               {source, {{:time, 9, 0, 0}, {:time, 17, 0, 0}}, nil}
+
+      assert {source, Keyword.has_key?(bounds, name)} == {source, true}
+    end
+  end
+
+  test "what bounds a repeat follows its hours in every language" do
+    assert_answers([
+      {:de, "jeden Montag von 9 bis 17 für 1 Woche", "28.12.2026, 09:00 – 17:00"},
+      {:fr, "chaque lundi de 9 à 17 pendant 1 semaine", "28 déc. 2026, 09:00 – 17:00"},
+      {:es, "cada lunes de 9 a 17 1 vez", "28 dic 2026, 9:00 – 17:00"},
+      {:it, "ogni lunedì 9-17 per 1 settimana", "28 dic 2026, 09:00 – 17:00"}
+    ])
   end
 end

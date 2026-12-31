@@ -7,8 +7,10 @@ defmodule Reckon.Tokenizer.UnreadPeriods do
   # week alone.
 
   alias Almanac.Weekdays
-  alias Reckon.{Language, Lexicon, Locales, Token}
-  alias Reckon.Temporal.Recurrence.{DayParts, PeriodEnds}
+  alias Reckon.{Language, Lexicon, Locales, Sky, Token}
+  alias Reckon.Temporal.Recurrence.{DayParts, Habits, PeriodEnds}
+  alias Reckon.Temporal.Workdays
+  alias Reckon.Tokenizer.SeveralDays
 
   # The words of a repeat that name no day. `daily in June` is every day of it.
   @yearly Language.words(:unread_periods_yearly)
@@ -20,8 +22,67 @@ defmodule Reckon.Tokenizer.UnreadPeriods do
   @doc false
   @spec check([Token.t()], Locales.tag()) :: :ok | {:error, {:unexpected, String.t()}}
   def check(tokens, locale) do
+    unread = at_the_weekend(tokens, locale) || beside_a_phase(tokens, locale)
+
+    if is_nil(unread) do
+      check_periods(tokens, locale)
+    else
+      {:error, {:unexpected, unread.source}}
+    end
+  end
+
+  # `full moon and Christmas` is two days, and the days between them are read.
+  defp beside_a_phase(tokens, locale) do
+    if Sky.phase?(tokens, locale) and not SeveralDays.repeats?(tokens, locale) and
+         not Enum.any?(tokens, &(&1.kind == :money or between?(&1, locale))) do
+      tokens
+      |> Enum.zip(Enum.drop(tokens, 1))
+      |> Enum.find_value(&and_a_day/1)
+    end
+  end
+
+  defp and_a_day({%Token{value: :intersect}, %Token{kind: :temporal} = day}) do
+    day
+  end
+
+  defp and_a_day(_others) do
+    nil
+  end
+
+  defp between?(%Token{source: source}, locale) do
+    Language.word?(:link_between, String.downcase(source), locale)
+  end
+
+  # `the weekend at 9am` has two of them, and `祝日の9時` one on each holiday.
+  defp at_the_weekend(tokens, locale) do
+    if Enum.any?(tokens, &time_alone?/1) and not Enum.any?(tokens, &(&1.kind == :money)) and
+         not SeveralDays.repeats?(Habits.arrange(tokens, locale), locale) do
+      Enum.find(tokens, &(&1.kind == :word and days?(&1, locale)))
+    end
+  end
+
+  defp days?(%Token{source: source}, locale) do
+    words =
+      source
+      |> String.downcase()
+      |> String.split()
+
+    not is_nil(Lexicon.weekend(Enum.take(words, -1), locale)) or
+      Enum.any?(words, &Language.word?(:unread_periods_days, &1, locale))
+  end
+
+  defp time_alone?(%Token{kind: :temporal, value: %{hour: _hour} = fields}) do
+    not is_map_key(fields, :day) and not is_map_key(fields, :day_of_week)
+  end
+
+  defp time_alone?(_token) do
+    false
+  end
+
+  defp check_periods(tokens, locale) do
     if Enum.any?(tokens, &(amount?(&1) or day?(&1, locale))) or a_day_of_it?(tokens, locale) or
-         PeriodEnds.of_a_month?(tokens, locale) do
+         PeriodEnds.of_a_month?(tokens, locale) or Sky.phase?(tokens, locale) or
+         Workdays.placed?(tokens, locale) do
       :ok
     else
       refused(tokens, locale)

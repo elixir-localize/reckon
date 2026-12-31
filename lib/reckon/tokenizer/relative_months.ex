@@ -172,6 +172,11 @@ defmodule Reckon.Tokenizer.RelativeMonths do
     not is_map_key(fields, :year) and not is_map_key(fields, :hour)
   end
 
+  # `Q1 of next year`, `last Q1`
+  defp month?(%Token{kind: :temporal, value: %{quarter: _quarter} = fields}) do
+    Enum.empty?(Map.drop(fields, [:calendar, :quarter]))
+  end
+
   defp month?(_token) do
     false
   end

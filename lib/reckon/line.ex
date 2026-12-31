@@ -70,6 +70,7 @@ defmodule Reckon.Line do
   }
 
   alias Reckon.Temporal.Recurrence.Unread
+  alias Reckon.Tokenizer.Unanswered.Endings
   alias Reckon.Tree.{Evaluation, Fields}
 
   @type kind ::
@@ -378,8 +379,11 @@ defmodule Reckon.Line do
          {:ok, counted} <- counted(tokens, expression, options) do
       answer = answer(tokens, expression, options, context)
 
+      in_figures = counted != tokens and answer(counted, expression, options, context)
+
       answer
-      |> with_counts(counted != tokens and answer(counted, expression, options, context))
+      |> with_counts(in_figures)
+      |> or_refused(in_figures, {tokens, counted}, locale)
       |> report(tokens, locale)
     end
   end
@@ -399,19 +403,6 @@ defmodule Reckon.Line do
     answer
   end
 
-  # `every Monday at nine` gains its hour. The `deux` of `un lundi sur deux` is of the days,
-  # which are read without it.
-  defp with_counts(
-         {:ok, _value, {:repeat, every, which, _bounds}} = answer,
-         {:ok, _counted, {:repeat, counted_every, counted_which, _more}} = counted
-       ) do
-    if {every, which} == {counted_every, counted_which} do
-      counted
-    else
-      answer
-    end
-  end
-
   defp with_counts(_answer, {:ok, _value, _tree} = counted) do
     counted
   end
@@ -419,7 +410,7 @@ defmodule Reckon.Line do
   # `every Monday for two hours` is refused where `for 2 hours` is.
   defp with_counts(
          {:ok, _value, {:repeat, _every, _which, _bounds}},
-         {:error, {:unexpected, _number}} = refusal
+         {:error, _reason} = refusal
        ) do
     refusal
   end
@@ -428,13 +419,104 @@ defmodule Reckon.Line do
     answer
   end
 
+  # `twelve o'clock tomorrow night` is at no time, and is refused as `12 o'clock` is: a number
+  # that makes a day or an hour is no word of a remark, as it is in `dinner for four on Friday`.
+  defp or_refused(
+         {:ok, _value, _tree} = answer,
+         {:error, _reason} = refusal,
+         {tokens, counted},
+         locale
+       ) do
+    if Enum.empty?(times(counted, locale) -- times(tokens, locale)) do
+      answer
+    else
+      refusal
+    end
+  end
+
+  defp or_refused(answer, _counted_answer, _readings, _locale) do
+    answer
+  end
+
+  # The days and times of a line, and the hours after `at` and on both sides of `to`.
+  defp times(tokens, locale) do
+    alone =
+      for %Token{kind: :temporal, value: value} <- tokens do
+        value
+      end
+
+    beside =
+      tokens
+      |> Enum.chunk_every(2, 1, :discard)
+      |> Enum.flat_map(&hour(&1, locale))
+
+    spans =
+      tokens
+      |> Enum.chunk_every(3, 1, :discard)
+      |> Enum.flat_map(&span/1)
+
+    alone ++ beside ++ spans
+  end
+
+  # `eleven to one`, and not the two of `45 € en deux`
+  defp span([%Token{kind: from}, %Token{value: :to}, %Token{kind: to}] = said)
+       when from in [:number, :temporal] and to in [:number, :temporal] do
+    for %Token{kind: :number, value: hour} <- said do
+      hour
+    end
+  end
+
+  defp span(_tokens) do
+    []
+  end
+
+  defp hour([%Token{source: source}, %Token{kind: :number, value: hour}], locale) do
+    if [String.downcase(source)] in Lexicon.at(locale) do
+      [hour]
+    else
+      []
+    end
+  end
+
+  defp hour(_tokens, _locale) do
+    []
+  end
+
   defp answer(tokens, expression, options, context) do
     {:ok, valued} = valued(tokens, expression, context.variables, options)
 
     by_name = read(tokens, context)
-    answer = by_value(by_name, valued != tokens and read(valued, context), valued)
+
+    answer =
+      by_name
+      |> by_value(valued != tokens and read(valued, context), valued)
+      |> with_dates(expression, options, context)
 
     with_lengths(answer, answer == by_name, expression, options, context)
+  end
+
+  # `Monday to Friday until launch`, whose words are read before a name has its day.
+  defp with_dates({:error, _reason} = refusal, expression, options, context) do
+    written = NamedValues.with_dates(expression, context.variables)
+
+    if written == expression do
+      refusal
+    else
+      {:ok, tokens} = valued([], written, context.variables, options)
+      or_date(read(tokens, context), refusal)
+    end
+  end
+
+  defp with_dates(answer, _expression, _options, _context) do
+    answer
+  end
+
+  defp or_date({:ok, _value, _tree} = answer, _refusal) do
+    answer
+  end
+
+  defp or_date(_still_refused, refusal) do
+    refusal
   end
 
   # `every Monday at 9am for shift` and `in shift`, where `shift` is 8 hours. A line whose
@@ -447,24 +529,54 @@ defmodule Reckon.Line do
       answer
     else
       {:ok, tokens} = valued([], written, context.variables, options)
-      or_length(answer, read(tokens, context), by_name?)
+      or_length(answer, read(tokens, context), {by_name?, context.variables})
     end
   end
 
-  defp or_length({:ok, value, _tree} = answer, {:ok, value, _by_length}, _by_name?) do
+  defp or_length({:ok, value, _tree} = answer, {:ok, value, _by_length}, _named) do
     answer
   end
 
-  defp or_length(_answer, {:ok, _value, _tree} = by_length, _by_name?) do
+  # `finish - start - lunch`, whose two times are written as times beside the length.
+  defp or_length({:ok, _value, tree} = answer, {:ok, _length, _tree} = by_length, {_, variables})
+       when elem(tree, 0) != :repeat do
+    if between_names?(tree, variables) do
+      answer
+    else
+      by_length
+    end
+  end
+
+  # `9h` is a length and a time in French, and `start tous les lundis` has a time.
+  defp or_length(
+         {:ok, _value, {:repeat, every, which, bounds}} = answer,
+         {:ok, _by_length, {:repeat, every, which, fewer}} = by_length,
+         {false, _variables}
+       ) do
+    if stated(bounds) > stated(fewer) do
+      answer
+    else
+      by_length
+    end
+  end
+
+  defp or_length(_answer, {:ok, _value, _tree} = by_length, _named) do
     by_length
   end
 
-  defp or_length({:ok, _value, {:repeat, _every, _which, _bounds}}, refusal, true) do
+  defp or_length({:ok, _value, {:repeat, _every, _which, _bounds}}, refusal, {true, _variables}) do
     refusal
   end
 
-  defp or_length(answer, _refusal, _by_name?) do
+  defp or_length(answer, _refusal, _named) do
     answer
+  end
+
+  # `avant start et après 17h` has two spans under one name.
+  defp stated(bounds) do
+    bounds
+    |> Enum.flat_map(fn {_name, said} -> List.wrap(said) end)
+    |> length()
   end
 
   defp valued(tokens, _expression, variables, _options) when map_size(variables) == 0 do
@@ -542,17 +654,39 @@ defmodule Reckon.Line do
     false
   end
 
-  # `finish - start` with names for 8 PM and 6 PM is two hours, where `8pm - 6pm` runs to
-  # the next day.
-  defp between_names?({:sub, finish, {:variable, _start}}) do
+  # `finish - start` with names for 8 PM and 6 PM is two hours, and the values say it only
+  # where their times are the nearer way around.
+  defp between_names?(tree) do
+    tree
+    |> Tree.nodes()
+    |> Enum.any?(&between_two?/1)
+  end
+
+  # `lunch before Christmas`, whose name is a length, is a day and not between two.
+  defp between_names?(tree, variables) do
+    tree
+    |> Tree.nodes()
+    |> Enum.any?(&(between_two?(&1) and not length?(&1, variables)))
+  end
+
+  defp length?({:sub, _finish, {:variable, start}}, variables) do
+    match?(%Localize.Unit{}, Map.get(variables, start))
+  end
+
+  defp length?(_node, _variables) do
+    false
+  end
+
+  defp between_two?({:sub, finish, {:variable, _start}}) do
     match?({:variable, _name}, finish) or Fields.whole?(finish)
   end
 
-  defp between_names?({kind, left, right}) when kind in @operations do
-    between_names?(left) or between_names?(right)
+  # And not `Monday before launch`, which is told apart as `10 days before launch` is.
+  defp between_two?({:sub, {:variable, _finish}, start}) do
+    match?({:time, _hour, _minute, _second}, start)
   end
 
-  defp between_names?(_expression) do
+  defp between_two?(_node) do
     false
   end
 
@@ -597,8 +731,14 @@ defmodule Reckon.Line do
   # `dinner €45 at 8pm`
   defp or_noted({:error, reason} = refusal, tokens, context) do
     case Notes.aside(tokens, reason, Map.keys(Map.fetch!(context, :variables))) do
-      {:ok, noted} -> or_refusal(compute(noted, context), refusal)
-      :error -> refusal
+      {:ok, noted} ->
+        noted
+        |> compute(context)
+        |> with_its_ending(tokens, context, reason)
+        |> or_refusal(refusal)
+
+      :error ->
+        refusal
     end
   end
 
@@ -651,7 +791,9 @@ defmodule Reckon.Line do
           {:error, reason}
 
         {:ok, value, tree} ->
-          unless_of_the_sky(value, tree, reason)
+          value
+          |> unless_of_the_sky(tree, reason)
+          |> with_its_ending(tokens, context, reason)
 
         {:error, _second_reason} ->
           {:error, reason}
@@ -660,12 +802,39 @@ defmodule Reckon.Line do
   end
 
   # `sunset in Berlin next week` without its week is the sunset of today.
+  # `6pm Berlin in Tokyo on Monday` without its Monday is the clock of today, and `next Friday
+  # in 2027` without its Friday is a year.
   defp unless_of_the_sky(value, tree, reason) do
-    if of_the_sky?(tree) do
+    if of_the_sky?(tree) or of_the_clock?(tree) do
       {:error, reason}
     else
       {:ok, value, tree}
     end
+  end
+
+  # `next Friday 3 times` without its Friday is no three.
+  defp with_its_ending({:ok, _value, tree} = answer, tokens, context, reason) do
+    if is_nil(Endings.lost(tokens, tree, Map.fetch!(context, :locale))) do
+      answer
+    else
+      {:error, reason}
+    end
+  end
+
+  defp with_its_ending(refused, _tokens, _context, _reason) do
+    refused
+  end
+
+  defp of_the_clock?({:number, year}) do
+    is_integer(year) and year in 1901..2199
+  end
+
+  defp of_the_clock?({:convert, _time, {:zone, _place}}) do
+    true
+  end
+
+  defp of_the_clock?(tree) do
+    is_tuple(tree) and elem(tree, 0) in [:time, :in_zone]
   end
 
   defp of_the_sky?({:sky, _event, _day, _zone}) do

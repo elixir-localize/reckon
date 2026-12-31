@@ -13,7 +13,7 @@ defmodule Reckon.LanguageTest do
   @notation ~w(
     square meter cubic kilobyte megabyte gigabyte terabyte megabit gigabit volt bar
     centimeter millimeter kilogram decade part und en au locale ps
-    mother father may
+    mother father may kw
   )
 
   test "every language has every table, or says that it has no use for it" do
@@ -110,7 +110,8 @@ defmodule Reckon.LanguageTest do
     assert written == []
   end
 
-  # A word that English has as well may be the name of a unit, so it is not looked for.
+  # A word that English has as well may be the name of a unit, so it is not looked for. The
+  # code of a city, `LA`, and the name of a time zone are of no language.
   test "no shared module has a word of a language in it" do
     english = words_of(:en)
 
@@ -124,7 +125,12 @@ defmodule Reckon.LanguageTest do
 
     written =
       for {file, line, text} <- shared_texts(),
-          bare = Regex.replace(~r/\\[pP]\{\w+\}|\\.|\[[^\]]*\]/, text, " "),
+          bare =
+            Regex.replace(
+              ~r/\\[pP]\{\w+\}|\\.|\[[^\]]*\]|^\p{Lu}+$|^[A-Z]\w+\/\w+$/u,
+              text,
+              " "
+            ),
           [word] <- Regex.scan(~r/\p{L}{2,}/u, String.downcase(bare)),
           word in foreign do
         {file, line, word}
@@ -154,6 +160,18 @@ defmodule Reckon.LanguageTest do
     entries = Language.entries(:scales_before_symbol)
 
     assert entries["Mrd"] == entries["Md"]
+  end
+
+  # OTP 28 takes `\\p{Lu}` for either case where a pattern is caseless, and OTP 27 does not.
+  test "no pattern without regard to case asks for a capital or a small letter" do
+    asks =
+      for file <- Path.wildcard("lib/**/*.ex"),
+          pattern <- caseless_patterns(File.read!(file)),
+          pattern =~ ~r/\\p\{L[ul]\}/ do
+        {file, pattern}
+      end
+
+    assert asks == []
   end
 
   test "words that no language has cannot be asked for" do
@@ -368,5 +386,32 @@ defmodule Reckon.LanguageTest do
     nil
   rescue
     error in CompileError -> Exception.message(error)
+  end
+
+  defp caseless_patterns(source) do
+    {_ast, patterns} =
+      source
+      |> Code.string_to_quoted!()
+      |> Macro.prewalk([], fn
+        {:sigil_r, _meta, [{:<<>>, _parts_meta, parts}, modifiers]} = node, patterns ->
+          if ?i in modifiers do
+            {node, [Enum.map_join(parts, &pattern_text/1) | patterns]}
+          else
+            {node, patterns}
+          end
+
+        node, patterns ->
+          {node, patterns}
+      end)
+
+    patterns
+  end
+
+  defp pattern_text(text) when is_binary(text) do
+    text
+  end
+
+  defp pattern_text(_interpolated) do
+    ""
   end
 end

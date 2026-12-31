@@ -56,6 +56,7 @@ defmodule Reckon.Tokenizer do
     Lexicon,
     Locales,
     NamedValues,
+    Parser,
     Plain,
     Said,
     SalesTax,
@@ -67,6 +68,7 @@ defmodule Reckon.Tokenizer do
   alias Reckon.Temporal.{ClockWords, Scanner, TimeRange, Week, Zones}
 
   alias Reckon.Tokenizer.{
+    AfternoonHours,
     AroundAmounts,
     AskedUnits,
     BareDays,
@@ -92,6 +94,7 @@ defmodule Reckon.Tokenizer do
     HourOrNow,
     ImpossibleDates,
     Kilos,
+    LeadingWords,
     LengthMarks,
     Moments,
     MoneyPeriods,
@@ -114,12 +117,14 @@ defmodule Reckon.Tokenizer do
     Sentence,
     Shares,
     ShortDates,
+    ShortNames,
     SmallChange,
     Spelled,
     SpokenSums,
     StatedTax,
     TakenNumbers,
     TimeOfDay,
+    TrailingWords,
     Wages,
     WeekdayOnDay,
     WrittenFractions,
@@ -311,6 +316,130 @@ defmodule Reckon.Tokenizer do
   @spec tokenize(String.t(), keyword()) :: {:ok, [Token.t()]}
   def tokenize(input, options) when is_binary(input) do
     written = Text.scrub(input)
+
+    tokens =
+      written
+      |> read(options)
+      |> without_words(written, options)
+
+    {:ok, tokens}
+  end
+
+  # `Zumba next 3 Mondays with Tom` is read as `next 3 Mondays`.
+  defp without_words(tokens, written, options) do
+    locale = Keyword.fetch!(options, :locale)
+    names = Enum.to_list(Keyword.get(options, :variables, []))
+
+    {start, tokens} =
+      case LeadingWords.rest(tokens, written, locale, names) do
+        {:ok, start} -> {start, part(written, start, byte_size(written), options)}
+        :error -> {0, tokens}
+      end
+
+    without_end(tokens, {written, start}, {locale, names}, options)
+  end
+
+  # `sunset in Berlin in UTC, Zumba with Tom` has two remarks after it.
+  defp without_end(tokens, {written, start}, {locale, names} = reader, options) do
+    case TrailingWords.from(tokens, written, locale, names) do
+      {:ok, ending} when ending > start ->
+        case in_a_region(tokens, {written, start, ending}, options) do
+          ^tokens -> tokens
+          rest -> without_end(rest, {binary_part(written, 0, ending), start}, reader, options)
+        end
+
+      {:placed, ending} when ending > start ->
+        known_place(tokens, {written, start, ending}, options)
+
+      {:unclear, ending} when ending > start ->
+        written
+        |> part(start, ending, options)
+        |> same_or_refused(tokens, ending, options)
+
+      _whole ->
+        tokens
+    end
+  end
+
+  # The `georgia` of `sunset in athens, georgia` says which Athens it is.
+  defp in_a_region(tokens, {written, start, ending}, options) do
+    rest = binary_part(written, ending, byte_size(written) - ending)
+
+    if rest =~ ~r/^\s*,/ and Place.region?(rest, Keyword.fetch!(options, :locale)) do
+      tokens
+    else
+      part(written, start, ending, options)
+    end
+  end
+
+  # `sunset in Berlin and Atlantis` is refused for its second place, and `Zumba` is no place of
+  # `sunset in Berlin in UTC, Zumba`.
+  # `Athens, Georgia` is one city and `Athens` several, and `Birmingham, United States` is
+  # another than `Birmingham`.
+  defp known_place(tokens, {written, start, ending}, options) do
+    said = part(written, start, ending, options)
+
+    case {Parser.parse(tokens, options), Parser.parse(said, options)} do
+      {{:error, {:unknown_place, _name}}, _said} ->
+        tokens
+
+      {{:error, {:several_places, _name, _example}}, _said} ->
+        tokens
+
+      {{:ok, _tree}, {:error, _reason}} ->
+        tokens
+
+      {{:ok, _tree}, {:ok, _another}} ->
+        rest = binary_part(written, ending, byte_size(written) - ending)
+
+        if Place.region?(rest, Keyword.fetch!(options, :locale)) do
+          tokens
+        else
+          said
+        end
+
+      _refused ->
+        said
+    end
+  end
+
+  # `party on the 5th Zumba`, whose 5 is a number with the word and a day without it.
+  defp same_or_refused(said, tokens, ending, options) do
+    case {Parser.parse(said, options), Parser.parse(tokens, options)} do
+      {{:ok, tree}, {:ok, other}} when tree != other ->
+        Enum.map(tokens, &malformed_after(&1, ending))
+
+      _same ->
+        tokens
+    end
+  end
+
+  defp malformed_after(%Token{start: start} = token, ending)
+       when is_integer(start) and start >= ending do
+    %{token | kind: :malformed}
+  end
+
+  defp malformed_after(token, _ending) do
+    token
+  end
+
+  defp part(written, start, ending, options) do
+    written
+    |> binary_part(start, ending - start)
+    |> read(options)
+    |> Enum.map(&further(&1, start))
+  end
+
+  defp further(%Token{start: start, length: length} = token, by)
+       when is_integer(start) and is_integer(length) do
+    Token.at(token, start + by, length)
+  end
+
+  defp further(token, _by) do
+    token
+  end
+
+  defp read(written, options) do
     locale = Keyword.fetch!(options, :locale)
 
     {counted, replaced} = before_words(written, locale, options)
@@ -324,105 +453,103 @@ defmodule Reckon.Tokenizer do
     # runs, because a date's digits must not be broken up into arithmetic. See
     # `Reckon.Temporal.Scanner` for why the shape filter there is what
     # keeps `2026 + 1` a sum rather than a date.
-    tokens =
-      input
-      |> Scanner.scan([{:locale, locale} | Keyword.take(options, [:reference_date])])
-      |> place_chunks(locale)
-      |> Said.mark(locale)
-      |> DeclaredNames.join(Keyword.get(options, :variables, []), input)
-      |> NamedValues.put(Keyword.get(options, :values, %{}))
-      |> HourOrNow.join(locale)
-      |> HolidayNames.join(locale, options)
-      |> EveryOther.mark(locale)
-      |> ImpossibleDates.join()
-      |> Decades.join(locale)
-      |> WrittenYears.join(locale)
-      |> mark_weeks(locale)
-      |> join_fractions()
-      |> join_signs()
-      |> WrittenFractions.join(locale)
-      |> Scales.join(locale, &classify(&1, locale))
-      |> mark_ranges()
-      |> join_line_references(locale)
-      |> join_working_days(locale)
-      |> join_minutes(locale)
-      |> Said.mark(locale)
-      |> join_units(locale)
-      |> AskedUnits.split(locale)
-      |> mark_unit_words(locale)
-      |> Kilos.mark(locale)
-      |> EverydayUnits.join(locale)
-      |> before_yesterday()
-      |> mark_prepositions(locale)
-      |> mark_inches()
-      |> WrittenOrdinals.join(locale)
-      |> Said.mark(locale)
-      |> HalvedMonths.mark(locale)
-      |> PeriodParts.join(locale)
-      |> PeriodEdges.join(locale)
-      |> join_day_of_month(locale)
-      |> RelativeMonths.join(locale)
-      # Again, for the `next January` of `last day of next January`.
-      |> join_day_of_month(locale)
-      |> PlacedWeekdays.join(locale)
-      |> NamedDays.join(locale)
-      |> BareHours.join(locale)
-      |> mark_spans(locale)
-      |> PeriodDays.join(locale)
-      |> Said.mark(locale)
-      # After days, since `a third of the month` is the 3rd.
-      |> Shares.join(locale)
-      |> WeekdayOnDay.join(locale)
-      |> BareDays.join(locale)
-      |> PeriodParts.weeks(locale)
-      |> Bookings.join(locale)
-      |> BesideDays.join(locale)
-      |> TimeOfDay.midnights(locale)
-      |> PartsOfDay.join(locale, Keyword.get(options, :variables, []))
-      |> TimeOfDay.join(input, locale)
-      |> FromDay.join(locale)
-      |> Phases.as_words(locale)
-      |> Said.mark(locale)
-      |> join_percentages(locale)
-      |> join_money(locale)
-      |> CurrencyNames.join(locale)
-      |> TakenNumbers.refuse(locale)
-      |> Bookings.beside_prices(locale)
-      |> SmallChange.join(locale)
-      |> EveryPeriod.join(locale)
-      |> MoneyPeriods.join(locale)
-      |> Wages.join(locale)
-      |> MoneyPeriods.asked(locale)
-      |> mark_currencies(locale)
-      |> BracketedMoney.join(locale)
-      # Taxes first: British English also reads `GST` as Gulf Standard Time.
-      |> join_taxes(locale)
-      |> join_zones(locale)
-      |> CityNames.join(options)
-      |> Moments.hours_apart()
-      |> SaidWith.join(locale)
-      |> Said.mark(locale)
-      |> SpokenSums.join(locale)
-      |> Said.mark(locale)
-      |> AroundAmounts.join(locale)
-      |> PerThing.join(locale, Keyword.get(options, :variables, []))
-      |> Brackets.join(Keyword.get(options, :variables, []))
-      |> OperatorWords.join(locale, MapSet.new(Keyword.get(options, :variables, [])))
-      |> AroundAmounts.portions(locale)
-      |> StatedTax.join()
-      |> SpokenSums.bind()
-      |> Punctuation.join()
-      |> CalendarTarget.mark(locale)
-      |> mark_currency_names(locale)
-      |> mark_preferences(locale)
-      |> Everyday.mark()
-      |> Said.mark(locale)
-      |> place_in_original(clocks)
-      |> place_in_original(spelled)
-      |> place_in_originals(replaced)
-      |> BareHours.after_noon(Text.scrub(written), locale)
-
-    {:ok, tokens}
+    input
+    |> Scanner.scan([{:locale, locale} | Keyword.take(options, [:reference_date])])
+    |> place_chunks(locale)
+    |> Said.mark(locale)
+    |> DeclaredNames.join(Keyword.get(options, :variables, []), input)
+    |> NamedValues.put(Keyword.get(options, :values, %{}))
+    |> HourOrNow.join(locale)
+    |> HolidayNames.join(locale, options)
+    |> EveryOther.mark(locale)
+    |> ImpossibleDates.join()
+    |> Decades.join(locale)
+    |> WrittenYears.join(locale)
+    |> mark_weeks(locale)
+    |> join_fractions()
+    |> join_signs()
+    |> WrittenFractions.join(locale)
+    |> Scales.join(locale, &classify(&1, locale))
+    |> mark_ranges()
+    |> join_line_references(locale)
+    |> join_working_days(locale)
+    |> join_minutes(locale)
+    |> Said.mark(locale)
+    |> join_units(locale)
+    |> AskedUnits.split(locale)
+    |> mark_unit_words(locale)
+    |> Kilos.mark(locale)
+    |> EverydayUnits.join(locale)
+    |> before_yesterday()
+    |> mark_prepositions(locale)
+    |> mark_inches()
+    |> WrittenOrdinals.join(locale)
+    |> Said.mark(locale)
+    |> HalvedMonths.mark(locale)
+    |> PeriodParts.join(locale)
+    |> PeriodEdges.join(locale)
+    |> join_day_of_month(locale)
+    |> RelativeMonths.join(locale)
+    # Again, for the `next January` of `last day of next January`.
+    |> join_day_of_month(locale)
+    |> PlacedWeekdays.join(locale)
+    |> NamedDays.join(locale)
+    |> BareHours.join(locale)
+    |> mark_spans(locale)
+    |> PeriodDays.join(locale)
+    |> Said.mark(locale)
+    # After days, since `a third of the month` is the 3rd.
+    |> Shares.join(locale)
+    |> WeekdayOnDay.join(locale)
+    |> BareDays.join(locale)
+    |> PeriodParts.weeks(locale)
+    |> Bookings.join(locale)
+    |> BesideDays.join(locale)
+    |> TimeOfDay.midnights(locale)
+    |> PartsOfDay.join(locale, Keyword.get(options, :variables, []))
+    |> TimeOfDay.join(input, locale)
+    |> FromDay.join(locale)
+    |> Phases.as_words(locale)
+    |> Said.mark(locale)
+    |> join_percentages(locale)
+    |> join_money(locale)
+    |> CurrencyNames.join(locale)
+    |> TakenNumbers.refuse(locale)
+    |> Bookings.beside_prices(locale)
+    |> SmallChange.join(locale)
+    |> EveryPeriod.join(locale)
+    |> MoneyPeriods.join(locale)
+    |> Wages.join(locale)
+    |> MoneyPeriods.asked(locale)
+    |> mark_currencies(locale)
+    |> BracketedMoney.join(locale)
+    # Taxes first: British English also reads `GST` as Gulf Standard Time.
+    |> join_taxes(locale)
+    |> join_zones(locale)
+    |> CityNames.join(options)
+    |> Moments.hours_apart()
+    |> SaidWith.join(locale)
+    |> Said.mark(locale)
+    |> SpokenSums.join(locale)
+    |> Said.mark(locale)
+    |> AroundAmounts.join(locale)
+    |> PerThing.join(locale, Keyword.get(options, :variables, []))
+    |> Brackets.join(Keyword.get(options, :variables, []))
+    |> OperatorWords.join(locale, MapSet.new(Keyword.get(options, :variables, [])))
+    |> AroundAmounts.portions(locale)
+    |> StatedTax.join()
+    |> SpokenSums.bind()
+    |> Punctuation.join()
+    |> CalendarTarget.mark(locale)
+    |> mark_currency_names(locale)
+    |> mark_preferences(locale)
+    |> Everyday.mark()
+    |> Said.mark(locale)
+    |> place_in_original(clocks)
+    |> place_in_original(spelled)
+    |> place_in_originals(replaced)
+    |> BareHours.after_noon(written, locale)
+    |> AfternoonHours.mark(written, locale)
   end
 
   @doc false
@@ -445,29 +572,52 @@ defmodule Reckon.Tokenizer do
       |> LengthMarks.words()
 
     named = CityCapitals.put(marked, locale, Keyword.get(options, :variables, []))
-    {plainer, rephrased} = Rephrased.replaced(named, locale)
+    {full, names} = ShortNames.digits(named, locale)
+    {said, sentence} = Sentence.digits(full, locale, Keyword.get(options, :variables, []))
+    {spelt, early, clocks, rephrased_first} = spelled_first(said, locale, options)
+    {plainer, rephrased} = Rephrased.replaced(spelt, locale)
     {monthly, days} = MonthDaySpans.digits(plainer, locale)
     {told, lengths} = SaidLengths.digits(monthly, locale)
-    {said, sentence} = Sentence.digits(told, locale, Keyword.get(options, :variables, []))
-    {dated, months} = ShortDates.digits(said, locale)
-    {ranged, ranges} = DayRanges.digits(dated, locale)
-    {counted, ordinals} = WrittenOrdinals.digits(ranged, locale)
+    {dated, months} = ShortDates.digits(told, locale)
+    {counted, ordinals} = WrittenOrdinals.digits(dated, locale)
+    {ranged, ranges} = DayRanges.digits(counted, locale)
 
-    {parted, parts} = PartsOfDay.apart(counted, locale, Keyword.get(options, :variables, []))
+    {parted, parts} = PartsOfDay.apart(ranged, locale, Keyword.get(options, :variables, []))
 
     {PeriodParts.middle_apart(parted, locale),
      [
        parts,
-       ordinals,
        ranges,
+       ordinals,
        months,
-       sentence,
        lengths,
        days,
        rephrased,
+       early,
+       clocks,
+       rephrased_first,
+       sentence,
+       names,
        marks,
        Plain.replaced(written)
      ]}
+  end
+
+  # The hours of `neun bis elf morgen Abend` and `il cinque di sera` are read from digits,
+  # as are those of `土日 九時`. In a language that writes its numbers as words that are
+  # prose as well, only the second reading of a line has them first.
+  defp spelled_first(said, locale, options) do
+    where = Keyword.get(options, :spelled, :in_place)
+
+    if where == :everywhere or trait?(Locales.language(locale), :kanji) do
+      {rephrased, replaced} = Rephrased.replaced(said, locale)
+      {timed, clocks} = ClockWords.digits(rephrased, locale)
+      {spelt, early} = spelled(timed, locale, options, where)
+
+      {spelt, early, clocks, replaced}
+    else
+      {said, [], [], []}
+    end
   end
 
   # `two hours` as `2 hours`, with where each number was written.
@@ -2118,13 +2268,21 @@ defmodule Reckon.Tokenizer do
     city = Enum.join(city, " ")
 
     case Language.fetch(:tokenizer_time_of_city, language) do
-      {:ok, {^last, ending}} -> without_ending(city, ending, locale)
-      _another -> :error
+      {:ok, {word, ending}} -> of_city_time(city, {last, word}, ending, locale)
+      :error -> :error
     end
   end
 
   defp of_city(_words, _language, _locale) do
     :error
+  end
+
+  defp of_city_time(city, {last, word}, ending, locale) do
+    if String.downcase(last) == String.downcase(word) do
+      without_ending(city, ending, locale)
+    else
+      :error
+    end
   end
 
   defp without_ending(city, ending, locale) do

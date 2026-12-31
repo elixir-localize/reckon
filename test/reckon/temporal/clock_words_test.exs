@@ -1,6 +1,8 @@
 defmodule Reckon.Temporal.ClockWordsTest do
   use ExUnit.Case, async: true
 
+  import Reckon.Answers, only: [assert_answers: 1]
+
   # A Sunday.
   @now ~U[2026-12-27 12:00:00Z]
 
@@ -157,5 +159,15 @@ defmodule Reckon.Temporal.ClockWordsTest do
       assert Reckon.parse("entre las 9:00 y las 9 #{line}", locale: :es) ==
                {:ok, {:span, {:time, 9, 0, 0}, {:time, 9, minutes, 0}}}
     end
+  end
+
+  test "an hour in words may have its minutes, or a day after it" do
+    assert_answers([
+      {:fr, "à 2 heures trente", "02:30"},
+      {:it, "all'una e trenta", "01:30"},
+      {:fr, "à 3h cet après-midi", "27 déc. 2026, 15:00"},
+      {:es, "las siete y media esta tarde", "27 dic 2026, 19:30"},
+      {:it, "sette e mezza domani", "28 dic 2026, 07:30"}
+    ])
   end
 end

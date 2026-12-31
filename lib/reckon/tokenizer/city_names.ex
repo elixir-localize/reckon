@@ -13,6 +13,7 @@ defmodule Reckon.Tokenizer.CityNames do
   alias Almanac.{Cities, Name}
   alias Reckon.{Language, Lexicon, Locales, Sky, Token}
   alias Reckon.Sky.{Adjacent, Home, Place}
+  alias Reckon.Temporal.Recurrence.DayParts
   alias Reckon.Temporal.Zones
   alias Reckon.Tokenizer.Places
 
@@ -99,9 +100,38 @@ defmodule Reckon.Tokenizer.CityNames do
     cond do
       Sky.phase?(tokens, locale) -> refused([nil | tokens], {:phase, reader})
       Sky.named?(tokens, locale) -> :ok
-      of_time?(tokens, locale) -> refused([nil | tokens], {kind(tokens, locale), reader})
+      of_time?(tokens, locale) -> clock_refused(tokens, {kind(tokens, locale), reader})
       true -> :ok
     end
+  end
+
+  defp clock_refused(tokens, {_line, {locale, _home}} = reader) do
+    with :ok <- refused([nil | tokens], reader) do
+      nowhere(tokens, Locales.language(locale))
+    end
+  end
+
+  # `5pm London in Gotham`, whose answer would be the time in London. `5pm in the office` is
+  # a remark, and so is `lunch 6pm in Soho`.
+  defp nowhere([%Token{} = time, %Token{value: :to} | [_ | _] = place], language) do
+    if clock?(time) and Enum.all?(place, &(&1.kind == :word)) and
+         not trait?(language, :particles) and names_place?(time, place, language) do
+      {:error, {:unknown_place, Enum.map_join(place, " ", & &1.source)}}
+    else
+      :ok
+    end
+  end
+
+  defp nowhere(_tokens, _language) do
+    :ok
+  end
+
+  defp names_place?(%Token{value: %{time_zone: _zone}}, [_word], _language) do
+    true
+  end
+
+  defp names_place?(_time, place, language) do
+    not trait?(language, :capital_nouns) and Enum.all?(place, &capital?([&1]))
   end
 
   defp of_time?(tokens, locale) do
@@ -367,7 +397,16 @@ defmodule Reckon.Tokenizer.CityNames do
     String.downcase(article) in Lexicon.date_articles(locale)
   end
 
-  defp ends?([%Token{kind: kind, source: source, said: said} | _rest], locale) do
+  # `Monaco di Baviera la sera`
+  defp ends?([%Token{kind: :word}, %Token{kind: :word}] = tokens, locale) do
+    not is_nil(DayParts.beside_day(tokens, locale)) or follows?(tokens, locale)
+  end
+
+  defp ends?(tokens, locale) do
+    follows?(tokens, locale)
+  end
+
+  defp follows?([%Token{kind: kind, source: source, said: said} | _rest], locale) do
     if trait?(Locales.language(locale), :unspaced) do
       said in [:of, :topic, :by, :at, :object, :and, :hours]
     else

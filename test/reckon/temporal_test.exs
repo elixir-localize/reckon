@@ -21,6 +21,41 @@ defmodule Reckon.TemporalTest do
     line.formatted
   end
 
+  # On the fourth of a month the third is that of the next one, and in August the June nearest
+  # is the one before the nearest September: each end was looked for from today.
+  describe "a span whose ends have no year or month" do
+    @spans [
+      {"du 3 au 5", :fr, ["2\u00A0jours"]},
+      {"vom 3. bis 5.", :de, ["2 Tage"]},
+      {"from the 3rd to the 5th", :en, ["2 days"]},
+      {"Friday the 13th to the 15th", :en, ["2 days"]},
+      {"the 3rd at 9am to the 5th at 5pm", :en, ["2 days, 8 hours"]},
+      {"from the 28th to the 3rd", :en, ["3 days", "4 days", "5 days", "6 days"]},
+      {"June to September", :en, ["3 months"]},
+      {"November to February", :en, ["3 months"]},
+      {"Q1 to Q3", :en, ["6 months"]},
+      {"Q4 to Q1", :en, ["3 months"]},
+      {"workdays from the 3rd to the 5th", :en, ["1", "2", "3"]}
+    ]
+
+    for {source, locale, answers} <- @spans do
+      test "#{source} is that long on every day of a year" do
+        given =
+          for day <- Date.range(~D[2027-01-01], ~D[2027-12-31]), uniq: true do
+            now = DateTime.new!(day, ~T[10:00:00])
+            options = [locale: unquote(locale), reference_datetime: now]
+
+            case Reckon.calculate(unquote(source), options) do
+              {:ok, answer} -> answer
+              {:error, reason} -> {day, reason}
+            end
+          end
+
+        assert Enum.reject(given, &(&1 in unquote(answers))) == []
+      end
+    end
+  end
+
   describe "the shape filter" do
     # This is the safety mechanism for the whole temporal layer. Calendrical
     # will happily parse "2026" as a year and "11" as an hour, so without a
@@ -700,7 +735,9 @@ defmodule Reckon.TemporalTest do
     # taken out of a line that is asking something else.
     test "without taking the period out of a line that needed it" do
       assert answer("every month") =~ "dates"
-      refute answer("last June") == answer("last month")
+      # In July they are the same month.
+      options = [locale: :en, reference_datetime: ~U[2027-01-15 12:00:00Z]]
+      refute Reckon.calculate("last June", options) == Reckon.calculate("last month", options)
 
       # The day and the month are the claim here: the line still reads as a
       # date in June rather than as a day inside a period. The year is left
@@ -995,7 +1032,12 @@ defmodule Reckon.TemporalTest do
     # day, and this module was asked first: it took the line and answered
     # `:not_a_day`, June being a month, where the reader had asked how often.
     test "a line that says how often is the recurrence's, not a question" do
-      assert answer("every workday until June") =~ "dates"
+      assert {:ok, {:repeat, {1, "week"}, _days, _bounds}} =
+               Reckon.parse("every workday until June",
+                 locale: :en,
+                 reference_datetime: ~U[2027-01-15 12:00:00Z]
+               )
+
       assert answer("every workday") =~ "dates"
     end
 

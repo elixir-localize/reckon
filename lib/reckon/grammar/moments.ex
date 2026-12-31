@@ -82,6 +82,21 @@ defmodule Reckon.Grammar.Moments do
         tree: {:lasting, @monday, @two_hours}
       },
       %{
+        name: :hours_from_a_time,
+        means: "the hours or minutes from a time today, answered with both ends",
+        slots: [],
+        said: %{
+          en: ["[meeting at |from ]2pm for 90 minutes"],
+          de: ["[Besprechung um |ab ]14 Uhr für 90 Minuten"],
+          fr: ["[réunion à |à |à partir de ]14h pendant 90 minutes"],
+          it: ["[riunione ](alle|dalle) 14 per 90 minuti"],
+          es: ["(reunión a|a|desde) las 14:00 durante 90 minutos"],
+          ja: ["[会議 ]14時から90分[間]"]
+        },
+        tree:
+          {:lasting, {:at, {:relative, :day, 0}, {:time, 14, 0, 0}}, {:quantity, 90, "minute"}}
+      },
+      %{
         name: :moment_to_moment,
         means: "how long it is from a time on one day to a time on another",
         slots: [],

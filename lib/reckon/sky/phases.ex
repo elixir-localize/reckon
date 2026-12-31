@@ -142,10 +142,11 @@ defmodule Reckon.Sky.Phases do
 
   @doc false
   # The zone is that of a place the line asks about, which has a winter of its own.
-  @spec match([Token.t()], String.t() | nil, Keyword.t()) :: {:ok, Reckon.Tree.t()} | :error
+  @spec match([Token.t()], String.t() | nil, Keyword.t()) ::
+          {:ok, Reckon.Tree.t()} | {:error, {:unexpected, String.t()}} | :error
   def match(tokens, zone, options) do
     locale = Keyword.fetch!(options, :locale)
-    {counted, tokens} = counted(tokens, locale)
+    {counted, tokens} = counted(of_the_year(tokens, locale), locale)
 
     {dates, words} =
       tokens
@@ -153,8 +154,84 @@ defmodule Reckon.Sky.Phases do
       |> Enum.split_with(&(&1.kind == :temporal))
 
     with {:ok, side, phase} <- asked(spoken(words), Locales.language(locale)),
-         {:ok, date} <- one(counted ++ Enum.map(dates, &Build.moment(&1.value))) do
+         {:ok, date} <- one(counted ++ Enum.map(dates, &Build.moment(&1.value))),
+         :ok <- looked_from(side, beside_date(tokens, locale), dates, locale) do
       {:ok, {:sky, @by_side[{side, Seasons.of_month(phase, zone, options)}], date, nil}}
+    end
+  end
+
+  # `full moon after June 5` is looked for from that day, and `last full moon before June 5`
+  # back from it. `full moon on Friday` asks whether there is one, and `full moon after June`
+  # is of no part of June.
+  defp looked_from(side, words, [%Token{value: date, source: source}], locale) do
+    from? = said?(words, :phases_from, locale)
+    before? = said?(words, :phases_before, locale)
+
+    looked_from? =
+      if one_day?(date) do
+        (side == :next and from? and not before?) or (side == :last and before? and not from?)
+      else
+        not from? and not before?
+      end
+
+    if looked_from? do
+      :ok
+    else
+      {:error, {:unexpected, source}}
+    end
+  end
+
+  defp looked_from(_side, _words, _dates, _locale) do
+    :ok
+  end
+
+  # What is said of the day is before it, or after it where a language has particles: `Friday
+  # after the full moon` is no full moon.
+  defp beside_date(tokens, locale) do
+    {before, rest} = Enum.split_while(tokens, &(&1.kind != :temporal))
+
+    if trait?(Locales.language(locale), :particles) do
+      rest
+    else
+      before
+    end
+  end
+
+  defp said?(words, table, locale) do
+    Enum.any?(spoken(words), &Language.word?(table, &1, locale))
+  end
+
+  defp one_day?({:deictic, {_period, _offset}}) do
+    false
+  end
+
+  defp one_day?(%{} = fields) do
+    is_map_key(fields, :day) or is_map_key(fields, :day_of_week)
+  end
+
+  defp one_day?(_named_day) do
+    true
+  end
+
+  # `last full moon of the year`, `letzter Vollmond des Monats`
+  defp of_the_year(tokens, locale) do
+    case Enum.split(tokens, -2) do
+      {before, [%Token{} = of, %Token{kind: :unit, value: "year"} = year]} ->
+        before ++ [of, this(year, of, :year, locale)]
+
+      {before, [%Token{} = of, %Token{kind: :unit, value: "month"} = month]} ->
+        before ++ [of, this(month, of, :month, locale)]
+
+      _no_period ->
+        tokens
+    end
+  end
+
+  defp this(token, %Token{source: source}, period, locale) do
+    if Language.word?(:phases_around, String.downcase(source), locale) do
+      %{token | kind: :temporal, value: {:deictic, {period, 0}}}
+    else
+      token
     end
   end
 
@@ -365,7 +442,10 @@ defmodule Reckon.Sky.Phases do
   end
 
   defp known?(word, language) do
-    word in Language.fetch!(:phases_around, language) or
+    Enum.any?(
+      [:phases_around, :phases_from, :phases_before],
+      &(word in Language.fetch!(&1, language))
+    ) or
       word in Language.fetch!(:phases_last, language)
   end
 
@@ -375,11 +455,61 @@ defmodule Reckon.Sky.Phases do
   def evaluate(event, %{date: date}, options) do
     {side, phase} = Map.fetch!(@events, event)
 
-    with {:ok, start} <- start(date, options),
-         {:ok, at} <- at(side, start, phase),
-         {:ok, at} <- DateTime.shift_zone(at, start.time_zone) do
-      {:ok, %Moment{at: DateTime.truncate(at, :second)}}
+    with {:ok, {from, before}} <- within(side, date, options),
+         {:ok, at} <- at(side, from, phase),
+         {:ok, at} <- DateTime.shift_zone(at, from.time_zone) do
+      if outside?(side, at, before) do
+        {:error, :no_dates}
+      else
+        {:ok, %Moment{at: DateTime.truncate(at, :second)}}
+      end
     end
+  end
+
+  # Where to look from, and the other end of a month or a year that the line has. The last of
+  # those is looked for from its end.
+  defp within(side, date, options) do
+    with {:ok, start} <- start(date, options),
+         {:ok, finish} <- finish(date, options) do
+      if side == :last and not is_nil(finish) do
+        {:ok, {finish, start}}
+      else
+        {:ok, {start, finish}}
+      end
+    end
+  end
+
+  # The day after a month or a year is over, and `nil` for a day.
+  defp finish(date, options) do
+    case last_day(date) do
+      nil ->
+        {:ok, nil}
+
+      last ->
+        with {:ok, resolved} <- Temporal.resolve(last, options),
+             {:ok, day} <- day(Tempo.to_date(resolved)) do
+          Window.at(Date.add(day, 1), ~T[00:00:00], now(options).time_zone)
+        end
+    end
+  end
+
+  defp last_day(date) do
+    case first_day(date) do
+      {:period_day, period, 1} when date != {:period_day, period, 1} -> {:period_day, period, -1}
+      _one_day -> nil
+    end
+  end
+
+  defp outside?(_side, _at, nil) do
+    false
+  end
+
+  defp outside?(:last, at, start) do
+    DateTime.before?(at, start)
+  end
+
+  defp outside?(:next, at, finish) do
+    not DateTime.before?(at, finish)
   end
 
   defp at(:next, start, phase) when is_map_key(@phases, phase) do

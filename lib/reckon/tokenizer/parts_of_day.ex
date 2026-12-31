@@ -16,7 +16,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   import Reckon.Language, only: [said?: 3, trait?: 2]
 
   alias Reckon.{Language, Lexicon, Locales, Plain, Token}
-  alias Reckon.Temporal.Recurrence.DayParts
+  alias Reckon.Temporal.Recurrence.{DayParts, Habits}
   alias Reckon.Tokenizer.{BareDays, Spelled}
 
   @at_hour Language.words(:parts_of_day_at)
@@ -27,6 +27,9 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   @hour_and_day ~r/^\d{1,2} \p{L}+$/u
 
   @until Language.words(:parts_of_day_until)
+
+  # The hour that the night is over.
+  @night_ends 6
 
   @offsets %{-1 => :yesterday, 0 => :today, 1 => :tomorrow}
 
@@ -128,7 +131,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
       tokens
       |> named_days(context)
       |> joined([], context)
-      |> through(language)
+      |> through_days(locale)
     end
   end
 
@@ -181,6 +184,25 @@ defmodule Reckon.Tokenizer.PartsOfDay do
 
   defp placed(%Token{start: start} = token, source, from, length) do
     %{token | source: source, start: start + from, length: length}
+  end
+
+  # `riunione mensile l'ultimo venerdì fino al 24 dicembre` is a day that comes round.
+  defp through_days(tokens, locale) do
+    if Enum.any?(tokens, &Habits.word?(&1, locale)) or placed_weekday?(tokens, locale) do
+      tokens
+    else
+      through(tokens, Locales.language(locale))
+    end
+  end
+
+  # `le dernier vendredi jusqu'au 24 décembre`
+  defp placed_weekday?(tokens, locale) do
+    tokens
+    |> Enum.chunk_every(2, 1, :discard)
+    |> Enum.any?(fn [place, day] ->
+      place.kind == :word and match?(%{day_of_week: _weekday}, day.value) and
+        Lexicon.ordinal(spoken(place), locale) != :error
+    end)
   end
 
   # `月曜日から金曜日[まで]`. A particle is a word until the days beside it are read, and
@@ -249,7 +271,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   defp named_days(tokens, context) do
     named = named(tokens, [], context)
 
-    if named == tokens or not Enum.any?(remaining(named), &amount?/1) do
+    if named == tokens or not Enum.any?(remaining(named, context), &amount?/1) do
       named
     else
       tokens
@@ -319,13 +341,38 @@ defmodule Reckon.Tokenizer.PartsOfDay do
     nil
   end
 
-  # The amounts that are not a length moved from the day.
-  defp remaining(tokens) do
+  # The amounts that are neither a length moved from the day nor the hour of `this evening
+  # until 9`.
+  defp remaining(tokens, context) do
+    tokens = without_hour(tokens, context)
+
     if Enum.any?(tokens, &(&1.value in @moving)) do
       without_lengths(tokens)
     else
       tokens
     end
+  end
+
+  defp without_hour(tokens, context) do
+    case Enum.reverse(tokens) do
+      [%Token{kind: :number, value: hour}, %Token{} = side | before] when hour in 1..12 ->
+        if side?(side, :times_of_day_sides, context) do
+          Enum.reverse(before)
+        else
+          tokens
+        end
+
+      _no_hour ->
+        tokens
+    end
+  end
+
+  defp side?(token, table, %{language: language}) do
+    word = spoken(token)
+
+    table
+    |> Language.fetch!(language)
+    |> Enum.any?(fn {_side, words} -> word in words end)
   end
 
   defp without_lengths([%Token{kind: :number}, %Token{kind: :unit, value: unit} | rest])
@@ -654,11 +701,25 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   end
 
   defp time(day, part, {taken, words}, tokens, context) do
-    case {clock(tokens, words), opens?(words, context)} do
+    case {on_no_side(clock(tokens, words), context), opens?(words, context)} do
       {{time, more}, false} -> at_time(day, part, {taken, words, time}, more)
+      {{_time, []}, true} -> nil
       {{time, more}, true} -> from_time(day, part, {taken, words, time}, more)
       {nil, _opens?} -> nil
     end
+  end
+
+  # `今晩9時まで` and `Monday morning from 9` have the rest of the part, which is kept.
+  # `夜22時から2時` has both of its ends.
+  defp on_no_side({_time, [%Token{} = word | rest]} = found, context) do
+    if not side?(word, :times_of_day_sides_after, context) or
+         match?([%Token{kind: :temporal, value: %{hour: _hour}} | _more], rest) do
+      found
+    end
+  end
+
+  defp on_no_side(found, _context) do
+    found
   end
 
   # `Friday evening from 7pm to 9pm`
@@ -723,7 +784,7 @@ defmodule Reckon.Tokenizer.PartsOfDay do
   defp after_time([%Token{value: {:day_part, day, _part}} = token] = made, part, done, context) do
     {words, before} = Enum.split_while(done, &(spoken(&1) in context.on))
 
-    case time_before(before, part, context) do
+    case past_midnight(before, part, context) || time_before(before, part, context) do
       {:ok, %Token{value: %{hour: hour}} = time, before} when hour < 24 ->
         {[time] ++ Enum.reverse(words) ++ [%{token | value: day}], before}
 
@@ -737,6 +798,29 @@ defmodule Reckon.Tokenizer.PartsOfDay do
 
   defp after_time(made, _part, done, _context) do
     {made, done}
+  end
+
+  # `10 to 2 on Friday night` ends on the clock of the next day, as `10pm to 2am` does.
+  defp past_midnight([far, %Token{} = to, near | before], part, context) do
+    if time?(near) and time?(far) and far.value.hour < @night_ends and to?(to, context) do
+      to = %{to | kind: :keyword, value: :to, alternatives: []}
+
+      case in_part(near, part) do
+        {:ok, %Token{value: %{hour: hour}} = near} when hour in 12..23 ->
+          {:ok, far, [to, near | before]}
+
+        _another_part ->
+          nil
+      end
+    end
+  end
+
+  defp past_midnight(_before, _part, _context) do
+    nil
+  end
+
+  defp to?(token, context) do
+    token.value == :to or spoken(token) in Language.get(:times_of_day_to, context.language, [])
   end
 
   # `dinner at 7 Friday evening`

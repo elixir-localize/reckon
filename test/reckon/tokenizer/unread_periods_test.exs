@@ -40,4 +40,14 @@ defmodule Reckon.Tokenizer.UnreadPeriodsTest do
   test "beside money it is a remark" do
     assert {:ok, "€200.00"} = answer("every June €200", :en)
   end
+
+  test "a time at the weekend is one on each of its days" do
+    for {source, locale} <- [
+          {"the weekend at 9am", :en},
+          {"am Wochenende um 9 Uhr", :de},
+          {"祝日の9時", :ja}
+        ] do
+      assert {^source, {:error, _reason}} = {source, answer(source, locale)}
+    end
+  end
 end

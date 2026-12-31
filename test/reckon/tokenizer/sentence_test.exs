@@ -18,4 +18,15 @@ defmodule Reckon.Tokenizer.SentenceTest do
       {:de, "2 Std.", "2 Stunden"}
     ])
   end
+
+  test "a mark at the end is none of the sum" do
+    assert_answers([
+      {:en, "5!!.", :refused},
+      {:en, "5!.", "120"},
+      {:en, "2 + 2,", "4"},
+      {:en, "2 + 2 …", "4"},
+      {:de, "2 + 2;", "4"},
+      {:ja, "2 + 2。", "4"}
+    ])
+  end
 end

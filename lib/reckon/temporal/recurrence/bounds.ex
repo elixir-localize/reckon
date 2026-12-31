@@ -199,7 +199,15 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
     |> Enum.any?(fn index ->
       {kind, _taken} = phrase(Enum.drop(tokens, index), false, phrases) || {nil, 0}
 
-      kind in @beside and (phrases.side == :after or weekday_token?(preceding(tokens, index)))
+      before = preceding(tokens, index)
+
+      # The `から` of `第1月曜日の9時から17時まで` is of the hours.
+      kind in @beside and
+        if phrases.side == :after do
+          not hour_token?(before)
+        else
+          weekday_token?(before)
+        end
     end)
   end
 
@@ -266,6 +274,14 @@ defmodule Reckon.Temporal.Recurrence.Bounds do
 
   defp sign(_after) do
     1
+  end
+
+  defp hour_token?(%Token{kind: :temporal, value: %{hour: _hour}}) do
+    true
+  end
+
+  defp hour_token?(_token) do
+    false
   end
 
   defp weekday_token?(%Token{kind: :temporal, value: %{day_of_week: _weekday}}) do

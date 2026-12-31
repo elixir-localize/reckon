@@ -137,7 +137,8 @@ defmodule Reckon.Tree.Evaluation do
     needs(first?(from) and last?(to))
   end
 
-  defp wrong({:weekdays_between, _weekday, from, to}, _locale) do
+  defp wrong({between, _day, from, to}, _locale)
+       when between in [:weekdays_between, :phases_between] do
     needs(first?(from) and last?(to))
   end
 
@@ -313,6 +314,11 @@ defmodule Reckon.Tree.Evaluation do
   end
 
   # A holiday is a day by itself, and so is that of a full moon.
+  defp repeat?({interval, unit}, [phase: event, months: months], bounds) do
+    interval == 1 and which?({:months, months}, unit) and
+      repeat?({interval, unit}, [phase: event], bounds)
+  end
+
   defp repeat?({_interval, unit}, which, bounds) do
     unit in @longer and
       (is_nil(which[:holiday] || which[:phase]) or Enum.all?(@numbered, &is_nil(which[&1]))) and

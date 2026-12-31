@@ -35,13 +35,12 @@ defmodule Reckon.Temporal.Recurrence.LeftOutTest do
       {:en, "every day until January 1, 2027 except December 28 to 30",
        "Dec 27, 2026, Dec 31, 2026, Jan 1, 2027"},
       {:en, "every day until January 4, 2027 except Sunday and January 1, 2 and 3",
-       "5 dates · \u2068Dec 28, 2026, Dec 29, 2026, Dec 30, 2026, Dec 31, 2026\u2069 …"}
+       "5 dates · Dec 28, 2026, Dec 29, 2026, Dec 30, 2026, Dec 31, 2026 …"}
     ])
   end
 
   test "an exception that is not read whole is refused" do
     assert_answers([
-      {:en, "every Monday except the first two", :refused},
       {:en, "every Monday except the first of June", :refused},
       {:en, "every day except the last day of the year", :refused},
       {:en, "every Monday 3 times except the last", :refused},
@@ -96,17 +95,53 @@ defmodule Reckon.Temporal.Recurrence.LeftOutTest do
     ])
   end
 
+  test "the first two and the last two are left out, whichever word comes first" do
+    [first, last] = [[{:weekday, 1, 1}, {:weekday, 2, 1}], [{:weekday, -1, 1}, {:weekday, -2, 1}]]
+
+    for {locale, line, days} <- [
+          {:en, "every Monday at 9am except the first two", first},
+          {:en, "every Monday except the first 2 at 9am", first},
+          {:de, "jeden Montag außer den ersten beiden um 9 Uhr", first},
+          {:fr, "chaque lundi sauf les deux premiers à 9h", first},
+          {:es, "cada lunes excepto los dos primeros a las 9:00", first},
+          {:it, "ogni lunedì tranne i primi due alle 9:00", first},
+          {:ja, "最初の2回を除く毎週月曜日9時", first},
+          {:en, "every Monday except the last two at 9am", last},
+          {:de, "jeden Montag außer den letzten zwei um 9 Uhr", last},
+          {:fr, "chaque lundi sauf les 2 derniers à 9h", last},
+          {:es, "cada lunes excepto los dos últimos a las 9:00", last},
+          {:it, "ogni lunedì tranne gli ultimi due alle 9:00", last},
+          {:ja, "最後の2回を除く毎週月曜日9時", last}
+        ] do
+      assert {^line, {:ok, {:repeat, _every, _which, bounds}}} =
+               {line, Reckon.parse(line, locale: locale)}
+
+      assert {line, bounds[:at], bounds[:except]} == {line, {:time, 9, 0, 0}, days}
+    end
+  end
+
   # `every Monday at 9am except the first two` was 9:00 AM.
   test "a repeat that leaves out what is not read is refused" do
     for {locale, line} <- [
-          en: "every Monday at 9am except the first two",
           en: "every Monday except foo",
-          fr: "chaque lundi sauf les 2 premiers",
-          fr: "chaque lundi sauf les 2 derniers",
-          en: "every Monday except the first 2",
-          de: "jeden Montag um 9 Uhr außer den ersten zwei"
+          en: "every month except the first two"
         ] do
       assert {^line, {:error, _reason}} = {line, Reckon.parse(line, locale: locale)}
+    end
+  end
+
+  test "a weekend that is left out is its two days" do
+    for {locale, line} <- [
+          en: "every day except the weekend 5 times",
+          de: "jeden Tag außer am Wochenende 5 Mal",
+          fr: "chaque jour sauf le week-end 5 fois",
+          es: "cada día excepto el fin de semana 5 veces",
+          it: "ogni giorno tranne il fine settimana 5 volte"
+        ] do
+      which = [weekdays: for(weekday <- 1..5, do: {nil, weekday})]
+
+      assert {line, Reckon.parse(line, locale: locale)} ==
+               {line, {:ok, {:repeat, {1, "week"}, which, [times: 5]}}}
     end
   end
 end

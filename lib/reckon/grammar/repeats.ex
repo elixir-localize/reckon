@@ -2080,6 +2080,116 @@ defmodule Reckon.Grammar.Repeats do
            [during: {{:time, 0, 0, 0}, {:time, 12, 0, 0}}]}
       },
       %{
+        name: :until_six_each_week,
+        means: "a day of every week from its beginning until a time",
+        slots: [],
+        said: %{
+          en: ["every Monday until 6pm"],
+          de: ["jeden Montag bis 18 Uhr"],
+          fr: ["chaque lundi jusqu'à 18h"],
+          it: ["ogni lunedì fino alle 18:00"],
+          es: ["cada lunes hasta las 18:00"],
+          ja: ["毎週月曜日18時まで"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [nil: 1]],
+           [during: {{:time, 0, 0, 0}, {:time, 18, 0, 0}}]}
+      },
+      %{
+        name: :from_nine_each_week,
+        means: "a day of every week from a time until its end",
+        slots: [],
+        said: %{
+          en: ["every Monday from 9am", "every Monday after 9am"],
+          de: ["jeden Montag ab 9 Uhr"],
+          fr: ["chaque lundi à partir de 9h"],
+          it: ["ogni lunedì a partire dalle 9:00"],
+          es: ["cada lunes a partir de las 9:00"],
+          ja: ["毎週月曜日9時から"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [nil: 1]],
+           [during: {{:time, 9, 0, 0}, {:time, 0, 0, 0}}]}
+      },
+      %{
+        name: :both_ends_of_a_day,
+        means: "a day of every week but for the hours between two times",
+        slots: [],
+        said: %{
+          en: ["every Monday before 9am and after 5pm"],
+          de: ["jeden Montag vor 9 Uhr und nach 17 Uhr"],
+          fr: ["chaque lundi avant 9h et après 17h"],
+          it: ["ogni lunedì prima delle 9:00 e dopo le 17:00"],
+          es: ["cada lunes antes de las 9:00 y después de las 17:00"],
+          ja: ["毎週月曜日9時前と17時以降"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [nil: 1]],
+           [during: [{{:time, 0, 0, 0}, {:time, 9, 0, 0}}, {{:time, 17, 0, 0}, {:time, 0, 0, 0}}]]}
+      },
+      %{
+        name: :five_is_after_noon,
+        means: "a bare hour of a day, which is after noon where hours are said with AM and PM",
+        slots: [],
+        said: %{
+          en: ["every Monday after 5"],
+          de: {:not_said, "a clock of 24 hours has five in the morning"},
+          fr: {:not_said, "a clock of 24 hours has five in the morning"},
+          it: {:not_said, "a clock of 24 hours has five in the morning"},
+          es: {:not_said, "a clock of 24 hours has five in the morning"},
+          ja: {:not_said, "a clock of 24 hours has five in the morning"}
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [nil: 1]],
+           [during: {{:time, 17, 0, 0}, {:time, 0, 0, 0}}]}
+      },
+      %{
+        name: :workdays_with_a_dash,
+        means: "the hours of every working day as two numbers with a dash",
+        slots: [],
+        said: %{
+          en: ["every (weekday|workday) 9-5"],
+          de: ["jeden Werktag 9-17"],
+          fr: ["chaque jour ouvrable 9-17"],
+          it: ["ogni giorno feriale 9-17"],
+          es: ["cada día laborable 9-17"],
+          ja: {:not_said, "writes the hour, as in 9時から17時"}
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]],
+           [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+      },
+      %{
+        name: :hours_and_a_length,
+        means: "the hours of a day of every week as two numbers, for so many weeks",
+        slots: [],
+        said: %{
+          en: ["every Monday 9 to 5 for 3 weeks"],
+          de: ["jeden Montag [von ]9 bis 17 für 3 Wochen"],
+          fr: ["chaque lundi de 9 à 17 pendant 3 semaines"],
+          it: ["ogni lunedì dalle 9 alle 17 per 3 settimane"],
+          es: ["cada lunes de 9 a 17 durante 3 semanas"],
+          ja: ["毎週月曜日9時から17時3週間"]
+        },
+        tree:
+          {:repeat, {1, "week"}, [weekdays: [nil: 1]],
+           [for: {3, "week"}, during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+      },
+      %{
+        name: :time_before_the_days,
+        means: "a time that is said before the days it is on",
+        slots: [],
+        said: %{
+          en: ["9am on Mondays"],
+          de: ["9 Uhr montags"],
+          fr: ["9h tous les lundis"],
+          it: ["alle 9 ogni lunedì"],
+          es: ["a las 9 los lunes"],
+          ja: {:not_said, "has the days first"}
+        },
+        tree: {:repeat, {1, "week"}, [weekdays: [nil: 1]], [at: {:time, 9, 0, 0}]}
+      },
+      %{
         name: :every_weekday_before,
         means: "a weekday of every week from midnight to a time",
         slots: [day: {:weekday, [1, 5]}],

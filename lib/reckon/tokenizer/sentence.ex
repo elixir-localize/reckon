@@ -2,12 +2,13 @@ defmodule Reckon.Tokenizer.Sentence do
   @moduledoc false
 
   # The marks of a sentence, which are no part of what it says: the point of
-  # `Dinner 20 kg.`, the question mark of `12 plus five?` and the capital that
+  # `Dinner 20 kg.`, the question mark of `12 plus five?`, a comma that nothing is after and the capital that
   # begins `A week from Friday`, which is the ampere elsewhere.
   #
   # A mark becomes a space, and a capital its small letter. The point of an
   # abbreviation stays, `9 p.m.`, `2 Std.` and `600 v. Chr.`, as does the
-  # one that makes an ordinal in German, `jeden 15.`. A `!` after a number is a factorial.
+  # one that makes an ordinal in German, `jeden 15.`. A `!` after a number, or a name for
+  # one, is a factorial.
 
   import Reckon.Language, only: [trait?: 2]
 
@@ -16,7 +17,7 @@ defmodule Reckon.Tokenizer.Sentence do
   alias Reckon.Tokenizer.Spelled
 
   # The last mark of a line, with the word before it.
-  @last ~r/(\S*?)([.!?。…]+)(["'”’»)\]]*)\s*$/u
+  @last ~r/(\S*?)([.!?。…,;、，；]+)(["'”’»)\]]*)\s*$/u
 
   # The end of a sentence that another comes after.
   @inner ~r/(?<=\s)(?!#{Language.pattern(:sentence_era)})([\p{L}\p{Sc}%°²³\/]+)([.!?。])(?=\s+\p{Lu})/u
@@ -48,7 +49,7 @@ defmodule Reckon.Tokenizer.Sentence do
       marker(text, language, names),
       article(text, language, names),
       inner(text, locale),
-      last(text, locale)
+      last(text, locale, names)
     ]
     |> Enum.concat()
     |> Enum.sort()
@@ -102,22 +103,41 @@ defmodule Reckon.Tokenizer.Sentence do
     Language.fetch!(:sentence_small_a, language)
   end
 
-  defp last(text, locale) do
+  defp last(text, locale, names) do
     case Regex.run(@last, text, return: :index) do
       [_whole, word, {start, length}, _closing] ->
         before = binary_part(text, 0, elem(word, 0))
         mark = binary_part(text, start, 1)
+        marks = binary_part(text, start, length)
 
         # `at 9 p.m.?` has the point of an abbreviation and then its own.
-        if said?(slice(text, word), mark, before, locale) do
-          blank(start + 1, length - 1)
-        else
-          blank(start, length)
+        cond do
+          not said?(slice(text, word), mark, before, locale) and
+              not (mark == "!" and named?(slice(text, word), names)) ->
+            blank(start, length)
+
+          # `5!!` is no `5!`, and is 15 to some.
+          marks =~ ~r/^!!/ ->
+            factorials = length - byte_size(String.trim_leading(marks, "!"))
+            blank(start + factorials, length - factorials)
+
+          true ->
+            blank(start + 1, length - 1)
         end
 
       nil ->
         []
     end
+  end
+
+  # `n!` and `(n)!`
+  defp named?(word, names) do
+    name =
+      word
+      |> String.trim_trailing(")")
+      |> String.trim_leading("(")
+
+    name in names
   end
 
   defp blank(_start, 0) do

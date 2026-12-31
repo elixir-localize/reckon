@@ -50,6 +50,7 @@ defmodule Reckon.Reference do
     "mile" => {1609.344, :length},
     "ounce" => {0.028349523125, :mass},
     "gram" => {0.001, :mass},
+    "milligram" => {0.000001, :mass},
     "kilogram" => {1, :mass},
     "pound" => {0.45359237, :mass},
     "stone" => {6.35029318, :mass},
@@ -77,6 +78,7 @@ defmodule Reckon.Reference do
     "square-meter" => {1, {:length, 2}},
     "square-foot" => {0.09290304, {:length, 2}},
     "meter-per-second" => {1, %{length: 1, time: -1}},
+    "kilobyte" => {0.001, :data},
     "megabyte" => {1, :data},
     "megabit" => {0.125, :data},
     "gigabyte" => {1000, :data}
@@ -463,15 +465,15 @@ defmodule Reckon.Reference do
   end
 
   def value({:month, year, month}, context) do
-    month(dated(year, context, &Date.new!(&1, month, 1)))
+    month(period_dated(year, context, month, month))
   end
 
   def value({:quarter, year, quarter}, context) do
-    months(dated(year, context, &Date.new!(&1, quarter * 3 - 2, 1)), 3)
+    months(period_dated(year, context, quarter * 3 - 2, quarter * 3 - 1), 3)
   end
 
   def value({:half, year, half}, context) do
-    months(dated(year, context, &Date.new!(&1, half * 6 - 5, 1)), 6)
+    months(period_dated(year, context, half * 6 - 5, half * 6 - 3), 6)
   end
 
   def value({:year, year}, context) do
@@ -553,6 +555,16 @@ defmodule Reckon.Reference do
     first
     |> Date.range(last)
     |> Enum.filter(&(Date.day_of_week(&1) == weekday))
+    |> Enum.at(index(position))
+    |> day()
+  end
+
+  def value({:nth, position, :workday, period}, context) do
+    {:days, first, last} = value(period, context)
+
+    first
+    |> Date.range(last)
+    |> Enum.filter(&(Date.day_of_week(&1) in 1..5))
     |> Enum.at(index(position))
     |> day()
   end
@@ -720,6 +732,18 @@ defmodule Reckon.Reference do
     between(value(from, context), value(to, context))
   end
 
+  # `du 3 au 5` is to the fifth after that third, on the fourth of a month as well, and
+  # `June to September` to the September after that June.
+  def value({:span, from, {:day, :coming, day}}, context) do
+    {first, day} = {value(from, context), {:day, :coming, day}}
+    between(first, value(day, from_the_day(first, context)))
+  end
+
+  def value({:span, {:month, :nearest, _} = from, {:month, :nearest, _} = to}, context) do
+    {:days, first, _last} = days = value(from, context)
+    between(days, value(later_than(to, first), context))
+  end
+
   def value({:span, from, to}, context) do
     between(value(from, context), value(to, context))
   end
@@ -783,6 +807,13 @@ defmodule Reckon.Reference do
     {:days, _first, last} = value(later_than(to, first), context)
 
     {:number, Enum.count(Date.range(first, last, 1), &(Date.day_of_week(&1) == weekday))}
+  end
+
+  def value({:phases_between, event, from, to}, context) do
+    {:days, first, _last} = value(from, context)
+    {:days, _first, last} = value(to, context)
+
+    {:number, Enum.count(Date.range(first, last), &in_phase?(event, &1, context.now.time_zone))}
   end
 
   def value({:workdays_between, {:relative, :day, 0} = today, {:sub, period, day}}, context) do
@@ -919,6 +950,12 @@ defmodule Reckon.Reference do
 
   # A day has the moon in a phase where it is past the angle by the next midnight, and the
   # sun is at a solstice on the day that Astro says.
+  def value({:repeat, every, [phase: event, months: months], []}, context) do
+    {:dates, dates} = value({:repeat, every, [phase: event], [times: 80]}, context)
+
+    {:dates, dates |> Enum.filter(&(&1.month in months)) |> Enum.take(5)}
+  end
+
   def value({:repeat, {interval, _unit}, [phase: event], bounds}, context) do
     until = Keyword.get(bounds, :until, ~D[9999-12-31])
 
@@ -959,7 +996,7 @@ defmodule Reckon.Reference do
       |> Date.range(until)
       |> Stream.filter(&(chosen?(&1, which) and placed?(&1, which)))
       |> Stream.chunk_by(&period(&1, unit))
-      |> Stream.flat_map(& &1)
+      |> Stream.flat_map(&in_position(&1, Keyword.get(which, :position)))
       |> spaced(interval, unit, which)
       |> kept(bounds, context)
 
@@ -970,13 +1007,15 @@ defmodule Reckon.Reference do
     end
   end
 
+  # The moon is new where the angle begins again.
+  defp in_phase?(:new_moon, day, zone) do
+    [from, to] = angles(day, zone)
+
+    to < from
+  end
+
   defp in_phase?(:full_moon, day, zone) do
-    [from, to] =
-      for date <- [day, Date.add(day, 1)] do
-        date
-        |> DateTime.new!(~T[00:00:00], zone, @zone_database)
-        |> Astro.lunar_phase_at()
-      end
+    [from, to] = angles(day, zone)
 
     from < 180 and to >= 180
   end
@@ -985,6 +1024,15 @@ defmodule Reckon.Reference do
     {:ok, at} = Astro.solstice(day.year, :june)
 
     DateTime.to_date(DateTime.shift_zone!(at, zone, @zone_database)) == day
+  end
+
+  # Those of the moon as a day begins and as it ends.
+  defp angles(day, zone) do
+    for date <- [day, Date.add(day, 1)] do
+      date
+      |> DateTime.new!(~T[00:00:00], zone, @zone_database)
+      |> Astro.lunar_phase_at()
+    end
   end
 
   # Every day of the repeat from a year ago on that is not left out, each moved, and
@@ -1484,6 +1532,13 @@ defmodule Reckon.Reference do
   end
 
   # The time from one day or one time to another, in either order.
+  # `17:30 - 17:00` is half an hour, and `6:00 - 22:00` the eight of a night.
+  defp arithmetic(:sub, {:clock, left}, {:clock, right}, _context) do
+    apart = abs(left - right)
+
+    {:length, 0, min(apart, 86_400 - apart)}
+  end
+
   defp arithmetic(:sub, left, right, _context) do
     between(earlier(left, right), later(left, right))
   end
@@ -1510,6 +1565,19 @@ defmodule Reckon.Reference do
 
   defp number(:pow, left, right) do
     :math.pow(left, right)
+  end
+
+  # The far end of a span is looked for from its near end on.
+  defp from_the_day({:days, first, _last}, context) do
+    %{context | now: DateTime.new!(first, ~T[00:00:00])}
+  end
+
+  defp from_the_day({:moment, moment}, context) do
+    %{context | now: DateTime.from_naive!(moment, "Etc/UTC")}
+  end
+
+  defp from_the_day(_another, context) do
+    context
   end
 
   defp index(position) do
@@ -1847,6 +1915,17 @@ defmodule Reckon.Reference do
     value(period, context)
   end
 
+  # A period that has no year is the one whose middle is nearest today.
+  defp period_dated(:nearest, context, first_month, middle_month) do
+    middle = dated(:nearest, context, &Date.new!(&1, middle_month, 15))
+
+    Date.new!(middle.year, first_month, 1)
+  end
+
+  defp period_dated(year, context, first_month, _middle_month) do
+    dated(year, context, &Date.new!(&1, first_month, 1))
+  end
+
   # The year of a date that has none is the one that puts it nearest today.
   defp dated(:nearest, context, date) do
     today = today(context)
@@ -2132,6 +2211,18 @@ defmodule Reckon.Reference do
     case Keyword.get(which, :weekdays) do
       nil -> true
       weekdays -> Enum.any?(weekdays, &weekday?(day, &1))
+    end
+  end
+
+  # `last working day of the month`
+  defp in_position(days, nil) do
+    days
+  end
+
+  defp in_position(days, positions) do
+    for {day, index} <- Enum.with_index(days),
+        (index + 1) in positions or (index - length(days)) in positions do
+      day
     end
   end
 

@@ -6,7 +6,7 @@ defmodule Reckon.Tokenizer.EveryPeriod do
   # It is the amount a month, as `€30 a month` is, and no list of days.
 
   alias Reckon.{Language, Lexicon, Locales, Token}
-  alias Reckon.Temporal.Recurrence.WeekdayList
+  alias Reckon.Temporal.Recurrence.{Lasting, WeekdayList}
 
   @lengths ~w(minute hour day week month quarter year)
 
@@ -39,7 +39,8 @@ defmodule Reckon.Tokenizer.EveryPeriod do
   defp after_amount(tokens, locale) do
     with {:ok, amount, rest} <- counted(tokens),
          {:ok, per, unit, rest} <- every(rest, locale),
-         :ok <- undated(rest, locale) do
+         :ok <- undated(rest, locale),
+         :ok <- no_occurrences(amount, rest, locale) do
       {:ok, amount ++ [per, unit | rest]}
     end
   end
@@ -62,6 +63,25 @@ defmodule Reckon.Tokenizer.EveryPeriod do
 
   defp undated([], _locale) do
     :ok
+  end
+
+  # `3 times every month from the 5th to the 10th` is how often there is one.
+  defp no_occurrences([_number, %Token{source: times}], rest, locale) do
+    if Lasting.counting?(times, locale) and Enum.any?(rest, &of_days?(&1, locale)) do
+      :error
+    else
+      :ok
+    end
+  end
+
+  defp no_occurrences(_money, _rest, _locale) do
+    :ok
+  end
+
+  # The hour of `3 times every day at nine thirty` is in words.
+  defp of_days?(%Token{kind: kind, source: source}, locale) do
+    kind in [:number, :ordinal] or
+      Language.word?(:times_of_day_at, String.downcase(source), locale)
   end
 
   # `2 pills every day`

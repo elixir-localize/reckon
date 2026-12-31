@@ -16,7 +16,13 @@ The design is in LocalizePad's [plans/three-layers.md](https://github.com/elixir
 
 * [ ] **Prove the grammar with Lynx** — the rules and trees are in the form a proof would start from. Design in [plans/grammar.md](plans/grammar.md).
 
+* [ ] **Phrases that are clear and not read** — holidays of other traditions, hours of one weekend, the moon beside another day and others are refused. Listed under "Not read" in [plans/grammar.md](plans/grammar.md); each is revived by somebody who needs it.
+
 ## Done
+
+* [x] **Lines as people write them** — short names of days, lists of days with hours, numbers in words, small-letter codes and units, words around a phrase, and doses; 6,000 answers are kept in `test/answers` and each line is read in ten other writings. 2027-01-01, v0.2.0.
+
+* [x] **One side of a time, and the sky in a repeat** — `every Monday until 6pm`, `every full moon in June`, `every Monday at sunset in Tokyo` and `every weekday 9-5` are read, and `at 5` of a day is after noon in English. 2027-01-01, v0.2.0.
 
 * [x] **Solstices, equinoxes and every phase of the moon** — in six languages, with a year and a place; also `9 to 5`, `closed Mondays`, `daily meeting at 9am`, and `not at 9am` refused. 2026-12-30.
 

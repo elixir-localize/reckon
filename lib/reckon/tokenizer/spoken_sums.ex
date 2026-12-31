@@ -694,8 +694,20 @@ defmodule Reckon.Tokenizer.SpokenSums do
     if Enum.any?(tokens, &every?(&1, locale)) and not Enum.any?(tokens, &hour?/1) do
       tokens
     else
-      sides_apart(tokens, false)
+      {before, from_every} = Enum.split_while(tokens, &(not every?(&1, locale)))
+
+      sides_of_every(before, from_every)
     end
+  end
+
+  # The `Morgen` of `jeden Morgen vor 9 Uhr` is no tomorrow, and `vor` is not between two
+  # moments.
+  defp sides_of_every(before, [every, %Token{value: {:deictic, _day}} = part | rest]) do
+    sides_apart(before, false) ++ [every, part | sides_apart(rest, false)]
+  end
+
+  defp sides_of_every(before, from_every) do
+    sides_apart(before ++ from_every, false)
   end
 
   # `every June 5 before December 30, 2028` ends with a day, and `every day except
@@ -748,16 +760,29 @@ defmodule Reckon.Tokenizer.SpokenSums do
     if (moment?(next) and source in @no_span) or (next.kind == :number and source in @until) do
       [%{word | kind: :malformed}, next | rest]
     else
-      [word | sides_apart([next | rest], word.kind != :operator)]
+      # `after 9am and before 5pm` is the hours between them.
+      [word | sides_apart([next | rest], word.kind != :operator and word.value != :intersect)]
     end
   end
 
   defp sides_apart([token | rest], _after_moment?) do
-    [token | sides_apart(rest, moment?(token))]
+    [token | sides_apart(rest, moment?(token) and not of_a_day?(token, rest))]
   end
 
   defp sides_apart([], _after_moment?) do
     []
+  end
+
+  # `every June 5 before 9am` is hours of that day, `antes de las 9:00` as well.
+  defp of_a_day?(token, [%Token{} = side | rest]) do
+    [%Token{} = next | _rest] =
+      Enum.drop_while(rest, &(&1.kind in [:word, :keyword])) ++ [side]
+
+    not hour?(token) and hour?(next) and not is_map_key(next.value, :day)
+  end
+
+  defp of_a_day?(_token, []) do
+    false
   end
 
   defp moment?(%Token{kind: :temporal, value: {:deictic, _day}}) do

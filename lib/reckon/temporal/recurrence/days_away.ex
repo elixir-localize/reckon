@@ -86,7 +86,8 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
   end
 
   defp counted(before, tokens, locale) do
-    if counts?(List.first(before), locale) or spaced?(before, locale) do
+    if counts?(List.first(before), locale) or spaced?(before, locale) or
+         period_of_a_day?(before, tokens, locale) do
       :error
     else
       with {:ok, distance, rest} <- distance(tokens, before, locale),
@@ -269,6 +270,20 @@ defmodule Reckon.Temporal.Recurrence.DaysAway do
     not trait?(Locales.language(locale), :particles) and
       (every?(token, locale) or Language.word?(:days_away_articles, word(token), locale) or
          Language.word?(:days_away_lengths, word(token), locale))
+  end
+
+  # The year of `every last Friday of the year from June 5`, `jeden letzten Freitag im Monat ab
+  # dem 5. Juni`
+  defp period_of_a_day?([%Token{} = said, _day | _more] = before, [unit | _rest], locale)
+       when unit.kind == :unit do
+    of = List.first(without_the(before), said)
+
+    of.value in [:of, :to] or Lexicon.genitive?(word(of), locale) or
+      Language.word?(:placed_in_period_opens, word(of), locale)
+  end
+
+  defp period_of_a_day?(_before, _tokens, _locale) do
+    false
   end
 
   # `every other day after June 5`, and the week of `for a week from June 5`

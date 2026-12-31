@@ -11,6 +11,7 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
   import Reckon.Language, only: [trait?: 2]
 
   alias Reckon.{Language, Lexicon, Locales, Token}
+  alias Reckon.Temporal.Recurrence.{Bounds, DayParts, Lasting, LeftOut}
 
   @suffixes Language.words(:ordinal_suffixes)
 
@@ -29,17 +30,75 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
   # take `primero de junio` out of it.
   @spec digits(String.t(), Locales.tag()) :: {String.t(), [Reckon.Plain.replacement()]}
   def digits(text, locale) do
-    case Language.fetch(:written_ordinals_tens, Locales.language(locale)) do
-      {:ok, tens} -> in_digits(tens, text, locale)
-      :error -> {text, []}
+    language = Locales.language(locale)
+
+    tens =
+      case Language.fetch(:written_ordinals_tens, language) do
+        {:ok, tens} -> in_digits(tens, text, locale)
+        :error -> []
+      end
+
+    dates =
+      case Language.fetch(:written_ordinals_of_a_date, language) do
+        {:ok, patterns} -> Enum.flat_map(patterns, &of_a_date(&1, text, locale))
+        :error -> []
+      end
+
+    (tens ++ dates)
+    |> Enum.sort()
+    |> Enum.dedup_by(fn {start, _length, _digits} -> start end)
+    |> written(text)
+  end
+
+  # `June first` as `June 1`, `jeden fünften Juni` as `jeden 5. Juni`, and `le quinze de
+  # chaque mois` as `le 15 de chaque mois`.
+  defp of_a_date({dates, ending}, text, locale) do
+    dates
+    |> Regex.scan(text, return: :index, capture: ["day", "ordinal"])
+    |> Enum.flat_map(fn [{start, length}, {word, size}] ->
+      case day_of(String.downcase(binary_part(text, word, size)), locale) do
+        {:ok, day} when day in 1..31 -> [{start, length, "#{day}#{ending_of(ending, day)}"}]
+        _no_day -> []
+      end
+    end)
+  end
+
+  defp day_of(words, locale) do
+    apart = String.replace(words, "-", " ")
+
+    # `twenty first` is written `twenty-first` as well.
+    with :error <- Lexicon.ordinal(words, locale),
+         :error <- Lexicon.ordinal(String.replace(words, " ", "-"), locale),
+         :error <- Lexicon.number(words, locale),
+         :error <- Lexicon.number(apart, locale) do
+      case String.split(apart) do
+        [tens, _and, ones] -> sum(Lexicon.number(tens, locale), Lexicon.number(ones, locale))
+        _one_word -> :error
+      end
     end
+  end
+
+  # `treinta y uno`
+  defp sum({:ok, tens}, {:ok, ones}) when tens in [20, 30] and ones in 1..9 do
+    {:ok, tens + ones}
+  end
+
+  defp sum(_tens, _ones) do
+    :error
+  end
+
+  defp ending_of({most, others}, day) do
+    Map.get(others, day, most)
+  end
+
+  defp ending_of(ending, _day) do
+    ending
   end
 
   defp in_digits(tens, text, locale) do
     tens
     |> Regex.scan(text, return: :index)
     |> Enum.flat_map(fn [{start, length}] -> spelled(text, start, length, locale) end)
-    |> written(text)
   end
 
   defp spelled(text, start, length, locale) do
@@ -184,23 +243,59 @@ defmodule Reckon.Tokenizer.WrittenOrdinals do
     joins?(link, locale) and counts?(rest, context)
   end
 
+  # `am 5. und am 10.`
+  defp counts?(
+         [
+           %Token{} = link,
+           %Token{} = on,
+           %Token{kind: :number} = number,
+           %Token{source: "."} = point | rest
+         ],
+         {locale, _every?} = context
+       ) do
+    String.downcase(on.source) in Lexicon.on_day(locale) and
+      counts?([link, number, point | rest], context)
+  end
+
+  # `jeden Monat am 5. und am 10. um 9 Uhr`
+  defp counts?([%Token{} = at, %Token{kind: :temporal, value: %{hour: _hour}} | _rest], context) do
+    {locale, every?} = context
+
+    said = String.downcase(at.source)
+
+    every? and
+      ([said] in Lexicon.at(locale) or Language.word?(:times_of_day_from, said, locale))
+  end
+
+  # `jeden Monat am 5. und 10. 3 Mal`
+  defp counts?([%Token{kind: :number}, %Token{source: source} | _rest], {locale, every?}) do
+    every? and Lasting.counting?(source, locale)
+  end
+
   # `1. und dritter Montag`
-  defp counts?([%Token{} = link, %Token{kind: :word} = next | rest], {locale, _every?} = context) do
+  defp counts?([%Token{} = link, %Token{kind: :word} = next | rest], {locale, every?} = context) do
     if joins?(link, locale) do
       match?({:ok, _position}, Lexicon.ordinal(String.downcase(next.source), locale)) and
         counts?(rest, context)
     else
-      counted?(link, locale)
+      counted?(link, locale) or (every? and ends?([link, next | rest], locale))
     end
   end
 
-  defp counts?([%Token{} = next | _rest], {locale, _every?}) do
-    counted?(next, locale) or Lexicon.half_year?(String.downcase(next.source), locale)
+  defp counts?([%Token{} = next | _rest] = tokens, {locale, every?}) do
+    counted?(next, locale) or (every? and ends?(tokens, locale)) or
+      Lexicon.half_year?(String.downcase(next.source), locale)
   end
 
   # `jeden 15.`
   defp counts?([], {_locale, every?}) do
     every?
+  end
+
+  # `jeden Monat am 5. und 10. abends`, `jeden 15. bis März`
+  defp ends?(tokens, locale) do
+    not is_nil(DayParts.beside_day(tokens, locale)) or
+      Bounds.opening(tokens, locale) != :error or LeftOut.opens?(tokens, locale)
   end
 
   defp counted?(%Token{source: source} = next, locale) do

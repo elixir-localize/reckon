@@ -11,7 +11,7 @@ defmodule Reckon.Tokenizer.BareHours do
 
   alias Almanac.Weekdays
   alias Reckon.{Language, Lexicon, Locales, Token}
-  alias Reckon.Temporal.Recurrence.Habits
+  alias Reckon.Temporal.Recurrence.{DayParts, Habits, Lasting, LeftOut}
   alias Reckon.Tokenizer.SeveralDays
 
   @doc false
@@ -122,6 +122,14 @@ defmodule Reckon.Tokenizer.BareHours do
     ""
   end
 
+  @doc false
+  # Whether what follows two numbers may follow the hours of a day: nothing, a place, or
+  # what bounds a repeat.
+  @spec after_hours?([Token.t()], Locales.tag()) :: boolean()
+  def after_hours?(tokens, locale) do
+    ends?(tokens, locale) or bounded?(tokens, locale)
+  end
+
   # The words before the first number, without the `from` or `between` they end in.
   defp opened(before, locale) do
     last = List.last(before)
@@ -208,22 +216,35 @@ defmodule Reckon.Tokenizer.BareHours do
        when not is_map_key(fields, :month) and not is_map_key(fields, :hour) do
     number = %{named | kind: :number, value: day}
 
-    case from_to([number | rest], :times_of_day_to, locale) do
+    case from_to([number | rest], :times_of_day_to, every?, locale) do
       {:ok, joined} -> [%{named | value: weekday(fields), source: weekday_name(named)} | joined]
       :error -> [hd(tokens) | join(rest, every?, locale)]
     end
   end
 
+  # `every Monday except June 7 to 21`
+  defp join([%Token{} = except, %Token{value: %{month: _}} = month | rest], true, locale)
+       when not is_map_key(month.value, :day) do
+    if LeftOut.opens?([except], locale) do
+      [except, month | rest]
+    else
+      [except | join([month | rest], true, locale)]
+    end
+  end
+
   # `every month from 5 to 10`, `chaque mois de 5 à 10`
   defp join([%Token{kind: :unit, value: "month"} = month | rest], true, locale) do
-    case days(rest, locale) do
-      {:ok, days} -> [month | days]
+    case days_or_hours(rest, locale) do
+      {:ok, said} -> [month | said]
       :error -> [month | join(rest, true, locale)]
     end
   end
 
   defp join([%Token{} = day | rest], every?, locale) do
-    case hours(rest, locale) do
+    # `Mondays` and `daily` come round without an `every`.
+    repeats? = every? or (day.kind == :word and day?(day, locale))
+
+    case hours(rest, repeats?, locale) do
       {:ok, joined} ->
         if day?(day, locale) or (every? and repeated?(day, locale)) do
           [day | joined]
@@ -240,12 +261,20 @@ defmodule Reckon.Tokenizer.BareHours do
     []
   end
 
+  # `every month from 5 to 10` is days, and `every first Monday of the month 9-5` is hours.
+  defp days_or_hours(tokens, locale) do
+    with :error <- days(tokens, locale) do
+      hours(tokens, true, locale)
+    end
+  end
+
   defp days(tokens, locale) do
     {before, rest} = Enum.split_while(tokens, &(&1.kind != :number))
 
     case {opened(before, locale), rest} do
       {{[], from}, [one, to, %Token{kind: :number} = another | rest]} ->
-        if in_order?(one.value, another.value) and ends?(rest, locale) and
+        if in_order?(one.value, another.value) and
+             (ends?(rest, locale) or bounded?(rest, locale) or said_of_days?(rest, locale)) and
              Language.word?(until(from, locale), word(to), locale) do
           {:ok, each(one, another) ++ rest}
         else
@@ -255,6 +284,22 @@ defmodule Reckon.Tokenizer.BareHours do
       _no_days ->
         :error
     end
+  end
+
+  # `every month from the 5th to the 10th at 9am`, `chaque mois du 5 au 10 le soir`
+  defp said_of_days?(rest, locale) do
+    Enum.any?(rest, &is_map_key(fields(&1), :hour)) or
+      rest
+      |> DayParts.mark(locale)
+      |> Enum.any?(&(not is_nil(DayParts.part(&1))))
+  end
+
+  defp fields(%Token{value: %{} = fields}) do
+    fields
+  end
+
+  defp fields(_token) do
+    %{}
   end
 
   defp in_order?(one, another) do
@@ -293,7 +338,10 @@ defmodule Reckon.Tokenizer.BareHours do
     workdays = Language.get(:habits_workdays, language, [])
     every = Language.get(:habits_every_workday, language, [])
 
-    word in Enum.map(List.flatten([workdays, every]), &String.downcase/1) or
+    weekends = Language.get(:weekends, language, [])
+
+    word in Enum.map(List.flatten([workdays, every, weekends]), &String.downcase/1) or
+      Lexicon.weekday?(word, locale) or
       weekday?(word, language, locale)
   end
 
@@ -310,13 +358,13 @@ defmodule Reckon.Tokenizer.BareHours do
     match?({:ok, _day}, Weekdays.resolve(singular, locale))
   end
 
-  defp hours([%Token{kind: :number} | _rest] = tokens, locale) do
-    from_to(tokens, :times_of_day_to, locale)
+  defp hours([%Token{kind: :number} | _rest] = tokens, every?, locale) do
+    from_to(tokens, :times_of_day_to, every?, locale)
   end
 
-  defp hours([%Token{} = from | rest], locale) do
+  defp hours([%Token{} = from | rest], every?, locale) do
     if Language.word?(:times_of_day_from, word(from), locale) do
-      with {:ok, joined} <- from_to(rest, until(from, locale), locale) do
+      with {:ok, joined} <- from_to(rest, until(from, locale), every?, locale) do
         {:ok, [from | joined]}
       end
     else
@@ -324,7 +372,7 @@ defmodule Reckon.Tokenizer.BareHours do
     end
   end
 
-  defp hours([], _locale) do
+  defp hours([], _every?, _locale) do
     :error
   end
 
@@ -344,18 +392,33 @@ defmodule Reckon.Tokenizer.BareHours do
   defp from_to(
          [%Token{kind: :number} = one, %Token{} = to, %Token{kind: :number} = another | rest],
          until,
+         every?,
          locale
        ) do
-    if hour?(one) and hour?(another) and one.value != another.value and ends?(rest, locale) and
-         Language.word?(until, word(to), locale) do
+    ends? = ends?(rest, locale) or (every? and bounded?(rest, locale))
+    hours? = hours?(one, another)
+    to? = Language.word?(until, word(to), locale) or (every? and dash?(one, to, another))
+
+    if hours? and ends? and to? do
+      to = %{to | kind: :keyword, value: :to, alternatives: []}
+
       {:ok, [clock(one, one.value), to, clock(another, afternoon(one, another)) | rest]}
     else
       :error
     end
   end
 
-  defp from_to(_tokens, _until, _locale) do
+  defp from_to(_tokens, _until, _every?, _locale) do
     :error
+  end
+
+  defp hours?(one, another) do
+    hour?(one) and hour?(another) and one.value != another.value
+  end
+
+  # `every weekday 9-5`
+  defp dash?(one, to, another) do
+    to.value == :minus and Token.flush?(one, to) and Token.flush?(to, another)
   end
 
   defp afternoon(%Token{value: from}, %Token{value: to}) do
@@ -398,6 +461,36 @@ defmodule Reckon.Tokenizer.BareHours do
   end
 
   defp ends?(_rest, _locale) do
+    false
+  end
+
+  # What may be said of a repeat after its hours: `for 3 weeks`, `3 times`, `except in
+  # August`, `until June`, `starting June 1`.
+  defp bounded?([%Token{} = first, %Token{} | _rest] = tokens, locale) do
+    # `hasta el 1 de marzo`
+    [next | _rest] =
+      Enum.drop_while(tl(tokens), &(word(&1) in Lexicon.date_articles(locale))) ++ [first]
+
+    cond do
+      # `Monday to Friday 9 to 5, for 3 weeks`
+      first.value == :comma or first.source == "," -> after_hours?(tl(tokens), locale)
+      Lasting.ahead?(first, locale) -> true
+      first.kind == :number -> Lasting.counting?(next.source, locale) or behind?(tokens, locale)
+      first.kind in [:word, :keyword] and next.kind == :temporal -> true
+      true -> LeftOut.opens?(tokens, locale)
+    end
+  end
+
+  defp bounded?(_tokens, _locale) do
+    false
+  end
+
+  # `3 Wochen lang`
+  defp behind?([_count, %Token{kind: :unit}, %Token{} = last | _rest], locale) do
+    Language.word?(:lasting_behind, word(last), locale)
+  end
+
+  defp behind?(_tokens, _locale) do
     false
   end
 

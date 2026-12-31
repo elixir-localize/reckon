@@ -313,6 +313,24 @@ defmodule Reckon.Sky do
   end
 
   @doc false
+  # The time of an event on a date in a place, or both ends of the golden hour.
+  @spec on(event(), Date.t(), place()) ::
+          {:ok, DateTime.t() | {DateTime.t(), DateTime.t()}} | {:error, term()}
+  def on(event, date, place) do
+    with {:ok, point} <- Place.coordinates(place) do
+      zone = Place.zone(place)
+
+      if event in @golden do
+        golden(event, point, date, zone)
+      else
+        event
+        |> compute(point, date, zone)
+        |> report(event)
+      end
+    end
+  end
+
+  @doc false
   # The next time an event is, or the last time it was, where the line has no day.
   @spec nearest(:next | :last, event(), slots(), keyword()) ::
           {:ok, DateTime.t()} | {:error, term()}
@@ -605,8 +623,10 @@ defmodule Reckon.Sky do
   @spec match([Token.t()], keyword()) ::
           {:ok, Reckon.Tree.t()} | {:error, {:unexpected, String.t()}} | :error
   def match(tokens, options) when is_list(tokens) do
-    if named?(tokens, Keyword.fetch!(options, :locale)) do
-      with {:ok, node} <- wanted(Span.wanted(tokens), tokens, options),
+    locale = Keyword.fetch!(options, :locale)
+
+    if named?(tokens, locale) do
+      with {:ok, node} <- wanted(Span.wanted(tokens, locale), tokens, options),
            {:ok, node} <- without_a_time(node, Enum.find(tokens, &timed?/1)) do
         somewhere(node)
       end

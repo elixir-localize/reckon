@@ -95,6 +95,8 @@ defmodule Reckon.Language.Japanese do
   none(:left_out_until)
   none(:left_out_from)
   none(:left_out_of)
+  none(:left_out_edges)
+  none(:left_out_both)
   none(:left_out_several)
   none(:left_out_times)
   table(:shared_month_links, ~w(と や から))
@@ -104,7 +106,10 @@ defmodule Reckon.Language.Japanese do
   none(:times_of_day_at_or_to)
   none(:times_of_day_one_end)
   table(:times_of_day_sides, %{before: [], after: []})
-  table(:times_of_day_sides_after, %{before: ~w(前 以前), after: ~w(後 以降 以後)})
+  table(:sky_times_at, ~w(の に は))
+  table(:times_of_day_sides_after, %{before: ~w(前 以前 まで), after: ~w(後 以降 以後), open: ~w(から)})
+  none(:day_hours_until)
+  table(:times_of_day_open, [])
   none(:times_of_day_side_of)
   none(:times_of_day_nearly)
   none(:times_of_day_of_place)
@@ -369,9 +374,21 @@ defmodule Reckon.Language.Japanese do
 
   table(:counting, %{until: [], since: [], before: [], between: [], joining: [], article: []})
 
-  none(:ages)
+  # A question comes last, and its words are apart as they are read.
+  table(:ages, ["生まれ の 年齢", "生まれ は 何 歳", "生まれ の 人 は 何 歳"])
 
-  table(:how_long, %{until: [], since: []})
+  table(:how_long, %{
+    until: [
+      "まで あと どれ くらい",
+      "まで あと どれ ぐらい",
+      "まで あと どの くらい",
+      "まで あと どの 位",
+      "まで どれ くらい",
+      "まで どれ ぐらい",
+      "まで どの くらい"
+    ],
+    since: ["から どれ くらい", "から どれ ぐらい", "から どの くらい"]
+  })
 
   none(:appointments)
 
@@ -583,9 +600,13 @@ defmodule Reckon.Language.Japanese do
   # What says that one comes round.
   table(:phases_every, %{moon: "毎月", sun: "毎年"})
 
-  table(:phases_last, ~w(前 前回 先))
+  table(:phases_last, ~w(前 前回 先 最後))
 
-  table(:phases_around, ~w(次 次回 の は いつ が です か ですか いつですか ？ ? 後))
+  table(:phases_around, ~w(次 次回 最初 の は いつ が です か ですか いつですか ？ ? 後))
+
+  # `full moon after June 5`, and `last full moon before June 5`.
+  table(:phases_from, ~w(後 以降 から))
+  table(:phases_before, ~w(前 以前))
 
   # Reckon.Sky.Side
 
@@ -790,6 +811,7 @@ defmodule Reckon.Language.Japanese do
 
   table(:period_ends_stretches, ~w(初め 始め はじめ 上旬 中旬 半ば 下旬))
 
+  none(:placed_in_period_opens)
   none(:period_ends_contracted)
   none(:period_ends_of)
 
@@ -924,18 +946,96 @@ defmodule Reckon.Language.Japanese do
 
   # Reckon.Tokenizer.WeekHours
 
+  none(:week_hours_of)
+
   table(:week_hours, %{
-    days: ~r/(?:毎日|毎週)?([月火水木金土日])(?:曜日?)?(?:から|[-–—〜～~])([月火水木金土日])(?:曜日?)?(?:まで)?は?/u,
-    hours: ~r/^[、\s]*の?(?:午前|午後)?\d{1,2}(?:時|:\d\d|(?:[-–—〜～~]|から)\d)/u,
+    days: ~r/(?:毎日|毎週)?(?<!\d)([月火水木金土日])(?:曜日?)?(?:から|[-–—〜～~])([月火水木金土日])(?:曜日?)?(?:まで)?は?/u,
+    hours: ~r/^[、\s]*の?(?:午前|午後)?\d{1,2}(?:時|:\d\d|(?:[-–—〜～~]|から)\d)|^[、\s]*の?正午/u,
+    # `Tuesday and Thursday 6-7pm`
+    list:
+      ~r/(?<![\p{N}週毎])(?<![\p{Han}])(?>[月火水木金土日](?:曜日?)?)(?:[・と、や\/]?(?>[月火水木金土日](?:曜日?)?))+(?=[、\s]*の?(?:午前|午後)?\d{1,2}(?:時(?:半|\d{1,2}分)?|:\d\d)(?:から|[-–—〜～~])(?:午前|午後)?\d{1,2}(?:時|:\d\d))/u,
+    name: ~r/[月火水木金土日](?:曜日?)?/u,
+    also: "と",
     names: ~w(月曜日 火曜日 水曜日 木曜日 金曜日 土曜日 日曜日),
     every: "毎週",
     to: "から",
     until: "から"
   })
 
+  # Reckon.Tokenizer.LeadingWords
+
+  none(:genitive_periods)
+
+  table(:leading_subjects, ~w(会議 打ち合わせ 予定))
+
+  # Reckon.Tokenizer.ShortNames
+
+  none(:short_names)
+
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    # `6月5日・6日`
+    {~r/日\K ?[・&＆] ?(?=\d{1,2}(?:月\d{1,2})?日)/u, "と"},
+    # `3週間前の金曜日`
+    {~r/(\d+週間)前の([月火水木金土日]曜日)/u, "\\2の\\1前"},
+    # `土日以外毎日9時`, whose days left out are read at the end of the line
+    {~r/^\s*((?:[月火水木金土日]曜日?[と、・]?)+|[月火水木金土日]{2}|週末)(?:以外|を除く|を除き|を除いて)[はのに、]*(毎[日朝晩夕].*\d時(?:\d+分|半)?)\s*$/u,
+     "\\2 \\1以外"},
+    # `週末9時-17時`
+    {~r/^\s*\K週末の?(?=\d{1,2}時)/u, "毎週末"},
+    # `500mgを1日3回`
+    {~r/^\s*[￥¥]?\d[\d.,]*[\p{L}㎎㎖]{0,4}?\Kを?(?:1日に?|毎日)(\d{1,2})回(?!目)/u, " * \\1 / 日"},
+    {~r/^\s*[￥¥]?\d[\d.,]*[\p{L}㎎㎖]{0,4}?\Kを?(?:1週間に?|毎週|週に?)(\d{1,2})回(?!目)/u, " * \\1 / 週"},
+    # `300 rpm` and `24 fps`
+    {~r/(?<=\d) ?(?:bpm|rpm)(?![\p{L}\d])/iu, "/min"},
+    {~r/(?<=\d) ?fps(?![\p{L}\d])/iu, "/s"},
+    # `2人で金曜日`
+    {~r/^\s*(?:\d{1,2}|[二三四五六七八九十]{1,3})人で(?=今日|明日|明後日|今夜|来週|[月火水木金土日]曜|\d{1,2}月)/u, ""},
+    # `ヨガ 平日9時`, whose days have something before them that is done then.
+    {~r/(?<=[\p{Katakana}ー\p{Han}は])(?<![月日年回時分週毎前後])(?:時間[:：は]?)?[\s　]*\K平日の?(?=(?:午前|午後)?\d{1,2}(?:時|:\d\d))/u,
+     "毎週月曜日から金曜日"},
+    # `営業時間 9時〜17時`, which is no length.
+    {~r/(?:営業|受付|診療|開館|勤務)\K時間[:：は]?(?=[\s　]*(?:毎|平日|週末|午前|午後|[月火水木金土日]|\d{1,2}[時:：]))/u, " "},
+    # `火・木 7時`, `火と木の7時` and `月水金 9時`
+    {~r/(?:(?<![\p{L}\p{N}])|(?<=[月火水木金土日][・と、\/]))([月火水木金土日])[・と、\/](?=(?:[月火水木金土日][・と、\/])*[月火水木金土日]の?[\s　]*(?:午前|午後)?\d{1,2}[時:：])/u,
+     "\\1曜日と"},
+    {~r/(?<=[月火水木金土日][・と、\/])([月火水木金土日])(?=の?[\s　]*(?:午前|午後)?\d{1,2}[時:：])/u, "\\1曜日"},
+    {~r/(?<![\p{L}\p{N}])([月火水木金土日])([月火水木金土日])(?=の?[\s　]*(?:午前|午後)?\d{1,2}[時:：])/u,
+     "\\1曜日と\\2曜日"},
+    {~r/(?<![\p{L}\p{N}])([月火水木金土日])([月火水木金土日])([月火水木金土日])(?=の?[\s　]*(?:午前|午後)?\d{1,2}[時:：])/u,
+     "\\1曜日と\\2曜日と\\3曜日"},
+    # `誕生日 毎年5月4日`, whose `日` is no length.
+    {~r/(?<=誕生|記念|給料|支払|締切)日(?=[\s　はの、]*毎)/u, " "},
+    # `7時から8時間ごと`
+    {~r/((?:午前|午後)?\d{1,2}時(?:半|\d{1,2}分)?から(?:(?:午前|午後)?\d{1,2}時(?:半|\d{1,2}分)?まで)?)、?(\d+(?:時間|分)(?:ごと|毎|おき))に?/u,
+     "\\2に\\1"},
+    # `東京の現在時刻`, `東京の今の時間`
+    {~r/の(?:今の時[刻間]|現在の?時刻)(?=[?？]?\s*$)/u, "は今何時"},
+    {~r/^(?:今|現在)の(\p{L}+)の時[刻間](?=[?？]?\s*$)/u, "\\1は今何時"},
+    # A length after `から` is one of minutes and not a minute.
+    {~r/時(?:\d{1,2}分|半)?から\d{1,3}分\K(?=\s*$)/u, "間"},
+    {~r/生まれは\K今(?=何歳)/u, ""},
+    {~r/まで(?:の)?残り時間(?=\s*$)/u, "まであとどれくらい"},
+    # `週の最終営業日` is that of the week.
+    {~r/(?<!\p{L})週の(?=(?:最終|第\d)営業日)/u, "毎週"},
+    # `毎週月曜日、12月24日まで` has its end after the comma.
+    {~r/^\s*(?:毎[^、]*|[^、]*(?:定休日?|休業|休み))\K、(?=[^、]+(?:から|まで)\s*$)/u, ""},
+    # `早朝` is a part of the morning.
+    {~r/早朝/u, "朝"},
+    # The noon of `毎日正午3回`, apart from what is counted.
+    {~r/正午(?=\d)/u, "正午に"},
+    # The hour of `毎月5日9時12月24日まで`, apart from what ends the repeat.
+    {~r/(?:(?:\d{1,2}|[一二三四五六七八九十]{1,3})時(?:半|(?:\d{1,2}|[一二三四五六七八九十]{1,3})分)?|\d:\d\d)前?\K(?=\d{1,2}月\d{1,2}日(?:まで|から|以降))/u,
+     "、"},
+    # `9:003回` is nine o'clock, three times.
+    {~r/(?<!\d)\d{1,2}:\d\d\K(?=\d{1,2}(?:回|週間|日間|か月))/u, " "},
+    # The 13th of `6月5日から13日の金曜日` is of no June.
+    {~r/(?<![時分半午])(?:から|まで)\K(?=13日の金曜日)/u, "、"},
+    # `各月の15日` is of every month.
+    {~r/(?:(?<![\p{L}\p{N}])|(?<=から|まで))各(?=四半期|月|週|年)/u, "毎"},
+    # `(月)9時`, and not that of `6月5日(土)9時`.
+    {~r/(?<![\p{L}\p{N}])[(（]([月火水木金土日])[)）](?=\s*(?:午前|午後)?\d{1,2}[時:])/u, "\\1曜日"},
     # `平日の9時` is a weekday at nine.
     {~r/(?<=平日)の(?=(?:午前|午後)?\d{1,2}[時:]|正午)/u, ""},
     # `月曜の昼前`
@@ -944,16 +1044,20 @@ defmodule Reckon.Language.Japanese do
     {~r/曜日? ?\d{1,2}\K[-–—〜～~](?=\d{1,2}(?![\d:時]))/u, "から"},
     # The moon three days old, and no 3rd of a month.
     {~r/三日月/u, "みかづき"},
+    # `月ごとの15日` is each month, and `3か月ごと` says its own.
+    {~r/(?<![\p{L}\p{N}])月(?=ごと)/u, "1か月"},
+    {~r/(?<![\p{L}\p{N}])週(?=ごと)/u, "1週間"},
     # `満月のたびに` is every full moon.
     {~r/(?<phase>満月|新月|夏至|冬至|春分|秋分)のたびに?/u, "\\1ごと"},
     # `月曜定休` is every Monday.
-    {~r/(?<![\p{L}\p{N}])(?:土日|週末)は?(?:定休日?|休業|お?休み)(?=\s*$)/u, "毎週末"},
-    {~r/(?<![\p{L}\p{N}])([月火水木金土日])曜日?は?(?:定休日?|休業|お?休み)(?=\s*$)/u, "毎週\\1曜日"},
+    {~r/(?:(?<![\p{L}\p{N}])|(?<=から|まで))(?:土日|週末)は?(?:定休日?|休業|お?休み)(?=$|[\s、\d])/u, "毎週末"},
+    {~r/(?:(?<![\p{L}\p{N}])|(?<=から|まで))([月火水木金土日])曜日?は?(?:定休日?|休業|お?休み)(?=$|[\s、\d])/u,
+     "毎週\\1曜日"},
     {~r/^\s*\K(?:今)?何時(?:です)?か?(?=\s*[?？]?\s*$)/u, "今"},
     # `90ユーロを2人で`
     {~r/(?<=ユーロ|[円€]|ドル)を(\d{1,2})人で(?=\s*$)/u, "÷\\1"},
     {~r/(?<=\d)、(?=[\d、.]+の(?:合計|平均|最大|最小))/u, "と"},
-    {~r/(?<!\p{L}|\d)月の最終営業日/u, "毎月の最後の営業日"},
+    {~r/(?<![\d一-龠か])月の最終営業日/u, "毎月の最後の営業日"},
     {~r/最終営業日/u, "最後の営業日"},
     {~r/\d年\K(?=イースター|復活祭|クリスマス|元日|元旦|大晦日|ハロウィン|バレンタイン)/u, "の"}
   ])
@@ -1015,7 +1119,7 @@ defmodule Reckon.Language.Japanese do
 
   table(
     :month_day_spans_spans,
-    ~r/^\s*毎月(?<span>(?<first>\d{1,2})日(?:から|[-–—~〜～])(?<last>\d{1,2})日(?:まで)?)(?=[\s。.?!？！]*$)/u
+    ~r/毎月(?<span>(?<first>\d{1,2})日(?:から|[-–—~〜～])(?<last>\d{1,2})日(?:まで)?)/u
   )
 
   # Reckon.Tokenizer.OperatorWords
@@ -1240,6 +1344,8 @@ defmodule Reckon.Language.Japanese do
 
   none(:written_ordinals_suffixes)
   none(:written_ordinals_tens)
+
+  none(:written_ordinals_of_a_date)
   none(:written_ordinals_of_number)
   none(:occasions_plural_ending)
 
@@ -1320,6 +1426,7 @@ defmodule Reckon.Language.Japanese do
     until: ["まで"],
     week: ["週"],
     week_counted: ["週目"],
+    within: ["以内"],
     weekday: ["曜日"],
     weekend: ["週末"],
     what: ["何"],
@@ -1362,8 +1469,6 @@ defmodule Reckon.Language.Japanese do
   table(:year_days_until_after, ~w(まで))
 
   table(:times_of_day_until_after, ~w(まで))
-
-  table(:times_of_day_one_end_after, ~w(まで))
 
   table(:unread_ends, ~w(末 末日))
 
@@ -1434,6 +1539,7 @@ defmodule Reckon.Language.Japanese do
 
   table(:times_there_from, ~w(から より))
 
+  table(:unread_periods_days, ~w(祝日 休日))
   table(:unread_periods_every_day, ["毎日"])
 
   table(:wages_every, %{"週" => "week", "月" => "month"})
@@ -1563,6 +1669,11 @@ defmodule Reckon.Language.Japanese do
   })
 
   table(:asked_units_hours, ["何時", "間"])
+
+  table(
+    :holiday_names_traditions,
+    ~r/^(?:中国|中華|ユダヤ|イスラム|イスラーム|ペルシャ|イラン|ヒンドゥー|タイ|チベット|ベトナム|韓国|エチオピア|正教会|東方正教会|ギリシャ|ロシア|セルビア|ウクライナ|コプト|アルメニア|アメリカ|米国|カナダ|イギリス|英国)$/u
+  )
 
   table(:holiday_names_no_noun, ~r/^(?:\p{Hiragana}.*|[前後何毎今来昨].*)$/u)
 
@@ -1760,6 +1871,21 @@ defmodule Reckon.Language.Japanese do
   none(:kinds_weekday_articles)
 
   none(:left_out_in)
+  none(:ago)
+
+  # Reckon.Tokenizer.ClockDays
+
+  table(:clock_days, %{
+    at: "",
+    amounts: %{},
+    bare?: false,
+    turned: nil,
+    ends: nil,
+    ranges: [],
+    patterns: [
+      ~r/(?<day>(?:(?:今日|明日|昨日|明後日|[月火水木金土日]曜日|\d{1,2}月\d{1,2}日)の?(?:朝|昼|夕方|夜|晩)|今夜|今朝|今晩|明朝|昨夜))(?<hour>\d{1,2})時(?<amount>\d{1,2})分(?<way>前)/u
+    ]
+  })
 
   none(:times_of_day_from_hour)
 
@@ -1805,6 +1931,7 @@ defmodule Reckon.Language.Japanese do
 
   none(:spelled_sign)
 
+  none(:spelled_before_also_words)
   none(:spelled_also_words)
 
   none(:spelled_into)

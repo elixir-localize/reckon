@@ -405,6 +405,12 @@ defmodule Reckon.Tree.Build do
     {:nth, position, {:weekday, weekday}, moment(period)}
   end
 
+  def moment({:period_day, period, {:workday, position, _weekend}}) do
+    {:nth, _first, :day, period} = moment({:period_day, period, 1})
+
+    {:nth, position, :workday, period}
+  end
+
   def moment({:period_day, {{:week, _first_day}, offset}, position}) do
     {:nth, position, :day, {:relative, :week, offset}}
   end
@@ -613,6 +619,12 @@ defmodule Reckon.Tree.Build do
     {:repeat, every, which ++ [through: every_year(last)], bounds}
   end
 
+  def repeat({:in_months, rule, months}, stated) do
+    {:repeat, every, which, bounds} = repeat(rule, stated)
+
+    {:repeat, every, which ++ [months: months], bounds}
+  end
+
   def repeat({:holiday, {event, {:sky, _zone}}, interval, bound}, stated) do
     unit = Atom.to_string(Phases.body_unit(event))
 
@@ -697,7 +709,7 @@ defmodule Reckon.Tree.Build do
   end
 
   defp bound({:during, spans}) do
-    {:during, one_or_more(for {from, to} <- spans, do: {clock(from), clock(to)})}
+    {:during, one_or_more(Enum.map(spans, &hours/1))}
   end
 
   defp bound({:part, parts}) do
@@ -714,6 +726,19 @@ defmodule Reckon.Tree.Build do
 
   defp bound(stated) do
     stated
+  end
+
+  # The golden hour has its two times on each day.
+  defp hours({:sky, _event, _day, _place} = time) do
+    time
+  end
+
+  defp hours({from, to}) do
+    {clock(from), clock(to)}
+  end
+
+  defp clock({:sky, _event, _day, _place} = time) do
+    time
   end
 
   defp clock({hour, minute, second}) do

@@ -50,11 +50,18 @@ defmodule Reckon.Tokenizer.UnreadSums do
   defp in_price(tokens, language) do
     kinds = Enum.map(tokens, & &1.kind)
 
-    if :percentage in kinds and :operator not in kinds do
+    if (:percentage in kinds and :operator not in kinds) or price_of?(tokens) do
       Language.fetch!(:unread_sums_in_price, language)
     else
       []
     end
+  end
+
+  # `1100円の税抜き`, which says no rate.
+  defp price_of?(tokens) do
+    tokens
+    |> Enum.zip(Enum.drop(tokens, 1))
+    |> Enum.any?(fn {price, of} -> price.kind == :money and of.value == :of_reversed end)
   end
 
   # `15 sur 20 en pourcentage` says what is to be made of the two, and so does

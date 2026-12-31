@@ -2,11 +2,13 @@
 
 All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [v0.1.1] — Unreleased
+## [v0.2.0] — 2027-01-01
 
 ### Breaking changes
 
 * `Reckon.calculate/2`, `parse/2` and `evaluate/2` return `{:error, {:unsupported, language}}` for a `:locale` that is not read or not configured, and `{:error, :unknown_locale}` for one that is no locale.
+
+* A percentage or a share is worked out before the sum it is in: `10% of 250 + 5` is 30 and was 25.5, and `20% off $50 + $10` is $50. Write `10% of (250 + 5)` for the other.
 
 ### Added
 
@@ -40,15 +42,73 @@ All notable changes to this project will be documented in this file. This projec
 
 * `every full moon at 8pm`, `full moons in 2027` and `every winter solstice` are repeats, with a `:phase` in the tree.
 
-* `Monday to Friday before noon` and `every Monday after 5pm` are repeats, from midnight until the time or from it until midnight.
+* `every Monday until 6pm`, `every Monday from 5pm` and `Monday to Friday before noon` are repeats, from midnight until the time or from it until midnight.
+
+* `every morning before 9am` is from where the morning begins, and `every Monday before 9am and after 5pm` is both ends of the day. `tomorrow after 5pm` and `the 13th after 9am` are hours of one day.
+
+* `every full moon in June`, `every full moon and new moon`, `how many full moons in 2028` and `last full moon of 2028` are read in every language, `:phases_between` in the tree.
+
+* `every Monday at sunset in Tokyo`, `golden hour in Rome every Saturday` and `sunset in Tokyo every full moon` have the time of each day, `at: {:sky, :sunset, nil, place}` in the tree.
+
+* `9am on Mondays`, `9am daily` and `9am Monday to Friday` are repeats, with the time before the days.
+
+* `every weekday 9-5` and `every evening 7-9` have their hours, and so do `every Monday 9 to 5 for 3 weeks`, `until June` and `except in August`.
 
 * `closed Mondays`, `montags geschlossen` and `team meeting weekdays at 9am` are repeats.
 
+* `Tue and Thu 9-5`, `every Mon at 9am`, `Mo, Mi, Fr 9-17 Uhr` and `June 5 9 to 5` are read, with short names of days and months and hours beside any day.
+
+* `7 tonight`, `ocho esta noche`, `8h ce soir` and `sept heures et demie demain` are hours of that day, and `lunch 12-1` is an hour.
+
+* `7:30 to 9 in the evening`, `between 9 and 10pm`, `2pm for 90 minutes` and `dreiviertel acht` are read.
+
+* `every Monday except the first two`, `every Monday in Q2 last year` and `Monday to Friday until June 5` are repeats, with where they begin and end before or after the days.
+
+* `500 mg twice a day`, `60k a year per month`, `yearly cost of $9.99/month` and `300 rpm * 2 min` are read.
+
+* `one thousand, two hundred`, `the twenty-first of June` and `every month on the fifteenth` are read in words.
+
+* `20 usd`, `5 gb` and `5 KG` are read in small letters or capitals, and `LA`, `NYC`, `SF` and `DC` are cities.
+
+* Words before and after a phrase are remarks, `$50 Mother's Day flowers` and `sunset in Berlin, with Tom`, as are several spaces and the marks at the end of a sentence.
+
+* `weekend 9-17`, `every day except the weekend` and `16:30 Di` are read, and lists of days share their hours.
+
+* `Friday 3 weeks ago`, `June 5th & 6th`, `5th to 7th of June` and `Christmas minus 3 days` are read in every language.
+
+* `half past seven on Friday`, `Friday from nine to half past five` and `halb 8 morgen Abend` are read, a time in words beside any day and at either end of a range.
+
+* `9:00-12:30 + 13:00-17:00` and `2 hours + 9am to 5pm` add the hours between two times, in every language.
+
+### Changed
+
+* A bare hour from 1 to 6 of a day is after noon in English: `tomorrow at 5` and `every Monday after 5` are 5:00 PM. `05:00`, `5am` and `tomorrow morning at 5` are in the morning.
+
+* `9am - 5pm` is the nearer way round between two times, and `finish - start` by names is the later less the earlier.
+
 ### Fixed
+
+* `du 3 au 5`, `June to September` and `Q1 to Q3` were refused on the days that fall between their ends. `from the 3rd to the 5th` is read as well.
+
+* `$80 plus 20% tip divided by 4` divided the tip and not the bill, and `15% of $240 + $10 a day for 5 days` was compound interest.
+
+* `Monday 2 days ago`, `Friday in March`, `the two Tuesdays of March` and `20 pages a day for 300 pages` dropped a day or a count. All are refused.
+
+* `à rendre dans 5 jours`, `a entregar en 5 días` and `da pagare entro 5 giorni` were a length, and are the day it is due.
+
+* `à 15h cet après-midi` was in the time zone CET, `9am met Tom` in MET and `alle 9 mia` in Miami. A word in small letters that is no zone in its language is none.
+
+* `2 pills twice a day` was 2 per day and is 4, and `the twenty first of June` was June 1.
+
+* `1100円の税抜き` was the price with its tax, and is refused where no rate is given.
+
+* `every weekday 9-5` lost its hours, and `every Monday 9 to 5 for 3 weeks` was the 9th of a month.
+
+* `every Monday at 3 sites` was 3:00 AM, and `the weekend at 9am` and `full moon and Christmas` were one day. All are refused.
 
 * `every full moon at 8pm` was 8:00 PM, and `every Monday at noon 1 time` lost its hour.
 
-* `every Monday before 9` was every Monday with no hour, and `毎週月曜日17時以後` was at 17:00. `明日19時以降`, which was 19:00, is refused.
+* `every Monday before 9` was every Monday with no hour, and `毎週月曜日17時以後` was at 17:00. `明日19時以降`, which was 19:00, is from then until midnight.
 
 * `every day at twenty one thirty` lost its time, and `ogni giorno alle ventuno e trenta` was 21:00. An hour after noon in words now has its minutes in every language.
 
@@ -60,9 +120,9 @@ All notable changes to this project will be documented in this file. This projec
 
 * `9:30 to 5:30` was 20 hours, where `9 to 5` is 8. Where hours have AM and PM, the later of two is in the afternoon unless one of them says otherwise.
 
-* `every Monday at 9am except the first two` was 9:00 AM, and is refused.
+* `every Monday at 9am except the first two` was 9:00 AM, and leaves out the first two of each month.
 
-* `chaque lundi sauf les 2 premiers` left out the second of each month, and `how many Fridays at 9am` was 9:00 AM. Both are refused.
+* `chaque lundi sauf les 2 premiers` left out only the second of each month, and `how many Fridays at 9am` was 9:00 AM, and is refused.
 
 * `not at 9am` was 9:00 AM, and `full moon at 9am` as well. Both are refused, as `days since the last sunset` is.
 

@@ -708,6 +708,26 @@ A height or a length in feet and inches.
 {:convert, {:quantity, 5.25, "foot"}, {:unit, "centimeter"}}
 ```
 
+### `money_by_code_in_small_letters`
+
+An amount by the code of its currency, however it is written.
+
+* **English** — `20 (EUR|eur)`.
+
+* **German** — `20 (EUR|eur)`.
+
+* **French** — `20 (EUR|eur)`.
+
+* **Spanish** — `20 (EUR|eur)`.
+
+* **Italian** — `20 (EUR|eur)`.
+
+* **Japanese** — `20 (EUR|eur)`.
+
+```elixir
+{:money, :EUR, 20}
+```
+
 ### `money_in_currency`
 
 An amount of money in another currency, which needs a rate of exchange.
@@ -1363,6 +1383,26 @@ How many times in each week.
 
 ```elixir
 {:div, {:number, 3}, {:unit, "week"}}
+```
+
+### `amount_times_a_day`
+
+An amount that is taken some times in each day.
+
+* **English** — `500 mg (twice|2 times|two times) a day`; `500 mg twice daily`.
+
+* **German** — `500 mg (zweimal|2 Mal) am Tag`; `500 mg zweimal täglich`.
+
+* **French** — `500 mg (deux|2) fois par jour`.
+
+* **Spanish** — `500 mg (dos|2) veces al día`.
+
+* **Italian** — `500 mg (due|2) volte al giorno`.
+
+* **Japanese** — `500mgを1日2回`; `500mgを毎日2回`.
+
+```elixir
+{:div, {:mul, {:quantity, 500, "milligram"}, {:number, 2}}, {:unit, "day"}}
 ```
 
 ### `shared_by_people`
@@ -2541,6 +2581,64 @@ A quarter of a year.
 
 ```elixir
 {:quarter, {:slot, :year}, {:slot, :quarter}}
+```
+
+### `quarter_of_near_year`
+
+A quarter of this year, the last or the next, whether it is over or not.
+
+* `{quarter}` is a `position`: `[1, 2, 3, 4]`.
+
+* `{offset}` is a `choice`: `[-1, 0, 1]`.
+
+* **English** — where `offset` is `-1`, `[the] {quarter} quarter of last year`, `Q{quarter.number} last year`; where `offset` is `0`, `[the] {quarter} quarter of (the|this) year`, `Q{quarter.number} of this year`; where `offset` is `1`, `[the] {quarter} quarter of next year`, `Q{quarter.number} of next year`.
+
+* **German** — where `offset` is `-1`, `{quarter.es} Quartal letzten Jahres`; where `offset` is `0`, `{quarter.es} Quartal (des|dieses) Jahres`; where `offset` is `1`, `{quarter.es} Quartal nächsten Jahres`.
+
+* **French** — where `offset` is `-1`, `{quarter.m} trimestre de l'année dernière`; where `offset` is `0`, `{quarter.m} trimestre de (l'|cette )année`; where `offset` is `1`, `{quarter.m} trimestre de l'année prochaine`.
+
+* **Spanish** — where `offset` is `-1`, `{quarter.m} trimestre del año pasado`; where `offset` is `0`, `{quarter.m} trimestre (del|de este) año`; where `offset` is `1`, `{quarter.m} trimestre del próximo año`.
+
+* **Italian** — where `offset` is `-1`, `{quarter.m} trimestre dell'anno scorso`; where `offset` is `0`, `{quarter.m} trimestre (dell'|di quest')anno`; where `offset` is `1`, `{quarter.m} trimestre dell'anno prossimo`.
+
+* **Japanese** — where `offset` is `-1`, `去年の第{quarter.number}四半期`; where `offset` is `0`, `今年の第{quarter.number}四半期`; where `offset` is `1`, `来年の第{quarter.number}四半期`.
+
+```elixir
+{:quarter, {:relative, {:slot, :offset}}, {:slot, :quarter}}
+```
+
+### `workday_of_period`
+
+A working day by its place in a year, a quarter or a week, which is one day.
+
+* `{position}` is a `position`: `[1, 2, -1]`.
+
+* `{period}` is a `choice`: `[:year, :this_year, :this_quarter, :next_week]`.
+
+* **English** — where `period` is `:year`, `[the] {position} working day (of|in) 2027`; where `period` is `:this_year`, `[the] {position} working day of (the|this) year`; where `period` is `:this_quarter`, `[the] {position} working day of (the|this) quarter`; where `period` is `:next_week`, `[the] {position} working day of next week`.
+
+* **German** — where `period` is `:year`, `[der] {position.er} (Arbeitstag|Werktag) im Jahr 2027`; where `period` is `:this_year`, `{position.er} Arbeitstag (des|dieses) Jahres`; where `period` is `:this_quarter`, `{position.er} Arbeitstag (des|dieses) Quartals`; where `period` is `:next_week`, `{position.er} Arbeitstag nächster Woche`.
+
+* **French** — where `period` is `:year`, `[le] {position.m} jour ouvrable de 2027`; where `period` is `:this_year`, `[le] {position.m} jour ouvrable de (l'|cette )année`; where `period` is `:this_quarter`, `[le] {position.m} jour ouvrable (du|de ce) trimestre`; where `period` is `:next_week`, `[le] {position.m} jour ouvrable de la semaine prochaine`.
+
+* **Spanish** — where `period` is `:year`, `[el] {position.m} día laborable de 2027`; where `period` is `:this_year`, `[el] {position.m} día laborable (del|de este) año`; where `period` is `:this_quarter`, `[el] {position.m} día laborable (del|de este) trimestre`; where `period` is `:next_week`, `[el] {position.m} día laborable de la próxima semana`.
+
+* **Italian** — where `period` is `:year`, `[il] {position.m} giorno lavorativo del 2027`; where `period` is `:this_year`, `{position.m} giorno lavorativo (dell'|di quest')anno`; where `period` is `:this_quarter`, `{position.m} giorno lavorativo (del|di questo) trimestre`; where `period` is `:next_week`, `{position.m} giorno lavorativo della prossima settimana`.
+
+* **Japanese** — where `period` is `:year` and `position` is `1`, `2027年の最初の営業日`; where `period` is `:year` and `position` is `2`, `2027年の第2営業日`; where `period` is `:year` and `position` is `-1`, `2027年の最終営業日`; where `period` is `:this_year` and `position` is `1`, `今年の最初の営業日`; where `period` is `:this_year` and `position` is `2`, `今年の第2営業日`; where `period` is `:this_year` and `position` is `-1`, `今年の最後の営業日`; where `period` is `:this_quarter` and `position` is `1`, `今四半期の最初の営業日`; where `period` is `:this_quarter` and `position` is `2`, `今四半期の第2営業日`; where `period` is `:this_quarter` and `position` is `-1`, `今四半期の最後の営業日`; where `period` is `:next_week` and `position` is `1`, `来週の最初の営業日`; where `period` is `:next_week` and `position` is `2`, `来週の第2営業日`; where `period` is `:next_week` and `position` is `-1`, `来週の最後の営業日`.
+
+```elixir
+# where period is :year
+{:nth, {:slot, :position}, :workday, {:year, 2027}}
+
+# where period is :this_year
+{:nth, {:slot, :position}, :workday, {:relative, :year, 0}}
+
+# where period is :this_quarter
+{:nth, {:slot, :position}, :workday, {:relative, :quarter, 0}}
+
+# where period is :next_week
+{:nth, {:slot, :position}, :workday, {:relative, :week, 1}}
 ```
 
 ### `weekday_of_period`
@@ -8792,6 +8890,149 @@ The days of a week from midnight to a time, which come round every week.
  [during: {{:time, 0, 0, 0}, {:time, 12, 0, 0}}]}
 ```
 
+### `until_six_each_week`
+
+A day of every week from its beginning until a time.
+
+* **English** — `every Monday until 6pm`.
+
+* **German** — `jeden Montag bis 18 Uhr`.
+
+* **French** — `chaque lundi jusqu'à 18h`.
+
+* **Spanish** — `cada lunes hasta las 18:00`.
+
+* **Italian** — `ogni lunedì fino alle 18:00`.
+
+* **Japanese** — `毎週月曜日18時まで`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [during: {{:time, 0, 0, 0}, {:time, 18, 0, 0}}]}
+```
+
+### `from_nine_each_week`
+
+A day of every week from a time until its end.
+
+* **English** — `every Monday from 9am`; `every Monday after 9am`.
+
+* **German** — `jeden Montag ab 9 Uhr`.
+
+* **French** — `chaque lundi à partir de 9h`.
+
+* **Spanish** — `cada lunes a partir de las 9:00`.
+
+* **Italian** — `ogni lunedì a partire dalle 9:00`.
+
+* **Japanese** — `毎週月曜日9時から`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [during: {{:time, 9, 0, 0}, {:time, 0, 0, 0}}]}
+```
+
+### `both_ends_of_a_day`
+
+A day of every week but for the hours between two times.
+
+* **English** — `every Monday before 9am and after 5pm`.
+
+* **German** — `jeden Montag vor 9 Uhr und nach 17 Uhr`.
+
+* **French** — `chaque lundi avant 9h et après 17h`.
+
+* **Spanish** — `cada lunes antes de las 9:00 y después de las 17:00`.
+
+* **Italian** — `ogni lunedì prima delle 9:00 e dopo le 17:00`.
+
+* **Japanese** — `毎週月曜日9時前と17時以降`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]],
+ [during: [{{:time, 0, 0, 0}, {:time, 9, 0, 0}}, {{:time, 17, 0, 0}, {:time, 0, 0, 0}}]]}
+```
+
+### `five_is_after_noon`
+
+A bare hour of a day, which is after noon where hours are said with AM and PM.
+
+* **English** — `every Monday after 5`.
+
+* **German** — not said: a clock of 24 hours has five in the morning.
+
+* **French** — not said: a clock of 24 hours has five in the morning.
+
+* **Spanish** — not said: a clock of 24 hours has five in the morning.
+
+* **Italian** — not said: a clock of 24 hours has five in the morning.
+
+* **Japanese** — not said: a clock of 24 hours has five in the morning.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [during: {{:time, 17, 0, 0}, {:time, 0, 0, 0}}]}
+```
+
+### `workdays_with_a_dash`
+
+The hours of every working day as two numbers with a dash.
+
+* **English** — `every (weekday|workday) 9-5`.
+
+* **German** — `jeden Werktag 9-17`.
+
+* **French** — `chaque jour ouvrable 9-17`.
+
+* **Spanish** — `cada día laborable 9-17`.
+
+* **Italian** — `ogni giorno feriale 9-17`.
+
+* **Japanese** — not said: writes the hour, as in 9時から17時.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]],
+ [during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+```
+
+### `hours_and_a_length`
+
+The hours of a day of every week as two numbers, for so many weeks.
+
+* **English** — `every Monday 9 to 5 for 3 weeks`.
+
+* **German** — `jeden Montag [von ]9 bis 17 für 3 Wochen`.
+
+* **French** — `chaque lundi de 9 à 17 pendant 3 semaines`.
+
+* **Spanish** — `cada lunes de 9 a 17 durante 3 semanas`.
+
+* **Italian** — `ogni lunedì dalle 9 alle 17 per 3 settimane`.
+
+* **Japanese** — `毎週月曜日9時から17時3週間`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]],
+ [for: {3, "week"}, during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+```
+
+### `time_before_the_days`
+
+A time that is said before the days it is on.
+
+* **English** — `9am on Mondays`.
+
+* **German** — `9 Uhr montags`.
+
+* **French** — `9h tous les lundis`.
+
+* **Spanish** — `a las 9 los lunes`.
+
+* **Italian** — `alle 9 ogni lunedì`.
+
+* **Japanese** — not said: has the days first.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [at: {:time, 9, 0, 0}]}
+```
+
 ### `every_weekday_before`
 
 A weekday of every week from midnight to a time.
@@ -9686,6 +9927,26 @@ A weekday of every week without two places of each month.
 {:repeat, {1, "week"}, [weekdays: [nil: 1]], [except: [{:weekday, 1, 1}, {:weekday, 3, 1}]]}
 ```
 
+### `every_weekday_but_the_first_two`
+
+A weekday of every week without the first two of each month.
+
+* **English** — `every Monday except the first (two|2)`.
+
+* **German** — `jeden Montag außer den ersten zwei`.
+
+* **French** — `chaque lundi sauf les deux premiers`.
+
+* **Spanish** — `cada lunes excepto los dos primeros`.
+
+* **Italian** — `ogni lunedì tranne i primi due`.
+
+* **Japanese** — `最初の2回を除く毎週月曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [except: [{:weekday, 1, 1}, {:weekday, 2, 1}]]}
+```
+
 ### `bounded_weekday_but_a_place`
 
 A weekday until a date without the first or the last of them all.
@@ -9894,6 +10155,249 @@ A day of every year without the years from one to another.
  [except: [{:through, {:year, 2028}, {:year, 2030}}]]}
 ```
 
+## Repeat_ends
+
+Meetings and working weeks that come round, and where they begin or end, said first or last.
+
+### `workweek_until`
+
+The days from one weekday to another in every week, until a date.
+
+* `{date}` is a `date`: `[{2028, 12, 15}]`.
+
+* **English** — `Monday to Friday until {date.main}`.
+
+* **German** — `[von ]Montag bis Freitag bis [zum ]{date.main}`.
+
+* **French** — `du lundi au vendredi jusqu'au {date.main}`.
+
+* **Spanish** — `de lunes a viernes hasta el {date.main}`.
+
+* **Italian** — `dal lunedì al venerdì fino {date.al}`.
+
+* **Japanese** — `{date.main}まで月曜日から金曜日`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]],
+ [until: ~D[2028-12-15]]}
+```
+
+### `workweek_with_hours_until`
+
+The hours of the days from one weekday to another in every week, until a date.
+
+* `{date}` is a `date`: `[{2028, 12, 15}]`.
+
+* **English** — `until {date.main}, Monday to Friday 9 to 5`.
+
+* **German** — `bis [zum ]{date.main}, Montag bis Freitag [von ]9 bis 17 Uhr`.
+
+* **French** — `jusqu'au {date.main}, du lundi au vendredi de 9h à 17h`.
+
+* **Spanish** — `hasta el {date.main}, de lunes a viernes de 9:00 a 17:00`.
+
+* **Italian** — `fino {date.al}, dal lunedì al venerdì dalle 9 alle 17`.
+
+* **Japanese** — `{date.main}まで月曜日から金曜日9時から17時`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5]],
+ [until: ~D[2028-12-15], during: {{:time, 9, 0, 0}, {:time, 17, 0, 0}}]}
+```
+
+### `closed_until`
+
+A weekday of every week that something is closed on, until a date said first.
+
+* `{date}` is a `date`: `[{2028, 12, 15}]`.
+
+* **English** — `until {date.main}, closed Mondays`.
+
+* **German** — `bis [zum ]{date.main}, montags geschlossen`.
+
+* **French** — `jusqu'au {date.main}, fermé le lundi`.
+
+* **Spanish** — `hasta el {date.main}, cerrado los lunes`.
+
+* **Italian** — `fino {date.al}, chiuso il lunedì`.
+
+* **Japanese** — `{date.main}まで月曜定休`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [until: ~D[2028-12-15]]}
+```
+
+### `closed_from`
+
+A weekday of every week that something is closed on, from a date said first.
+
+* `{date}` is a `date`: `[{2028, 12, 15}]`.
+
+* **English** — `from {date.main}, closed Mondays`.
+
+* **German** — `ab [dem ]{date.main}, montags geschlossen`.
+
+* **French** — `à partir du {date.main}, fermé le lundi`.
+
+* **Spanish** — `(desde el|a partir del) {date.main}, cerrado los lunes`.
+
+* **Italian** — `{date.dal}, chiuso il lunedì`.
+
+* **Japanese** — `{date.main}から月曜定休`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]], [from: ~D[2028-12-15]]}
+```
+
+### `weekly_meeting`
+
+A weekday of every week that a meeting is on.
+
+* `{day}` is a `weekday`: `[1, 4]`.
+
+* **English** — `weekly meeting on {day}`.
+
+* **German** — `wöchentliche Besprechung am {day}`.
+
+* **French** — `réunion hebdomadaire le {day}`.
+
+* **Spanish** — `reunión semanal el {day}`.
+
+* **Italian** — `riunione settimanale il {day}`.
+
+* **Japanese** — `毎週{day}の会議`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]], []}
+```
+
+### `weekly_meeting_at_a_time`
+
+A time of a weekday of every week that a meeting is at.
+
+* `{day}` is a `weekday`: `[1, 4]`.
+
+* **English** — `weekly meeting on {day} at 9am`.
+
+* **German** — `wöchentliche Besprechung am {day} um 9 Uhr`.
+
+* **French** — `réunion hebdomadaire le {day} à 9h`.
+
+* **Spanish** — `reunión semanal el {day} a las 9:00`.
+
+* **Italian** — `riunione settimanale il {day} alle 9`.
+
+* **Japanese** — `毎週{day}9時の会議`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: {:slot, :day}]], [at: {:time, 9, 0, 0}]}
+```
+
+### `monthly_meeting_until`
+
+The last of a weekday in every month that a meeting is on, until a date.
+
+* `{date}` is a `date`: `[{2028, 12, 15}]`.
+
+* **English** — `monthly meeting on the last Friday until {date.main}`.
+
+* **German** — `monatliches Treffen am letzten Freitag bis [zum ]{date.main}`.
+
+* **French** — `réunion mensuelle le dernier vendredi jusqu'au {date.main}`.
+
+* **Spanish** — `reunión mensual el último viernes hasta el {date.main}`.
+
+* **Italian** — `riunione mensile l'ultimo venerdì fino {date.al}`.
+
+* **Japanese** — `{date.main}まで毎月最終金曜日の会議`.
+
+```elixir
+{:repeat, {1, "month"}, [weekdays: [{-1, 5}]], [until: ~D[2028-12-15]]}
+```
+
+### `two_days_of_every_month_at`
+
+A time on two days of every month.
+
+* **English** — `every month on the 5th and [the ]10th at 9am`.
+
+* **German** — `jeden Monat am 5. und [am ]10. um 9 Uhr`.
+
+* **French** — `chaque mois le 5 et le 10 à 9h`.
+
+* **Spanish** — `cada mes el 5 y el 10 a las 9:00`.
+
+* **Italian** — `ogni mese il 5 e il 10 alle 9`.
+
+* **Japanese** — `毎月5日と10日の9時`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [5, 10]], [at: {:time, 9, 0, 0}]}
+```
+
+### `days_of_every_month_at`
+
+A time on each of the days from one to another in every month.
+
+* **English** — `every month from the 5th to the 10th at 9am`.
+
+* **German** — `jeden Monat vom 5. bis [zum ]10. um 9 Uhr`.
+
+* **French** — `chaque mois du 5 au 10 à 9h`.
+
+* **Spanish** — `cada mes del 5 al 10 a las 9:00`.
+
+* **Italian** — `ogni mese dal 5 al 10 alle 9`.
+
+* **Japanese** — `毎月5日から10日まで9時`.
+
+```elixir
+{:repeat, {1, "month"}, [days: [5, 6, 7, 8, 9, 10]], [at: {:time, 9, 0, 0}]}
+```
+
+### `last_working_day_so_many_times`
+
+The last working day of so many months.
+
+* **English** — `last working day of the month 3 times`.
+
+* **German** — `letzter Arbeitstag des Monats 3 Mal`.
+
+* **French** — `dernier jour ouvré du mois 3 fois`.
+
+* **Spanish** — `último día laborable del mes 3 veces`.
+
+* **Italian** — `ultimo giorno lavorativo del mese 3 volte`.
+
+* **Japanese** — `月の最終営業日を3回`.
+
+```elixir
+{:repeat, {1, "month"}, [weekdays: [nil: 1, nil: 2, nil: 3, nil: 4, nil: 5], position: [-1]],
+ [times: 3]}
+```
+
+### `evening_hours_until`
+
+The hours of every evening until a date.
+
+* `{date}` is a `date`: `[{2028, 12, 15}]`.
+
+* **English** — `every evening 7-9 until {date.main}`.
+
+* **German** — `jeden Abend 19-21 Uhr bis [zum ]{date.main}`.
+
+* **French** — `tous les soirs de 19h à 21h jusqu'au {date.main}`.
+
+* **Spanish** — `cada noche de 19:00 a 21:00 hasta el {date.main}`.
+
+* **Italian** — `ogni sera dalle 19 alle 21 fino {date.al}`.
+
+* **Japanese** — `{date.main}まで毎晩19時から21時`.
+
+```elixir
+{:repeat, {1, "day"}, [], [until: ~D[2028-12-15], during: {{:time, 19, 0, 0}, {:time, 21, 0, 0}}]}
+```
+
 ## Moments
 
 A time on a day beside another, and the hours from one.
@@ -9979,6 +10483,26 @@ The hours from a time on a day, answered with both ends.
 
 ```elixir
 {:lasting, {:at, {:weekday, :coming, 1}, {:time, 9, 0, 0}}, {:quantity, 2, "hour"}}
+```
+
+### `hours_from_a_time`
+
+The hours or minutes from a time today, answered with both ends.
+
+* **English** — `[meeting at |from ]2pm for 90 minutes`.
+
+* **German** — `[Besprechung um |ab ]14 Uhr für 90 Minuten`.
+
+* **French** — `[réunion à |à |à partir de ]14h pendant 90 minutes`.
+
+* **Spanish** — `(reunión a|a|desde) las 14:00 durante 90 minutos`.
+
+* **Italian** — `[riunione ](alle|dalle) 14 per 90 minuti`.
+
+* **Japanese** — `[会議 ]14時から90分[間]`.
+
+```elixir
+{:lasting, {:at, {:relative, :day, 0}, {:time, 14, 0, 0}}, {:quantity, 90, "minute"}}
 ```
 
 ### `moment_to_moment`
@@ -10642,6 +11166,26 @@ Midnight at the end of today, said beside its evening.
 
 ```elixir
 {:at, {:relative, :day, 0}, {:time, 24, 0, 0}}
+```
+
+### `hour_alone_this_afternoon`
+
+An hour of this afternoon with nothing before it.
+
+* **English** — `(3|three) this afternoon`; `3pm this afternoon`.
+
+* **German** — `(3|drei) heute Nachmittag`; `(um |)15 Uhr heute Nachmittag`.
+
+* **French** — `(à |)3h cet après-midi`; `(à |)15h cet après-midi`; `trois heures cet après-midi`.
+
+* **Spanish** — `(3|tres) esta tarde`; `(a |)las tres esta tarde`.
+
+* **Italian** — `(3|tre) questo pomeriggio`; `alle 15 questo pomeriggio`.
+
+* **Japanese** — `今日の午後3時`.
+
+```elixir
+{:at, {:relative, :day, 0}, {:time, 15, 0, 0}}
 ```
 
 ### `hour_tonight`
@@ -14538,6 +15082,26 @@ How long a transfer takes at a speed in bits.
 {:div, {:quantity, 8, "gigabyte"}, {:quantity, 100, "megabit-per-second"}}
 ```
 
+### `bytes_in_small_letters`
+
+A size of data in another unit, whose letters are small.
+
+* **English** — `500 (kB|kb) in (MB|mb)`.
+
+* **German** — `500 (kB|kb) in (MB|mb)`.
+
+* **French** — `500 (Ko|ko) en (Mo|mo)`.
+
+* **Spanish** — `500 (kB|kb) en (MB|mb)`.
+
+* **Italian** — `500 (kB|kb) in (MB|mb)`.
+
+* **Japanese** — `500(kB|kb)を(MB|mb)で`.
+
+```elixir
+{:convert, {:quantity, 500, "kilobyte"}, {:unit, "megabyte"}}
+```
+
 ### `time_to_transfer_in_bytes`
 
 How long a transfer takes at a speed in bytes.
@@ -16349,6 +16913,149 @@ The days of a year that the moon is full on.
 {:repeat, {1, "month"}, [phase: :full_moon], [from: ~D[2028-01-01], until: ~D[2028-12-31]]}
 ```
 
+### `full_moons_of_a_month`
+
+The days of one month of every year that the moon is full on.
+
+* **English** — `every full moon in June`; `full moons in June`.
+
+* **German** — `(jeden|jeder) Vollmond im Juni`.
+
+* **French** — `chaque pleine lune (de|en) juin`.
+
+* **Spanish** — `cada luna llena de junio`.
+
+* **Italian** — `ogni luna piena di giugno`.
+
+* **Japanese** — `毎年6月の満月`.
+
+```elixir
+{:repeat, {1, "month"}, [phase: :full_moon, months: [6]], []}
+```
+
+### `two_phases`
+
+The days of two phases of the moon, whenever they are.
+
+* **English** — `every full moon and new moon`.
+
+* **German** — `jeden Vollmond und Neumond`.
+
+* **French** — `chaque pleine lune et nouvelle lune`.
+
+* **Spanish** — `cada luna llena y luna nueva`.
+
+* **Italian** — `ogni luna piena e luna nuova`.
+
+* **Japanese** — `満月と新月ごと`; `毎月の満月と新月`.
+
+```elixir
+{:repeat, {1, "month"}, [any: [[phase: :full_moon], [phase: :new_moon]]], []}
+```
+
+### `every_monday_at_sunset`
+
+A day of every week at the time that the sun sets on it in a place.
+
+* **English** — `every Monday at sunset in Tokyo`; `sunset every Monday in Tokyo`; `sunset on Mondays in Tokyo`.
+
+* **German** — `jeden Montag bei Sonnenuntergang in Tokio`.
+
+* **French** — `chaque lundi au coucher du soleil à Tokyo`.
+
+* **Spanish** — `cada lunes al atardecer en Tokio`.
+
+* **Italian** — `ogni lunedì al tramonto a Tokyo`.
+
+* **Japanese** — `毎週月曜日の東京の日の入り`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 1]],
+ [at: {:sky, :sunset, nil, "Asia/Tokyo"}, zone: "Asia/Tokyo"]}
+```
+
+### `golden_hour_every_saturday`
+
+The hours of low sun on a day of every week.
+
+* **English** — `golden hour in Tokyo every Saturday`.
+
+* **German** — `goldene Stunde in Tokio jeden Samstag`.
+
+* **French** — `heure dorée à Tokyo chaque samedi`.
+
+* **Spanish** — `hora dorada en Tokio cada sábado`.
+
+* **Italian** — `ora dorata a Tokyo ogni sabato`.
+
+* **Japanese** — `毎週土曜日の東京のゴールデンアワー`.
+
+```elixir
+{:repeat, {1, "week"}, [weekdays: [nil: 6]],
+ [during: {:sky, :golden_hour, nil, "Asia/Tokyo"}, zone: "Asia/Tokyo"]}
+```
+
+### `sunset_every_full_moon`
+
+When the sun sets in a place on the day of every full moon.
+
+* **English** — `sunset in Tokyo every full moon`.
+
+* **German** — `Sonnenuntergang in Tokio bei jedem Vollmond`.
+
+* **French** — `coucher du soleil à Tokyo chaque pleine lune`.
+
+* **Spanish** — `puesta de sol en Tokio cada luna llena`.
+
+* **Italian** — `tramonto a Tokyo ogni luna piena`.
+
+* **Japanese** — `満月ごとの東京の日の入り`.
+
+```elixir
+{:repeat, {1, "month"}, [phase: :full_moon],
+ [at: {:sky, :sunset, nil, "Asia/Tokyo"}, zone: "Asia/Tokyo"]}
+```
+
+### `how_many_full_moons`
+
+How many full moons a year has.
+
+* **English** — `how many full moons in 2028`.
+
+* **German** — `wie viele Vollmonde [im Jahr ]2028`.
+
+* **French** — `combien de pleines lunes en 2028`.
+
+* **Spanish** — `cuántas lunas llenas en 2028`.
+
+* **Italian** — `quante lune piene nel 2028`.
+
+* **Japanese** — `2028年の満月は何回`.
+
+```elixir
+{:phases_between, :full_moon, {:year, 2028}, {:year, 2028}}
+```
+
+### `last_full_moon_of_year`
+
+The last time in a year that the moon is full.
+
+* **English** — `last full moon (of|in) 2028`.
+
+* **German** — `letzter Vollmond [des Jahres ]2028`.
+
+* **French** — `dernière pleine lune de 2028`.
+
+* **Spanish** — `última luna llena de 2028`.
+
+* **Italian** — `ultima luna piena del 2028`.
+
+* **Japanese** — `2028年の最後の満月`.
+
+```elixir
+{:sky, :last_full_moon, {:year, 2028}, nil}
+```
+
 ### `every_solstice`
 
 The day of a solstice in every year.
@@ -17298,41 +18005,21 @@ What comes round within a day, on some days alone.
 :refused
 ```
 
-### `days_with_one_end`
+### `month_until_a_number`
 
-Days that come round until a time, with no beginning.
+Every month until a number, which is a day of it or an hour.
 
-* **English** — `every Monday until 6pm`.
+* **English** — `every month until 6`.
 
-* **German** — `jeden Montag bis 18 Uhr`.
+* **German** — not said: writes the sixth as `6.`, which ends a sentence as well.
 
-* **French** — `chaque lundi jusqu'à 18h`.
+* **French** — `chaque mois jusqu'à 6`.
 
-* **Spanish** — `cada lunes hasta las 18:00`.
+* **Spanish** — `cada mes hasta 6`.
 
-* **Italian** — `ogni lunedì fino alle 18:00`.
+* **Italian** — `ogni mese fino a 6`.
 
-* **Japanese** — `毎週月曜日18時まで`.
-
-```elixir
-:refused
-```
-
-### `several_places_left_out`
-
-So many of the first of a repeat left out, which names no place.
-
-* **English** — `every Monday except the first (two|2)`.
-
-* **German** — `jeden Montag außer den ersten zwei`.
-
-* **French** — `chaque lundi sauf les deux premiers`.
-
-* **Spanish** — `cada lunes excepto los dos primeros`.
-
-* **Italian** — `ogni lunedì tranne i primi due`.
-
-* **Japanese** — `最初の2回を除く毎週月曜日`.
+* **Japanese** — not said: counts it as a day or an hour.
 
 ```elixir
 :refused

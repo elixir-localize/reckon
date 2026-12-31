@@ -33,8 +33,8 @@ defmodule Reckon.Temporal.Workdays do
   """
 
   alias Almanac.Units
-  alias Reckon.{Lexicon, Locales, Said, Temporal, Token}
-  alias Reckon.Temporal.Recurrence.Habits
+  alias Reckon.{Language, Lexicon, Locales, Said, Temporal, Token}
+  alias Reckon.Temporal.Recurrence.{DayParts, Habits}
   alias Reckon.Temporal.{Relative, Within}
   alias Reckon.Tokenizer.PartsOfDay
   alias Reckon.Tree.Build
@@ -86,6 +86,15 @@ defmodule Reckon.Temporal.Workdays do
     end
   end
 
+  @doc false
+  # Whether a working day is named by its place in a period: `last working day of June`.
+  @spec placed?([Token.t()], Locales.tag()) :: boolean()
+  def placed?(tokens, locale) do
+    words = Enum.map(tokens, &String.downcase(&1.source))
+
+    mentions_workdays?(words, locale) and positioned?(words, locale)
+  end
+
   defp day_of_week?(words, dates, tokens, locale) do
     Lexicon.day_of_week?(words, locale) and match?([_ | _], dates) and not counts?(tokens)
   end
@@ -111,7 +120,8 @@ defmodule Reckon.Temporal.Workdays do
 
       # `last working day of June` is a day at a position in June, and
       # `first working day after June 1` is one counted from it.
-      positioned?(words, locale) and not directed?(words, locale) ->
+      positioned?(words, locale) and
+          (of_a_period?(tokens) or not directed?(without_part(tokens, locale), locale)) ->
         :error
 
       # `30 minutes working from June 1` counts no days.
@@ -187,6 +197,32 @@ defmodule Reckon.Temporal.Workdays do
     end)
   end
 
+  # `last working day of the month until December 24`, `last working day of June until then`
+  defp of_a_period?(tokens) do
+    Enum.any?(tokens, &(&1.kind == :unit and &1.value in ["month", "quarter", "year"])) or
+      tokens
+      |> Enum.zip(Enum.drop(tokens, 1))
+      |> Enum.any?(fn {link, month} ->
+        (link.value == :of or link.said in [:of, :in]) and month?(month.value)
+      end)
+  end
+
+  defp month?(%{month: _month} = fields) do
+    not is_map_key(fields, :day)
+  end
+
+  defp month?(_value) do
+    false
+  end
+
+  # The `in` of `last working day of June in the evening` counts no days.
+  defp without_part(tokens, locale) do
+    tokens
+    |> DayParts.mark(locale)
+    |> Enum.filter(&is_nil(DayParts.part(&1)))
+    |> Enum.map(&String.downcase(&1.source))
+  end
+
   defp directed?(words, locale) do
     Enum.any?(words, &(Lexicon.role(&1, locale) in [{:ok, :before}, {:ok, :after}]))
   end
@@ -220,10 +256,47 @@ defmodule Reckon.Temporal.Workdays do
       runs_up_to?(tokens, locale) ->
         {:ok, {:workdays_between, {:relative, :day, 0}, Build.moment(date.value)}}
 
-      # `is Friday a workday` — yes or no.
       true ->
-        {:ok, {:workday?, Build.moment(date.value)}}
+        beside(tokens, Build.moment(date.value), locale)
     end
+  end
+
+  # `working days before Christmas` is how many are left, and `working day before
+  # Christmas` is the last of them. `is Friday a workday` is yes or no.
+  defp beside(tokens, date, locale) do
+    {_opening, rest} = Enum.split_while(plain_days(tokens, locale), &(not day?(&1)))
+    several? = Enum.any?(tokens, &several?(&1, locale))
+
+    case {rest, several?} do
+      {[_days, %Token{value: :before} | _], true} ->
+        {:ok, {:workdays_between, {:relative, :day, 0}, date}}
+
+      {[_days, %Token{value: :after} | _], true} ->
+        {:error, :not_a_day}
+
+      {[_day, %Token{value: :before} | _], false} ->
+        {:ok, {:workdays, -1, date}}
+
+      {[_day, %Token{value: :after} | _], false} ->
+        {:ok, {:workdays, 1, date}}
+
+      _a_question ->
+        question(tokens, date)
+    end
+  end
+
+  # `クリスマス前の営業日` is one of them or all.
+  defp question(tokens, date) do
+    if Enum.any?(tokens, &(&1.value in [:before, :after])) do
+      {:error, :not_a_day}
+    else
+      {:ok, {:workday?, date}}
+    end
+  end
+
+  defp several?(%Token{source: source}, locale) do
+    Lexicon.plural_unit?(String.downcase(source), locale) or
+      Language.word?(:unknown_targets_working_days, String.downcase(source), locale)
   end
 
   # `working days` and `jours ouvrables` are two words each, and one in others.

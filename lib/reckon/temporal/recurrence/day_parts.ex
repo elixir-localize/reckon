@@ -247,8 +247,8 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
     }
 
     tokens
-    |> Enum.flat_map(&joined_part/1)
-    |> Enum.flat_map(&apart(&1, context))
+    |> Enum.flat_map(&apart/1)
+    |> Enum.flat_map(&in_two(&1, context))
     |> with_every_of_several(context)
     |> marked(nil, context)
   end
@@ -390,7 +390,7 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
   end
 
   # `Montagabend` and `毎朝` are a day and its part in one word.
-  defp apart(%Token{kind: :word, source: source} = token, %{language: language} = context)
+  defp in_two(%Token{kind: :word, source: source} = token, %{language: language} = context)
        when trait?(language, :particles) do
     rest = Said.after_word(source, :every, language)
 
@@ -401,22 +401,22 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
     end
   end
 
-  defp apart(%Token{kind: :word, source: source} = token, context) do
+  defp in_two(%Token{kind: :word, source: source} = token, context) do
     case Language.fetch(:day_parts_day_and_part, context.language) do
-      {:ok, pattern} -> in_two(Regex.run(pattern, source), token, context)
+      {:ok, pattern} -> weekday_in_two(Regex.run(pattern, source), token, context)
       :error -> [token]
     end
   end
 
-  defp apart(token, _context) do
+  defp in_two(token, _context) do
     [token]
   end
 
-  defp in_two([_all, day, rest], token, context) do
+  defp weekday_in_two([_all, day, rest], token, context) do
     weekday_and_part(token, day, rest, context)
   end
 
-  defp in_two(nil, token, _context) do
+  defp weekday_in_two(nil, token, _context) do
     [token]
   end
 
@@ -428,13 +428,27 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
     end
   end
 
+  @doc false
   # The `Monday morning` of `6月の第1月曜日の朝` is one token by now.
-  defp joined_part(%Token{value: {:day_part, day, part}} = token) do
-    [%{token | value: day}, token(part)]
+  @spec apart(Token.t()) :: [Token.t()]
+  def apart(%Token{value: {:day_part, day, part}} = token) do
+    [%{token | value: day, source: day_name(day, token.source)}, token(part)]
   end
 
-  defp joined_part(token) do
+  def apart(token) do
     [token]
+  end
+
+  # The `lunes` of `lunes por la noche`
+  defp day_name(%{day_of_week: _weekday} = day, source)
+       when not is_map_key(day, :day) and not is_map_key(day, :month) do
+    source
+    |> String.split()
+    |> List.first(source)
+  end
+
+  defp day_name(_day, source) do
+    source
   end
 
   # `last` is the token before, and what a part has to be beside.
@@ -456,11 +470,26 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
 
   defp part_at(tokens, last, context) do
     cond do
-      is_nil(last) -> nil
+      is_nil(last) -> of_repeat(tokens, context)
+      # `el lunes después de mañana` is after a day.
+      last.value in [:before, :after] -> nil
+      last.kind == :ordinal -> of_ordinal(last, tokens, context)
       day?(last, context) -> of_day(tokens, context)
       every?(last, context) -> of_every(tokens, context)
       not is_nil(part(last)) -> another(tokens, context)
-      true -> nil
+      true -> of_repeat(tokens, context)
+    end
+  end
+
+  # `every 2 weeks in the evening` and `alle 2 Wochen abends`, whose part has a word of its
+  # own to say that it is one, wherever it is in the line.
+  defp of_repeat([%Token{} = first | _rest] = tokens, context) do
+    said? =
+      match?([_ | _], before_part(tokens, context)) or
+        spoken(first) in Language.get(:day_parts_plural, context.language, [])
+
+    if said? do
+      of_day(tokens, context)
     end
   end
 
@@ -469,6 +498,26 @@ defmodule Reckon.Temporal.Recurrence.DayParts do
       {part, time} -> {:every, part, time ++ rest}
       nil -> nil
     end
+  end
+
+  # `every 5th in the evening` and `jeden 5. abends`, where `every 5th evening` is that of
+  # every fifth day.
+  defp of_ordinal(last, tokens, context) do
+    if counted?(last, List.first(tokens), context) and Enum.empty?(before_part(tokens, context)) do
+      of_every(tokens, context)
+    else
+      of_day(tokens, context)
+    end
+  end
+
+  # The 5 of `il 5 sera` is a day in any case.
+  defp counted?(%Token{source: source}, %Token{} = part, %{language: language}) do
+    not String.match?(source, ~r/^\d+$/) and
+      spoken(part) not in Language.get(:day_parts_plural, language, [])
+  end
+
+  defp counted?(_last, nil, _context) do
+    false
   end
 
   defp of_day(tokens, context) do

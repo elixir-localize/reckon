@@ -10,7 +10,7 @@ defmodule Reckon.GrammarCase do
   alias Reckon.{Grammar, Parser, Reference, Sheet, Tags, Tokenizer, Tree}
 
   # A Sunday in the last week of a year, a leap day, the last evening of a month
-  # and the first moment of a quarter.
+  # the first moment of a quarter, and a day between the two of `du 3 au 5`.
   # `June 1 to 5, 2027` has half a date before a whole one, and `Saturday, June 5`
   # a day that a name does not have beside it.
   @half_dates [:days_of_one_month, :nights_between, :named_day, :short_weekday_and_date]
@@ -19,7 +19,8 @@ defmodule Reckon.GrammarCase do
     ~U[2026-12-27 12:00:00Z],
     ~U[2028-02-29 09:30:00Z],
     ~U[2027-03-31 23:10:00Z],
-    ~U[2027-07-01 00:00:00Z]
+    ~U[2027-07-01 00:00:00Z],
+    ~U[2027-08-04 10:00:00Z]
   ]
 
   # What another English says is something else: the dollar is its own, the day of a
@@ -952,9 +953,9 @@ defmodule Reckon.GrammarCase do
     ] ++ exclaimed(phrase)
   end
 
-  # `5!` is a factorial.
+  # `5!` is a factorial, and `5!!` no other.
   defp exclaimed(phrase) do
-    if phrase =~ ~r/[\d)]$/ do
+    if phrase =~ ~r/[\d)!]$/ do
       []
     else
       [phrase <> "!"]
@@ -1048,6 +1049,36 @@ defmodule Reckon.GrammarCase do
 
       (away == 0 or is_map_key(@seasons, phase)) and abs(DateTime.diff(line.value, at)) <= 60
     end)
+  end
+
+  # What the sun does on each of the days, each as on a day that is asked for alone.
+  defp right?(
+         _name,
+         _slots,
+         {:repeat, every, which, [{_when, {:sky, event, nil, place}}, {:zone, zone}]},
+         line,
+         context
+       ) do
+    there = %{context | now: now_in(place, context.now)}
+    {:dates, days} = Reference.value({:repeat, every, which, [times: 6]}, there)
+    {:dates, times, ^zone} = Reference.canonical(line.value, context.locale)
+
+    # The first of them may be over by now.
+    length(times) == 5 and
+      Enum.any?([Enum.take(days, 5), Enum.drop(days, 1)], fn days ->
+        days
+        |> Enum.zip(times)
+        |> Enum.all?(fn {day, time} -> in_the_sky_on?(event, day, place, time) end)
+      end)
+  end
+
+  # The last of a year is less than a month before its end.
+  defp right?(_name, _slots, {:sky, event, {:year, year}, nil}, line, _context)
+       when event in [:last_full_moon, :last_new_moon] do
+    {angle, _from, _until} = Map.fetch!(@phases, event)
+    left = DateTime.diff(DateTime.new!(Date.new!(year + 1, 1, 1), ~T[00:00:00]), line.value.at)
+
+    left in 0..@month and abs(Astro.lunar_phase_at(line.value.at) - angle) < 0.1
   end
 
   # From one time to the other.
@@ -1353,6 +1384,25 @@ defmodule Reckon.GrammarCase do
       Reference.value(month, Map.merge(context, %{names: @declared, lines: %{}}))
 
     DateTime.new!(first, ~T[00:00:00])
+  end
+
+  defp in_the_sky_on?(:golden_hour, day, place, {start, finish}) do
+    {point, zone} = where(place)
+    {:ok, from} = Astro.sunset(point, day, time_zone: zone, solar_elevation: 84)
+    {:ok, to} = in_the_sky(:sunset, day, place)
+
+    minute?(start, from) and minute?(finish, to)
+  end
+
+  defp in_the_sky_on?(event, day, place, time) do
+    {:ok, at} = in_the_sky(event, day, place)
+
+    minute?(time, at)
+  end
+
+  # Written to the minute, for a city whose middle is not in one place in every table.
+  defp minute?(at, sky) do
+    NaiveDateTime.diff(DateTime.to_naive(sky), at) in -30..90
   end
 
   defp in_the_sky(:sunrise, date, place) do

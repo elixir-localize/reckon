@@ -20,12 +20,60 @@ defmodule Reckon.Tokenizer.DeclaredNames do
   end
 
   def join(tokens, names, text) do
+    marked = Enum.flat_map(tokens, &with_its_mark(&1, names, text))
+
     names =
       names
       |> Enum.map(&{&1, String.split(&1)})
       |> Enum.sort_by(fn {_name, words} -> -length(words) end)
 
-    joined(tokens, nil, names, text)
+    joined(marked, nil, names, text)
+  end
+
+  # `n!`, whose mark is the end of a sentence after any other word and is not kept, or is
+  # part of the word.
+  defp with_its_mark(%Token{kind: :word, source: source, start: start} = token, names, text)
+       when is_integer(start) do
+    name = String.trim_trailing(source, "!")
+
+    if name in names and mark_at?(text, start + byte_size(name)) do
+      [
+        %{token | source: name, value: name, length: byte_size(name)},
+        mark(text, start + byte_size(name))
+      ]
+    else
+      [token]
+    end
+  end
+
+  # `(n)!`
+  defp with_its_mark(%Token{value: :rparen} = token, _names, text) when is_integer(token.start) do
+    if mark_at?(text, ending(token)) and after_a_name?(text, token.start) do
+      [token, mark(text, ending(token))]
+    else
+      [token]
+    end
+  end
+
+  defp with_its_mark(token, _names, _text) do
+    [token]
+  end
+
+  # After a number the mark is a token by itself.
+  defp after_a_name?(text, position) do
+    binary_part(text, 0, position) =~ ~r/\p{L}\s*$/u
+  end
+
+  defp mark_at?(text, position) do
+    position < byte_size(text) and binary_part(text, position, 1) == "!" and
+      not String.starts_with?(binary_part(text, position, byte_size(text) - position), "!=")
+  end
+
+  # `n!!` has two, which are refused.
+  defp mark(text, position) do
+    [marks] = Regex.run(~r/^!+/, binary_part(text, position, byte_size(text) - position))
+
+    Token.at(Token.new(:word, marks, marks), position, byte_size(marks))
   end
 
   @spec joined([Token.t()], Token.t() | nil, [name()], String.t()) :: [Token.t()]

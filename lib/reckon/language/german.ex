@@ -111,6 +111,8 @@ defmodule Reckon.Language.German do
   none(:left_out_until)
   table(:left_out_from, ~w(vom von))
   table(:left_out_of, ~w(in im des jedes eines))
+  none(:left_out_edges)
+  table(:left_out_both, ~w(beiden))
   table(:left_out_several, ~w(zwei drei vier))
   table(:left_out_times, ~w(mal))
   table(:shared_month_links, ~w(und oder bis))
@@ -119,8 +121,11 @@ defmodule Reckon.Language.German do
   table(:times_of_day_to, ~w(bis))
   none(:times_of_day_at_or_to)
   table(:times_of_day_one_end, ~w(bis))
-  table(:times_of_day_sides, %{before: ~w(vor), after: ~w(nach)})
+  table(:times_of_day_sides, %{before: ~w(vor bis), after: ~w(nach)})
+  table(:sky_times_at, ~w(bei beim zum zur am um der die dem den während))
   table(:times_of_day_sides_after, %{before: [], after: []})
+  none(:day_hours_until)
+  table(:times_of_day_open, [["ab"], ["von"], ["seit"]])
   none(:times_of_day_side_of)
   table(:times_of_day_nearly, ~w(kurz knapp gleich direkt unmittelbar nicht))
   table(:times_of_day_of_place, ~w(Uhr))
@@ -167,7 +172,7 @@ defmodule Reckon.Language.German do
   table(:stated_tax_plus, ~w(plus zzgl zzgl. zuzüglich))
   table(:taken_numbers_people, ~w(personen leute gäste kinder erwachsene))
   none(:unknown_targets_working)
-  table(:unknown_targets_working_days, ~w(Arbeitstagen Arbeitstage Werktagen Werktage))
+  table(:unknown_targets_working_days, ~w(arbeitstagen arbeitstage werktagen werktage))
   table(:times_each_each, ~w(jeweils))
   table(:city_names_differences, ~w(zeitunterschied zeitverschiebung zeitdifferenz))
   none(:scanner_era)
@@ -422,7 +427,7 @@ defmodule Reckon.Language.German do
     article: ~w(zum zur dem der)
   })
 
-  table(:ages, ["wie alt", "alter bei geburt", "alter wenn geboren"])
+  table(:ages, ["wie alt", "alter bei geburt", "alter wenn geboren", "alter geboren"])
 
   table(:how_long, %{
     until: ["wie lange bis", "wie lange noch bis", "wie lange ist es noch bis", "zeit bis"],
@@ -495,9 +500,21 @@ defmodule Reckon.Language.German do
       "kommenden monat",
       "kommenden monats"
     ],
-    {:quarter, -1} => ["letztes quartal", "letzten quartal", "vorigen quartal"],
-    {:quarter, 0} => ["dieses quartal", "diesem quartal"],
-    {:quarter, 1} => ["nächstes quartal", "nächsten quartal", "kommendes quartal"],
+    {:quarter, -1} => [
+      "letztes quartal",
+      "letzten quartal",
+      "vorigen quartal",
+      "letzten quartals",
+      "vorigen quartals"
+    ],
+    {:quarter, 0} => ["dieses quartal", "diesem quartal", "dieses quartals"],
+    {:quarter, 1} => [
+      "nächstes quartal",
+      "nächsten quartal",
+      "kommendes quartal",
+      "nächsten quartals",
+      "kommenden quartals"
+    ],
     {:year, -1} => [
       "letzten jahr",
       "letzten jahres",
@@ -558,7 +575,7 @@ defmodule Reckon.Language.German do
 
   none(:speeds)
 
-  table(:never_zones, ~w(ist Ist))
+  table(:never_zones, ~w(ist Ist allen mit sin))
 
   table(:weekends, ["wochenende", "wochenenden"])
 
@@ -761,8 +778,12 @@ defmodule Reckon.Language.German do
 
   table(
     :phases_around,
-    ~w(nächster nächste nächsten der die den zum zur wann ist war im in am nach ab ?)
+    ~w(nächster nächste nächsten erster erste ersten der die den dem des zum zur wann ist war im in am nach ab ?)
   )
+
+  # `full moon after June 5`, and `last full moon before June 5`.
+  table(:phases_from, ~w(nach ab seit))
+  table(:phases_before, ~w(vor))
 
   # Reckon.Sky.Side
 
@@ -1082,6 +1103,7 @@ defmodule Reckon.Language.German do
 
   table(:period_ends_stretches, ~w(mitte))
 
+  table(:placed_in_period_opens, ~w(im))
   table(:period_ends_contracted, ~w(des))
   table(:period_ends_of, "von")
 
@@ -1221,7 +1243,7 @@ defmodule Reckon.Language.German do
 
   table(:bare_days_joins, ~w(bis und))
 
-  table(:bare_days_hours, ~w(um von zwischen bis))
+  table(:bare_days_hours, ~w(um von zwischen bis ab))
 
   table(:bare_days_asked, ["ein"])
 
@@ -1296,20 +1318,244 @@ defmodule Reckon.Language.German do
 
   # Reckon.Tokenizer.WeekHours
 
+  none(:week_hours_of)
+
   table(:week_hours, %{
     days:
       ~r/(?<![\p{L}\p{N}])(?:jeden Tag |täglich |jeden )?(?:von |vom )?(\p{L}+)\.?(?: ?[-–—] ?| bis )(\p{L}+)\.?(?!\p{L})/iu,
     hours:
       ~r/^,? (?:von |zwischen |um )?\d{1,2}(?:[:.]\d\d)?(?: ?Uhr| ?(?:[-–—]|bis|und) ?\d)|^,? (?:um|vor|nach) \d|^,? \d{1,2}:\d\d|^,? (?:vor|nach)(?: dem)? Mittag(?!\p{L})|^,? (?:morgens|vormittags|mittags|nachmittags|abends|nachts)(?!\p{L})/iu,
+    # `Tuesday and Thursday 6-7pm`
+    list:
+      ~r/(?<![\p{L}\p{N}\-–])(?:am )?(?:Mo(?:ntag)?|Di(?:enstag)?|Mi(?:ttwoch)?|Do(?:nnerstag)?|Fr(?:eitag)?|Sa(?:mstag)?|Sonnabend|So(?:nntag)?)\.?(?:(?:, ?| und (?:am )?| ?& ?|\/)(?:Mo(?:ntag)?|Di(?:enstag)?|Mi(?:ttwoch)?|Do(?:nnerstag)?|Fr(?:eitag)?|Sa(?:mstag)?|Sonnabend|So(?:nntag)?)(?!\p{L})\.?)+(?=,? (?:(?:von )?\d{1,2}(?: ?[-–—] ?| bis )\d{1,2}(?=\s*(?:$|[.,;!?]))|(?:von )?\d{1,2}(?::\d\d)?(?: Uhr)?(?: ?[-–—] ?| bis )\d{1,2}(?::\d\d)? ?Uhr|(?:von )?\d{1,2}:\d\d(?: ?[-–—] ?| bis )\d{1,2}:\d\d|zwischen \d{1,2}(?::\d\d)?(?: Uhr)? und \d{1,2}(?::\d\d)? Uhr))/iu,
+    name: ~r/\p{L}+/u,
+    also: " und ",
     names: ~w(Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag),
     every: "jeden ",
     to: " bis ",
     until: " bis "
   })
 
+  # Reckon.Tokenizer.LeadingWords
+
+  # `der Erste jedes Monats`
+  table(:genitive_periods, ~w(monats jahres quartals tages))
+
+  table(:leading_subjects, ~w(treffen besprechung sitzung termin meeting geschäft laden))
+
+  # Reckon.Tokenizer.ShortNames
+
+  table(:short_names, [
+    # `between nine & half past five`
+    {~r/(?<!\p{L})zwischen [\p{L}\d:]+(?: [\p{L}\d:]+){0,3} \K&(?= )/iu, %{"&" => "und"}},
+    # A day at the end, after its hour: `16:30 Di`
+    {~r/(?:\d:\d\d(?: Uhr)?|\d Uhr) \K(?:Mo|Di|Mi|Do|Fr|Sa|So)(?=\s*(?:$|[,;!?]))/u,
+     %{
+       "mo" => "Montag",
+       "di" => "Dienstag",
+       "mi" => "Mittwoch",
+       "do" => "Donnerstag",
+       "fr" => "Freitag",
+       "sa" => "Samstag",
+       "so" => "Sonntag"
+     }},
+    # `zahnarzt di 16:30`, where `so` is another word
+    {~r/(?<![\p{L}\p{N}\-–])(?:mo|di|mi|do|fr|sa)(?= \d{1,2}(?::\d\d| Uhr))|(?:\d:\d\d(?: Uhr)?|\d Uhr) \K(?:mo|di|mi|do|fr|sa)(?=\s*(?:$|[,;!?]))/u,
+     %{
+       "mo" => "Montag",
+       "di" => "Dienstag",
+       "mi" => "Mittwoch",
+       "do" => "Donnerstag",
+       "fr" => "Freitag",
+       "sa" => "Samstag",
+       "so" => "Sonntag"
+     }},
+    # `Mo 9-17`, `Fr bis So`, `Fr Abend um 7` and `Mo vor Ostern`
+    {~r/(?<![\p{L}\p{N}\-–])(?:Mo|Di|Mi|Do|Fr|Sa|So)(?= \d{1,2} ?[-–] ?\d{1,2}(?!\d)| \d{1,2} bis \d| (?:von|zwischen) (?:\d|halb |viertel |dreiviertel |(?:acht|neun|zehn|elf|zwölf|eins|zwei|drei|vier|fünf|sechs|sieben) )| bis (?:Mo|Di|Mi|Do|Fr|Sa|So)(?!\p{L})| (?:früh|Morgen|Vormittag|Mittag|Nachmittag|Abend|Nacht)(?!\p{L}))|(?<![\p{L}\p{N}\-–])(?:Mo|Di|Mi|Do|Fr|Sa)(?= (?:vor|nach) (?:dem |der )?(?:\d|\p{Lu}))/u,
+     %{
+       "mo" => "Montag",
+       "di" => "Dienstag",
+       "mi" => "Mittwoch",
+       "do" => "Donnerstag",
+       "fr" => "Freitag",
+       "sa" => "Samstag",
+       "so" => "Sonntag"
+     }},
+    # `Mo.`
+    {~r/(?<![\p{L}\p{N}\-–])(?:Mo|Di|Mi|Do|Fr|Sa|So)\.(?=[ ,\/&-]|$)/u,
+     %{
+       "mo" => "Montag",
+       "di" => "Dienstag",
+       "mi" => "Mittwoch",
+       "do" => "Donnerstag",
+       "fr" => "Freitag",
+       "sa" => "Samstag",
+       "so" => "Sonntag"
+     }},
+    # `di und do`, in small letters
+    {~r/(?<![\p{L}\p{N}\-–])(?:mo|di|mi|do|fr|sa|so)(?=(?:, ?| und | ?& ?|\/)(?:mo|di|mi|do|fr|sa|so)(?!\p{L})| (?:von|zwischen) (?:\d|halb |viertel |dreiviertel |(?:acht|neun|zehn|elf|zwölf|eins|zwei|drei|vier|fünf|sechs|sieben) ))|(?:(?<=(?<!\p{L})(?:mo|di|mi|do|fr|sa|so) und )|(?<=(?<!\p{L})(?:mo|di|mi|do|fr|sa|so), )|(?<=(?<!\p{L})(?:mo|di|mi|do|fr|sa|so)\/))(?:mo|di|mi|do|fr|sa|so)(?!\p{L})/u,
+     %{
+       "mo" => "Montag",
+       "di" => "Dienstag",
+       "mi" => "Mittwoch",
+       "do" => "Donnerstag",
+       "fr" => "Freitag",
+       "sa" => "Samstag",
+       "so" => "Sonntag"
+     }},
+    # `jeden Mo`, a word that `So` ends no sentence after
+    {~r/(?<=jeden |jeder |jedem |alle |letzten |letzter |nächsten |nächster |nächste |kommenden |ersten |erster |zweiten |zweiter |dritten |dritter |vierten |vierter |fünften |fünfter |diesen |dieser |diesem |am |Am |ab |bis |seit |vom |von |zum |frühen |späten |und |, |\/|& )(?:Mo|Di|Mi|Do|Fr|Sa|So)(?:\.(?=[ ,\/&-]|$)|(?!\p{L}))/u,
+     %{
+       "mo" => "Montag",
+       "di" => "Dienstag",
+       "mi" => "Mittwoch",
+       "do" => "Donnerstag",
+       "fr" => "Freitag",
+       "sa" => "Samstag",
+       "so" => "Sonntag"
+     }},
+    # `Mo, Mi und Fr`, `Fr der 13.`, `Mo abends` and `Mi 14 Uhr`. `So um 10 Uhr` may be a sentence.
+    {~r/(?<![\p{L}\p{N}\-–])(?:Mo|Di|Mi|Do|Fr|Sa|So)(?=(?:, ?| und | ?& ?|\/)(?:Mo|Di|Mi|Do|Fr|Sa|So)(?!\p{L})|,? \d{1,2}(?::\d\d| ?Uhr| ?[-–] ?\d{1,2}(?::\d\d| ?Uhr))| der \d| (?:morgens|vormittags|mittags|nachmittags|abends|nachts)(?!\p{L}))|(?<![\p{L}\p{N}\-–])(?:Mo|Di|Mi|Do|Fr|Sa)(?= um [\d\p{L}]| in (?:\d|einer?m? |zwei |drei )| [+] |, der \d| Morgen(?!\p{L})| am (?:\p{Ll}+ )?(?:Morgen|Vormittag|Mittag|Nachmittag|Abend)(?!\p{L})| in der Nacht(?!\p{L}))/u,
+     %{
+       "mo" => "Montag",
+       "di" => "Dienstag",
+       "mi" => "Mittwoch",
+       "do" => "Donnerstag",
+       "fr" => "Freitag",
+       "sa" => "Samstag",
+       "so" => "Sonntag"
+     }},
+    # `5. Jun.`
+    {~r/(?<![\p{L}\p{N}\-–])(?:Jan|Feb|Apr|Jun|Jul|Aug|Sept?|Okt|Nov|Dez)(?:\.|(?!\p{L}))/u,
+     %{
+       "jan" => "Januar",
+       "feb" => "Februar",
+       "apr" => "April",
+       "jun" => "Juni",
+       "jul" => "Juli",
+       "aug" => "August",
+       "sep" => "September",
+       "sept" => "September",
+       "okt" => "Oktober",
+       "nov" => "November",
+       "dez" => "Dezember"
+     }}
+  ])
+
   # Reckon.Tokenizer.Rephrased
 
   table(:rephrased, [
+    # `5. & 6. Juni`
+    {~r/(?<!\d)\d{1,2}\.(?: \p{Lu}\p{L}+)?\K ?& ?(?=\d{1,2}\.(?!\d))/u, " und "},
+    # `weekend 9-17`
+    {~r/^\s*(?:(?!(?:dies\p{L}+|nächst\p{L}+|letzt\p{L}+|kommend\p{L}+|jed\p{L}+|am|alle|ein|das|vorig\p{L}+|vergangen\p{L}+)(?!\p{L}))\p{L}+ )?\K(?:am |an )?(?:Wochenende[n]?)(?= (?:von )?\d{1,2}(?::\d\d|h|h\d\d)?(?: ?[-–—] ?| (?:bis) )\d)/iu,
+     "jedes Wochenende"},
+    {~r/^\s*(?:(?!(?:dies\p{L}+|nächst\p{L}+|letzt\p{L}+|kommend\p{L}+|jed\p{L}+|am|alle|ein|das|vorig\p{L}+|vergangen\p{L}+)(?!\p{L}))\p{L}+ )?\K(?:(?:Werktage|Wochentage))(?= (?:von )?\d{1,2}(?::\d\d|h|h\d\d)?(?: ?[-–—] ?| (?:bis) )\d)/iu,
+     "werktags"},
+    # `Montag Abend 7` and `morgen früh 9`
+    {~r/(?<!\p{L})(?:(?:Mon|Diens|Donners|Frei|Sams|Sonn)tag|Mittwoch|heute|morgen|gestern) (?:Morgen|früh|Vormittag|Mittag|Nachmittag|Abend|Nacht)\K (?=\d{1,2}\s*(?:$|[,;!?]))/iu,
+     " um "},
+    # `8 Gläser am Tag`
+    {~r/^\s*\d{1,4} \p{L}+ \Kam Tag(?=\s*[.!]?\s*$)/iu, "pro Tag"},
+    # `lunch 12-1`, which is no difference
+    {~r/^\s*(?:Abendessen|Mittagessen|Mittag|Frühstück|Brunch|Feier|Party|Treffen|Besprechung|Meeting|Termin|Schicht|Kurs) (?:von )?((?:[01]?\d|2[0-4]))(?: ?[-–—] ?| bis )((?:[01]?\d|2[0-4]))(?=\s*(?:$|[;!?]|[,.](?!\d))| (?:mit|in|im|und) )/iu,
+     "von \\1:00 bis \\+2:00"},
+    # `2 pills twice a day` is four of them.
+    {~r/^\s*(?:\p{L}+ )?[$€£]?\d[\d.,]*(?: ?(?!und )[\p{L}€$£]+){0,2} (?:\p{L}+mal|\S+ mal|\d+mal) \K(?:am Tag|täglich|jeden Tag)(?!\p{L})/iu,
+     "pro Tag"},
+    {~r/^\s*(?:\p{L}+ )?[$€£]?\d[\d.,]*(?: ?(?!und )[\p{L}€$£]+){0,2} (?:\p{L}+mal|\S+ mal|\d+mal) \K(?:in der Woche|wöchentlich|jede Woche)(?!\p{L})/iu,
+     "pro Woche"},
+    {~r/^\s*(?:\p{L}+ )?[$€£]?\d[\d.,]*(?: ?(?!und )[\p{L}€$£]+){0,2} (?:\p{L}+mal|\S+ mal|\d+mal) \K(?:im Monat|monatlich|jeden Monat)(?!\p{L})/iu,
+     "pro Monat"},
+    {~r/^\s*(?:\p{L}+ )?[$€£]?\d[\d.,]*(?: ?(?!und )[\p{L}€$£]+){0,2} (?:\p{L}+mal|\S+ mal|\d+mal) \K(?:im Jahr|jährlich)(?!\p{L})/iu,
+     "pro Jahr"},
+    {~r/^\s*(?:\p{L}+ )?[$€£]?\d[\d.,]*(?: ?(?!und )[\p{L}€$£]+){0,2}\K zweimal (?=(?:(?:am|pro|im|jeden|jede|in der) (?:Tag|Woche|Monat|Jahr)|jährlich|täglich|wöchentlich|monatlich)(?!\p{L}))/iu,
+     " * 2 "},
+    {~r/^\s*(?:\p{L}+ )?[$€£]?\d[\d.,]*(?: ?(?!und )[\p{L}€$£]+){0,2}\K dreimal (?=(?:(?:am|pro|im|jeden|jede|in der) (?:Tag|Woche|Monat|Jahr)|jährlich|täglich|wöchentlich|monatlich)(?!\p{L}))/iu,
+     " * 3 "},
+    {~r/^\s*(?:\p{L}+ )?[$€£]?\d[\d.,]*(?: ?(?!und )[\p{L}€$£]+){0,2}\K viermal (?=(?:(?:am|pro|im|jeden|jede|in der) (?:Tag|Woche|Monat|Jahr)|jährlich|täglich|wöchentlich|monatlich)(?!\p{L}))/iu,
+     " * 4 "},
+    {~r/^\s*(?:\p{L}+ )?[$€£]?\d[\d.,]*(?: ?(?!und )[\p{L}€$£]+){0,2}\K einmal (?=(?:(?:am|pro|im|jeden|jede|in der) (?:Tag|Woche|Monat|Jahr)|jährlich|täglich|wöchentlich|monatlich)(?!\p{L}))/iu,
+     " * 1 "},
+    {~r/^\s*(?:\p{L}+ )?[$€£]?\d[\d.,]*(?: ?(?!und )[\p{L}€$£]+){0,2}\K (\d{1,2}|zwei|drei|vier|fünf|sechs) ?mal (?=(?:(?:am|pro|im|jeden|jede|in der) (?:Tag|Woche|Monat|Jahr)|jährlich|täglich|wöchentlich|monatlich)(?!\p{L}))/iu,
+     " * \\1 "},
+    # `acht heute Abend` and `Abendessen 8 morgen Abend`
+    {~r/^\s*(?:(?:Abendessen|Mittagessen|Frühstück|Brunch|Feier|Party|Treffen) )?\K(?=(?:\d{1,2}|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf) (?:heute|morgen|gestern|(?:Mon|Diens|Donners|Frei|Sams|Sonn)tag|Mittwoch) (?:früh|Morgen|Vormittag|Nachmittag|Abend|Nacht)(?!\p{L}))/iu,
+     "um "},
+    # `300 rpm` and `24 fps`
+    {~r/(?<=\d) ?(?:bpm|rpm)(?![\p{L}\d])/iu, "/min"},
+    {~r/(?<=\d) ?fps(?![\p{L}\d])/iu, "/s"},
+    # `Tisch für 4 am Freitag`
+    {~r/^\s*(?:\p{L}+ )?(?:Abendessen|Mittagessen|Frühstück|Brunch|Feier|Party|Tisch|Reservierung|Buchung|Zimmer)\K (?:für) (?:\d{1,2}|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|zwanzig)(?=,? (?:am|um|ab|diesen|nächsten|heute|morgen|übermorgen|Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)(?!\p{L}))/iu,
+     ""},
+    # `dienstags & donnerstags`
+    {~r/(?<=tags|wochs|abends) ?& ?(?=(?:montags|dienstags|mittwochs|donnerstags|freitags|samstags|sonnabends|sonntags)(?!\p{L}))/iu,
+     " und "},
+    # `zwischen 9 und 17 Uhr`
+    {~r/(?<!\p{L})zwischen (\d{1,2}) und (?=\d{1,2} Uhr(?!\p{L}))/iu, "von \\1 bis "},
+    # `jährliche Kosten von 9,99 €/Monat`
+    {~r/^\s*(?:\p{L}+ ){0,2}(?:jährliche[nrs]?|Jahreskosten|Jahrespreis) [^\d\n]*\d[\d.,]*\s*(?:Euro|€|[$]|£|[A-Z]{3})?\s*(?:[\/]|pro |im |am |in der )(?:Monat|Woche|Tag|Quartal)\K\s*$/iu,
+     " pro Jahr"},
+    {~r/^\s*(?:\p{L}+ ){0,2}(?:monatliche[nrs]?|Monatskosten|Monatspreis) [^\d\n]*\d[\d.,]*\s*(?:Euro|€|[$]|£|[A-Z]{3})?\s*(?:[\/]|pro |im |am |in der )(?:Jahr|Woche|Tag|Quartal)\K\s*$/iu,
+     " pro Monat"},
+    {~r/^\s*(?:\p{L}+ ){0,2}(?:wöchentliche[nrs]?) [^\d\n]*\d[\d.,]*\s*(?:Euro|€|[$]|£|[A-Z]{3})?\s*(?:[\/]|pro |im |am |in der )(?:Jahr|Monat|Tag|Quartal)\K\s*$/iu,
+     " pro Woche"},
+    # `Monday/Wednesday`, with the names in full by now.
+    {~r/(?<=Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)\/(?=(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)(?!\p{L}))/iu,
+     ", "},
+    # `7 Schichten zu je 8 Stunden`
+    {~r/(?<!\p{L})zu je(?= \d+(?:,\d+)? (?:Std|Min|Stunden?|Minuten?|Tagen?|Wochen?)(?!\p{L}))/iu,
+     "à"},
+    # `Nachmittage im Juni` are no month.
+    {~r/(?<!\p{L})Vormittage(?= im (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?!\p{L}))/iu,
+     "vormittags"},
+    {~r/(?<!\p{L})Nachmittage(?= im (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?!\p{L}))/iu,
+     "nachmittags"},
+    {~r/(?<!\p{L})Abende(?= im (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?!\p{L}))/iu,
+     "abends"},
+    {~r/(?<!\p{L})(?<!\d )Nächte(?= im (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?!\p{L}))/iu,
+     "nachts"},
+    # `um 9 Uhr morgen Abend`, whose `morgen` is no morning.
+    {~r/(?<!\p{L})(?:um )?(\d{1,2}(?:[:.]\d\d)?(?: Uhr)?) morgen (früh|Vormittag|Mittag|Nachmittag|Abend|Nacht)(?!\p{L})/iu,
+     "morgen \\2 um \\1"},
+    # `am Montag abends` is one Monday, where `Montag abends` is every one.
+    {~r/(?<!\p{L})am (?:Mon|Diens|Donners|Frei|Sams|Sonn)tag\K morgens(?!\p{L})/iu, " Morgen"},
+    {~r/(?<!\p{L})am Mittwoch\K morgens(?!\p{L})/iu, " Morgen"},
+    {~r/(?<!\p{L})am (?:Mon|Diens|Donners|Frei|Sams|Sonn)tag\K vormittags(?!\p{L})/iu,
+     " Vormittag"},
+    {~r/(?<!\p{L})am Mittwoch\K vormittags(?!\p{L})/iu, " Vormittag"},
+    {~r/(?<!\p{L})am (?:Mon|Diens|Donners|Frei|Sams|Sonn)tag\K mittags(?!\p{L})/iu, " Mittag"},
+    {~r/(?<!\p{L})am Mittwoch\K mittags(?!\p{L})/iu, " Mittag"},
+    {~r/(?<!\p{L})am (?:Mon|Diens|Donners|Frei|Sams|Sonn)tag\K nachmittags(?!\p{L})/iu,
+     " Nachmittag"},
+    {~r/(?<!\p{L})am Mittwoch\K nachmittags(?!\p{L})/iu, " Nachmittag"},
+    {~r/(?<!\p{L})am (?:Mon|Diens|Donners|Frei|Sams|Sonn)tag\K abends(?!\p{L})/iu, " Abend"},
+    {~r/(?<!\p{L})am Mittwoch\K abends(?!\p{L})/iu, " Abend"},
+    {~r/(?<!\p{L})am (?:Mon|Diens|Donners|Frei|Sams|Sonn)tag\K nachts(?!\p{L})/iu, " Nacht"},
+    {~r/(?<!\p{L})am Mittwoch\K nachts(?!\p{L})/iu, " Nacht"},
+    # `Freitag, der 13. abends` is one day.
+    {~r/(?<!\p{L})(?:Mon|Diens|Donners|Frei|Sams|Sonn)tag\K,? de[rn](?= \d{1,2}\. ?(?:morgens|früh|vormittags|mittags|nachmittags|abends|nachts|am (?:Morgen|Vormittag|Mittag|Nachmittag|Abend))(?!\p{L}))/iu,
+     ","},
+    {~r/(?<!\p{L})Mittwoch\K,? de[rn](?= \d{1,2}\. ?(?:morgens|früh|vormittags|mittags|nachmittags|abends|nachts|am (?:Morgen|Vormittag|Mittag|Nachmittag|Abend))(?!\p{L}))/iu,
+     ","},
+    # The hour of `every Monday at nine 3 times`, apart from what ends the repeat.
+    {~r/(?<!\p{L})(?:um|und|bis|vor|nach|ab|von(?! \p{L}+ (?:Uhr )?bis )) (?:eins?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|(?:drei|vier|fünf|sech|sieb|acht|neun)zehn|(?:(?:ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)und)?(?:zwanzig|dreißig|vierzig|fünfzig)|Uhr)(?: (?:eins?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|(?:drei|vier|fünf|sech|sieb|acht|neun)zehn|(?:(?:ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)und)?(?:zwanzig|dreißig|vierzig|fünfzig)|Uhr))*(?<! )\K (?=(?:\d{1,3} (?:Mal|x|Tage|Wochen|Monate|Jahre)|außer|ausgenommen|ab|vom|von|seit|bis(?! \S+(?: \S+)? Uhr| (?:halb|viertel|dreiviertel|\S+ (?:vor|nach)) )|im|während|für \d)(?!\p{L}))/iu,
+     ", "},
+    # `9 bis 11 bis zum 24. Dezember`
+    {~r/(?<!\p{L})(?:von|zwischen) \S+(?: Uhr)? (?:bis|und) \S+(?: Uhr)?\K bis zum (?=\d)/iu,
+     " bis "},
+    # `20 % Trinkgeld auf 4 Personen` is a share of the bill, and `Trinkgeld auf 85 €` no share.
+    {~r/(?:%|Prozent)(?: Trinkgeld)?,? \Kauf (?=(?:\d+|\p{L}+) (?:Personen|Leute|Freunde|Gäste|Köpfe)(?!\p{L}))/iu,
+     "aufgeteilt auf "},
+    # `um 5 abends`
+    {~r/(?<!\p{L})um \d{1,2}\K (?=(?:morgens|früh|vormittags|nachmittags|abends|nachts)(?!\p{L}))/iu,
+     " Uhr "},
+    # `in den frühen Morgenstunden`
+    {~r/(?<!\p{L})in den (?:(?:frühen|späten) )?(?=Morgenstunden(?!\p{L}))/iu, "am "},
+    {~r/(?<!\p{L})Morgen\Kstunden(?!\p{L})/iu, ""},
+    # `am späten Nachmittag` is a part of the afternoon.
+    {~r/(?<!\p{L})(?:spät|früh)e[nrms]? (?=(?:Morgen|Vormittag|Nachmittag|Abend)s?(?!\p{L}))/iu,
+     ""},
     # `vor Mittag` is before 12, and `am Mittag` is a part of the day.
     {~r/(?<![\p{L}\p{N}])(?i:vor|nach)(?: dem)? \KMittag(?!\p{L})/u, "12 Uhr"},
     # `um ein Uhr dreißig`
@@ -1331,7 +1577,7 @@ defmodule Reckon.Language.German do
     {~r/(?:€|euro|\$) \Kjährlich(?!\p{L})/iu, "pro Jahr"},
     {~r/^\s*\K(?:[Uu]m )?[Mm]ittag(?=\s*$| in (?!(?:der|dem|den|die|das|eine[rmn]?|ein)\s)\p{L}| \p{Lu}[\p{L} ]+ in \p{L})/u,
      "12 Uhr"},
-    {~r/^\s*\Knächste(?= (?:\d{1,2}|zwei|drei|vier|fünf|sechs) \p{L}+tage\s*$)/iu,
+    {~r/(?<!\p{L})(?<!die )nächste(?= (?:\d{1,2}|zwei|drei|vier|fünf|sechs) \p{L}+tage(?!\p{L}))/iu,
      "die nächsten"},
     {~r/(?:erste|zweite)n? \KHälfte(?= (?:des Jahres |von )?\d{4}(?!\d))/iu, "Halbjahr"},
     {~r/^\s*\K(?:wie spät ist es|wie viel uhr ist es|wieviel uhr ist es)(?: jetzt)?(?=\s*\??\s*$)/iu,
@@ -1381,8 +1627,9 @@ defmodule Reckon.Language.German do
   table(
     :holiday_names_follows,
     ~w(oder letztes letzten letzter nächstes nächsten nächster dieses diesen dieser im ist war und
-      um von zwischen fällt auf herum vom für jedes jeden ein
-      früh morgens abends morgen vormittag mittag nachmittag abend nacht)
+      um von zwischen ab fällt auf herum vom für jedes jeden ein
+      früh morgens abends morgen vormittag mittag nachmittag abend nacht
+      vormittags mittags nachmittags nachts minus plus)
   )
 
   # Reckon.Tokenizer.Moments
@@ -1409,7 +1656,7 @@ defmodule Reckon.Language.German do
 
   table(
     :month_day_spans_spans,
-    ~r/^\s*(?:jeden Monat|jeweils)(?<span> (?:vom|von dem) (?<first>\d{1,2})\. bis (?:zum )?(?<last>\d{1,2})\.)(?=[\s.?!]*$)/iu
+    ~r/(?<!\p{L})(?:jeden Monat|jeweils)(?<span> (?:vom|von dem) (?<first>\d{1,2})\. bis (?:zum )?(?<last>\d{1,2})\.)(?!\d)/iu
   )
 
   # Reckon.Tokenizer.OperatorWords
@@ -1509,6 +1756,11 @@ defmodule Reckon.Language.German do
   table(:said_lengths_distances, ["km", "kilometer"])
 
   table(:said_lengths_lengths, [
+    # `dreiviertel acht` is a quarter to eight.
+    {~r/(?<![\p{L}\d] |\p{L})dreiviertel (?=(?:eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|1[0-2]|[1-9])(?![\p{L}\d]|[.,:]\d| (?:Uhr|Stunden?|Liter|Kilo|Tassen?|Prozent|von|mal|plus|minus)(?!\p{L})))/iu,
+     "viertel vor "},
+    {~r/(?<=\bum |\bab |\bbis |\bgegen |[Mm]orgen |[Hh]eute |tag |tags )dreiviertel (?=(?:eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|1[0-2]|[1-9])(?![\p{L}\d]|[.,:]\d| (?:Uhr|Stunden?|Liter|Kilo|Tassen?|Prozent|von|mal|plus|minus)(?!\p{L})))/iu,
+     "viertel vor "},
     {~r/(?<!\p{L})(?:(?:eine[rn]?|1) )?(?:Dreiviertelstunde|drei ?viertel Stunden?|drei Viertelstunden)(?!\p{L})/iu,
      "45 Minuten"},
     {~r/(?<!\p{L})(?<!drei )(?:(?:eine[rn]?|1) )?Viertelstunde(?!\p{L})/iu, "15 Minuten"},
@@ -1723,6 +1975,23 @@ defmodule Reckon.Language.German do
 
   none(:written_ordinals_suffixes)
   none(:written_ordinals_tens)
+
+  table(:written_ordinals_of_a_date, [
+    # `Freitag, der dreizehnte`
+    {~r/(?:Mon|Diens|Donners|Frei|Sams|Sonn)tag,? de[rnm] (?<day>(?<ordinal>\p{L}+))(?=\s*(?:$|[,;?!)]|(?:um|von|bis|ab|und)(?!\p{L})))/iu,
+     "."},
+    # `vom ersten bis dritten Juli`
+    {~r/(?<!\p{L})vom (?<day>(?<ordinal>\p{L}+))(?= bis (?:zum )?(?:\p{L}+|\d{1,2}\.) (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?!\p{L}))/iu,
+     "."},
+    {~r/(?<!\p{L})vom (?:\p{L}+|\d{1,2}\.) bis (?:zum )?(?<day>(?<ordinal>\p{L}+))(?= (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?!\p{L}))/iu,
+     "."},
+    {~r/(?<!\p{L})jede[nmrs] (?<day>(?<ordinal>\p{L}+)) (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?!\p{L})/iu,
+     "."},
+    # `am Fünfzehnten` and `am fünften jedes Monats`
+    {~r/(?<!\p{L})(?:am|jeden|zum|vom) (?<day>(?<ordinal>\p{L}+))(?=\s*(?:$|[,;?!)]|(?:jede[ns]|des|eines jeden) Monats(?!\p{L})|(?:um|von|bis)(?!\p{L})))/iu,
+     "."}
+  ])
+
   none(:written_ordinals_of_number)
 
   # The ending of a weekday in the plural, `Montage` and `Montagen`.
@@ -1766,8 +2035,6 @@ defmodule Reckon.Language.German do
   none(:year_days_until_after)
 
   none(:times_of_day_until_after)
-
-  none(:times_of_day_one_end_after)
 
   none(:unread_ends)
 
@@ -1823,6 +2090,7 @@ defmodule Reckon.Language.German do
 
   none(:times_there_from)
 
+  table(:unread_periods_days, ~w(feiertage feiertags))
   none(:unread_periods_every_day)
 
   none(:wages_every)
@@ -1870,6 +2138,11 @@ defmodule Reckon.Language.German do
   none(:asked_units_counters)
 
   none(:asked_units_hours)
+
+  table(
+    :holiday_names_traditions,
+    ~r/^(?:chinesisch|jüdisch|islamisch|muslimisch|persisch|iranisch|hinduistisch|thailändisch|tibetisch|vietnamesisch|koreanisch|äthiopisch|orthodox|griechisch|russisch|serbisch|ukrainisch|koptisch|armenisch|julianisch|östlich|amerikanisch|kanadisch|britisch|englisch|französisch|schweizer|österreichisch|deutsch|mexikanisch|indisch)(?:e[nmrs]?)?$/iu
+  )
 
   none(:holiday_names_no_noun)
 
@@ -2028,6 +2301,34 @@ defmodule Reckon.Language.German do
   table(:kinds_weekday_articles, ~w(der den dem))
 
   table(:left_out_in, ~w(im))
+  none(:ago)
+
+  # Reckon.Tokenizer.ClockDays
+
+  table(:clock_days, %{
+    at: " um ",
+    amounts: %{"viertel" => 15, "halb" => -30, "dreiviertel" => -15},
+    bare?: false,
+    turned:
+      ~r/(?<![\p{L}\p{N}:.,\/-])(?<range>(?:(?:von|zwischen) )?(?:(?:Viertel|\d{1,2}|fünf|zehn|zwanzig|fünfundzwanzig)(?: Minuten)? (?:nach|vor) (?:\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?: Uhr)?|(?:halb|dreiviertel) (?:\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?: Uhr)?|(?:\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf) Uhr (?:\d\d|zehn|fünfzehn|zwanzig|dreißig|vierzig|fünfundvierzig|fünfzig)|(?:\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?::\d\d)?(?: ?(?:Uhr|h))?) ?(?:bis|und|[-–—]) ?(?:(?:Viertel|\d{1,2}|fünf|zehn|zwanzig|fünfundzwanzig)(?: Minuten)? (?:nach|vor) (?:\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?: Uhr)?|(?:halb|dreiviertel) (?:\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?: Uhr)?|(?:\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf) Uhr (?:\d\d|zehn|fünfzehn|zwanzig|dreißig|vierzig|fünfundvierzig|fünfzig)|\d{1,2}(?::\d\d)?(?: ?(?:Uhr|h))?)),? (?<day>(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag)(?:(?:, | und )(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag))+|(?:am )?(?:(?:nächsten |kommenden |letzten |diesen )?(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag)(?: ?(?:früh|Morgen|Vormittag|Mittag|Nachmittag|Abend|Nacht))?|\d{1,2}\. (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?: 20\d\d)?)|(?:heute|morgen|übermorgen|gestern)(?: (?:früh|Morgen|Vormittag|Mittag|Nachmittag|Abend|Nacht))?)(?=\s*(?:$|[,;.!?)](?!\s*de[nr] \d))| (?:in|für|mit|bei)(?!\p{L}))/iu,
+    ends:
+      ~r/(?<!\p{L})(?:bis|und|[-–—])\s+\K(?<hour>\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?: Uhr)?(?![\p{L}\p{N}:.-]| ?[%$€£¥]| (?:Uhr )?(?:früh|morgens|vormittags|mittags|nachmittags|abends|nachts)(?!\p{L}))/iu,
+    starts:
+      ~r/(?:^\s*|(?<!\p{L})(?:(?:von|zwischen) |(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag|heute|morgen|gestern),? ))\K(?<hour>\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?: Uhr)?(?= (?:bis|und) )/iu,
+    ranges: [
+      ~r/(?<!\p{L})(?:von|zwischen|bis|und|[-–—])\s+\K(?<amount>Viertel|\d{1,2}|fünf|zehn|zwanzig|fünfundzwanzig)(?: Minuten)? (?<way>nach|vor) (?<hour>\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?: Uhr)?(?![\p{L}\p{N}:.-]| ?%)/iu,
+      ~r/(?<![\p{L}\p{N}:.,\/-])(?<amount>Viertel|\d{1,2}|fünf|zehn|zwanzig|fünfundzwanzig)(?: Minuten)? (?<way>nach|vor) (?<hour>\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?: Uhr)?(?= ?(?:bis|und|[-–—])(?!\p{L}))/iu,
+      ~r/(?<!\p{L})(?:von|zwischen|bis|und|[-–—])\s+\K(?<amount>halb|dreiviertel) (?<hour>\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?: Uhr)?(?![\p{L}\p{N}:.-]| ?%)/iu,
+      ~r/(?<![\p{L}\p{N}:.,\/-])(?<amount>halb|dreiviertel) (?<hour>\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?: Uhr)?(?= ?(?:bis|und|[-–—])(?!\p{L}))/iu,
+      ~r/(?<!\p{L})(?:von|zwischen|bis|und|[-–—])\s+\K(?<hour>\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf) Uhr (?<amount>\d\d|zehn|fünfzehn|zwanzig|dreißig|vierzig|fünfundvierzig|fünfzig)(?![\p{L}\p{N}:.-]| ?%)/iu,
+      ~r/(?<![\p{L}\p{N}:.,\/-])(?<hour>\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf) Uhr (?<amount>\d\d|zehn|fünfzehn|zwanzig|dreißig|vierzig|fünfundvierzig|fünfzig)(?= ?(?:bis|und|[-–—])(?!\p{L}))/iu
+    ],
+    patterns: [
+      ~r/(?<![\p{L}\p{N}:.,\/-])(?<!bis |und |bis um |und um |[-–—] )(?:um )?(?<amount>Viertel|\d{1,2}|fünf|zehn|zwanzig|fünfundzwanzig)(?: Minuten)? (?<way>nach|vor) (?<hour>\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?: Uhr)?,? (?<day>(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag)(?:(?:, | und )(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag))+|(?:am )?(?:(?:nächsten |kommenden |letzten |diesen )?(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag)(?: ?(?:früh|Morgen|Vormittag|Mittag|Nachmittag|Abend|Nacht))?|\d{1,2}\. (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?: 20\d\d)?)|(?:heute|morgen|übermorgen|gestern)(?: (?:früh|Morgen|Vormittag|Mittag|Nachmittag|Abend|Nacht))?)(?=\s*(?:$|[,;.!?)](?!\s*de[nr] \d))| (?:in|für|mit|bei)(?!\p{L}))/iu,
+      ~r/(?<![\p{L}\p{N}:.,\/-])(?<!bis |und |bis um |und um |[-–—] )(?:um )?(?<amount>halb|dreiviertel)(?<way>) (?<hour>\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf),? (?<day>(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag)(?:(?:, | und )(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag))+|(?:am )?(?:(?:nächsten |kommenden |letzten |diesen )?(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag)(?: ?(?:früh|Morgen|Vormittag|Mittag|Nachmittag|Abend|Nacht))?|\d{1,2}\. (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?: 20\d\d)?)|(?:heute|morgen|übermorgen|gestern)(?: (?:früh|Morgen|Vormittag|Mittag|Nachmittag|Abend|Nacht))?)(?=\s*(?:$|[,;.!?)](?!\s*de[nr] \d))| (?:in|für|mit|bei)(?!\p{L}))/iu,
+      ~r/(?<![\p{L}\p{N}:.,\/-])(?<!bis |und |bis um |und um |[-–—] )(?:um )?(?<hour>\d{1,2}|eins|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf) Uhr (?<amount>\d\d|zehn|fünfzehn|zwanzig|dreißig|vierzig|fünfundvierzig|fünfzig),? (?<day>(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag)(?:(?:, | und )(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag))+|(?:am )?(?:(?:nächsten |kommenden |letzten |diesen )?(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonnabend|Sonntag)(?: ?(?:früh|Morgen|Vormittag|Mittag|Nachmittag|Abend|Nacht))?|\d{1,2}\. (?:Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)(?: 20\d\d)?)|(?:heute|morgen|übermorgen|gestern)(?: (?:früh|Morgen|Vormittag|Mittag|Nachmittag|Abend|Nacht))?)(?=\s*(?:$|[,;.!?)](?!\s*de[nr] \d))| (?:in|für|mit|bei)(?!\p{L}))/iu
+    ]
+  })
 
   none(:times_of_day_from_hour)
 
@@ -2073,6 +2374,7 @@ defmodule Reckon.Language.German do
 
   table(:spelled_sign, ~w(minus negativ))
 
+  none(:spelled_before_also_words)
   none(:spelled_also_words)
 
   none(:spelled_into)

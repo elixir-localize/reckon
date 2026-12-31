@@ -1000,14 +1000,14 @@ every day at nine thirty
   it ogni giorno alle nove trenta ; ogni giorno alle nove e mezza
   ja 毎日午前九時半
 
-every day at one
+every day at 1am
   de jeden Tag um eins ; jeden Tag um ein Uhr
   fr tous les jours à une heure
   es todos los días a la una
   it ogni giorno all'una
   ja 毎日一時
 
-every day at one thirty
+every day at 1:30am
   de jeden Tag um ein Uhr dreißig
   fr tous les jours à une heure trente
   es todos los días a la una y media
@@ -1186,19 +1186,12 @@ every day after 5pm
   it ogni giorno dopo le 17:00
   ja 毎日17時以降
 
-! every Monday until 6pm
+every Monday until 6pm
   de jeden Montag bis 18 Uhr
   fr chaque lundi jusqu'à 18h
   es cada lunes hasta las 18:00
   it ogni lunedì fino alle 18:00
   ja 毎週月曜日18時まで
-
-! every morning before 9am
-  de jeden Morgen vor 9 Uhr
-  fr chaque matin avant 9h
-  es cada mañana antes de las 9:00
-  it ogni mattina prima delle 9:00
-  ja 毎朝9時前
 
 ! full moon every 2 years
   de Vollmond alle 2 Jahre
@@ -1207,9 +1200,596 @@ every day after 5pm
   it luna piena ogni 2 anni
   ja 2年ごとに満月
 
-! June 5, 2027 after 7pm
+June 5, 2027 after 7pm
   de 5. Juni 2027 nach 19 Uhr
   fr 5 juin 2027 après 19h
   es 5 de junio de 2027 después de las 19:00
   it 5 giugno 2027 dopo le 19:00
   ja 2027年6月5日19時以降
+
+full moons in June
+  de jeder Vollmond im Juni ; jeden Vollmond im Juni
+  fr chaque pleine lune de juin ; chaque pleine lune en juin
+  es cada luna llena de junio
+  it ogni luna piena di giugno
+  ja 毎年6月の満月
+
+every full moon and new moon
+  de jeden Vollmond und Neumond
+  fr chaque pleine lune et nouvelle lune
+  es cada luna llena y luna nueva
+  it ogni luna piena e luna nuova
+  ja 満月と新月ごと ; 毎月の満月と新月
+
+every Monday at sunset in Tokyo
+  de jeden Montag bei Sonnenuntergang in Tokio
+  fr chaque lundi au coucher du soleil à Tokyo
+  es cada lunes al atardecer en Tokio ; cada lunes a la puesta de sol en Tokio
+  it ogni lunedì al tramonto a Tokyo
+  ja 毎週月曜日の東京の日の入り
+
+golden hour in Tokyo every Saturday
+  de goldene Stunde in Tokio jeden Samstag
+  fr heure dorée à Tokyo chaque samedi
+  es hora dorada en Tokio cada sábado
+  it ora dorata a Tokyo ogni sabato
+  ja 毎週土曜日の東京のゴールデンアワー
+
+sunset in Tokyo every full moon
+  de Sonnenuntergang in Tokio bei jedem Vollmond
+  fr coucher du soleil à Tokyo chaque pleine lune
+  es puesta de sol en Tokio cada luna llena
+  it tramonto a Tokyo ogni luna piena
+  ja 満月ごとの東京の日の入り
+
+how many full moons in 2028
+  de wie viele Vollmonde 2028 ; wie viele Vollmonde im Jahr 2028
+  fr combien de pleines lunes en 2028
+  es cuántas lunas llenas en 2028
+  it quante lune piene nel 2028
+  ja 2028年の満月は何回
+
+last full moon of 2028
+  de letzter Vollmond 2028 ; letzter Vollmond des Jahres 2028
+  fr dernière pleine lune de 2028
+  es última luna llena de 2028
+  it ultima luna piena del 2028
+  ja 2028年の最後の満月
+
+every Monday before 9am and after 5pm
+  de jeden Montag vor 9 Uhr und nach 17 Uhr
+  fr chaque lundi avant 9h et après 17h
+  es cada lunes antes de las 9:00 y después de las 17:00
+  it ogni lunedì prima delle 9:00 e dopo le 17:00
+  ja 毎週月曜日9時前と17時以降
+
+every Monday until the next full moon
+  de jeden Montag bis zum nächsten Vollmond
+  fr chaque lundi jusqu'à la prochaine pleine lune
+  es cada lunes hasta la próxima luna llena
+  it ogni lunedì fino alla prossima luna piena
+  ja 次の満月まで毎週月曜日
+
+tomorrow after 5pm
+  de morgen nach 17 Uhr
+  fr demain après 17h
+  es mañana después de las 17:00
+  it domani dopo le 17:00
+  ja 明日17時以降
+
+the 13th after 9am
+  de am 13. nach 9 Uhr
+  fr le 13 après 9h
+  es el 13 después de las 9:00
+  it il 13 dopo le 9:00
+  ja 13日9時以降
+
+9am on Mondays
+  de 9 Uhr montags
+  fr 9h tous les lundis
+  es a las 9 los lunes
+  it alle 9 ogni lunedì
+  ja 9時に毎週月曜日
+
+! full moon and Christmas
+  de Vollmond und Weihnachten
+  fr pleine lune et Noël
+  es luna llena y Navidad
+  it luna piena e Natale
+  ja 満月とクリスマス
+
+9am Monday to Friday
+  de 9 Uhr Montag bis Freitag
+  fr à 9h du lundi au vendredi ; 9h du lundi au vendredi
+  es a las 9 de lunes a viernes
+  it alle 9 da lunedì a venerdì
+  ja 月曜日から金曜日の9時
+
+every weekday 9-5
+  de jeden Werktag 9-17
+  fr chaque jour ouvrable 9-17
+  es cada día laborable 9-17
+  it ogni giorno feriale 9-17
+  ja 毎平日9時から17時
+
+every Monday 9 to 5 for 3 weeks
+  de jeden Montag 9 bis 17 für 3 Wochen
+  fr chaque lundi de 9 à 17 pendant 3 semaines
+  es cada lunes de 9 a 17 durante 3 semanas
+  it ogni lunedì dalle 9 alle 17 per 3 settimane
+  ja 毎週月曜日9時から17時3週間
+
+every Monday 9 to 5 until June
+  de jeden Montag von 9 bis 17 bis Juni
+  fr chaque lundi de 9 à 17 jusqu'en juin
+  es cada lunes de 9 a 17 hasta junio
+  it ogni lunedì dalle 9 alle 17 fino a giugno
+  ja - has all of June in "6月まで"
+
+every evening 7-9
+  de jeden Abend 19-21
+  fr chaque soir 19-21
+  es - has its hours after "de"
+  it ogni sera 19-21
+  ja 毎晩7時から9時
+
+June 5 9 to 5
+  de 5. Juni 9 bis 17 ; 5. Juni 9-17
+  fr 5 juin 9-17 ; 5 juin de 9 à 17
+  es 5 de junio 9-17 ; 5 de junio de 9 a 17
+  it 5 giugno 9-17 ; 5 giugno dalle 9 alle 17
+  ja 6月5日9時から17時
+
+every June 5 9 to 5
+  de jeden 5. Juni 9 bis 17
+  fr chaque 5 juin de 9 à 17
+  es cada 5 de junio de 9 a 17
+  it ogni 5 giugno dalle 9 alle 17
+  ja 毎年6月5日9時から17時
+
+every June 5 before 9am
+  de jeden 5. Juni vor 9 Uhr
+  fr chaque 5 juin avant 9h
+  es cada 5 de junio antes de las 9:00
+  it ogni 5 giugno prima delle 9:00
+  ja 毎年6月5日9時前
+
+on Monday at 9
+  de um 9 am Montag
+  fr à 9 lundi
+  es a las 9 el lunes
+  it alle 9 lunedì
+  ja 月曜日9時
+
+9am daily 3 times
+  de 9 Uhr täglich 3 Mal
+  fr à 9h tous les jours 3 fois
+  es a las 9:00 todos los días 3 veces
+  it alle 9:00 ogni giorno 3 volte
+  ja 毎日9時3回
+
+every Monday except the first two
+  de jeden Montag außer den ersten zwei ; jeden Montag außer den ersten beiden
+  fr chaque lundi sauf les deux premiers
+  es cada lunes excepto los dos primeros
+  it ogni lunedì tranne i primi due
+  ja 最初の2回を除く毎週月曜日
+
+full moon after June 5
+  de Vollmond nach dem 5. Juni ; Vollmond ab dem 5. Juni
+  fr pleine lune après le 5 juin ; pleine lune à partir du 5 juin
+  es luna llena después del 5 de junio ; luna llena a partir del 5 de junio
+  it luna piena dopo il 5 giugno ; luna piena dal 5 giugno
+  ja 6月5日以降の満月 ; 6月5日の後の満月
+
+last full moon before June 5
+  de letzter Vollmond vor dem 5. Juni
+  fr dernière pleine lune avant le 5 juin
+  es última luna llena antes del 5 de junio
+  it ultima luna piena prima del 5 giugno
+  ja 6月5日前の最後の満月
+
+last full moon of the year
+  de letzter Vollmond des Jahres
+  fr dernière pleine lune de l'année
+  es última luna llena del año
+  it ultima luna piena dell'anno
+  ja 今年最後の満月
+
+monthly meeting on the 5
+  de monatliches Treffen am 5
+  fr réunion mensuelle le 5
+  es reunión mensual el 5
+  it riunione mensile il 5
+  ja 毎月5日に会議
+
+! full moon on June 5
+  de Vollmond am 5. Juni
+  fr pleine lune le 5 juin
+  es luna llena el 5 de junio
+  it luna piena il 5 giugno
+  ja 6月5日の満月
+
+! sunset in Rome after June 5
+  de Sonnenuntergang in Rom nach dem 5. Juni
+  fr coucher du soleil à Rome après le 5 juin
+  es puesta de sol en Roma después del 5 de junio
+  it tramonto a Roma dopo il 5 giugno
+  ja 6月5日の後のローマの日の入り
+
+monthly on the last Friday
+  de monatlich am letzten Freitag ; monatliches Treffen am letzten Freitag
+  fr mensuellement le dernier vendredi ; réunion mensuelle le dernier vendredi
+  es mensualmente el último viernes ; reunión mensual el último viernes
+  it mensilmente l'ultimo venerdì ; riunione mensile l'ultimo venerdì
+  ja 毎月最後の金曜日
+
+quarterly on the first Monday
+  de vierteljährlich am ersten Montag
+  fr trimestriellement le premier lundi
+  es trimestralmente el primer lunes
+  it trimestralmente il primo lunedì
+  ja 3か月ごとの第1月曜日
+
+! every month on Friday
+  de jeden Monat am Freitag ; monatlich am Freitag
+  fr tous les mois le vendredi ; mensuellement le vendredi
+  es cada mes el viernes ; mensualmente el viernes
+  it ogni mese il venerdì ; mensilmente il venerdì
+  ja 毎月金曜日
+
+sunset in Rome on Christmas
+  de Sonnenuntergang in Rom an Weihnachten
+  fr coucher du soleil à Rome à Noël
+  es puesta de sol en Roma en Navidad
+  it tramonto a Roma a Natale
+  ja クリスマスのローマの日の入り ; ローマのクリスマスの日の入り
+
+! Monday week 10 of 2027
+  de Montag KW 10 2027
+  fr lundi semaine 10 de 2027
+  es lunes semana 10 de 2027
+  it lunedì settimana 10 del 2027
+  ja 2027年第10週の月曜日
+
+Mon 9:00
+  de Mo 9 Uhr ; Mo 9:00 ; Mo um 9 Uhr ; Mo, 9 Uhr
+  fr lun 9h ; lun 9:00 ; lun à 9h
+  es lun 9:00 ; lun a las 9
+  it lun 9:00 ; lun alle 9 ; lunedì 9.00
+  ja 月 9時 ; (月)9時
+
+Sat and Sun 10:00
+  de Sa und So 10 Uhr ; Samstag und Sonntag 10 Uhr
+  fr sam et dim 10h ; samedi et dimanche 10h
+  es sáb y dom 10:00 ; sábado y domingo 10:00
+  it sab e dom 10:00 ; sab e dom alle 10
+  ja 土曜日と日曜日10時
+
+every 3 months on the first Monday
+  de alle 3 Monate am ersten Montag
+  fr tous les 3 mois le premier lundi
+  es cada 3 meses el primer lunes
+  it ogni 3 mesi il primo lunedì
+  ja 3か月ごとの第1月曜日
+
+biweekly on Fridays
+  de zweiwöchentlich am Freitag
+  fr toutes les deux semaines le vendredi
+  es cada dos semanas el viernes
+  it ogni due settimane il venerdì
+  ja 隔週金曜日
+
+every first Monday of the quarter
+  de jeden ersten Montag im Quartal ; jeden ersten Montag des Quartals
+  fr chaque premier lundi du trimestre
+  es cada primer lunes del trimestre
+  it ogni primo lunedì del trimestre
+  ja 毎四半期の第1月曜日 ; 各四半期の第1月曜日
+
+every last Friday of the year
+  de jeden letzten Freitag im Jahr
+  fr chaque dernier vendredi de l'année
+  es cada último viernes del año
+  it ogni ultimo venerdì dell'anno
+  ja 毎年最後の金曜日
+
+every 1st and 3rd Wednesday
+  de jeden 1. und 3. Mittwoch ; jeden ersten und dritten Mittwoch
+  fr chaque 1er et 3e mercredi ; chaque premier et troisième mercredi
+  es cada 1.º y 3.º miércoles ; cada primer y tercer miércoles
+  it ogni 1° e 3° mercoledì ; ogni primo e terzo mercoledì
+  ja 毎月第1・第3水曜日
+
+every 1st and 3rd Monday and Wednesday
+  de jeden 1. und 3. Montag und Mittwoch
+  fr chaque 1er et 3e lundi et mercredi
+  es cada 1.º y 3.º lunes y miércoles
+  it ogni 1° e 3° lunedì e mercoledì
+  ja - would name each of the four
+
+weekdays at 6:30am
+  de werktags um 6:30 Uhr ; 6:30 werktags
+  fr en semaine à 6h30 ; 6h30 en semaine
+  es entre semana a las 6:30 ; 6:30 entre semana
+  it nei giorni feriali alle 6:30 ; 6:30 nei giorni feriali
+  ja 平日6時30分
+
+last working day of the year
+  de letzter Arbeitstag des Jahres ; letzter Werktag dieses Jahres
+  fr dernier jour ouvrable de l'année
+  es último día laborable del año
+  it ultimo giorno lavorativo dell'anno
+  ja 今年の最終営業日 ; 今年の最後の営業日
+
+last working day of the quarter
+  de letzter Arbeitstag des Quartals ; letzter Arbeitstag dieses Quartals
+  fr dernier jour ouvrable du trimestre
+  es último día laborable del trimestre
+  it ultimo giorno lavorativo del trimestre
+  ja 四半期の最終営業日 ; 今四半期の最後の営業日
+
+every last Friday of the month at 9:00
+  de jeden letzten Freitag im Monat um 9:00
+  fr tous les derniers vendredis du mois à 9:00
+  es todos los últimos viernes del mes a las 9:00
+  it tutti gli ultimi venerdì del mese alle 9:00
+  ja 毎月最後の金曜日9:00
+
+first quarter of this year
+  de erstes Quartal dieses Jahres
+  fr premier trimestre de cette année
+  es primer trimestre de este año
+  it primo trimestre di quest'anno
+  ja 今年の第1四半期
+
+! Chinese New Year 2027
+  de chinesisches Neujahr 2027
+  fr Nouvel An chinois 2027
+  es Año Nuevo chino 2027
+  it Capodanno cinese 2027
+  ja 中国の元日
+
+! first weekend after June 5
+  de erstes Wochenende nach dem 5. Juni
+  fr premier week-end après le 5 juin
+  es primer fin de semana después del 5 de junio
+  it primo fine settimana dopo il 5 giugno
+  ja 6月5日の後の最初の週末
+
+# Times for a length, and the clock of a place
+
+2pm for 90 minutes
+  de 14 Uhr für 90 Minuten
+  fr 14h pendant 90 minutes ; à 14h pendant 90 minutes
+  es a las 14:00 durante 90 minutos
+  it alle 14 per 90 minuti ; 14:00 per 90 minuti
+  ja 14時から90分 ; 14時から90分間
+
+from 9am for 2 hours
+  de ab 9 Uhr für 2 Stunden
+  fr à partir de 9h pendant 2 heures
+  es desde las 9:00 durante 2 horas ; a partir de las 9:00 durante 2 horas
+  it dalle 9 per 2 ore ; a partire dalle 9 per 2 ore
+  ja 9時から2時間
+
+meeting at 2pm for 90 minutes
+  de Besprechung um 14 Uhr für 90 Minuten
+  fr réunion à 14h pendant 90 minutes
+  es reunión a las 14:00 durante 90 minutos
+  it riunione alle 14 per 90 minuti
+  ja 会議 14時から90分
+
+how long until 5pm
+  de wie lange noch bis 17 Uhr
+  fr combien de temps jusqu'à 17h
+  es cuánto falta para las 17:00
+  it quanto manca alle 17
+  ja 17時まであとどのくらい ; 17時まであとどれくらい ; 17時まで残り時間
+
+now in LA
+  de jetzt in LA
+  fr maintenant à LA
+  es ahora en LA
+  it adesso a LA
+  ja 今のLAの時刻
+
+sunset in JFK
+  de Sonnenuntergang in JFK
+  fr coucher du soleil à JFK
+  es puesta del sol en JFK
+  it tramonto a JFK
+  ja JFKの日の入り
+
+500 kb in mb
+  de 500 kb in mb
+  fr 500 ko en mo
+  es 500 kb en mb
+  it 500 kb in mb
+  ja 500kbをmbで
+
+5:30pm - 9am - 30 minutes
+  de 17:30 - 9:00 - 30 Minuten
+  fr 17:30 - 9:00 - 30 minutes
+  es 17:30 - 9:00 - 30 minutos
+  it 17:30 - 9:00 - 30 minuti
+  ja 17:30 - 9:00 - 30分
+
+# Parts of days, and ends of repeats
+
+full moons in 2027 for 3 weeks
+  de Vollmonde 2027 für 3 Wochen
+  fr pleines lunes en 2027 pendant 3 semaines
+  es lunas llenas en 2027 durante 3 semanas
+  it lune piene nel 2027 per 3 settimane
+  ja - says `the full moons of 2027` and no length
+
+full moons 2027 at 9pm
+  de Vollmonde 2027 um 21 Uhr
+  fr pleines lunes 2027 à 21h
+  es lunas llenas 2027 a las 21:00
+  it lune piene 2027 alle 21
+  ja 2027年の満月ごとに21時
+
+working days before Christmas
+  de Arbeitstage vor Weihnachten
+  fr jours ouvrés avant Noël
+  es días laborables antes de Navidad
+  it giorni lavorativi prima di Natale
+  ja - says one of them or all alike
+
+Monday to Friday until June 5
+  de Montag bis Freitag bis zum 5. Juni
+  fr du lundi au vendredi jusqu'au 5 juin
+  es de lunes a viernes hasta el 5 de junio
+  it dal lunedì al venerdì fino al 5 giugno
+  ja 6月5日まで月曜日から金曜日
+
+monthly meeting on the last Friday until December 24
+  de monatliches Treffen am letzten Freitag bis 24. Dezember
+  fr réunion mensuelle le dernier vendredi jusqu'au 24 décembre
+  es reunión mensual el último viernes hasta el 24 de diciembre
+  it riunione mensile l'ultimo venerdì fino al 24 dicembre
+  ja 12月24日まで毎月最終金曜日の会議
+
+every month on the 5th and the 10th at 9am
+  de jeden Monat am 5. und am 10. um 9 Uhr
+  fr chaque mois le 5 et le 10 à 9h
+  es cada mes el 5 y el 10 a las 9:00
+  it ogni mese il 5 e il 10 alle 9
+  ja 毎月5日と10日の9時
+
+every month from the 5th to the 10th at 9am
+  de jeden Monat vom 5. bis zum 10. um 9 Uhr
+  fr chaque mois du 5 au 10 à 9h
+  es cada mes del 5 al 10 a las 9:00
+  it ogni mese dal 5 al 10 alle 9
+  ja 毎月5日から10日まで9時
+
+weekly meeting on Monday at 9am in June
+  de wöchentliche Besprechung am Montag um 9 Uhr im Juni
+  fr réunion hebdomadaire le lundi à 9h en juin
+  es reunión semanal el lunes a las 9:00 en junio
+  it riunione settimanale il lunedì alle 9 a giugno
+  ja 6月の毎週月曜日9時の会議
+
+weekly meeting on Monday
+  de wöchentliche Besprechung am Montag
+  fr réunion hebdomadaire le lundi
+  es reunión semanal el lunes
+  it riunione settimanale il lunedì
+  ja 毎週月曜日の会議
+
+every evening 7-9 until December 24
+  de jeden Abend 19-21 Uhr bis 24. Dezember
+  fr tous les soirs de 19h à 21h jusqu'au 24 décembre
+  es cada noche de 19:00 a 21:00 hasta el 24 de diciembre
+  it ogni sera dalle 19 alle 21 fino al 24 dicembre
+  ja 12月24日まで毎晩19時から21時
+
+last working day of the month 3 times
+  de letzter Arbeitstag des Monats 3 Mal
+  fr dernier jour ouvré du mois 3 fois
+  es último día laborable del mes 3 veces
+  it ultimo giorno lavorativo del mese 3 volte
+  ja 月の最終営業日を3回
+
+until December 24, closed Mondays
+  de bis 24. Dezember, montags geschlossen ; bis zum 24. Dezember, montags geschlossen
+  fr jusqu'au 24 décembre, fermé le lundi
+  es hasta el 24 de diciembre, cerrado los lunes
+  it fino al 24 dicembre, chiuso il lunedì
+  ja 12月24日まで月曜定休
+
+every first of June at 9am
+  de jeden ersten Juni um 9 Uhr
+  fr chaque premier juin à 9h
+  es cada primero de junio a las 9:00
+  it ogni primo giugno alle 9
+  ja 毎年6月1日の9時
+
+10 to 2 on Friday night
+  de Freitagnacht von 22 bis 2 Uhr
+  fr vendredi nuit de 22h à 2h
+  es el viernes por la noche de 22:00 a 2:00
+  it venerdì notte dalle 22 alle 2
+  ja 金曜日の夜22時から2時
+
+nine thirty in the evening
+  de halb zehn abends
+  fr neuf heures et demie du soir
+  es nueve y media de la noche
+  it nove e mezza di sera
+  ja 夜9時半
+
+# Lines as people write them
+
+Easter minus 40 days
+  de Ostern minus 40 Tage
+  fr Pâques moins 40 jours
+  es Pascua menos 40 días
+  it Pasqua meno 40 giorni
+  ja イースターの40日前
+
+lunch 12 to 1pm
+  de Mittagessen 12-13 Uhr ; Mittagessen von 12 bis 13 Uhr
+  fr déjeuner de 12h à 13h ; déjeuner 12-13h
+  es almuerzo de 12 a 13
+  it pranzo dalle 12 alle 13
+  ja 昼食12時から13時
+
+from the first to the third of July
+  de vom ersten bis dritten Juli
+  fr du premier au trois juillet
+  es del uno al tres de julio
+  it dal primo al tre luglio
+  ja 7月1日から3日まで
+
+Friday the thirteenth
+  de Freitag, der dreizehnte
+  fr vendredi treize
+  es viernes trece
+  it venerdì tredici
+  ja 13日の金曜日
+
+every evening at 11
+  de um 11 jeden Abend ; jeden Abend um 11
+  fr à 11h tous les soirs ; tous les soirs à 11h
+  es a las 11 todas las noches ; todas las noches a las 11
+  it alle 11 tutte le sere ; ogni sera alle 11
+  ja 毎晩11時
+
+every 2 hours from 8 to 18
+  de alle zwei Stunden von 8 bis 18 Uhr
+  fr toutes les deux heures de 8h à 18h
+  es cada dos horas de 8 a 18
+  it ogni due ore dalle 8 alle 18
+  ja 8時から18時まで2時間ごと
+
+every Monday and Wednesday from 9am to 5pm
+  de Mo und Mi 9-17 Uhr ; Montag und Mittwoch 9 bis 17 Uhr
+  fr lun et mer 9h-17h ; lundi et mercredi de 9h à 17h
+  es lunes y miércoles de 9 a 17
+  it lunedì e mercoledì 9-17
+  ja 毎週月曜日と水曜日9時から17時
+
+every month on the 21st
+  de am einundzwanzigsten jedes Monats
+  fr le vingt et un de chaque mois
+  es el veintiuno de cada mes
+  it il ventuno di ogni mese
+  ja 毎月21日
+
+Friday from 7:30pm to 9pm
+  de Freitag 19:30 bis 21 Uhr
+  fr vendredi de 19h30 à 21h
+  es el viernes de 19:30 a 21:00
+  it venerdì dalle 19:30 alle 21
+  ja 金曜日19時30分から21時
+
+500 mg twice a day
+  de 500 mg zweimal am Tag
+  fr 500 mg deux fois par jour
+  es 500 mg dos veces al día
+  it 500 mg due volte al giorno
+  ja 500mgを1日2回

@@ -98,7 +98,7 @@ defmodule Reckon.Tokenizer.TimeOfDayTest do
       {:ok, tokens} = Tokenizer.tokenize(source, locale: tag(:de))
 
       assert for(token <- tokens, do: binary_part(source, token.start, token.length)) ==
-               ["Treffen", "morgen um 18 Uhr"]
+               ["morgen um 18 Uhr"]
     end
   end
 

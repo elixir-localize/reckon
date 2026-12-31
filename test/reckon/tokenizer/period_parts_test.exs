@@ -78,4 +78,14 @@ defmodule Reckon.Tokenizer.PeriodPartsTest do
       {:en, "week of the 23rd of January", "Jan 17 – 23, 2027"}
     ])
   end
+
+  test "a quarter may be of another year" do
+    assert_answers([
+      {:en, "every Monday in Q2 last year",
+       "13 dates · Apr 7, 2025, Apr 14, 2025, Apr 21, 2025, Apr 28, 2025 …"},
+      {:en, "in the second half last year", :refused},
+      {:en, "Q4 of next year", "Q4 2027"},
+      {:en, "Q2 last year", "Q2 2025"}
+    ])
+  end
 end

@@ -15,15 +15,44 @@ defmodule Reckon.Tokenizer.SeveralEvents do
   @others [:times_of_day_from, :times_of_day_to]
 
   @clock [:hour, :minute, :second]
-  @commas [",", "、"]
+  @commas [",", "、", "&"]
+
+  @lengths ["hour", "minute"]
+
+  @doc false
+  # `meeting at 2pm for 90 minutes` as `2pm for 90 minutes`.
+  @spec without_first_words([Token.t()], Locales.tag()) :: {:ok, [Token.t()]} | :error
+  def without_first_words(tokens, locale) do
+    {before, rest} = Enum.split_while(tokens, &(remark?(&1, locale) or at_a_time?(&1, locale)))
+
+    if match?([_ | _], before) and lasts?(rest) and not repeats?(tokens, before, locale) do
+      {:ok, rest}
+    else
+      :error
+    end
+  end
+
+  defp at_a_time?(%Token{source: source, value: value}, locale) do
+    word = String.downcase(source)
+
+    value in [:to, :on] or at?(word, locale) or
+      Language.word?(:times_of_day_from, word, locale)
+  end
+
+  defp lasts?([%Token{} = moment | rest]) do
+    time?(moment) and Enum.any?(rest, &(&1.kind == :unit and &1.value in @lengths))
+  end
+
+  defp lasts?([]) do
+    false
+  end
 
   @doc false
   @spec without_words([Token.t()], Locales.tag()) :: {:ok, [Token.t()]} | :error
   def without_words(tokens, locale) do
-    times = Enum.count(tokens, &time?/1)
     {remarks, said} = Enum.split_with(tokens, &remark?(&1, locale))
 
-    if times > 1 and not repeats?(tokens, remarks, locale) and
+    if several?(tokens, remarks, locale) and not repeats?(tokens, remarks, locale) and
          Enum.all?(said, &known?(&1, locale)) do
       said
       |> joined(length(said) < length(tokens))
@@ -33,6 +62,21 @@ defmodule Reckon.Tokenizer.SeveralEvents do
     else
       :error
     end
+  end
+
+  # Two times, or the time of two days, `gym Tue, Thu and Sat at 7am`. That of `dentist
+  # Tuesday and gym Thursday at 7am` is of the second alone.
+  defp several?(tokens, remarks, locale) do
+    times = Enum.count(tokens, &time?/1)
+    {_before, days} = Enum.split_while(tokens, &(&1.kind != :temporal))
+
+    times > 1 or
+      (times == 1 and Enum.count(days, &(&1.kind == :temporal)) > 1 and
+         not Enum.any?(days, &(&1 in remarks and not article?(&1, locale))))
+  end
+
+  defp article?(%Token{source: source}, locale) do
+    Language.word?(:several_days_articles, String.downcase(source), locale)
   end
 
   # `daily meeting at 9am and 5pm` is no two times, and nor is `every Monday`.
