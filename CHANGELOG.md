@@ -86,6 +86,8 @@ All notable changes to this project will be documented in this file. This projec
 
 * `9am - 5pm` is the nearer way round between two times, and `finish - start` by names is the later less the earlier.
 
+* Localize 1.19 is required.
+
 ### Fixed
 
 * `du 3 au 5`, `June to September` and `Q1 to Q3` were refused on the days that fall between their ends. `from the 3rd to the 5th` is read as well.

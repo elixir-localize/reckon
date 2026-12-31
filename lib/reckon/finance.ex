@@ -363,17 +363,7 @@ defmodule Reckon.Finance do
     cond do
       periods <= 0 -> {:error, :term_must_be_positive}
       rate <= 0 -> {:error, :rate_must_be_positive}
-      true -> {:ok, whole(periods), rate}
-    end
-  end
-
-  # The one payment of a term of a month is 1, and not the 1.0 that a twelfth of a year makes
-  # of it.
-  defp whole(periods) do
-    if round(periods) == periods do
-      round(periods)
-    else
-      periods
+      true -> {:ok, periods, rate}
     end
   end
 end

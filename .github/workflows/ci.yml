@@ -89,9 +89,10 @@ jobs:
         if: matrix.lint
         run: mix gettext.extract --check-up-to-date
 
-      # The `test` alias downloads the locale data and the dictionaries first.
+      # The `test` alias downloads the locale data and the dictionaries first. The
+      # laws are run by a job of their own.
       - name: Run tests
-        run: mix test
+        run: mix test --exclude laws
 
       # What an escript holds can be read only once it is unpacked, and SQLite's
       # library loaded, so only the escript shows that it works.
@@ -129,6 +130,59 @@ jobs:
         env:
           MIX_ENV: release
         run: mix docs --warnings-as-errors
+
+  # The laws of the grammar and of joined days and times read every phrase of a
+  # language, which is most of the time that the tests take. They are run once, on
+  # the toolchain of the lint row, in a job for each language. The weekly run has
+  # the newest dependencies, as the dependencies job has.
+  laws:
+    name: "Laws: ${{ matrix.language }}"
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [en, de, fr, es, it, ja]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Elixir
+        uses: erlef/setup-beam@v1
+        with:
+          elixir-version: "1.20.5-otp-29"
+          otp-version: "29.2.1"
+
+      # Restored and never saved, since the lint row saves what it builds for its
+      # other environments under this key as well.
+      - name: Restore dependency cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            deps
+            _build
+          key: mix-1.20.5-otp-29-29.2.1-${{ hashFiles('mix.lock') }}
+          restore-keys: |
+            mix-1.20.5-otp-29-29.2.1-
+
+      - name: Resolve dependencies afresh
+        if: github.event_name == 'schedule'
+        run: mix deps.unlock --all
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Restore dictionary cache
+        uses: actions/cache/restore@v6
+        with:
+          path: deps/unicode_string/priv/dictionaries
+          key: dictionaries-${{ hashFiles('deps/unicode_string/lib/tasks/download_dictionaries.ex') }}
+          restore-keys: |
+            dictionaries-
+
+      - name: Run the laws
+        run: mix test --only laws:${{ matrix.language }}
 
   # The matrix runs the committed lock, but an application resolves the newest
   # versions the requirements allow. No dependency is cached, since resolving
@@ -168,4 +222,4 @@ jobs:
         run: mix compile --warnings-as-errors
 
       - name: Run tests
-        run: mix test
+        run: mix test --exclude laws

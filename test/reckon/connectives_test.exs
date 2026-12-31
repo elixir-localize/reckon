@@ -15,7 +15,7 @@ for locale <- Reckon.Connectives.locales() do
     @moduletag timeout: 1_800_000
 
     @locale locale
-    @moduletag language: locale
+    @moduletag language: locale, laws: locale
 
     test "each pair in #{locale} is joined as its connective says, or is refused" do
       assert Connectives.wrong(@locale) == []

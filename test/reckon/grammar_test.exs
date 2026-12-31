@@ -66,6 +66,22 @@ defmodule Reckon.GrammarTest do
     assert Reckon.parse("$20", locale: :"en-AU") == {:ok, {:money, :AUD, 20}}
   end
 
+  # CI runs what is tagged `:laws` in a job for each language, and nowhere else.
+  test "CI runs the laws of every language" do
+    workflow = File.read!(".github/workflows/ci.yml")
+    [_line, listed] = Regex.run(~r/^ +language: \[(.+)\]$/m, workflow)
+
+    jobs = Enum.sort(String.split(listed, ", "))
+
+    for languages <- [
+          Grammar.languages(),
+          Reckon.JoinedDays.locales(),
+          Reckon.Connectives.locales()
+        ] do
+      assert Enum.sort(Enum.map(languages, &Atom.to_string/1)) == jobs
+    end
+  end
+
   # Run `mix reckon.generate_grammar_guide` and read what changed.
   test "the guide is what the rules say" do
     assert File.read!("guides/grammar.md") == Reckon.GrammarGuide.render()
@@ -117,7 +133,7 @@ for section <- Reckon.Grammar.sections(), locale <- Reckon.Grammar.languages() d
 
     @section section
     @locale locale
-    @moduletag language: locale
+    @moduletag language: locale, laws: locale
 
     test "#{section} in #{locale}: every phrase has the tree of its rule" do
       assert GrammarCase.wrong_trees(@section, @locale) == []
@@ -173,7 +189,7 @@ for section <- Reckon.Grammar.sections(),
 
     @section section
     @locale locale
-    @moduletag language: locale
+    @moduletag language: locale, laws: locale
     @share share
 
     test "#{section} in #{locale}: a day beside another phrase is that day, share #{share}" do
@@ -182,7 +198,8 @@ for section <- Reckon.Grammar.sections(),
   end
 end
 
-# The weeks of a year are counted in another way in each of these.
+# The weeks of a year are counted in another way in each of these,
+# which are run with the laws of English.
 for section <- Reckon.Grammar.sections(), {locale, name} <- ["en-GB": "GB", "en-AU": "AU"] do
   defmodule Module.concat(Reckon.GrammarTest, Macro.camelize("#{section}") <> name) do
     use ExUnit.Case, async: true
@@ -194,7 +211,7 @@ for section <- Reckon.Grammar.sections(), {locale, name} <- ["en-GB": "GB", "en-
 
     @section section
     @locale locale
-    @moduletag language: locale
+    @moduletag language: locale, laws: :en
 
     test "#{section} in #{locale}: every answer is the one worked out apart" do
       assert GrammarCase.wrong_answers(@section, @locale) == []
