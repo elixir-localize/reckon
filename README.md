@@ -178,4 +178,4 @@ Full API documentation is on [HexDocs](https://hexdocs.pm/reckon).
 
 ## License
 
-Apache License 2.0, and the Unicode License v3 for the words taken from the Unicode CLDR. See [LICENSE.md](https://github.com/elixir-localize/reckon/blob/v0.2.0/LICENSE.md).
+Apache License 2.0, and the Unicode License v3 for the words taken from the Unicode CLDR. See [LICENSE.md](https://github.com/elixir-localize/reckon/blob/v0.2.1/LICENSE.md).
