@@ -6,16 +6,22 @@ defmodule Reckon.CalculateAnswersTest do
 
   use ExUnit.Case, async: true
 
-  import Reckon.Answers, only: [assert_answers: 1, lines: 1]
+  import Reckon.Answers, only: [assert_answers: 1, lines: 1, parts: 2]
+
+  # Each test has a part of a language's lines, so that none runs near the time limit on
+  # a slow machine.
+  @part 250
 
   for locale <- [:en, :de, :fr, :es, :it, :ja] do
-    @tag timeout: 300_000
-    @tag language: locale
-    test "the lines of #{locale}" do
-      lines = lines(unquote(locale))
+    for {part, number} <- parts(locale, @part) do
+      @tag language: locale
+      test "the lines of #{locale}, part #{number}" do
+        assert_answers(unquote(Macro.escape(part)))
+      end
+    end
 
-      assert length(lines) > 50
-      assert_answers(lines)
+    test "#{locale} has lines" do
+      assert length(lines(unquote(locale))) > 50
     end
   end
 end

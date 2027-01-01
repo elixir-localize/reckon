@@ -29,25 +29,21 @@ defmodule Reckon.DetectionTest do
   ]
 
   # Every line is read from five locales, which takes a while where cores are few.
-  @tag timeout: 600_000
-  test "each line of the corpus is read in its own language, whatever the reader's is" do
-    lines =
-      for row <- Parallel.rows(),
-          {language, ways} <- Map.put(row.said, :en, [row.english]),
-          is_list(ways),
-          way <- ways,
-          reader <- Language.codes(),
-          reader != language do
-        {language, way, reader}
-      end
+  for language <- Language.codes() do
+    @tag timeout: 600_000
+    @tag language: language
+    test "each line of the corpus in #{language} is read in it, whatever the reader's is" do
+      lines = corpus(unquote(language))
+      assert length(lines) > 100
 
-    wrong =
-      lines
-      |> Task.async_stream(&misread/1, timeout: :infinity)
-      |> Enum.flat_map(fn {:ok, misread} -> misread end)
-      |> Enum.uniq()
+      wrong =
+        lines
+        |> Task.async_stream(&misread/1, timeout: :infinity)
+        |> Enum.flat_map(fn {:ok, misread} -> misread end)
+        |> Enum.uniq()
 
-    assert wrong -- @ambiguous == []
+      assert wrong -- @ambiguous == []
+    end
   end
 
   test "a reader's own line stays in the reader's language" do
@@ -103,6 +99,18 @@ defmodule Reckon.DetectionTest do
     assert Reckon.calculate("tra tre giorni") == {:error, {:unsupported, "it"}}
     assert Reckon.calculate("2 + 3") == {:ok, "5"}
     assert Reckon.calculate("2 + 3", locale: :it) == {:error, {:unsupported, "it"}}
+  end
+
+  # The lines of a language, each with every other language a reader may have.
+  defp corpus(language) do
+    for row <- Parallel.rows(),
+        {^language, ways} <- Map.put(row.said, :en, [row.english]),
+        is_list(ways),
+        way <- ways,
+        reader <- Language.codes(),
+        reader != language do
+      {language, way, reader}
+    end
   end
 
   defp misread({language, way, reader}) do

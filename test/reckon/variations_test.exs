@@ -105,6 +105,8 @@ defmodule Reckon.VariationsTest do
     it: :spellout_cardinal_masculine
   }
 
+  @part 250
+
   @kinds_with_words [:subject, :known_subject, :after_it, :after_comma, :in_brackets] ++
                       [:after_dash, :with_somebody]
 
@@ -122,15 +124,17 @@ defmodule Reckon.VariationsTest do
     ja: []
   }
 
-  for locale <- [:en, :de, :fr, :es, :it, :ja] do
+  # Each test has a part of a language's lines, so that none runs near the time limit on
+  # a slow machine.
+  for locale <- [:en, :de, :fr, :es, :it, :ja],
+      {lines, number} <- Answers.parts(locale, @part) do
     @tag timeout: 900_000
     @tag language: locale
-    test "the lines of #{locale} in another writing" do
+    test "the lines of #{locale} in another writing, part #{number}" do
       locale = unquote(locale)
 
       differences =
-        locale
-        |> Answers.lines()
+        unquote(Macro.escape(lines))
         |> Task.async_stream(fn {_locale, source, _answer} -> differences(source, locale) end,
           timeout: 600_000
         )

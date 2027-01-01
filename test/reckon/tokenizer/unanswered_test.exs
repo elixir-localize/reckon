@@ -85,7 +85,6 @@ defmodule Reckon.Tokenizer.UnansweredTest do
 
   for language <- Language.codes() do
     @tag language: language
-    @tag timeout: 300_000
     test "no words added to a line of #{language} are left out of its answer" do
       assert left_out(unquote(language)) == []
     end

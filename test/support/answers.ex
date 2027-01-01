@@ -59,6 +59,16 @@ defmodule Reckon.Answers do
     |> Enum.map(&line(&1, locale))
   end
 
+  # The same lines in parts of `size`, each with its number, for a test of each part.
+  @spec parts(atom(), pos_integer()) ::
+          [{[{atom(), String.t(), String.t() | :refused}], pos_integer()}]
+  def parts(locale, size) do
+    locale
+    |> lines()
+    |> Enum.chunk_every(size)
+    |> Enum.with_index(1)
+  end
+
   defp line(text, locale) do
     [source, answer] = String.split(text, " => ")
 
