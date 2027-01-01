@@ -283,4 +283,51 @@ defmodule Reckon.HighlightTest do
       end
     end
   end
+
+  describe "the city of a stop of a trip" do
+    test "is coloured in every language" do
+      for {line, locale, city} <- [
+            {"3 nights in Kyoto", "en", "Kyoto"},
+            {"3 nights in kyoto", "en", "kyoto"},
+            {"5 days in New Orleans", "en", "New Orleans"},
+            {"3 nights in San Jose, California", "en", "San Jose, California"},
+            {"3 days in Reading", "en", "Reading"},
+            {"Kyoto 3 nights", "en", "Kyoto"},
+            {"3 Nächte in Frankfurt am Main", "de", "Frankfurt am Main"},
+            {"3 nuits à Marseille", "fr", "Marseille"},
+            {"3 noches en Sevilla", "es", "Sevilla"},
+            {"5 notti a Kyoto", "it", "Kyoto"},
+            {"京都に3泊", "ja", "京都"},
+            {"京都 3泊", "ja", "京都"}
+          ] do
+        segments = Highlight.line(line, locale: locale, zone: "Europe/London")
+
+        assert {:zone, city} in segments, line
+        assert Enum.map_join(segments, &elem(&1, 1)) == line
+      end
+    end
+
+    test "is plain where it is no city, or could be several" do
+      for {line, zone} <- [
+            {"3 days in reading", "Europe/London"},
+            {"3 nights in peace", "Europe/London"},
+            {"Reading 3 days", "Europe/London"},
+            {"coffee 3 days", "Europe/London"},
+            {"3 nights in Nice restaurant", "Europe/London"},
+            {"3 nights in Birmingham", nil}
+          ] do
+        segments = Highlight.line(line, locale: "en", zone: zone)
+
+        refute List.keymember?(segments, :zone, 0), line
+        assert Enum.map_join(segments, &elem(&1, 1)) == line
+      end
+    end
+
+    test "is a name of the sheet where the sheet declares it" do
+      assert {:variable, "Kyoto"} in Highlight.line("3 nights in Kyoto",
+               locale: "en",
+               variables: ["Kyoto"]
+             )
+    end
+  end
 end

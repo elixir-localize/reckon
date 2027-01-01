@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.2.1] — Unreleased
+
+### Fixed
+
+* `Reckon.Highlight` colours the city of every stop of a trip, `3 nights in Kyoto` and `京都に3泊`, and not only the largest cities.
+
 ## [v0.2.0] — 2027-01-01
 
 ### Breaking changes

@@ -41,11 +41,12 @@ defmodule Reckon.Highlight do
   """
 
   alias Almanac.Text
-  alias Reckon.{Lexicon, Line, Locales, Options, Plain, Token, Tokenizer}
+  alias Reckon.{Lexicon, Line, Locales, Options, Plain, Token, Tokenizer, Trip}
   alias Reckon.Temporal.CalendarFact
 
   alias Reckon.Tokenizer.{
     AtRate,
+    CityNames,
     Factorials,
     LetterTimes,
     OutOf,
@@ -310,7 +311,7 @@ defmodule Reckon.Highlight do
     case :binary.match(body, expression) do
       {start, length} ->
         prefix(line, binary_part(body, 0, start)) ++
-          tokenized(expression, reader, variables) ++
+          tokenized(line, reader, variables) ++
           [{nil, binary_part(body, start + length, byte_size(body) - start - length)}] ++
           comment
 
@@ -363,12 +364,13 @@ defmodule Reckon.Highlight do
   # The gaps matter as much as the tokens: an editor drawing these in order has
   # to reproduce the line byte for byte, or the text drifts out from under the
   # cursor.
-  defp tokenized(expression, reader, variables) do
+  defp tokenized(%Line{expression: expression} = line, reader, variables) do
     locale = Keyword.fetch!(reader, :locale)
     {:ok, tokens} = Tokenizer.tokenize(expression, [{:variables, variables} | reader])
 
     {segments, cursor} =
       tokens
+      |> with_city(city(line, reader, variables))
       |> CalendarFact.worded(locale)
       |> Remainders.arrange(variables, locale)
       |> Factorials.arrange(variables, locale)
@@ -392,6 +394,36 @@ defmodule Reckon.Highlight do
     tail = {nil, binary_part(expression, cursor, byte_size(expression) - cursor)}
 
     Enum.reverse([tail | segments])
+  end
+
+  # The city of a stop of a trip, `3 nights in Kyoto`. The sheet reads the days alone, and
+  # its tokens may have no place in them.
+  defp city(%Line{expression: expression} = line, reader, variables) do
+    with {:ok, _nights, place} <- Trip.stop(line, Keyword.fetch!(reader, :locale)),
+         false <- MapSet.member?(variables, place),
+         {start, _length} <- :binary.match(expression, place),
+         {:ok, tokens} <- Tokenizer.tokenize(place, reader),
+         [%Token{kind: :zone} = city | _rest] <- CityNames.stop(tokens, side(line), reader) do
+      Token.at(city, start + city.start, city.length)
+    end
+  end
+
+  defp side(%Line{kind: :trip_stop}) do
+    :after
+  end
+
+  defp side(_line) do
+    :before
+  end
+
+  defp with_city(tokens, %Token{start: start, length: length} = city) do
+    Enum.reject(tokens, fn token ->
+      placed?(token) and token.start < start + length and token.start + token.length > start
+    end) ++ [city]
+  end
+
+  defp with_city(tokens, _no_city) do
+    tokens
   end
 
   # A bare word is a variable reference when the sheet has bound that name, and

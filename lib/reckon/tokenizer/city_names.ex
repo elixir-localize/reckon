@@ -44,6 +44,15 @@ defmodule Reckon.Tokenizer.CityNames do
     end
   end
 
+  @doc false
+  # The city that the place of a stop begins with, for `Reckon.Highlight`: `:after` the
+  # nights in `3 nights in Kyoto`, and `:before` them in `Kyoto 3 nights`. The dates of the
+  # trip do not ask where it is.
+  @spec stop([Token.t()], :after | :before, Keyword.t()) :: [Token.t()]
+  def stop(tokens, side, options) do
+    joined(tokens, nil, {{:stop, side}, {Keyword.fetch!(options, :locale), Home.of(options)}})
+  end
+
   # `18h Köln`, where a language has `18h` for a length. More than twelve hours of one is
   # seldom said, and `3h Paris` may be the way there.
   defp hours([
@@ -291,6 +300,19 @@ defmodule Reckon.Tokenizer.CityNames do
     nil
   end
 
+  # `Reading 3 days` may be a book, where `3 days in Reading` is the city.
+  defp in_place?(nil, tokens, {:stop, :after}, locale) do
+    name?(tokens, locale)
+  end
+
+  defp in_place?(nil, tokens, {:stop, :before}, locale) do
+    capital?(tokens) and not city_word?(tokens, locale)
+  end
+
+  defp in_place?(_before, _tokens, {:stop, _side}, _locale) do
+    false
+  end
+
   # After `in`, and as a name after a time, `6pm Malmo`, at the head of a line that has
   # `Malmo time`, and anywhere in one about two places.
   defp in_place?(%Token{value: :to}, _tokens, _line, _locale) do
@@ -312,6 +334,10 @@ defmodule Reckon.Tokenizer.CityNames do
 
   defp in_place?(before, tokens, line, locale) do
     (line == :difference or clock?(before)) and name?(tokens, locale)
+  end
+
+  defp city_word?([%Token{source: source} | _rest], locale) do
+    Language.word?(:city_words, Name.fold(source), locale)
   end
 
   # `6pm birmingham in Tokyo` is a city in small letters, and `6pm reading in Tokyo` is a
